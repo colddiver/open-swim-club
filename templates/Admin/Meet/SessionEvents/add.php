@@ -1,0 +1,31 @@
+<?php
+/**
+ * @var \App\View\AppView $this
+ * @var \App\Model\Entity\MeetSessionEvent $meetSessionEvent
+ * @var array $meetSessions
+ * @var array $meetEvents
+ */
+$this->assign('title', __('New Meet Session Event'));
+?>
+<div class="mb-3">
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/session-events', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+</div>
+<?= $this->Form->create($meetSessionEvent, ['url' => $this->request->getRequestTarget()]) ?>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('Session Event Details') ?></div>
+            <div class="card-body">
+                <?= $this->Form->control('meet_session_id', ['options' => $meetSessions, 'empty' => __('-- Select Session --'), 'label' => __('Session'), 'required' => true]) ?>
+                <?= $this->Form->control('swim_event_id', ['options' => $meetEvents, 'empty' => __('-- Select Event --'), 'label' => __('Meet Event'), 'required' => true]) ?>
+                <?= $this->Form->control('event_number', ['type' => 'number', 'label' => __('Event Number')]) ?>
+                <?= $this->Form->control('is_open', ['type' => 'checkbox', 'label' => __('Open to all clubs')]) ?>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save') ?></button>
+        <?= $this->Html->link(__('Cancel'), '/admin/meet/session-events', ['class' => 'btn btn-outline-secondary']) ?>
+    </div>
+</div>
+<?= $this->Form->end() ?>

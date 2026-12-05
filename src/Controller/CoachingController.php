@@ -1,0 +1,522 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Lib\SwimmerStats;
+use App\Service\PracticeTimeComparison;
+use App\Service\Swim\SwimServiceRegistry;
+use App\Service\Swim\TimeEntryImporter;
+use Cake\Http\Response;
+use Throwable;
+
+class CoachingController extends AppController
+{
+    public function initialize(): void
+    {
+        parent::initialize();
+    }
+
+    /**
+     * Resolve the current coach record for the logged-in user.
+     * Returns null if none found (guard against bypassed access).
+     */
+    private function _currentCoach(\App\Model\Entity\Season $season): ?\App\Model\Entity\ClubCoach
+    {
+        $userId = $this->request->getAttribute('identity')->get('id');
+        return $this->fetchTable('ClubCoaches')->find()
+            ->contain(['ClubCoachRoles'])
+            ->where(['ClubCoaches.user_id' => $userId, 'ClubCoaches.season_id' => $season->id])
+            ->first();
+    }
+
+    /**
+     * Whether the signed-in user may use the coaching area at all.
+     *
+     * Coaching a season is the ordinary reason. A superuser also qualifies
+     * without holding a coach record: they administer the club and have to be
+     * able to see what a coach sees -- to check a roster, read a workout, or
+     * work out why a coach is reporting something odd -- and telling the person
+     * who runs the site that they are not registered as a coach helps nobody.
+     *
+     * Read access only. Assigning yourself to a practice still requires a real
+     * coach record, since there is otherwise nobody to assign.
+     */
+    private function _mayCoach(?\App\Model\Entity\ClubCoach $coach): bool
+    {
+        return $coach !== null
+            || (bool)$this->request->getAttribute('identity')?->get('is_superuser');
+    }
+
+    /**
+     * Resolve the current season (active or most-recent-open-registration).
+     */
+    private function _currentSeason(): ?\App\Model\Entity\Season
+    {
+        $seasons = $this->fetchTable('Seasons');
+        return $seasons->find('currentSeason')->first()
+            ?? $seasons->find('currentRegistrationSeason')->first();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public function index(): ?Response
+    {
+        $season = $this->_currentSeason();
+        if (!$season) {
+            $this->Flash->error(__('No active season found.'));
+
+            return $this->redirect('/');
+        }
+
+        $coach = $this->_currentCoach($season);
+        if (!$this->_mayCoach($coach)) {
+            $this->Flash->error(__('You are not registered as a coach for the current season.'));
+
+            return $this->redirect('/');
+        }
+
+        // All practices for the current season with coaches and practice groups
+        $practices = $this->fetchTable('SeasonPractices')->find()
+            ->contain([
+                'ClubCoaches' => ['Users'],
+                'ClubPracticeGroups',
+                'Places',
+                'ClubWorkouts',
+            ])
+            ->where(['SeasonPractices.season_id' => $season->id])
+            ->orderBy(['SeasonPractices.date' => 'ASC', 'SeasonPractices.start_time' => 'ASC'])
+            ->all()->toList();
+
+        // Mark which practices the current coach is assigned to
+        $myPracticeIds = [];
+        foreach ($practices as $practice) {
+            foreach ($practice->club_coaches as $c) {
+                if ($coach && $c->id === $coach->id) {
+                    $myPracticeIds[] = $practice->id;
+                    break;
+                }
+            }
+        }
+
+        // Swimmers registered in the current season (non-coach memberships)
+        // is_coach_membership may be NULL (legacy rows) — treat NULL as false
+        $swimmers = $this->fetchTable('SeasonMemberships')->find()
+            ->contain(['Users', 'ClubPracticeGroups'])
+            ->where([
+                'SeasonMemberships.season_id'    => $season->id,
+                'SeasonMemberships.is_cancelled' => false,
+                'OR' => [
+                    'SeasonMemberships.is_coach_membership' => false,
+                    'SeasonMemberships.is_coach_membership IS' => null,
+                ],
+            ])
+            ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
+            ->all()->toList();
+
+        // Practice groups present in this season
+        $practiceGroups = $this->fetchTable('ClubPracticeGroups')
+            ->find('translations')
+            ->innerJoinWith('SeasonPractices', fn($q) => $q->where(['SeasonPractices.season_id' => $season->id]))
+            ->groupBy(['ClubPracticeGroups.id'])
+            ->orderBy(['ClubPracticeGroups.sort_order' => 'ASC'])
+            ->all()->toList();
+
+        // Batch-load attendance data for all swimmers (typical days + lane) in one query
+        $attendance = $this->fetchTable('SeasonPracticesSeasonMemberships')->unhydratedFind();
+        $attendanceRows = $attendance
+            ->select([
+                'user_id'     => 'SeasonMemberships.user_id',
+                // DAYOFWEEK returns 1=Sunday, which the $dayNames map below assumes.
+                'day_of_week' => $attendance->expr('DAYOFWEEK(SeasonPractices.date)'),
+                'lane'        => 'SeasonPracticesSeasonMemberships.lane',
+            ])
+            ->innerJoinWith('SeasonPractices')
+            ->innerJoinWith('SeasonMemberships')
+            ->where([
+                'SeasonPractices.is_cancelled'   => 0,
+                'SeasonPractices.season_id'      => $season->id,
+                'SeasonMemberships.season_id'    => $season->id,
+                'SeasonMemberships.is_cancelled' => 0,
+            ])
+            ->all()
+            ->toList();
+
+        // Compute typical days and typical lane per swimmer
+        $dayNames = [1=>'Sun',2=>'Mon',3=>'Tue',4=>'Wed',5=>'Thu',6=>'Fri',7=>'Sat'];
+        $swimmerAttendance = []; // user_id => ['days'=>[dow=>count], 'lanes'=>[lane=>count]]
+        foreach ($attendanceRows as $row) {
+            $uid = $row['user_id'];
+            if (!isset($swimmerAttendance[$uid])) {
+                $swimmerAttendance[$uid] = ['days' => [], 'lanes' => []];
+            }
+            $dow = (int)$row['day_of_week'];
+            $swimmerAttendance[$uid]['days'][$dow] = ($swimmerAttendance[$uid]['days'][$dow] ?? 0) + 1;
+            if (!empty($row['lane'])) {
+                $lane = (int)$row['lane'];
+                $swimmerAttendance[$uid]['lanes'][$lane] = ($swimmerAttendance[$uid]['lanes'][$lane] ?? 0) + 1;
+            }
+        }
+        // Resolve to labels
+        $swimmerStats = [];
+        foreach ($swimmerAttendance as $uid => $data) {
+            arsort($data['days']);
+            $maxDay = max($data['days']);
+            $typicalDays = [];
+            foreach ($data['days'] as $dow => $cnt) {
+                if ($cnt >= $maxDay * 0.5) {
+                    $typicalDays[] = $dayNames[$dow] ?? (string)$dow;
+                }
+            }
+            arsort($data['lanes']);
+            $swimmerStats[$uid] = [
+                'typical_days' => $typicalDays,
+                'typical_lane' => !empty($data['lanes']) ? (int)array_key_first($data['lanes']) : null,
+                'total'        => array_sum($data['days']),
+            ];
+        }
+
+        $this->set(compact(
+            'season',
+            'coach',
+            'practices',
+            'myPracticeIds',
+            'swimmers',
+            'practiceGroups',
+            'swimmerStats',
+        ));
+        $this->set('title', __('Coaching Dashboard'));
+
+        return null;
+    }
+
+    /**
+     * Assign the current coach to a practice.
+     */
+    public function assign(int $practiceId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+
+        $season = $this->_currentSeason();
+        $coach  = $season ? $this->_currentCoach($season) : null;
+
+        if (!$season || !$coach) {
+            $this->Flash->error(__('Session expired — please reload.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $practicesTable = $this->fetchTable('SeasonPractices');
+        $practice = $practicesTable->get($practiceId, contain: ['ClubCoaches']);
+
+        if ((int)$practice->season_id !== (int)$season->id) {
+            $this->Flash->error(__('Invalid practice.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        // Check not already assigned
+        foreach ($practice->club_coaches as $c) {
+            if ($c->id === $coach->id) {
+                $this->Flash->warning(__('You are already assigned to this practice.'));
+
+                return $this->redirect(['action' => 'index']);
+            }
+        }
+
+        $practicesTable->ClubCoaches->link($practice, [$coach]);
+        $this->Flash->success(__('You have been assigned to this practice.'));
+
+        return $this->redirect(['action' => 'index']);
+    }
+
+    /**
+     * Swimmer profile view for coaches.
+     */
+    public function swimmer(string $userId): ?Response
+    {
+        $season = $this->_currentSeason();
+        $coach  = $season ? $this->_currentCoach($season) : null;
+
+        if (!$season || !$this->_mayCoach($coach)) {
+            $this->Flash->error(__('You are not registered as a coach for the current season.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $swimmer = $this->fetchTable('Users')->get($userId, contain: []);
+
+        $swimmerStats  = SwimmerStats::loadMeetStats($userId);
+        $orderedEvents = SwimmerStats::orderedEvents();
+        $strokeOrder   = SwimmerStats::strokeOrder();
+        $bests         = SwimmerStats::loadPersonalBests($userId);
+        // The swimmer's package for this season decides the window their
+        // attendance is measured over -- a Fall-session swimmer is not averaged
+        // across a season sold in two halves.
+        $swimmerPackage = $this->fetchTable('SeasonMemberships')->find()
+            ->contain(['SeasonMembershipPackages'])
+            ->where([
+                'SeasonMemberships.user_id'      => $userId,
+                'SeasonMemberships.season_id'    => $season->id,
+                'SeasonMemberships.is_cancelled' => false,
+            ])
+            ->orderBy(['SeasonMemberships.created' => 'DESC'])
+            ->first()?->season_membership_package;
+
+        $practiceStats = SwimmerStats::loadPracticeStats($userId, $season, $swimmerPackage);
+        // Beside the official ones, and never one of them. See PracticeTimeComparison.
+        $practiceTimes = (new PracticeTimeComparison($this->lang))->forSwimmer($userId);
+
+        $serviceLinksRaw = $this->fetchTable('UserSwimServices')->find()
+            ->where(['user_id' => $userId])->all()->toList();
+        $swimServiceLinks = array_reduce($serviceLinksRaw, function ($carry, $link) {
+            $carry[$link->service_identifier][] = $link;
+            return $carry;
+        }, []);
+        // Coaches manage their swimmers' links from a leadership screen, so this
+        // follows the per-service switch but not the members' own fetch toggle.
+        $availableServices = SwimServiceRegistry::enabled();
+
+        $this->set(compact(
+            'swimmer',
+            'season',
+            'coach',
+            'swimmerStats',
+            'orderedEvents',
+            'strokeOrder',
+            'bests',
+            'practiceStats',
+            'practiceTimes',
+            'swimServiceLinks',
+            'availableServices',
+        ));
+        $this->set('isOwnProfile', false);
+        $this->set('title', h($swimmer->first_name . ' ' . $swimmer->last_name));
+
+        return null;
+    }
+
+    /**
+     * GET /coaching/swimmer-search — proxy external service swimmer autocomplete.
+     */
+    public function swimmerSearch(): Response
+    {
+        $this->request->allowMethod(['get']);
+        $this->viewBuilder()->disableAutoLayout();
+
+        $query     = trim((string)$this->request->getQuery('q'));
+        $serviceId = trim((string)$this->request->getQuery('service'));
+        $service   = SwimServiceRegistry::getEnabled($serviceId);
+
+        if ($service === null || strlen($query) < 2) {
+            return $this->response->withType('application/json')->withStringBody('[]');
+        }
+
+        try {
+            $swimmers = $service->searchSwimmers($query);
+            $result = array_map(fn($s) => [
+                'id'           => $s->externalId,
+                'display_name' => $s->displayName,
+                'club_code'    => $s->clubCode,
+            ], $swimmers);
+            return $this->response->withType('application/json')->withStringBody(json_encode($result));
+        } catch (Throwable $e) {
+            return $this->response->withStatus(502)->withType('application/json')
+                ->withStringBody(json_encode(['error' => $e->getMessage()]));
+        }
+    }
+
+    /**
+     * POST /coaching/swimmer-service-link — link a service identity to a swimmer.
+     */
+    public function swimmerServiceLink(): Response
+    {
+        $this->request->allowMethod(['post']);
+        $this->viewBuilder()->disableAutoLayout();
+
+        $targetUserId = trim((string)$this->request->getData('swimmer_user_id'));
+        $serviceId    = trim((string)$this->request->getData('service_identifier'));
+        $externalId   = trim((string)$this->request->getData('external_id'));
+        $displayName  = trim((string)$this->request->getData('display_name'));
+
+        if ($targetUserId === '' || $serviceId === '' || $externalId === '') {
+            return $this->response->withStatus(400)->withType('application/json')
+                ->withStringBody(json_encode(['error' => 'Missing required fields']));
+        }
+
+        $table    = $this->fetchTable('UserSwimServices');
+        $existing = $table->find()->where([
+            'user_id'            => $targetUserId,
+            'service_identifier' => $serviceId,
+            'external_id'        => $externalId,
+        ])->first();
+
+        if ($existing === null) {
+            $existing = $table->newEntity([
+                'user_id'            => $targetUserId,
+                'service_identifier' => $serviceId,
+                'external_id'        => $externalId,
+            ]);
+        }
+        $existing->display_name = $displayName ?: null;
+        $table->saveOrFail($existing);
+
+        return $this->response->withType('application/json')
+            ->withStringBody(json_encode(['success' => true]));
+    }
+
+    /**
+     * POST /coaching/swimmer-service-fetch — fetch & import times for a swimmer (coaches import directly).
+     */
+    public function swimmerServiceFetch(): Response
+    {
+        $this->request->allowMethod(['post']);
+        $this->viewBuilder()->disableAutoLayout();
+
+        $targetUserId = trim((string)$this->request->getData('swimmer_user_id'));
+        $serviceId    = trim((string)$this->request->getData('service_identifier'));
+        $externalId   = trim((string)$this->request->getData('external_id'));
+
+        if ($targetUserId === '' || $serviceId === '' || $externalId === '') {
+            return $this->response->withStatus(400)->withType('application/json')
+                ->withStringBody(json_encode(['error' => 'Missing required fields']));
+        }
+
+        $service = SwimServiceRegistry::getEnabled($serviceId);
+        if ($service === null) {
+            return $this->response->withStatus(400)->withType('application/json')
+                ->withStringBody(json_encode(['error' => 'Unknown service']));
+        }
+
+        try {
+            set_time_limit(300);
+
+            $meetStubs = $service->fetchMeets($externalId);
+
+            $alreadyFetched = empty($meetStubs) ? [] : $this->fetchTable('MeetExternalIds')
+                ->fetchedExternalIdsForUser($targetUserId, $serviceId);
+
+            $meets = [];
+            foreach ($meetStubs as $stub) {
+                if (in_array($stub->externalId, $alreadyFetched, true)) continue;
+                try {
+                    $fetched = $service->fetchMeet($externalId, $stub->externalId);
+                    $meets[] = new \App\Service\Swim\Dto\ParsedMeet(
+                        externalId: $stub->externalId,
+                        name:       $stub->name ?: $fetched->name,
+                        startDate:  $stub->startDate ?? $fetched->startDate,
+                        location:   $stub->location ?? $fetched->location,
+                        entries:    $fetched->entries,
+                        clubCode:   $stub->clubCode,
+                    );
+                } catch (Throwable) {
+                    // Skip meets that fail to load
+                }
+            }
+
+            $importer = new TimeEntryImporter();
+            $result   = $importer->importDirect($targetUserId, $serviceId, $meets);
+
+            return $this->response->withType('application/json')->withStringBody(json_encode([
+                'success' => true,
+                'created' => $result['created'],
+                'skipped' => $result['skipped'],
+            ]));
+        } catch (Throwable $e) {
+            return $this->response->withStatus(502)->withType('application/json')
+                ->withStringBody(json_encode(['error' => $e->getMessage()]));
+        }
+    }
+
+    /**
+     * Add or edit the workout attached to a practice.
+     */
+    public function workout(int $practiceId): ?Response
+    {
+        $season = $this->_currentSeason();
+        $coach  = $season ? $this->_currentCoach($season) : null;
+
+        if (!$season || !$this->_mayCoach($coach)) {
+            $this->Flash->error(__('You are not registered as a coach for the current season.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $practicesTable = $this->fetchTable('SeasonPractices');
+        $practice = $practicesTable->get($practiceId, contain: ['ClubWorkouts', 'ClubPracticeGroups', 'Places']);
+
+        if ((int)$practice->season_id !== (int)$season->id) {
+            $this->Flash->error(__('Invalid practice.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $workoutsTable = $this->fetchTable('ClubWorkouts');
+
+        // Load or create the workout entity
+        if ($practice->club_workout_id) {
+            $workout = $workoutsTable->find('translations')->where(['ClubWorkouts.id' => $practice->club_workout_id])->firstOrFail();
+        } else {
+            $workout = $workoutsTable->newEmptyEntity();
+        }
+
+        if ($this->request->is(['post', 'put'])) {
+            $userId   = $this->request->getAttribute('identity')->get('id');
+            $data     = $this->request->getData();
+
+            $workout = $workoutsTable->patchEntity($workout, $data);
+            $workout->created_by  = $workout->created_by ?? $userId;
+            $workout->modified_by = $userId;
+
+            if ($workoutsTable->save($workout)) {
+                // Link the workout to the practice if not already linked
+                if (!$practice->club_workout_id) {
+                    $practice->club_workout_id = $workout->id;
+                    $practicesTable->saveOrFail($practice);
+                }
+                $this->Flash->success(__('Workout saved.'));
+
+                return $this->redirect(['action' => 'index']);
+            }
+            $this->Flash->error(__('Could not save the workout. Please check the form.'));
+        }
+
+        $workoutTypes = $workoutsTable->ClubWorkoutTypes->find('list', keyField: 'id', valueField: 'name')->all();
+
+        $this->set(compact('practice', 'workout', 'workoutTypes', 'season', 'coach'));
+        $this->set('title', __('Workout for {0}', $practice->name));
+
+        return null;
+    }
+
+    /**
+     * Remove the current coach from a practice.
+     */
+    public function unassign(int $practiceId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+
+        $season = $this->_currentSeason();
+        $coach  = $season ? $this->_currentCoach($season) : null;
+
+        if (!$season || !$coach) {
+            $this->Flash->error(__('Session expired — please reload.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $practicesTable = $this->fetchTable('SeasonPractices');
+        $practice = $practicesTable->get($practiceId, contain: ['ClubCoaches']);
+
+        if ((int)$practice->season_id !== (int)$season->id) {
+            $this->Flash->error(__('Invalid practice.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        $practicesTable->ClubCoaches->unlink($practice, [$coach]);
+        $this->Flash->success(__('You have been removed from this practice.'));
+
+        return $this->redirect(['action' => 'index']);
+    }
+}

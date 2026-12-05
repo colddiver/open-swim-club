@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The season's Registrations tab after the registrar's screen took over the filing: the column is
+    now a report, not a control. A tick means the club has filed that swimmer; there is nothing to
+    save here, and the tab next door is where the filing is done.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" role="img"
+     aria-label="{{The Registrations tab, showing a read-only registered column}}">
+
+    <!-- Tab strip -->
+    <line x1="8" y1="42" x2="632" y2="42" stroke="var(--bs-border-color, #dee2e6)" stroke-width="1.5"/>
+    <text class="hf-t-mut" x="20" y="34">{{Overview}}</text>
+    <rect class="hf-tab-on" x="90" y="16" width="118" height="27" rx="5"/>
+    <rect class="hf-panel" x="90" y="38" width="118" height="6" stroke="none"/>
+    <text class="hf-t hf-t-b" x="106" y="34">{{Registrations}}</text>
+    <text class="hf-t-mut" x="224" y="34">{{the governing body}}</text>
+    <text class="hf-t-mut" x="374" y="34">{{Practices}}</text>
+    <text class="hf-t-mut" x="454" y="34">{{Finances}}</text>
+
+    <circle class="hf-call" cx="224" cy="16" r="13"/>
+    <text class="hf-call-t" x="224" y="21" text-anchor="middle">2</text>
+
+    <rect class="hf-panel" x="8" y="58" width="624" height="130" rx="6"/>
+    <rect class="hf-bar" x="8" y="58" width="624" height="24" rx="6"/>
+    <rect class="hf-bar" x="8" y="74" width="624" height="8"/>
+    <text class="hf-t-sm hf-t-b" x="24" y="75">{{Member}}</text>
+    <text class="hf-t-sm hf-t-b" x="360" y="75">{{Registered with the governing body}}</text>
+
+    <!-- Rows -->
+    <text class="hf-t-sm" x="24" y="106">A. Swimmer</text>
+    <rect class="hf-btn-cta" x="470" y="94" width="16" height="16" rx="3"/>
+    <text class="hf-t-cta" x="478" y="107" text-anchor="middle">✓</text>
+    <circle class="hf-call" cx="470" cy="94" r="13"/>
+    <text class="hf-call-t" x="470" y="99" text-anchor="middle">1</text>
+
+    <text class="hf-t-sm" x="24" y="140">B. Swimmer</text>
+    <rect class="hf-field" x="470" y="128" width="16" height="16" rx="3"/>
+
+    <text class="hf-t-sm" x="24" y="174">C. Swimmer</text>
+    <rect class="hf-btn-cta" x="470" y="162" width="16" height="16" rx="3"/>
+    <text class="hf-t-cta" x="478" y="175" text-anchor="middle">✓</text>
+</svg>

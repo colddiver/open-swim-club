@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The stopwatch face. Drawn dark because it is dark — a black panel with a large cyan monospace
+    readout, meant to be legible at arm's length on a phone at the side of a pool. Reset and Save
+    appear only once the watch has been stopped, which is why they are drawn below the main pair.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 300" role="img"
+     aria-label="{{The stopwatch, with Start and Lap above Reset and Save time}}">
+
+    <rect x="8" y="8" width="364" height="284" rx="8" fill="#111"/>
+
+    <!-- Header -->
+    <rect class="hf-btn-info" x="8" y="8" width="364" height="30" rx="8"/>
+    <rect class="hf-btn-info" x="8" y="28" width="364" height="10"/>
+    <text class="hf-t-cta hf-t-b" x="26" y="29">{{Stopwatch}}</text>
+
+    <!-- Readout -->
+    <text x="190" y="104" text-anchor="middle" fill="#0ff"
+          style="font-family:monospace;font-size:44px;font-weight:700">01:23.45</text>
+    <text x="190" y="128" text-anchor="middle" fill="#adb5bd"
+          style="font-family:monospace;font-size:15px">+00:28.10</text>
+
+    <!-- Lap list -->
+    <text x="190" y="154" text-anchor="middle" fill="#adb5bd" style="font-size:11px">1 · 00:27.80    2 · 00:27.55</text>
+
+    <!-- Start / Lap -->
+    <rect class="hf-btn-ok" x="26" y="176" width="160" height="46" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="106" y="205" text-anchor="middle">{{Start}}</text>
+    <rect x="194" y="176" width="160" height="46" rx="5" fill="#6c757d"/>
+    <text x="274" y="205" text-anchor="middle" fill="#fff" style="font-size:13px;font-weight:600">{{Lap}}</text>
+
+    <circle class="hf-call" cx="26" cy="176" r="13"/>
+    <text class="hf-call-t" x="26" y="181" text-anchor="middle">1</text>
+    <circle class="hf-call" cx="354" cy="176" r="13"/>
+    <text class="hf-call-t" x="354" y="181" text-anchor="middle">2</text>
+
+    <!-- Reset / Save, shown once stopped -->
+    <rect x="26" y="234" width="160" height="34" rx="5" fill="none" stroke="#f8f9fa" stroke-width="1.5"/>
+    <text x="106" y="256" text-anchor="middle" fill="#f8f9fa" style="font-size:12px">{{Reset}}</text>
+    <rect x="194" y="234" width="160" height="34" rx="5" fill="var(--bs-warning, #ffc107)"/>
+    <text x="274" y="256" text-anchor="middle" fill="#000" style="font-size:12px;font-weight:600">{{Save time}}</text>
+
+    <circle class="hf-call" cx="354" cy="234" r="13"/>
+    <text class="hf-call-t" x="354" y="239" text-anchor="middle">3</text>
+</svg>

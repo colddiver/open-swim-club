@@ -1,0 +1,75 @@
+{#
+ * Open Swim Club admin index template — Bootstrap 5 card table, icon action buttons,
+ * paging element. Generates Admin/ModelName/index.php.
+ *
+ * Column logic:
+ *   - First column: displayField (may be a TranslateBehavior field) → links to view
+ *   - Remaining: non-system schema fields (BelongsTo FKs resolved to related name)
+ *   - Last column: view / edit / delete icon buttons
+#}
+{# pluralHumanName "Coach Roles" → url slug "coach-roles" #}
+{% set urlSlug = pluralHumanName|replace({' ': '-'})|lower %}
+{% set indexFields = Bake.filterFields(fields, schema, modelObject, indexColumns, ['binary', 'text']) %}
+<?php
+/**
+ * @var \{{ namespace }}\View\AppView $this
+ * @var iterable<\{{ entityClass }}> ${{ pluralVar }}
+ */
+$this->assign('title', __('{{ pluralHumanName }}'));
+?>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New {{ singularHumanName }}'), '/admin/{{ urlSlug }}/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th><?= __('{{ displayField|humanize }}') ?></th>
+{% for field in indexFields %}
+    {%~ if field not in primaryKey and field != displayField and field not in ['created', 'modified', 'created_by', 'modified_by'] %}
+                    <th><?= __('{{ field|humanize }}') ?></th>
+    {%~ endif %}
+{% endfor %}
+                    <th class="text-end"><?= __('Actions') ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach (${{ pluralVar }} as ${{ singularVar }}): ?>
+                <tr>
+                    <td><?= $this->Html->link(hd(${{ singularVar }}->{{ displayField }} ?? ''), '/admin/{{ urlSlug }}/view/' . ${{ singularVar }}->id) ?></td>
+{% for field in indexFields %}
+    {%~ if field not in primaryKey and field != displayField and field not in ['created', 'modified', 'created_by', 'modified_by'] %}
+        {%~ set isKey = false %}
+        {%~ if associations.BelongsTo is defined %}
+            {%~ for alias, details in associations.BelongsTo %}
+                {%~ if field == details.foreignKey %}
+                    {%~ set isKey = true %}
+                    <td><?= ${{ singularVar }}->hasValue('{{ details.property }}') ? hd(${{ singularVar }}->{{ details.property }}->{{ details.displayField }} ?? '') : '' ?></td>
+                {%~ endif %}
+            {%~ endfor %}
+        {%~ endif %}
+        {%~ if not isKey %}
+            {%~ set columnData = Bake.columnData(field, schema) %}
+            {%~ if columnData.type == 'boolean' %}
+                    <td><?= ${{ singularVar }}->{{ field }} ? __('Yes') : __('No') ?></td>
+            {%~ elseif columnData.type in ['integer', 'float', 'decimal', 'biginteger', 'smallinteger', 'tinyinteger'] %}
+                    <td><?= ${{ singularVar }}->{{ field }} !== null ? $this->Number->format(${{ singularVar }}->{{ field }}) : '' ?></td>
+            {%~ else %}
+                    <td><?= hd(${{ singularVar }}->{{ field }} ?? '') ?></td>
+            {%~ endif %}
+        {%~ endif %}
+    {%~ endif %}
+{% endfor %}
+                    <td class="text-end text-nowrap">
+                        <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/{{ urlSlug }}/view/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/{{ urlSlug }}/edit/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
+                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/{{ urlSlug }}/delete/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'), 'confirm' => __('Delete this {{ singularHumanName|lower }}?')]) ?>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="mt-3"><?= $this->element('paging') ?></div>

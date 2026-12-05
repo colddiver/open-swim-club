@@ -1,0 +1,77 @@
+# Rédiger les courriels que le site envoie
+
+Chaque courriel envoyé par ce site provient d'un modèle. Il y en a une trentaine, installés pour la
+plupart lors de la configuration du site, et vous les modifiez plutôt que de les écrire.
+
+*Administration → Courriels → Modèles.*
+
+> **Qui peut le faire :** les dirigeants du club et les administrateurs.
+
+## Un courriel est fait de trois choses
+
+![L'enveloppe, le corps, et les jetons qui remplissent les détails.](figures/template-parts.svg)
+
+**L'enveloppe** est l'habillage extérieur aux couleurs du club — l'en-tête, le pied de page, les
+styles. Elle contient `{{body}}` à l'endroit où va le message, elle est généralement commune et on
+y touche rarement. Modifiez-la une fois et tous les courriels qui l'utilisent changent.
+
+**Le corps** est le message : les mots propres à ce courriel-là. C'est la partie que vous modifiez.
+
+**Les jetons** sont les blancs que le site remplit à l'envoi. `{{user.first_name}}` devient le prénom
+du membre ; `{{season.name}}` devient la saison. Chaque modèle énumère les jetons qu'il peut
+utiliser, car ils proviennent de ce dont le courriel *parle* : un courriel d'adhésion peut nommer le
+forfait, un courriel de boutique ne le peut pas.
+
+Un jeton que le site ne reconnaît pas ne déclenche aucun avertissement. Il arrive dans la boîte de
+réception du membre exactement tel que vous l'avez tapé — copiez-les donc depuis la liste plutôt que
+de mémoire.
+
+## Les trois sortes
+
+![Chaque sorte atteint un écran différent.](figures/template-kinds.svg)
+
+**Système / transactionnel** — la grande majorité. Une personne, un événement : une inscription
+confirmée, un remboursement émis, une invitation envoyée. C'est ce qu'utilisent les déclencheurs, et
+le sujet *Les courriels automatiques* explique quand chacun part.
+
+**Infolettre** — assemblée à partir du contenu de la saison sur une période. Elle se comporte assez
+différemment pour avoir son propre écran ; voyez *Envoyer une infolettre*.
+
+**Diffusion de groupe** — un message que vous rédigez, envoyé à un groupe de votre choix.
+
+La sorte est fixée à la création du modèle et détermine quels écrans le proposent. Un modèle
+système ne paraît pas dans la liste d'envoi à un groupe, et un modèle d'infolettre est le seul à
+faire apparaître la case de période.
+
+## Les deux langues
+
+Un modèle porte un objet et un corps **pour chaque langue utilisée par le club**, et les membres
+reçoivent celui qui correspond à leur préférence.
+
+Modifier une langue laisse l'autre intacte — et c'est là le piège. Un modèle modifié en anglais
+seulement continuera d'envoyer l'ancienne formulation française aux membres francophones, sans que
+rien ne vous le signale. Si vous changez l'anglais, changez le français dans la même séance.
+
+Lorsqu'une langue manque tout à fait, le site se rabat sur l'anglais plutôt que de ne rien envoyer.
+C'est un filet de sécurité, non un plan.
+
+## Désactiver un modèle
+
+Un modèle inactif n'est proposé nulle part et n'est pas envoyé. La désactivation est la bonne façon
+de retirer une formulation que vous pourriez vouloir retrouver ; le supprimer casse tout déclencheur
+qui le vise, et un déclencheur dont le modèle a disparu ne fait tout simplement rien le moment venu.
+
+## Revenir à l'original
+
+Les modèles sont installés à partir des données initiales du site, et cette copie reste disponible.
+Si vous en modifiez un jusqu'à le regretter, la formulation d'origine peut être rétablie en ligne de
+commande :
+
+```
+bin/cake resync_email_template <slug>
+```
+
+Cela rétablit l'objet et le corps dans toutes les langues à partir de la version livrée, en écartant
+vos modifications à ce modèle.
+
+Voyez aussi *Les courriels automatiques* et *Envoyer une infolettre, et autres courriels de groupe*.

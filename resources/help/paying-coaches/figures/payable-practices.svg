@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why a coach with a full season ahead of them is owed nothing. The season strip is drawn whole,
+    with today cutting across it, because the mistake this prevents is reading a coach's assigned
+    practices as their outstanding balance — which makes every coach look owed a season's pay.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 270" role="img"
+     aria-label="{{Which of a coach's practices are payable: past, not cancelled, not yet paid}}">
+
+    <text class="hf-t hf-t-b" x="8" y="26">{{A coach’s practices, across the season}}</text>
+
+    <!-- The season strip -->
+    <rect class="hf-panel" x="8" y="38" width="624" height="56" rx="6"/>
+
+    <!-- Past, paid -->
+    <rect class="hf-bar" x="16" y="48" width="130" height="36" rx="4"/>
+    <text class="hf-t-mut" x="81" y="64" text-anchor="middle">{{Already settled}}</text>
+    <text class="hf-t-mut" x="81" y="78" text-anchor="middle">{{Sep – Oct}}</text>
+
+    <!-- Past, cancelled -->
+    <rect class="hf-bar" x="152" y="48" width="72" height="36" rx="4"/>
+    <text class="hf-t-mut" x="188" y="70" text-anchor="middle">{{Cancelled}}</text>
+
+    <!-- Past, unpaid — the payable ones -->
+    <rect class="hf-btn-ok" x="230" y="48" width="130" height="36" rx="4"/>
+    <text class="hf-t-cta hf-t-b" x="295" y="64" text-anchor="middle">{{Payable}}</text>
+    <text class="hf-t-cta" x="295" y="78" text-anchor="middle">{{Nov – Dec}}</text>
+
+    <!-- Future -->
+    <rect class="hf-field" x="372" y="48" width="252" height="36" rx="4"/>
+    <text class="hf-t-mut" x="498" y="64" text-anchor="middle">{{Not yet coached}}</text>
+    <text class="hf-t-mut" x="498" y="78" text-anchor="middle">{{Jan – Jun}}</text>
+
+    <!-- Today -->
+    <line x1="366" y1="32" x2="366" y2="104" stroke="var(--bs-danger, #dc3545)" stroke-width="2"/>
+    <text class="hf-t-sm hf-t-b" x="366" y="26" text-anchor="middle" fill="var(--bs-danger, #dc3545)">{{Today}}</text>
+
+    <!-- The three conditions -->
+    <rect class="hf-panel" x="8" y="118" width="200" height="72" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="142">{{It has happened}}</text>
+    <text class="hf-t-mut" x="24" y="162">{{On or before today}}</text>
+    <text class="hf-t-mut" x="24" y="178">{{— the one usually missed}}</text>
+
+    <rect class="hf-panel" x="220" y="118" width="200" height="72" rx="6"/>
+    <text class="hf-t hf-t-b" x="236" y="142">{{It went ahead}}</text>
+    <text class="hf-t-mut" x="236" y="162">{{Not cancelled}}</text>
+
+    <rect class="hf-panel" x="432" y="118" width="200" height="72" rx="6"/>
+    <text class="hf-t hf-t-b" x="448" y="142">{{It is unpaid}}</text>
+    <text class="hf-t-mut" x="448" y="162">{{Not settled already}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="222">{{The same rule decides whether Pay does anything and what the}}</text>
+    <text class="hf-t-sm hf-t-mut" x="8" y="240">{{payment screen offers, so the button and the page always agree.}}</text>
+</svg>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The practice page, drawn as a coach meets it: the left sidebar with the details card and the
+    two full-width action buttons stacked under it, and the roster panels to the right.
+
+    Accuracy notes, because a drawing that puts a button in the wrong place is worse than no
+    drawing — somebody scans for it there and concludes the page is broken:
+
+      - Attendance and Stopwatch are full-width buttons stacked in the sidebar, not a toolbar.
+      - Attendance is green (btn-success), Stopwatch blue (btn-primary). Those are the landmarks
+        people actually navigate by, so the figure uses the same two colours.
+      - On a phone the sidebar stacks above the panels rather than beside them; the order of the
+        buttons, which is what the steps refer to, is the same either way.
+
+    Labels are {{tokens}} resolved through the application's own catalogue, so this captions a
+    button exactly as the button captions itself, in whatever language the reader is using.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{The practice page, with the Attendance button above the roster}}">
+
+    <!-- ── Left sidebar ─────────────────────────────────────────────────── -->
+
+    <!-- Practice Details card -->
+    <rect class="hf-panel" x="8" y="8" width="196" height="104" rx="6"/>
+    <rect class="hf-bar" x="8" y="8" width="196" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="26" width="196" height="8"/>
+    <text class="hf-t-sm hf-t-b" x="20" y="26">{{Practice Details}}</text>
+
+    <text class="hf-t-mut" x="20" y="52">{{Date}}</text>
+    <text class="hf-t-sm" x="96" y="52">{{Monday}}</text>
+    <text class="hf-t-mut" x="20" y="72">{{Time}}</text>
+    <text class="hf-t-sm" x="96" y="72">18:00 – 19:30</text>
+    <text class="hf-t-mut" x="20" y="92">{{Place}}</text>
+    <text class="hf-t-sm" x="96" y="92">—</text>
+
+    <!-- Attendance: full width, green -->
+    <rect class="hf-btn-ok" x="8" y="122" width="196" height="38" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="106" y="146" text-anchor="middle">{{Attendance}}</text>
+
+    <!-- Stopwatch: full width, blue -->
+    <rect class="hf-btn-info" x="8" y="170" width="196" height="38" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="106" y="194" text-anchor="middle">{{Stopwatch}}</text>
+
+    <!-- Callout 1 on the Attendance button -->
+    <circle class="hf-call" cx="204" cy="122" r="13"/>
+    <text class="hf-call-t" x="204" y="127" text-anchor="middle">1</text>
+
+    <!-- ── Right column: the two roster panels, side by side ────────────── -->
+
+    <rect class="hf-panel" x="222" y="8" width="200" height="200" rx="6"/>
+    <rect class="hf-bar" x="222" y="8" width="200" height="26" rx="6"/>
+    <rect class="hf-bar" x="222" y="26" width="200" height="8"/>
+    <text class="hf-t-sm hf-t-b" x="234" y="26">{{Attendance}}</text>
+
+    <text class="hf-t-sm" x="234" y="56">{{Lane}} 1 — 4</text>
+    <text class="hf-t-sm" x="234" y="76">{{Lane}} 2 — 5</text>
+    <text class="hf-t-mut" x="234" y="96">{{No lane}} — 1</text>
+
+    <!-- Practice Times, drawn faintly: on the page, but not what this topic is about -->
+    <rect class="hf-panel" x="432" y="8" width="200" height="200" rx="6" opacity="0.45"/>
+    <rect class="hf-bar" x="432" y="8" width="200" height="26" rx="6" opacity="0.45"/>
+    <rect class="hf-bar" x="432" y="26" width="200" height="8" opacity="0.45"/>
+    <text class="hf-t-mut" x="444" y="26">{{Practice Times}}</text>
+
+    <text class="hf-t-mut" x="8" y="232">{{On a phone these stack, and the buttons come first.}}</text>
+</svg>

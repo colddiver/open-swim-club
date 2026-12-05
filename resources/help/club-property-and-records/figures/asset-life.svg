@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why retiring equipment is a state and not a deletion. The discarded box is drawn still on the
+    line rather than removed from it, because that is the whole point: the club's answer to "what
+    happened to the old timing system" has to survive the system leaving.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 200" role="img"
+     aria-label="{{An asset stays on the list after it is discarded, with the date it went}}">
+
+    <rect class="hf-panel" x="8" y="40" width="180" height="82" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="66">{{In service}}</text>
+    <text class="hf-t-mut" x="24" y="88">{{Quantity, cost, serial}}</text>
+    <text class="hf-t-sm" x="24" y="108">{{Custodian}}: A. Member</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M188 81 H222"/>
+    </g>
+    <path d="M228 81 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <text class="hf-t-mut" x="205" y="70" text-anchor="middle">{{Moves}}</text>
+
+    <rect class="hf-panel" x="232" y="40" width="180" height="82" rx="6"/>
+    <text class="hf-t hf-t-b" x="248" y="66">{{In service}}</text>
+    <text class="hf-t-mut" x="248" y="88">{{Same item}}</text>
+    <text class="hf-t-sm" x="248" y="108">{{Custodian}}: B. Member</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M412 81 H446"/>
+    </g>
+    <path d="M452 81 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <rect class="hf-panel" x="456" y="40" width="176" height="82" rx="6" stroke="var(--bs-secondary-color, #6c757d)" stroke-dasharray="5 4"/>
+    <text class="hf-t hf-t-b" x="472" y="66">{{Discarded}}</text>
+    <text class="hf-t-mut" x="472" y="88">{{With the date it went}}</text>
+    <text class="hf-t-sm" x="472" y="108">{{Still on the list}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="156">{{Deleting the row would answer nothing. An insurer, an auditor or next year’s}}</text>
+    <text class="hf-t-sm hf-t-mut" x="8" y="174">{{committee all ask what the club used to own — and what became of it.}}</text>
+</svg>

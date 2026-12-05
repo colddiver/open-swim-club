@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    One value, many referrers. The arrows point inward at the library rather than outward from it,
+    because the useful mental move is the reverse of the obvious one: you do not copy a sentence
+    into three places, you write it once and let three places ask for it.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img"
+     aria-label="{{One token holds the value in every language, and a carousel, a page and an email all refer to it}}">
+
+    <!-- The referrers -->
+    <rect class="hf-panel" x="8" y="16" width="170" height="44" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="22" y="36">{{A carousel slide}}</text>
+    <text class="hf-t-mut" x="22" y="52">{{img.meet-warmup}}</text>
+
+    <rect class="hf-panel" x="8" y="78" width="170" height="44" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="22" y="98">{{A page}}</text>
+    <text class="hf-t-mut" x="22" y="114">{{club.tagline}}</text>
+
+    <rect class="hf-panel" x="8" y="140" width="170" height="44" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="22" y="160">{{An email}}</text>
+    <text class="hf-t-mut" x="22" y="176">{{club.tagline}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M178 38 H210 Q222 38 222 62 V98"/>
+        <path d="M178 100 H222"/>
+        <path d="M178 162 H210 Q222 162 222 138 V102"/>
+    </g>
+    <path d="M228 100 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- The library -->
+    <rect class="hf-panel" x="232" y="16" width="400" height="168" rx="6"/>
+    <rect class="hf-bar" x="232" y="16" width="400" height="30" rx="6"/>
+    <rect class="hf-bar" x="232" y="36" width="400" height="10"/>
+    <text class="hf-t hf-t-b" x="250" y="37">{{Written once, here}}</text>
+
+    <rect class="hf-chip" x="250" y="62" width="364" height="26" rx="4"/>
+    <text class="hf-t-chip" x="262" y="80">en · “Swim for fitness”</text>
+
+    <rect class="hf-chip" x="250" y="96" width="364" height="26" rx="4"/>
+    <text class="hf-t-chip" x="262" y="114">fr · « Nager pour la forme »</text>
+
+    <text class="hf-t-sm" x="250" y="146">{{Change it here and it changes everywhere.}}</text>
+    <text class="hf-t-mut" x="250" y="168">{{Delete it and the referrers show the token itself.}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="216">{{This is why a caption is not typed into a carousel’s markup:}}</text>
+    <text class="hf-t-sm hf-t-mut" x="8" y="234">{{markup has one language and one place, a token has neither limit.}}</text>
+</svg>

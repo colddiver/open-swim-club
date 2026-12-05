@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why editing "the email" means editing one of three separate things. The shell is drawn around
+    the body rather than beside it, because that containment is the whole point: change the shell
+    and every email changes, change the body and one does.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{An email built from a shared shell, a translated body, and tokens}}">
+
+    <!-- The shell, containing the body -->
+    <rect class="hf-panel" x="8" y="16" width="300" height="250" rx="6"/>
+    <rect class="hf-bar" x="8" y="16" width="300" height="40" rx="6"/>
+    <rect class="hf-bar" x="8" y="48" width="300" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="42">{{The shell}}</text>
+    <text class="hf-t-mut" x="150" y="42">{{Shared. Rarely touched.}}</text>
+
+    <rect class="hf-chip" x="24" y="70" width="268" height="26" rx="4"/>
+    <text class="hf-t-chip" x="158" y="88" text-anchor="middle">{{Club header and branding}}</text>
+
+    <rect class="hf-panel" x="24" y="108" width="268" height="104" rx="4"/>
+    <text class="hf-t hf-t-b" x="40" y="132">{{The body}}</text>
+    <text class="hf-t-mut" x="40" y="152">{{The words for this one email.}}</text>
+    <text class="hf-t-mut" x="40" y="168">{{This is what you edit.}}</text>
+    <text class="hf-t-sm hf-t-mut" x="40" y="194">{{Held per language.}}</text>
+
+    <rect class="hf-chip" x="24" y="224" width="268" height="26" rx="4"/>
+    <text class="hf-t-chip" x="158" y="242" text-anchor="middle">{{Footer and unsubscribe}}</text>
+
+    <!-- Tokens feeding in -->
+    <rect class="hf-panel" x="336" y="16" width="296" height="130" rx="6"/>
+    <rect class="hf-bar" x="336" y="16" width="296" height="28" rx="6"/>
+    <rect class="hf-bar" x="336" y="36" width="296" height="8"/>
+    <text class="hf-t hf-t-b" x="352" y="36">{{Tokens}}</text>
+
+    <text class="hf-t-sm" x="352" y="66">{{user.first_name}}</text>
+    <text class="hf-t-sm" x="352" y="88">{{season.name}}</text>
+    <text class="hf-t-sm" x="352" y="110">{{membership.total}}</text>
+    <text class="hf-t-sm hf-t-mut" x="352" y="134">{{Whatever the email is about}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M336 90 H316 Q300 90 300 120 V152"/>
+    </g>
+    <path d="M300 158 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- What the member gets -->
+    <rect class="hf-panel" x="336" y="176" width="296" height="90" rx="6" stroke="var(--bs-success, #198754)"/>
+    <text class="hf-t hf-t-b" x="352" y="202">{{What the member receives}}</text>
+    <text class="hf-t-mut" x="352" y="224">{{In their own language,}}</text>
+    <text class="hf-t-mut" x="352" y="240">{{with the blanks filled in.}}</text>
+    <text class="hf-t-sm hf-t-mut" x="352" y="258">{{A token the site cannot fill is sent as-is.}}</text>
+</svg>

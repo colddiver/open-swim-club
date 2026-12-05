@@ -1,0 +1,107 @@
+{#
+ * Open Swim Club admin add template — Bootstrap 5 card form.
+ *
+ * Translated fields: the placeholder comment below is replaced by
+ *   bin/cake osc_bake ModelName --translated-fields=name,description:rich
+ * with actual $this->element('translation-row', [...]) blocks.
+ *
+ * Schema fields (BelongsTo selects, booleans, dates, integers, etc.) are
+ * rendered in a Details card automatically from the table schema.
+#}
+{# pluralHumanName "Coach Roles" → url slug "coach-roles" #}
+{% set urlSlug = pluralHumanName|replace({' ': '-'})|lower %}
+{% set formFields = Bake.filterFields(fields, schema, modelObject) %}
+{% set systemFields = ['created', 'modified', 'created_by', 'modified_by'] %}
+{% set editableFields = [] %}
+{% for field in formFields %}
+    {%~ if field not in primaryKey and field not in systemFields %}
+        {%~ set editableFields = editableFields|merge([field]) %}
+    {%~ endif %}
+{% endfor %}
+<?php
+/**
+ * @var \{{ namespace }}\View\AppView $this
+ * @var \{{ entityClass }} ${{ singularVar }}
+{% if associations.BelongsTo is defined %}
+    {%~ for assocName, assocData in associations.BelongsTo %}
+ * @var \Cake\Collection\CollectionInterface|string[] ${{ assocData.variable }}
+    {%~ endfor %}
+{% endif %}
+{% if associations.BelongsToMany is defined %}
+    {%~ for assocName, assocData in associations.BelongsToMany %}
+ * @var \Cake\Collection\CollectionInterface|string[] ${{ assocData.variable }}
+    {%~ endfor %}
+{% endif %}
+ */
+$this->assign('title', __('New {{ singularHumanName }}'));
+?>
+<div class="mb-3">
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/{{ urlSlug }}', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+</div>
+<?= $this->Form->create(${{ singularVar }}, ['url' => $this->request->getRequestTarget()]) ?>
+<div class="row g-3">
+    <?php /* MH_BAKE:TRANSLATED_FIELDS */ ?>
+{% if editableFields|length > 0 %}
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('Details') ?></div>
+            <div class="card-body">
+                <div class="row g-3">
+{% for field in editableFields %}
+    {%~ set fieldData = Bake.columnData(field, schema) %}
+    {%~ set isBelongsTo = false %}
+    {%~ if field == 'location_id' %}
+        {%~ set isBelongsTo = true %}
+                    <div class="col-md-12 position-relative">
+                        <?= $this->element('HereGeocoding.autocomplete', [
+                            'fieldName'     => 'location_id',
+                            'label'         => __('Location / Address'),
+                            'locationId'    => ${{ singularVar }}->location_id,
+                            'locationTitle' => ${{ singularVar }}->location ? h(${{ singularVar }}->location->title) : null,
+                        ]) ?>
+                    </div>
+    {%~ elseif associations.BelongsTo is defined %}
+        {%~ for alias, details in associations.BelongsTo %}
+            {%~ if field == details.foreignKey %}
+                {%~ set isBelongsTo = true %}
+                    <div class="col-md-6">
+                        <?= $this->Form->control('{{ field }}', ['label' => __('{{ details.property|humanize }}'), 'class' => 'form-select', 'options' => ${{ details.variable }}, 'empty' => __('-- Select --'){{ (fieldData.null ? '' : ", 'required' => true")|raw }}]) ?>
+                    </div>
+            {%~ endif %}
+        {%~ endfor %}
+    {%~ endif %}
+    {%~ if not isBelongsTo %}
+        {%~ if fieldData.type == 'boolean' %}
+                    <div class="col-md-6">
+                        <?= $this->Form->control('{{ field }}', ['label' => __('{{ field|humanize }}'), 'type' => 'checkbox']) ?>
+                    </div>
+        {%~ elseif fieldData.type in ['date', 'datetime', 'time'] %}
+                    <div class="col-md-6">
+                        <?= $this->Form->control('{{ field }}', ['label' => __('{{ field|humanize }}'), 'class' => 'form-control'{{ (fieldData.null ? ", 'empty' => true" : '')|raw }}]) ?>
+                    </div>
+        {%~ else %}
+                    <div class="col-md-6">
+                        <?= $this->Form->control('{{ field }}', ['label' => __('{{ field|humanize }}'), 'class' => 'form-control']) ?>
+                    </div>
+        {%~ endif %}
+    {%~ endif %}
+{% endfor %}
+{% if associations.BelongsToMany is defined %}
+    {%~ for assocName, assocData in associations.BelongsToMany %}
+                    <div class="col-12">
+                        <?= $this->Form->control('{{ assocData.property }}._ids', ['label' => __('{{ assocName|humanize }}'), 'options' => ${{ assocData.variable }}, 'multiple' => 'checkbox']) ?>
+                    </div>
+    {%~ endfor %}
+{% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+    <div class="col-12 d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save {{ singularHumanName }}') ?></button>
+        <?= $this->Html->link(__('Cancel'), '/admin/{{ urlSlug }}', ['class' => 'btn btn-outline-secondary']) ?>
+    </div>
+</div>
+<?= $this->Form->end() ?>
+<?= $this->element('rich-text-editor') ?>

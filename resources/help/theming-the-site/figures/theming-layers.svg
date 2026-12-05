@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The three theming screens ordered by blast radius rather than by menu position. Drawn this way
+    because the menu gives no hint that one of these cannot break anything and another appears on
+    every page — and that is precisely the thing somebody needs to know before they start, not
+    after.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{Branding, colour tokens, the stylesheet and theme blocks, ordered by how far a mistake travels}}">
+
+    <text class="hf-t hf-t-b" x="8" y="26">{{How far a mistake travels}}</text>
+
+    <!-- Safe -->
+    <rect class="hf-btn-ok" x="8" y="40" width="140" height="76" rx="6"/>
+    <text class="hf-t-cta hf-t-b" x="24" y="64">{{Branding}}</text>
+    <text class="hf-t-cta" x="24" y="84">{{Logo and favicon}}</text>
+    <text class="hf-t-cta" x="24" y="102">{{Nothing can break}}</text>
+
+    <rect class="hf-btn-ok" x="160" y="40" width="150" height="76" rx="6"/>
+    <text class="hf-t-cta hf-t-b" x="176" y="64">{{Colour tokens}}</text>
+    <text class="hf-t-cta" x="176" y="84">{{Seven colours}}</text>
+    <text class="hf-t-cta" x="176" y="102">{{A picker, not CSS}}</text>
+
+    <!-- Riskier -->
+    <rect class="hf-panel" x="322" y="40" width="150" height="76" rx="6" stroke="var(--bs-warning, #ffc107)"/>
+    <text class="hf-t hf-t-b" x="338" y="64">{{Site styles}}</text>
+    <text class="hf-t-mut" x="338" y="84">{{The whole stylesheet}}</text>
+    <text class="hf-t-mut" x="338" y="102">{{A missing brace ends it}}</text>
+
+    <rect class="hf-panel" x="484" y="40" width="148" height="76" rx="6" stroke="var(--bs-danger, #dc3545)"/>
+    <text class="hf-t hf-t-b" x="500" y="64">{{Theme blocks}}</text>
+    <text class="hf-t-mut" x="500" y="84">{{Banner and footer}}</text>
+    <text class="hf-t-mut" x="500" y="102">{{On every page}}</text>
+
+    <!-- The gradient bar -->
+    <rect class="hf-bar" x="8" y="130" width="624" height="10" rx="5"/>
+    <text class="hf-t-sm hf-t-mut" x="8" y="158">{{Configured}}</text>
+    <text class="hf-t-sm hf-t-mut" x="624" y="158" text-anchor="end">{{Written by hand}}</text>
+
+    <!-- The safety net -->
+    <rect class="hf-panel" x="8" y="180" width="306" height="92" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="204">{{The way back}}</text>
+    <text class="hf-t-sm" x="24" y="226">{{A theme block keeps its default}}</text>
+    <text class="hf-t-sm" x="24" y="244">{{Restore puts it back}}</text>
+    <text class="hf-t-mut" x="24" y="264">{{The stylesheet has no such button}}</text>
+
+    <rect class="hf-panel" x="326" y="180" width="306" height="92" rx="6"/>
+    <text class="hf-t hf-t-b" x="342" y="204">{{The habit that prevents it}}</text>
+    <text class="hf-t-sm" x="342" y="226">{{Change one thing}}</text>
+    <text class="hf-t-sm" x="342" y="244">{{Save}}</text>
+    <text class="hf-t-sm" x="342" y="262">{{Look at the public page}}</text>
+</svg>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Where the review step sits, and what it is protecting. The club's records are drawn behind a
+    gate rather than at the end of an arrow, because the risk this guards against is not a wrong
+    time — it is a duplicate meet, created quietly, that splits a competition's results in two.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" role="img"
+     aria-label="{{A member fetches times into a staging area; an administrator approves before the club's records change}}">
+
+    <!-- The member's side -->
+    <text class="hf-t hf-t-b" x="8" y="26">{{The member does this}}</text>
+    <rect class="hf-panel" x="8" y="38" width="180" height="66" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="24" y="62">{{Link to their name}}</text>
+    <text class="hf-t-mut" x="24" y="82">{{on the service}}</text>
+    <text class="hf-t-mut" x="24" y="96">{{Only they know which}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M188 71 H216"/>
+    </g>
+    <path d="M222 71 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <rect class="hf-panel" x="226" y="38" width="180" height="66" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="242" y="62">{{Fetch Times}}</text>
+    <text class="hf-t-mut" x="242" y="82">{{Nothing is written}}</text>
+    <text class="hf-t-mut" x="242" y="96">{{to the club yet}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M316 104 V130"/>
+    </g>
+    <path d="M316 136 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- Staging -->
+    <rect class="hf-bar" x="150" y="140" width="340" height="48" rx="6"/>
+    <text class="hf-t hf-t-b" x="320" y="162" text-anchor="middle">{{Pending Review}}</text>
+    <text class="hf-t-mut" x="320" y="180" text-anchor="middle">{{Meets and times, waiting}}</text>
+
+    <!-- The gate -->
+    <text class="hf-t hf-t-b" x="8" y="222">{{An administrator does this}}</text>
+    <rect class="hf-panel" x="8" y="232" width="290" height="48" rx="6"/>
+    <text class="hf-t-sm" x="24" y="252">{{Match each meet, or create it}}</text>
+    <text class="hf-t-mut" x="24" y="270">{{then approve — or reject it all}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M298 256 H326"/>
+    </g>
+    <path d="M332 256 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <rect class="hf-btn-ok" x="336" y="232" width="296" height="48" rx="6"/>
+    <text class="hf-t-cta hf-t-b" x="484" y="252" text-anchor="middle">{{The club’s records}}</text>
+    <text class="hf-t-cta" x="484" y="270" text-anchor="middle">{{Nothing arrives here unapproved}}</text>
+</svg>

@@ -1,0 +1,263 @@
+<?php
+/**
+ * The club's entry file for a meet somebody else hosts, and everything that would keep a swimmer
+ * out of it.
+ *
+ * @var \App\View\AppView $this
+ * @var \App\Model\Entity\Meet $meet
+ * @var array<string, mixed> $plan  ClubEntryExport::plan()
+ * @var string $teamCode
+ * @var string $teamName
+ * @var string $contactName
+ * @var string $contactPhone
+ */
+use App\Service\GoverningBodyName;
+use App\Service\MeetEntries\ClubEntryExport;
+
+$this->assign('title', $title ?? '');
+
+$reasonText = [
+    ClubEntryExport::NO_ID => __('Missing: {0}', GoverningBodyName::numberLabel()),
+    ClubEntryExport::NO_BIRTH_DATE => __('No date of birth'),
+    ClubEntryExport::NO_GENDER => __('No gender (male or female)'),
+];
+$swimmerCount = count($plan['swimmers']);
+$entryCount = count($plan['entries']);
+$relayCount = count($plan['relays']);
+$noIdCount = count(array_filter($plan['dropped'], fn($d) => in_array(ClubEntryExport::NO_ID, $d['reasons'], true)));
+?>
+
+<?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'entry_files']) ?>
+
+<?php if (!$meet->is_externally_hosted): ?>
+<p class="text-muted">
+    <?= __('The club hosts this meet. Other clubs’ entries arrive as entry files: each club’s sent to you, or every club’s together from whoever collected them.') ?>
+    <?= $this->Html->link(__('How entry files work'), ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'action' => 'view', 'meet-entry-files']) ?>
+</p>
+<div class="card">
+    <div class="card-header fw-semibold"><?= __('Entries from other clubs') ?></div>
+    <div class="card-body">
+        <p class="small mb-2">
+            <?= __('An .sd3 file, or the zip a club’s team software makes (Hy-Tek, PoolQ, Splash). You will see what it holds before anything is imported. Importing a club again replaces what that club had: the file is its whole entry.') ?>
+        </p>
+        <?= $this->Form->create(null, ['url' => ['action' => 'previewEntries', $meet->id], 'type' => 'file']) ?>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-8">
+                <?= $this->Form->control('entries_file', [
+                    'type' => 'file',
+                    'label' => __('Entry file'),
+                    'accept' => '.sd3,.cl2,.zip',
+                    'required' => true,
+                ]) ?>
+            </div>
+            <div class="col-sm-4">
+                <?= $this->Form->button(__('Show what it holds'), ['class' => 'btn btn-outline-primary mb-3']) ?>
+            </div>
+        </div>
+        <?= $this->Form->end() ?>
+    </div>
+</div>
+<?php return; ?>
+<?php endif; ?>
+
+<p class="text-muted">
+    <?= __('The file below holds the entries members completed for this meet. Send or upload it to whoever collects the entries — a governing body’s entry system, the meet manager or the host club; the meet package says which.') ?>
+    <?= $this->Html->link(__('How entry files work'), ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'action' => 'view', 'meet-entry-files']) ?>
+</p>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold"><?= __('The host’s events') ?></div>
+    <div class="card-body">
+        <p class="small mb-2">
+            <?= __('The meet package comes with a meet events file — a zip, or a file ending in .ev3 or .hyv. Reading it gives this meet the host’s events under the host’s numbers, which the entry file has to quote. It adds and corrects events; it never removes one.') ?>
+        </p>
+        <?= $this->Form->create(null, ['url' => ['action' => 'importEvents', $meet->id], 'type' => 'file']) ?>
+        <div class="row g-2 align-items-end">
+            <div class="col-sm-8">
+                <?= $this->Form->control('events_file', [
+                    'type' => 'file',
+                    'label' => __('Meet events file'),
+                    'accept' => '.zip,.ev3,.hyv',
+                    'required' => true,
+                ]) ?>
+            </div>
+            <div class="col-sm-4">
+                <?= $this->Form->button(__('Read the events'), ['class' => 'btn btn-outline-primary mb-3']) ?>
+            </div>
+        </div>
+        <?= $this->Form->end() ?>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-4">
+        <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+            <div class="fs-4 fw-bold"><?= $swimmerCount ?></div>
+            <div class="text-muted small"><?= __('swimmers in the file') ?></div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+            <div class="fs-4 fw-bold"><?= $entryCount ?></div>
+            <div class="text-muted small"><?= __('individual entries') ?></div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card h-100 border-0 shadow-sm"><div class="card-body">
+            <div class="fs-4 fw-bold"><?= $relayCount ?></div>
+            <div class="text-muted small"><?= __('relay teams') ?></div>
+        </div></div>
+    </div>
+</div>
+
+<?php if ($plan['dropped']): ?>
+<div class="card border-warning mb-3">
+    <div class="card-header d-flex align-items-center bg-warning-subtle">
+        <span class="fw-semibold">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            <?= __n(
+                '{0} swimmer will be left out of the file',
+                '{0} swimmers will be left out of the file',
+                count($plan['dropped']),
+                count($plan['dropped']),
+            ) ?>
+        </span>
+    </div>
+    <div class="card-body">
+        <p class="small mb-3">
+            <?= __('Whoever receives the file may refuse all of it when one swimmer fails their checks, so these are left out until they are fixed. Fix them here and the page will count them in, or enter them by hand once the file is accepted.') ?>
+        </p>
+        <?= $this->Form->create(null, ['url' => ['action' => 'saveIds', $meet->id]]) ?>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2">
+                <thead>
+                    <tr>
+                        <th><?= __('Swimmer') ?></th>
+                        <th><?= __('Why') ?></th>
+                        <th style="width: 14rem"><?= h(GoverningBodyName::numberLabel()) ?></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($plan['dropped'] as $drop):
+                    $swimmer = $drop['swimmer']; ?>
+                    <tr>
+                        <td>
+                            <?= h(trim($swimmer->last_name . ', ' . $swimmer->first_name, ', ')) ?>
+                            <?php if (!$drop['isMember']): ?>
+                            <span class="badge text-bg-light border ms-1"><?= __('guest') ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td class="small">
+                            <?= h(implode(' · ', array_map(fn($r) => $reasonText[$r] ?? $r, $drop['reasons']))) ?>
+                        </td>
+                        <td>
+                            <?php if (in_array(ClubEntryExport::NO_ID, $drop['reasons'], true)): ?>
+                            <?= $this->Form->control('ids.' . $swimmer->id, [
+                                'label' => false,
+                                'templates' => ['inputContainer' => '{{content}}'],
+                                'maxlength' => 20,
+                                'autocomplete' => 'off',
+                                'aria-label' => __('{0} for {1} {2}', GoverningBodyName::numberLabel(), $swimmer->first_name, $swimmer->last_name),
+                            ]) ?>
+                            <?php endif; ?>
+                        </td>
+                        <td class="text-end">
+                            <?php if (array_diff($drop['reasons'], [ClubEntryExport::NO_ID])): ?>
+                            <?= $this->Html->link(
+                                __('Edit swimmer'),
+                                ['controller' => 'Swimmers', 'action' => 'edit', $swimmer->id],
+                                ['class' => 'btn btn-sm btn-outline-secondary'],
+                            ) ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($noIdCount > 0): ?>
+        <p class="small text-muted mb-2">
+            <?= __('This is the number the governing body knows the swimmer by. For a member it is also saved on their governing-body registration for this season, so the next meet does not ask again.') ?>
+        </p>
+        <?= $this->Form->button(__('Save IDs'), ['class' => 'btn btn-primary btn-sm']) ?>
+        <?php endif; ?>
+        <?= $this->Form->end() ?>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if ($plan['unnumbered'] || $plan['droppedRelays'] || $plan['incomplete'] || $plan['noTime'] > 0): ?>
+<div class="card mb-3">
+    <div class="card-header fw-semibold"><?= __('Also worth knowing') ?></div>
+    <ul class="list-group list-group-flush small">
+        <?php if ($plan['unnumbered']): ?>
+        <li class="list-group-item">
+            <?= __('These events have no event number, so their entries are left out: {0}. The number is the host’s, from their meet events file; add it in the meet wizard.', implode(', ', $plan['unnumbered'])) ?>
+        </li>
+        <?php endif; ?>
+        <?php foreach ($plan['droppedRelays'] as $relay): ?>
+        <li class="list-group-item"><?= __('Relay left out because one of its swimmers is: {0}', $relay) ?></li>
+        <?php endforeach; ?>
+        <?php if ($plan['incomplete']): ?>
+        <li class="list-group-item">
+            <?= __('Registrations not completed, so not entered: {0}', implode(', ', array_map(
+                fn($s) => trim($s->first_name . ' ' . $s->last_name),
+                $plan['incomplete'],
+            ))) ?>
+        </li>
+        <?php endif; ?>
+        <?php if ($plan['noTime'] > 0): ?>
+        <li class="list-group-item">
+            <?= __n(
+                '{0} entry has no seed time. Many meets refuse a no-time entry; check the meet package.',
+                '{0} entries have no seed time. Many meets refuse a no-time entry; check the meet package.',
+                $plan['noTime'],
+                $plan['noTime'],
+            ) ?>
+        </li>
+        <?php endif; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
+<div class="card">
+    <div class="card-header fw-semibold"><?= __('Download the entry file') ?></div>
+    <div class="card-body">
+        <?php if ($entryCount === 0 && $relayCount === 0): ?>
+        <p class="text-muted mb-0"><?= __('There are no entries to put in a file yet.') ?></p>
+        <?php else: ?>
+        <?= $this->Form->create(null, ['url' => ['action' => 'download', $meet->id]]) ?>
+        <div class="row g-2">
+            <div class="col-sm-3">
+                <?= $this->Form->control('team_code', [
+                    'label' => __('Team code'),
+                    'value' => $teamCode,
+                    'maxlength' => 6,
+                    'required' => true,
+                    'help' => __('The club’s code in entry files, up to six letters and digits'),
+                ]) ?>
+            </div>
+            <div class="col-sm-5">
+                <?= $this->Form->control('team_name', ['label' => __('Club name'), 'value' => $teamName, 'maxlength' => 30]) ?>
+            </div>
+            <div class="col-sm-2">
+                <?= $this->Form->control('contact_name', ['label' => __('Contact'), 'value' => $contactName, 'maxlength' => 20]) ?>
+            </div>
+            <div class="col-sm-2">
+                <?= $this->Form->control('contact_phone', ['label' => __('Phone'), 'value' => $contactPhone, 'maxlength' => 12]) ?>
+            </div>
+        </div>
+        <?= $this->Form->button(
+            '<i class="bi bi-download me-1"></i>' . h(__n(
+                'Download the entry file ({0} swimmer)',
+                'Download the entry file ({0} swimmers)',
+                $swimmerCount,
+                $swimmerCount,
+            )),
+            ['class' => 'btn btn-primary', 'escapeTitle' => false],
+        ) ?>
+        <?= $this->Form->end() ?>
+        <?php endif; ?>
+    </div>
+</div>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The decision in step 1, drawn as the branch it actually is. The reason this is a figure rather
+    than a sentence is that the consequence is invisible in the wizard itself: choosing "external,
+    individual" makes six steps disappear, and somebody who did not realise they had chosen it just
+    sees a wizard that ended early.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" role="img"
+     aria-label="{{How hosting and registration mode decide which wizard steps appear}}">
+
+    <!-- The question -->
+    <rect class="hf-panel" x="170" y="10" width="300" height="34" rx="6"/>
+    <text class="hf-t hf-t-b" x="320" y="32" text-anchor="middle">{{Hosting}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M250 44 V60 H120 V78"/>
+        <path d="M390 44 V60 H470 V78"/>
+    </g>
+
+    <!-- Internally hosted -->
+    <rect class="hf-btn-cta" x="16" y="78" width="208" height="30" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="120" y="98" text-anchor="middle">{{Internally hosted}}</text>
+    <rect class="hf-panel" x="16" y="118" width="208" height="60" rx="6"/>
+    <text class="hf-t-sm" x="30" y="140">{{All eight steps}}</text>
+    <text class="hf-t-mut" x="30" y="158">{{Volunteering}} · {{Financials}}</text>
+    <text class="hf-t-mut" x="30" y="172">{{The club runs the meet}}</text>
+
+    <!-- Externally hosted -->
+    <rect class="hf-btn" x="366" y="78" width="208" height="30" rx="5"/>
+    <text class="hf-t hf-t-b" x="470" y="98" text-anchor="middle">{{Externally hosted}}</text>
+
+    <rect class="hf-panel" x="366" y="118" width="208" height="30" rx="6"/>
+    <text class="hf-t hf-t-b" x="470" y="138" text-anchor="middle">{{Registration Mode}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M420 148 V162 H320 V178"/>
+        <path d="M520 148 V162 H560 V178"/>
+    </g>
+
+    <rect class="hf-panel" x="238" y="178" width="164" height="76" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="252" y="198">{{Club-managed}}</text>
+    <text class="hf-t-mut" x="252" y="216">1, 2, 3, 4, 6, 8</text>
+    <text class="hf-t-mut" x="252" y="232">{{The club submits entries}}</text>
+
+    <rect class="hf-panel" x="418" y="178" width="164" height="76" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="432" y="198">{{Individual}}</text>
+    <text class="hf-t-mut" x="432" y="216">{{Step 1 only}}</text>
+    <text class="hf-t-mut" x="432" y="232">{{Swimmers enter themselves}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="16" y="278">{{Change the answer and the steps rearrange themselves.}}</text>
+</svg>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The coaching dashboard: two counts, then three tabs. The Practice Calendar is the one that does
+    something other screens do not — a coach puts themselves on a practice from there — so it gets
+    the callout even though My Practices opens first.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" role="img"
+     aria-label="{{The coaching dashboard, with My Practices, Practice Calendar and Swimmers tabs}}">
+
+    <text class="hf-t hf-t-b" x="20" y="30">{{Coaching Dashboard}}</text>
+
+    <!-- Counts -->
+    <rect class="hf-panel" x="8" y="44" width="150" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="83" y="72" text-anchor="middle">12</text>
+    <text class="hf-t-mut" x="83" y="88" text-anchor="middle">{{My Practices}}</text>
+
+    <rect class="hf-panel" x="166" y="44" width="150" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="241" y="72" text-anchor="middle">34</text>
+    <text class="hf-t-mut" x="241" y="88" text-anchor="middle">{{Swimmers}}</text>
+
+    <!-- Tabs -->
+    <line x1="8" y1="140" x2="632" y2="140" stroke="var(--bs-border-color, #dee2e6)" stroke-width="1.5"/>
+    <rect class="hf-tab-on" x="8" y="114" width="118" height="27" rx="5"/>
+    <rect class="hf-panel" x="8" y="136" width="118" height="6" stroke="none"/>
+    <text class="hf-t hf-t-b" x="24" y="132">{{My Practices}}</text>
+    <text class="hf-t-mut" x="142" y="132">{{Practice Calendar}}</text>
+    <text class="hf-t-mut" x="268" y="132">{{Swimmers}}</text>
+
+    <circle class="hf-call" cx="142" cy="114" r="13"/>
+    <text class="hf-call-t" x="142" y="119" text-anchor="middle">1</text>
+
+    <text class="hf-t-mut" x="8" y="176">{{My Practices lists what you are on. The calendar shows every practice in the season.}}</text>
+    <text class="hf-t-mut" x="8" y="194">{{Swimmers is the roster, and the way into one swimmer’s times.}}</text>
+</svg>

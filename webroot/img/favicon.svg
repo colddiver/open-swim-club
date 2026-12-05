@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><clipPath id="osc-water"><circle cx="32" cy="32" r="26"/></clipPath></defs>
+  <circle cx="32" cy="32" r="31" fill="#c99a2e"/>
+  <circle cx="32" cy="32" r="26" fill="#0b2d55"/>
+  <g clip-path="url(#osc-water)">
+    <path d="M4 32.5C12 26 19 26 26 31.5S40 38 48 31.5S57 27 60 29V60H4Z" fill="#1f62a6"/>
+    <path d="M4 43.5C12 37 19 37 26 42.5S40 49 48 42.5S57 38 60 40V60H4Z" fill="#4b95d6"/>
+    <path d="M4 32.5C12 26 19 26 26 31.5S40 38 48 31.5S57 27 60 29" fill="none" stroke="#fff" stroke-width="3"/>
+  </g>
+</svg>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The store manager's active-orders queue. Group orders sit above regular ones because they
+    behave differently — a group order is fulfilled a line at a time — and a reader who does not
+    know that reads the two tables as one list that is inexplicably half-finished.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{The store manager, with group orders above regular orders}}">
+
+    <!-- Counters across the top -->
+    <rect class="hf-panel" x="8" y="10" width="148" height="44" rx="6"/>
+    <text class="hf-t-mut" x="22" y="28">{{Active Orders}}</text>
+    <text class="hf-t hf-t-b" x="22" y="46">7</text>
+
+    <rect class="hf-panel" x="164" y="10" width="148" height="44" rx="6"/>
+    <text class="hf-t-mut" x="178" y="28">{{Reserved Stock}}</text>
+    <text class="hf-t hf-t-b" x="178" y="46">12</text>
+
+    <rect class="hf-panel" x="320" y="10" width="148" height="44" rx="6"/>
+    <text class="hf-t-mut" x="334" y="28">{{Active Products}}</text>
+    <text class="hf-t hf-t-b" x="334" y="46">9</text>
+
+    <rect class="hf-btn-quiet" x="476" y="10" width="148" height="20" rx="4"/>
+    <text class="hf-t-mut" x="550" y="24" text-anchor="middle">{{Restocking}}</text>
+    <rect class="hf-btn-quiet" x="476" y="34" width="148" height="20" rx="4"/>
+    <text class="hf-t-mut" x="550" y="48" text-anchor="middle">{{Store Finances}}</text>
+
+    <!-- Group orders -->
+    <text class="hf-t hf-t-b" x="8" y="80">{{Group Orders}}</text>
+    <rect class="hf-panel" x="8" y="88" width="616" height="86" rx="6"/>
+    <rect class="hf-bar" x="8" y="88" width="616" height="22" rx="6"/>
+    <rect class="hf-bar" x="8" y="104" width="616" height="6"/>
+    <text class="hf-t-sm hf-t-b" x="22" y="104">{{Member}}</text>
+    <text class="hf-t-sm hf-t-b" x="300" y="104">{{Items}}</text>
+    <text class="hf-t-sm hf-t-b" x="470" y="104">{{Payment}}</text>
+
+    <text class="hf-t-sm" x="22" y="130">A. Swimmer</text>
+    <text class="hf-t-mut" x="300" y="130">1 ×</text>
+    <rect class="hf-btn-ok" x="470" y="118" width="62" height="18" rx="9"/>
+    <text class="hf-t-cta" x="501" y="131" text-anchor="middle">{{Paid}}</text>
+    <rect class="hf-btn-ok" x="546" y="116" width="76" height="22" rx="4"/>
+    <text class="hf-t-cta" x="584" y="131" text-anchor="middle">{{Fulfil}}</text>
+    <circle class="hf-call" cx="546" cy="116" r="13"/>
+    <text class="hf-call-t" x="546" y="121" text-anchor="middle">1</text>
+
+    <text class="hf-t-sm" x="22" y="160">B. Swimmer</text>
+    <text class="hf-t-mut" x="300" y="160">2 ×</text>
+    <rect class="hf-field" x="470" y="148" width="62" height="18" rx="9"/>
+    <text class="hf-t-mut" x="501" y="161" text-anchor="middle">{{Unpaid}}</text>
+
+    <!-- Regular orders -->
+    <text class="hf-t hf-t-b" x="8" y="198">{{Regular Orders}}</text>
+    <rect class="hf-panel" x="8" y="206" width="616" height="58" rx="6"/>
+    <rect class="hf-bar" x="8" y="206" width="616" height="22" rx="6"/>
+    <rect class="hf-bar" x="8" y="222" width="616" height="6"/>
+    <text class="hf-t-sm hf-t-b" x="22" y="222">{{Buyer}}</text>
+    <text class="hf-t-sm hf-t-b" x="300" y="222">{{Season}}</text>
+    <text class="hf-t-sm hf-t-b" x="470" y="222">{{Status}}</text>
+
+    <text class="hf-t-sm" x="22" y="248">C. Swimmer</text>
+    <text class="hf-t-mut" x="300" y="248">2026–2027</text>
+    <rect class="hf-btn-ok" x="546" y="236" width="76" height="22" rx="4"/>
+    <text class="hf-t-cta" x="584" y="251" text-anchor="middle">{{Fulfil}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="288">{{A group order is fulfilled one line at a time, as members collect.}}</text>
+</svg>

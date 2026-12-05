@@ -1,0 +1,139 @@
+{#
+ * Open Swim Club admin view template — Bootstrap 5 card dl/dd layout.
+ *
+ * Translated fields: the placeholder is replaced by osc_bake with
+ *   <dt>/<dd> rows that call hd() on the translated value.
+ *
+ * HasMany / BelongsToMany associations generate related-record cards.
+#}
+{# pluralHumanName "Coach Roles" → url slug "coach-roles" #}
+{% set urlSlug = pluralHumanName|replace({' ': '-'})|lower %}
+{% set associations = {'BelongsTo': [], 'HasOne': [], 'HasMany': [], 'BelongsToMany': []}|merge(associations) %}
+{% set fieldsData = Bake.getViewFieldsData(fields, schema, associations) %}
+{% set associationFields = fieldsData.associationFields %}
+{% set groupedFields = fieldsData.groupedFields %}
+{% set relations = associations.BelongsToMany|merge(associations.HasMany) %}
+<?php
+/**
+ * @var \{{ namespace }}\View\AppView $this
+ * @var \{{ entityClass }} ${{ singularVar }}
+ */
+$this->assign('title', hd(${{ singularVar }}->{{ displayField }} ?? ''));
+?>
+<div class="d-flex justify-content-end gap-2 mb-3">
+    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/{{ urlSlug }}/edit/' . ${{ singularVar }}->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/{{ urlSlug }}', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/{{ urlSlug }}/delete/' . ${{ singularVar }}->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this {{ singularHumanName|lower }}?')]) ?>
+</div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold"><?= __('{{ singularHumanName }}') ?></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <?php /* MH_BAKE:TRANSLATED_FIELDS */ ?>
+{% set systemFields = ['created_by', 'modified_by', 'created', 'modified', 'id'] %}
+{% if groupedFields['string'] %}
+    {%~ for field in groupedFields['string'] %}
+        {%~ if field not in systemFields %}
+        {%~ if associationFields[field] is defined %}
+            {%~ set details = associationFields[field] %}
+            {%~ if details.property not in ['createdBy', 'modifiedBy'] %}
+                    <dt class="col-sm-4"><?= __('{{ details.property|humanize }}') ?></dt>
+                    <dd class="col-sm-8"><?= ${{ singularVar }}->hasValue('{{ details.property }}') ? $this->Html->link(hd(${{ singularVar }}->{{ details.property }}->{{ details.displayField }} ?? ''), '/admin/{{ details.controller|underscore|replace({'_': '-'}) }}/view/' . ${{ singularVar }}->{{ details.property }}->{{ details.primaryKey[0] }}) : '' ?></dd>
+            {%~ endif %}
+        {%~ else %}
+                    <dt class="col-sm-4"><?= __('{{ field|humanize }}') ?></dt>
+                    <dd class="col-sm-8"><?= hd(${{ singularVar }}->{{ field }} ?? '') ?></dd>
+        {%~ endif %}
+        {%~ endif %}
+    {%~ endfor %}
+{% endif %}
+{% if groupedFields.number %}
+    {%~ for field in groupedFields.number %}
+        {%~ if field not in ['id', 'created_by', 'modified_by'] %}
+                    <dt class="col-sm-4"><?= __('{{ field|humanize }}') ?></dt>
+        {%~ set columnData = Bake.columnData(field, schema) %}
+        {%~ if columnData.null %}
+                    <dd class="col-sm-8"><?= ${{ singularVar }}->{{ field }} !== null ? $this->Number->format(${{ singularVar }}->{{ field }}) : '' ?></dd>
+        {%~ else %}
+                    <dd class="col-sm-8"><?= $this->Number->format(${{ singularVar }}->{{ field }}) ?></dd>
+        {%~ endif %}
+        {%~ endif %}
+    {%~ endfor %}
+{% endif %}
+{% if groupedFields.boolean %}
+    {%~ for field in groupedFields.boolean %}
+                    <dt class="col-sm-4"><?= __('{{ field|humanize }}') ?></dt>
+                    <dd class="col-sm-8"><?= ${{ singularVar }}->{{ field }} ? __('Yes') : __('No') ?></dd>
+    {%~ endfor %}
+{% endif %}
+{% if groupedFields.date %}
+    {%~ for field in groupedFields.date %}
+        {%~ if field not in ['created', 'modified'] %}
+                    <dt class="col-sm-4"><?= __('{{ field|humanize }}') ?></dt>
+                    <dd class="col-sm-8"><?= ${{ singularVar }}->{{ field }} ? h(${{ singularVar }}->{{ field }}) : '' ?></dd>
+        {%~ endif %}
+    {%~ endfor %}
+{% endif %}
+                </dl>
+            </div>
+        </div>
+    </div>
+{% if groupedFields.text %}
+    {%~ for field in groupedFields.text %}
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold"><?= __('{{ field|humanize }}') ?></div>
+            <div class="card-body">
+                <div><?= html_entity_decode(${{ singularVar }}->{{ field }} ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+            </div>
+        </div>
+    </div>
+    {%~ endfor %}
+{% endif %}
+{% for alias, details in relations %}
+    {%~ if alias != 'ContentTranslations' and details.property != '_i18n' %}
+    {%~ set otherSingularVar = alias|singularize|variable %}
+    {%~ set otherPluralHumanName = details.controller|underscore|humanize %}
+    {%~ set otherSlug = details.controller|underscore|replace({'_': '-'}) %}
+    <?php if (!empty(${{ singularVar }}->{{ details.property }})): ?>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('{{ otherPluralHumanName }} ({0})', count(${{ singularVar }}->{{ details.property }})) ?></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+    {%~ for field in details.fields %}
+        {%~ if field not in ['created_by', 'modified_by', 'created', 'modified'] %}
+                            <th><?= __('{{ field|humanize }}') ?></th>
+        {%~ endif %}
+    {%~ endfor %}
+                            <th class="text-end"><?= __('Actions') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach (${{ singularVar }}->{{ details.property }} as ${{ otherSingularVar }}): ?>
+                        <tr>
+    {%~ for field in details.fields %}
+        {%~ if field not in ['created_by', 'modified_by', 'created', 'modified'] %}
+                            <td><?= hd(${{ otherSingularVar }}->{{ field }} ?? '') ?></td>
+        {%~ endif %}
+    {%~ endfor %}
+    {%~ set otherPk = '$' ~ otherSingularVar ~ '->' ~ details.primaryKey[0] %}
+                            <td class="text-end text-nowrap">
+                                <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/{{ otherSlug }}/view/' . {{ otherPk|raw }}, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
+                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/{{ otherSlug }}/edit/' . {{ otherPk|raw }}, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+    {%~ endif %}
+{% endfor %}
+</div>

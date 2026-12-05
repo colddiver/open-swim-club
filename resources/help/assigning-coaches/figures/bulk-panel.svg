@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The Bulk Coach Assignment panel, which sits collapsed above the practice list. Two ways in,
+    side by side, because they answer different questions: a weekly commitment, or a squad.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 210" role="img"
+     aria-label="{{The bulk coach assignment panel, offering assignment by day and time or by practice group}}">
+
+    <rect class="hf-panel" x="8" y="8" width="624" height="194" rx="6"/>
+    <rect class="hf-bar" x="8" y="8" width="624" height="28" rx="6"/>
+    <rect class="hf-bar" x="8" y="26" width="624" height="10"/>
+    <text class="hf-t hf-t-b" x="24" y="28">{{Bulk Coach Assignment}}</text>
+
+    <!-- Left: by day and time -->
+    <text class="hf-t-sm hf-t-b" x="28" y="66">{{Assign by Day &amp; Time}}</text>
+    <text class="hf-t-mut" x="28" y="88">{{Coach}}</text>
+    <rect class="hf-field" x="28" y="94" width="248" height="28" rx="4"/>
+    <text class="hf-t-sm" x="40" y="113">A. Coach</text>
+    <text class="hf-t-mut" x="28" y="140">{{Day &amp; Time}}</text>
+    <rect class="hf-field" x="28" y="146" width="248" height="28" rx="4"/>
+    <text class="hf-t-sm" x="40" y="165">{{Tuesday}} 18:00</text>
+    <circle class="hf-call" cx="276" cy="146" r="13"/>
+    <text class="hf-call-t" x="276" y="151" text-anchor="middle">1</text>
+
+    <!-- Right: by practice group -->
+    <text class="hf-t-sm hf-t-b" x="330" y="66">{{Assign by Practice Group}}</text>
+    <text class="hf-t-mut" x="330" y="88">{{Coach}}</text>
+    <rect class="hf-field" x="330" y="94" width="180" height="28" rx="4"/>
+    <text class="hf-t-sm" x="342" y="113">B. Coach</text>
+    <text class="hf-t-mut" x="330" y="140">{{Practice Group}}</text>
+    <rect class="hf-field" x="330" y="146" width="180" height="28" rx="4"/>
+    <text class="hf-t-sm" x="342" y="165">{{e.g. Competitive}}</text>
+    <circle class="hf-call" cx="510" cy="146" r="13"/>
+    <text class="hf-call-t" x="510" y="151" text-anchor="middle">2</text>
+
+    <rect class="hf-btn-cta" x="530" y="146" width="90" height="28" rx="4"/>
+    <text class="hf-t-cta hf-t-b" x="575" y="165" text-anchor="middle">{{Assign to All}}</text>
+</svg>

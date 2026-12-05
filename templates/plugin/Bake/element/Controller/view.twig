@@ -1,0 +1,24 @@
+{#
+ * Open Swim Club view action — uses find('translations') + full association contain.
+#}
+{% set allAssociations = Bake.aliasExtractor(modelObj, 'BelongsTo') %}
+{% set allAssociations = allAssociations|merge(Bake.aliasExtractor(modelObj, 'BelongsToMany')) %}
+{% set allAssociations = allAssociations|merge(Bake.aliasExtractor(modelObj, 'HasOne')) %}
+{% set allAssociations = allAssociations|merge(Bake.aliasExtractor(modelObj, 'HasMany')) %}
+    /**
+     * View method
+     *
+     * @param string|null $id {{ singularHumanName }} id.
+     * @return \Cake\Http\Response|null|void Renders view
+     * @throws \Cake\Datasource\Exception\RecordNotFoundException When record not found.
+     */
+    public function view($id = null)
+    {
+        ${{ singularName }} = $this->{{ currentModelName }}->find('translations')
+            ->where(['{{ currentModelName }}.id' => $id])
+{% if allAssociations %}
+            ->contain({{ Bake.exportArray(allAssociations)|raw }})
+{% endif %}
+            ->firstOrFail();
+        $this->set(compact('{{ singularName }}'));
+    }

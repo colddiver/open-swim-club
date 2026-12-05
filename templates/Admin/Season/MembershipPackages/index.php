@@ -1,0 +1,26 @@
+<?php
+/**
+ * @var \App\View\AppView $this
+ * @var \App\Model\Entity\MembershipPackage[]|\Cake\Collection\CollectionInterface $membershipPackages
+ */
+$this->assign('title', __('Membership Packages'));
+$fields = [
+    'name'                 => ['label' => __('Name'), 'hd' => true, 'link' => true],
+    'season.name'          => ['label' => __('Season'), 'hd' => true, 'sortable' => false],
+    'cost'                 => ['label' => __('Cost'), 'format' => 'currency'],
+    'available_start_date' => ['label' => __('Available From')],
+    'available_end_date'   => ['label' => __('Available To')],
+];
+?>
+<div class="d-flex justify-content-end mb-3">
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Package'), '/admin/season/membership-packages/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <?= $this->List->index('SeasonMembershipPackages', $fields, $membershipPackages, [
+            'paginate'    => true,
+            'search'      => 'name',
+            'adminPrefix' => true,
+        ]) ?>
+    </div>
+</div>

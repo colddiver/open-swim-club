@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why the books can be wrong without anybody doing anything wrong. Drawn as two columns with a
+    gap between them, because the gap is the subject: the notifications are the bridge, and when
+    the bridge is out nothing announces it — the books simply stay as they were.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 310" role="img"
+     aria-label="{{The processor on one side and the club's books on the other, with the controls that reconcile them}}">
+
+    <!-- The processor -->
+    <rect class="hf-panel" x="8" y="10" width="270" height="150" rx="6"/>
+    <rect class="hf-bar" x="8" y="10" width="270" height="28" rx="6"/>
+    <rect class="hf-bar" x="8" y="30" width="270" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="30">{{At the payment provider}}</text>
+    <text class="hf-t-sm" x="24" y="62">{{A refund issued in its dashboard}}</text>
+    <text class="hf-t-sm" x="24" y="84">{{The fee, settled seconds later}}</text>
+    <text class="hf-t-sm" x="24" y="106">{{A refund the bank later rejects}}</text>
+    <text class="hf-t-sm" x="24" y="128">{{A chargeback nobody here chose}}</text>
+
+    <!-- The books -->
+    <rect class="hf-panel" x="362" y="10" width="270" height="150" rx="6"/>
+    <rect class="hf-bar" x="362" y="10" width="270" height="28" rx="6"/>
+    <rect class="hf-bar" x="362" y="30" width="270" height="8"/>
+    <text class="hf-t hf-t-b" x="378" y="30">{{On the club’s books}}</text>
+    <text class="hf-t-mut" x="378" y="62">{{Nothing, unless it is told}}</text>
+    <text class="hf-t-sm hf-t-mut" x="378" y="96">{{No error appears. The season simply}}</text>
+    <text class="hf-t-sm hf-t-mut" x="378" y="112">{{reports money it does not have,}}</text>
+    <text class="hf-t-sm hf-t-mut" x="378" y="128">{{and a member reads as paid.}}</text>
+
+    <!-- The bridge -->
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none" stroke-dasharray="5 4">
+        <path d="M278 85 H356"/>
+    </g>
+    <path d="M362 85 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <text class="hf-t-mut" x="318" y="76" text-anchor="middle">{{Webhook check}}</text>
+
+    <!-- The two controls that ask instead of waiting -->
+    <text class="hf-t hf-t-b" x="8" y="196">{{When it was not told, ask}}</text>
+
+    <rect class="hf-panel" x="8" y="208" width="310" height="82" rx="6"/>
+    <rect class="hf-btn" x="24" y="222" width="250" height="26" rx="4"/>
+    <text class="hf-t" x="149" y="240" text-anchor="middle">{{Record a refund made elsewhere}}</text>
+    <text class="hf-t-mut" x="24" y="266">{{On one payment. Writes only the}}</text>
+    <text class="hf-t-mut" x="24" y="281">{{difference, so twice is once.}}</text>
+
+    <rect class="hf-panel" x="330" y="208" width="302" height="82" rx="6"/>
+    <rect class="hf-btn" x="346" y="222" width="250" height="26" rx="4"/>
+    <text class="hf-t" x="471" y="240" text-anchor="middle">{{Reconcile fees}}</text>
+    <text class="hf-t-mut" x="346" y="266">{{Across all payments. Shows what}}</text>
+    <text class="hf-t-mut" x="346" y="281">{{would change before it changes it.}}</text>
+</svg>

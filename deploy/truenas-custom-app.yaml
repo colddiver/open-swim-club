@@ -1,0 +1,120 @@
+# Open Swim Club as a TrueNAS Scale Custom App (Apps → Discover Apps → Custom App →
+# Install via YAML). For any other Docker host, use docker-compose.prod.yml at the repository root.
+#
+# New install (README § "Deploying on TrueNAS Scale" has the details):
+#   1. Datasets for persistent data, owned by the apps user, under <pool>/apps/open-swim-club/:
+#        db, logs, tmp, files, media, feedback_uploads
+#   2. An image: build it from this repository's Dockerfile and push it to a registry TrueNAS can
+#      pull from (Apps → Configuration → Image Registries for a private one), or use one your CI
+#      publishes on a release tag.
+#   3. Replace every <PLACEHOLDER> below, paste the file, name the app open-swim-club, Save.
+#   4. Open http://<truenas-ip>:<HOST_PORT>/setup to create the first admin. Migrations run
+#      themselves at every start in prod.
+#
+# Live app: Apps → open-swim-club → Edit. Upgrade or roll back by changing the version on the
+# image line only; the data stays in the datasets.
+#
+# No networks section: TrueNAS puts the app's containers on one default network, where the app
+# reaches the database by its service name.
+
+services:
+  app:
+    # Pinned to a version, never to a moving tag: what is running should be named rather than
+    # implied, and every release stays in the registry under its own tag, so a rollback is an edit
+    # to this one line.
+    image: <REGISTRY>/<IMAGE>:<VERSION>
+    container_name: open-swim-club
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      # Normally baked into the image by --build-arg APP_VERSION. Set it here only to correct a
+      # build that went out without one; crash reports record whichever value the app sees.
+      # APP_VERSION: <APP_VERSION>
+      SECURITY_SALT: <SECURITY_SALT>
+      # Encrypts the secrets in site_settings (Stripe, SMTP, geocoding) with a key of their own, so
+      # a leaked cookie salt does not also decrypt them. Optional: leave it commented out and the
+      # salt is used, exactly as before. At least 32 characters — a shorter one is ignored and
+      # falls back to the salt silently. Generate one with:
+      #   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+      #
+      # It has to be named *here*. This block is an explicit list, so a value set only in a .env
+      # file beside the compose file never reaches the container, `env()` never sees it, and the
+      # key is ignored without a word said.
+      #
+      # A new deployment should uncomment it and set it from the first start: nothing is stored
+      # yet, so there is nothing to re-encrypt. Switching it on over a database that already holds
+      # secrets is a sequence rather than a single edit — README § "Rotating the secrets key".
+      # Never the same value as SECURITY_SALT; the point is that the two are separate.
+      # APP_ENCRYPTION_KEY: <APP_ENCRYPTION_KEY>
+      DB_HOST: open-swim-club-db
+      DB_NAME: <DB_NAME>
+      DB_USER: <DB_USER>
+      DB_PASS: <DB_PASS>
+      SMTP_HOST: <SMTP_HOST>
+      SMTP_PORT: <SMTP_PORT>
+      SMTP_USER: <SMTP_USER>
+      SMTP_PASS: <SMTP_PASS>
+      SMTP_FROM: <SMTP_FROM>
+      # Feedback → team chat, and the address the link in each message points at. Omit the token
+      # and reports are simply never announced; everything else about the plugin is unaffected.
+      APP_FULL_BASE_URL: <APP_FULL_BASE_URL>
+      TELEGRAM_BOT_TOKEN: <TELEGRAM_BOT_TOKEN>
+      TELEGRAM_CHAT_ID: <TELEGRAM_CHAT_ID>
+      # Optional — the topic inside a forum-mode supergroup.
+      # TELEGRAM_MESSAGE_THREAD_ID: <TELEGRAM_MESSAGE_THREAD_ID>
+      # Optional — what the site calls itself in those messages and their hashtag (default
+      # openswimclub). A site whose chat or triage tooling knows it by another name keeps that.
+      # FEEDBACK_APP_NAME: <FEEDBACK_APP_NAME>
+      # Optional — only for an installation that ran under another name before (comma-separated):
+      # the app stamp of its older backups, and the Stripe probe's former metadata key.
+      # LEGACY_BACKUP_APP_NAMES: <LEGACY_BACKUP_APP_NAMES>
+      # LEGACY_STRIPE_PROBE_KEYS: <LEGACY_STRIPE_PROBE_KEYS>
+    ports:
+      # The container speaks HTTP on 80. On TrueNAS, 80 and 443 usually belong to a reverse proxy
+      # (Nginx Proxy Manager), so publish another port, e.g. 9999, and point the proxy at it.
+      - "<HOST_PORT>:80"
+    volumes:
+      # ── Do NOT mount /var/www/html/webroot/css ────────────────────────────
+      # Mounting it once cost a live deployment six months of CSS. A mount over that
+      # directory replaces the image's `site.css` — 195 lines of structural styles — with whatever
+      # the host folder happens to hold, and nothing ever refreshes it. The directory looks healthy
+      # because `deploy_styles` rewrites `custom.css` inside it at every container start, so the
+      # one file anybody checks is always current while the one that matters is frozen.
+      #
+      # Nothing there needs persisting: custom.css is regenerated from the database at every start
+      # and on demand from Admin › Theme › Styles. The same reasoning applies to webroot/img.
+      - /mnt/<pool>/apps/open-swim-club/logs:/var/www/html/logs
+      - /mnt/<pool>/apps/open-swim-club/tmp:/var/www/html/tmp
+      # The whole media directory, which is what production and development both mount. Mounting its two subdirectories separately worked but described a shape nothing
+      # actually runs.
+      - /mnt/<pool>/apps/open-swim-club/media:/var/www/html/webroot/media
+      # Everything members and administrators upload: their photographs, store product photos, meet
+      # information documents, club asset pictures, and the photographs coaches attach to a
+      # practice. Development has always had this as a named volume; production did not, which
+      # means every deployment that replaced the container discarded the lot. Nothing in the image
+      # replaces them -- uploads happen at runtime, on the machine that runs.
+      - /mnt/<pool>/apps/open-swim-club/files:/var/www/html/webroot/files
+      # Feedback screenshots. Outside webroot on purpose (served by the app, not the web server),
+      # and mounted so a rebuild does not silently delete what reporters attached.
+      - /mnt/<pool>/apps/open-swim-club/feedback_uploads:/var/www/html/feedback_uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11.4
+    container_name: open-swim-club-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: <DB_ROOT_PASS>
+      MARIADB_DATABASE: <DB_NAME>
+      MARIADB_USER: <DB_USER>
+      MARIADB_PASSWORD: <DB_PASS>
+    # No ports: the database is reachable only from the app's own containers.
+    volumes:
+      - /mnt/<pool>/apps/open-swim-club/db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

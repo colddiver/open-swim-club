@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * CakePHP(tm) : Rapid Development Framework (https://cakephp.org)
+ * Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
+ *
+ * Licensed under The MIT License
+ * For full copyright and license information, please see the LICENSE.txt
+ * Redistributions of files must retain the above copyright notice.
+ *
+ * @copyright     Copyright (c) Cake Software Foundation, Inc. (https://cakefoundation.org)
+ * @link          https://cakephp.org CakePHP(tm) Project
+ * @since         3.3.4
+ * @license       https://opensource.org/licenses/mit-license.php MIT License
+ */
+namespace App\Controller;
+
+use Cake\Event\EventInterface;
+
+/**
+ * Error Handling Controller
+ *
+ * Controller used by ExceptionRenderer to render error responses.
+ */
+class ErrorController extends AppController
+{
+    /**
+     * Initialization hook method.
+     *
+     * Deliberately loads nothing, and deliberately does not call the parent.
+     *
+     * It used to load `RequestHandler`, a component CakePHP removed in 5.0. Every error page
+     * therefore threw while rendering the error it was there to explain, and what the visitor got
+     * instead of "Not Found" was a MissingComponentException naming a component that has not
+     * existed for two major versions. Any mistyped URL, any 500, showed that.
+     *
+     * Nothing replaces it: this controller exists to render a page when something has already gone
+     * wrong, and the less it needs in order to do that, the more often it can. The parent's
+     * initialisation is skipped for the same reason its beforeFilter is.
+     *
+     * @return void
+     */
+    public function initialize(): void
+    {
+    }
+
+    /**
+     * beforeFilter callback.
+     *
+     * @param \Cake\Event\EventInterface $event Event.
+     * @return \Cake\Http\Response|null|void
+     */
+    public function beforeFilter(EventInterface $event): void
+    {
+        // Intentionally skips AppController::beforeFilter() to avoid
+        // DB queries and redirects while rendering error pages.
+    }
+
+    /**
+     * beforeRender callback.
+     *
+     * @param \Cake\Event\EventInterface $event Event.
+     * @return \Cake\Http\Response|null|void
+     */
+    public function beforeRender(EventInterface $event)
+    {
+        parent::beforeRender($event);
+
+        $this->viewBuilder()->setTemplatePath('Error');
+    }
+
+    /**
+     * afterFilter callback.
+     *
+     * @param \Cake\Event\EventInterface $event Event.
+     * @return \Cake\Http\Response|null|void
+     */
+    public function afterFilter(EventInterface $event)
+    {
+    }
+}

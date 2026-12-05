@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The registrar's screen: the club's own registration at the top, then the five tabs, then one
+    person's card. The club card gets the first callout because nothing else can be filed until it
+    is done; "Not paid yet" gets the second because it is the tab that surprises people.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img"
+     aria-label="{{The registrar's screen: the club's own registration, five tabs, and one swimmer's card}}">
+
+    <text class="hf-t hf-t-b" x="8" y="24">{{Register with the governing body}}</text>
+
+    <!-- The club's own registration, which comes before anybody else's -->
+    <rect class="hf-panel" x="8" y="36" width="624" height="66" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="60">{{The club itself is not registered yet}}</text>
+    <rect class="hf-field" x="24" y="70" width="104" height="24" rx="4"/>
+    <text class="hf-t-sm" x="32" y="87">2026-09-08</text>
+    <rect class="hf-field" x="136" y="70" width="150" height="24" rx="4"/>
+    <text class="hf-t-mut" x="144" y="87">{{Registration number}}</text>
+    <rect class="hf-btn-cta" x="294" y="70" width="186" height="24" rx="4"/>
+    <text class="hf-t-cta" x="387" y="87" text-anchor="middle">{{Mark the club registered}}</text>
+    <circle class="hf-call" cx="20" cy="36" r="13"/>
+    <text class="hf-call-t" x="20" y="41" text-anchor="middle">1</text>
+
+    <!-- Five tabs: swimmers and coaches, each to do and done, plus the ones still owing -->
+    <line x1="8" y1="134" x2="632" y2="134" stroke="var(--bs-border-color, #dee2e6)" stroke-width="1.5"/>
+    <rect class="hf-tab-on" x="8" y="108" width="152" height="27" rx="5"/>
+    <rect class="hf-panel" x="8" y="130" width="152" height="6" stroke="none"/>
+    <text class="hf-t hf-t-b" x="22" y="126">{{Swimmers to register}}</text>
+    <text class="hf-t-mut" x="176" y="126">{{Swimmers registered}}</text>
+    <text class="hf-t-mut" x="300" y="126">{{Coaches to register}}</text>
+    <text class="hf-t-mut" x="422" y="126">{{Coaches registered}}</text>
+    <text class="hf-t-mut" x="542" y="126">{{Not paid yet}}</text>
+    <circle class="hf-call" cx="542" cy="108" r="13"/>
+    <text class="hf-call-t" x="542" y="113" text-anchor="middle">2</text>
+
+    <!-- One person's card, carrying everything the governing body's own form asks for -->
+    <rect class="hf-panel" x="8" y="152" width="624" height="118" rx="6"/>
+    <rect class="hf-field" x="24" y="166" width="52" height="52" rx="4"/>
+    <text class="hf-t hf-t-b" x="90" y="182">Maya Comeau</text>
+    <rect class="hf-chip" x="90" y="190" width="42" height="18" rx="9"/>
+    <text class="hf-t-chip" x="111" y="203" text-anchor="middle">{{new}}</text>
+    <text class="hf-t-mut" x="142" y="203">{{Photograph, name, date of birth, address, email}}</text>
+    <text class="hf-t-mut" x="90" y="228">{{Everything the governing body's own form asks for, so nothing else has to be opened}}</text>
+    <text x="90" y="248" font-size="11" fill="var(--bs-danger, #dc3545)">{{Anything missing shows in red — somebody has to go and find it}}</text>
+
+    <rect class="hf-field" x="470" y="166" width="140" height="24" rx="4"/>
+    <text class="hf-t-mut" x="478" y="183">{{Number (optional)}}</text>
+    <rect class="hf-btn-cta" x="470" y="198" width="140" height="24" rx="4"/>
+    <text class="hf-t-cta" x="540" y="215" text-anchor="middle">{{Mark registered}}</text>
+    <circle class="hf-call" cx="470" cy="198" r="13"/>
+    <text class="hf-call-t" x="470" y="203" text-anchor="middle">3</text>
+
+    <text class="hf-t-mut" x="8" y="294">{{Marking somebody moves their card to the registered tab, so what is left in front of you is what is left to do.}}</text>
+    <text class="hf-t-mut" x="8" y="314">{{Coaches are filed on the same screen, and on the same terms.}}</text>
+</svg>

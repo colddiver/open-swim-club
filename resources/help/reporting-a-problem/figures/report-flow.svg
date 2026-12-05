@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The button, the four choices it leads to, and the reference you come away with. Drawn as a flow
+    rather than as three screens, because the thing worth knowing is the shape of the journey — each
+    screen is self-explanatory once you are on it.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" role="img"
+     aria-label="{{Reporting a problem: the button, the four kinds, and the reference you receive}}">
+
+    <!-- The button -->
+    <rect class="hf-btn-quiet" x="8" y="24" width="150" height="30" rx="15"/>
+    <text class="hf-t-sm" x="83" y="44" text-anchor="middle">{{Report a problem}}</text>
+    <circle class="hf-call" cx="8" cy="24" r="13"/>
+    <text class="hf-call-t" x="8" y="29" text-anchor="middle">1</text>
+    <text class="hf-t-mut" x="8" y="74">{{Bottom-right of the page you are on.}}</text>
+
+    <!-- Arrow -->
+    <path d="M 170 39 L 210 39" stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none"/>
+    <path d="M 204 34 L 212 39 L 204 44 Z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- Four choices -->
+    <rect class="hf-panel" x="220" y="8" width="196" height="42" rx="5"/>
+    <text class="hf-t-sm hf-t-b" x="234" y="27">{{Something is broken}}</text>
+    <text class="hf-t-mut" x="234" y="42">{{It shows an error or the wrong thing}}</text>
+
+    <rect class="hf-panel" x="220" y="56" width="196" height="42" rx="5"/>
+    <text class="hf-t-sm hf-t-b" x="234" y="75">{{The wording is wrong}}</text>
+    <text class="hf-t-mut" x="234" y="90">{{A translation is off or missing}}</text>
+
+    <rect class="hf-panel" x="220" y="104" width="196" height="42" rx="5"/>
+    <text class="hf-t-sm hf-t-b" x="234" y="123">{{Something could work better}}</text>
+
+    <rect class="hf-panel" x="220" y="152" width="196" height="42" rx="5"/>
+    <text class="hf-t-sm hf-t-b" x="234" y="171">{{Something is missing}}</text>
+
+    <circle class="hf-call" cx="220" cy="8" r="13"/>
+    <text class="hf-call-t" x="220" y="13" text-anchor="middle">2</text>
+
+    <!-- Arrow -->
+    <path d="M 428 100 L 468 100" stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none"/>
+    <path d="M 462 95 L 470 100 L 462 105 Z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- Reference -->
+    <rect class="hf-panel" x="478" y="60" width="154" height="80" rx="6"/>
+    <text class="hf-t-mut" x="555" y="86" text-anchor="middle">{{Your report}}</text>
+    <text class="hf-t hf-t-b" x="555" y="112" text-anchor="middle">FB-0042</text>
+    <circle class="hf-call" cx="478" cy="60" r="13"/>
+    <text class="hf-call-t" x="478" y="65" text-anchor="middle">3</text>
+
+    <text class="hf-t-mut" x="8" y="222">{{Keep the reference. It is how you find the report again, and what to quote if you ask about it.}}</text>
+</svg>

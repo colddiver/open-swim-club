@@ -1,0 +1,51 @@
+parameters:
+    # Level 5, with everything that existed on 2026-09-12 frozen into phpstan-baseline.neon.
+    #
+    # The baseline is a ratchet that only turns one way: new and edited code is checked at level 5,
+    # the ~1,470 findings left in the existing code do not block anything, and it is regenerated
+    # only to make it smaller. Level 6 adds another 1,700
+    # about missing array type hints, which is a different and much larger job.
+    #
+    # Its first run on this codebase found a fatal: the season wizard called
+    # _sendCoachMembershipEmails(), which a commit had deleted along with the method below it while
+    # both call sites stayed. That is the kind of thing this is here for -- the smoke test only
+    # issues GETs and could never have reached it.
+    level: 5
+    paths:
+        - src/
+        - plugins/Feedback/src/
+        - plugins/HereGeocoding/src/
+        - plugins/Proffer/src/
+    excludePaths:
+        - src/Console/Installer.php
+
+    # CakePHP's global helpers -- __(), h(), __d(), collection() -- are defined in files the
+    # autoloader pulls in at runtime, so without naming them here PHPStan reports 1,456 "function
+    # not found" errors that are nothing of the kind and bury everything real.
+    # hd() is this application's own, defined in config/bootstrap.php.
+    # The *_global.php* files are the ones that declare the unprefixed names; functions.php
+    # declares the namespaced ones and does not satisfy a bare __() call.
+    scanFiles:
+        - vendor/cakephp/cakephp/src/Collection/functions_global.php
+        - vendor/cakephp/cakephp/src/Core/functions_global.php
+        - vendor/cakephp/cakephp/src/Error/functions_global.php
+        - vendor/cakephp/cakephp/src/I18n/functions_global.php
+        - vendor/cakephp/cakephp/src/Routing/functions_global.php
+        - config/bootstrap.php
+
+    # WWW_ROOT, ROOT, CONFIG and the rest. Executed rather than scanned: PHPStan does not read a
+    # constant out of a scanned define() whose value is computed, so ROOT stayed "not found" in
+    # 33 places while sitting in scanFiles.
+    bootstrapFiles:
+        - config/paths.php
+
+    treatPhpDocTypesAsCertain: false
+
+    # Keep the cache inside the project rather than /tmp. bin/cake runs as root in this container
+    # and php-fpm as www-data, so a /tmp/phpstan directory created by whichever ran first locks
+    # the other out -- "Unable to create file ... .lock", which reads like a PHPStan bug and is
+    # not. tmp/ is already group-writable for exactly this reason.
+    tmpDir: tmp/phpstan
+
+includes:
+    - phpstan-baseline.neon

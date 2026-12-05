@@ -1,0 +1,57 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Model\Entity;
+
+use Cake\ORM\Entity;
+use Cake\ORM\Behavior\Translate\TranslateTrait;
+
+/**
+ * CmsMediaItem Entity
+ *
+ * @property int $id
+ * @property int $cms_media_item_type_id
+ * @property string $file_name
+ * @property string $file_path
+ * @property string|null $mime_type
+ * @property int|null $file_size
+ * @property \Cake\I18n\DateTime|null $created
+ * @property \Cake\I18n\DateTime|null $modified
+ * @property string|null $name
+ * @property string|null $description
+ * @property \App\Model\Entity\CmsMediaItemType $cms_media_item_type
+ */
+class CmsMediaItem extends Entity
+{
+    use TranslateTrait;
+
+    protected array $_accessible = [
+        '_translations'         => true,
+        'name'                  => true,
+        'description'           => true,
+        'cms_media_item_type_id' => true,
+        'file_name'             => true,
+        'file_path'             => true,
+        'mime_type'             => true,
+        'file_size'             => true,
+        'created'               => false,
+        'modified'              => false,
+    ];
+
+    public function isImage(): bool
+    {
+        return str_starts_with($this->mime_type ?? '', 'image/');
+    }
+
+    public function formattedSize(): string
+    {
+        $bytes = $this->file_size ?? 0;
+        if ($bytes < 1024) {
+            return $bytes . ' B';
+        }
+        if ($bytes < 1_048_576) {
+            return round($bytes / 1024, 1) . ' KB';
+        }
+        return round($bytes / 1_048_576, 1) . ' MB';
+    }
+}

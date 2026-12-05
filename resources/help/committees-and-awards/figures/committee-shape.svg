@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why the same committee appears once but its people appear every year. The permanent thing is
+    drawn once on the left and the season-scoped things repeat down the right, because the mistake
+    this prevents is filing a member or an objective against the wrong season — which looks like
+    nothing at all until somebody asks about a year that turns out to be empty.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" role="img"
+     aria-label="{{A committee is permanent while its members and objectives belong to a season}}">
+
+    <!-- The permanent committee -->
+    <rect class="hf-panel" x="8" y="80" width="190" height="110" rx="6"/>
+    <rect class="hf-bar" x="8" y="80" width="190" height="28" rx="6"/>
+    <rect class="hf-bar" x="8" y="100" width="190" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="100">{{The committee}}</text>
+    <text class="hf-t-sm" x="24" y="132">{{Social}}</text>
+    <text class="hf-t-mut" x="24" y="154">{{Created once}}</text>
+    <text class="hf-t-mut" x="24" y="172">{{No season}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M198 135 H226 V48 H254"/>
+        <path d="M198 135 H226 V135 H254"/>
+        <path d="M198 135 H226 V222 H254"/>
+    </g>
+    <path d="M260 48 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <path d="M260 135 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <path d="M260 222 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- One season per row -->
+    <rect class="hf-panel" x="264" y="24" width="368" height="48" rx="6"/>
+    <rect class="hf-chip" x="278" y="36" width="84" height="24" rx="12"/>
+    <text class="hf-t-chip" x="320" y="53" text-anchor="middle">2024–2025</text>
+    <text class="hf-t-sm" x="376" y="46">{{Chair}} · 2 {{members}}</text>
+    <text class="hf-t-mut" x="376" y="62">3 {{objectives}}</text>
+
+    <rect class="hf-panel" x="264" y="111" width="368" height="48" rx="6"/>
+    <rect class="hf-chip" x="278" y="123" width="84" height="24" rx="12"/>
+    <text class="hf-t-chip" x="320" y="140" text-anchor="middle">2025–2026</text>
+    <text class="hf-t-sm" x="376" y="133">{{Chair}} · 3 {{members}}</text>
+    <text class="hf-t-mut" x="376" y="149">2 {{objectives}}</text>
+
+    <rect class="hf-panel" x="264" y="198" width="368" height="48" rx="6" stroke="var(--bs-success, #198754)"/>
+    <rect class="hf-btn-ok" x="278" y="210" width="84" height="24" rx="12"/>
+    <text class="hf-t-cta" x="320" y="227" text-anchor="middle">2026–2027</text>
+    <text class="hf-t-sm" x="376" y="220">{{Chair}} · 2 {{members}}</text>
+    <text class="hf-t-mut" x="376" y="236">3 {{objectives}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="270">{{Filed against the wrong season, a record looks like nothing at all.}}</text>
+</svg>

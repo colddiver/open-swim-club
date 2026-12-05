@@ -1,0 +1,17 @@
+# CakePHP's own domain, for the strings the application's error pages print with __d('cake', …).
+# CakePHP ships no French catalogue, so without this a French visitor's 404 and 500 pages were
+# in English. Only what templates/ uses; bin/cake i18n_gaps checks it.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "The requested address {0} was not found on this server."
+msgstr "L’adresse demandée {0} est introuvable sur ce serveur."
+
+msgid "An Internal Error Has Occurred."
+msgstr "Une erreur interne s’est produite."

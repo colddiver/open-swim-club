@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The two ledgers, and the distinction that matters most on this screen: lines you enter, and
+    lines the application derives from records kept elsewhere. The derived ones are drawn greyed
+    with no edit control, because that is exactly how they appear and it is the thing people try
+    to edit first.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img"
+     aria-label="{{The revenue and expense ledgers, with automatic lines greyed out}}">
+
+    <!-- Revenue -->
+    <rect class="hf-panel" x="8" y="8" width="306" height="176" rx="6"/>
+    <rect class="hf-bar" x="8" y="8" width="306" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="26" width="306" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="26">{{Revenue}}</text>
+    <rect class="hf-btn-cta" x="238" y="12" width="64" height="20" rx="4"/>
+    <text class="hf-t-cta" x="270" y="27" text-anchor="middle">{{Add}}</text>
+    <circle class="hf-call" cx="302" cy="12" r="13"/>
+    <text class="hf-call-t" x="302" y="17" text-anchor="middle">1</text>
+
+    <text class="hf-t-mut" x="24" y="58">{{Memberships}}</text>
+    <text class="hf-t-mut" x="290" y="58" text-anchor="end">$9,400</text>
+    <text class="hf-t-mut" x="24" y="82">{{Store}}</text>
+    <text class="hf-t-mut" x="290" y="82" text-anchor="end">$1,100</text>
+    <text class="hf-t-sm" x="24" y="112">{{Fundraiser}}</text>
+    <text class="hf-t-sm" x="272" y="112" text-anchor="end">$1,500</text>
+    <text class="hf-t-mut" x="290" y="112" text-anchor="end">✎</text>
+    <text class="hf-t-sm" x="24" y="136">{{Grant}}</text>
+    <text class="hf-t-sm" x="272" y="136" text-anchor="end">$1,400</text>
+    <text class="hf-t-mut" x="290" y="136" text-anchor="end">✎</text>
+
+    <!-- Expenses -->
+    <rect class="hf-panel" x="326" y="8" width="306" height="176" rx="6"/>
+    <rect class="hf-bar" x="326" y="8" width="306" height="26" rx="6"/>
+    <rect class="hf-bar" x="326" y="26" width="306" height="8"/>
+    <text class="hf-t hf-t-b" x="342" y="26">{{Expenses}}</text>
+    <rect class="hf-btn-cta" x="556" y="12" width="64" height="20" rx="4"/>
+    <text class="hf-t-cta" x="588" y="27" text-anchor="middle">{{Add}}</text>
+
+    <text class="hf-t-mut" x="342" y="58">{{Governing body}}</text>
+    <text class="hf-t-mut" x="608" y="58" text-anchor="end">$2,300</text>
+    <text class="hf-t-mut" x="342" y="82">{{Processing fees}}</text>
+    <text class="hf-t-mut" x="608" y="82" text-anchor="end">$350</text>
+    <text class="hf-t-sm" x="342" y="112">{{Pool rental}}</text>
+    <text class="hf-t-sm" x="590" y="112" text-anchor="end">$5,000</text>
+    <text class="hf-t-mut" x="608" y="112" text-anchor="end">✎</text>
+    <text class="hf-t-sm" x="342" y="136">{{Coaching}}</text>
+    <text class="hf-t-sm" x="590" y="136" text-anchor="end">$2,150</text>
+    <text class="hf-t-mut" x="608" y="136" text-anchor="end">✎</text>
+
+    <circle class="hf-call" cx="326" cy="58" r="13"/>
+    <text class="hf-call-t" x="326" y="63" text-anchor="middle">2</text>
+
+    <text class="hf-t-mut" x="8" y="206">{{Grey lines with no pencil are derived elsewhere — correct them at the source.}}</text>
+</svg>

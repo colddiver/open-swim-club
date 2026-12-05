@@ -1,0 +1,98 @@
+# Sending a newsletter, and other group email
+
+Club email is sent from **Admin → Email → Send Email**. A newsletter is a particular kind of it, and
+the thing worth understanding about it is that **you do not write most of it**. The month's news,
+the cancelled practices, the upcoming events — the site already has all of that, because it is where
+the club records it. The newsletter assembles it.
+
+> **Who can do this:** club executives and administrators.
+
+![The screen: what goes in the message, who receives it, and a test send.](figures/campaign-form.svg)
+
+## Why this is not a mailing list
+
+It is worth saying plainly, because it changes how you work.
+
+Most clubs keep their information in several places at once: a spreadsheet of members, a mailing
+list, a calendar somewhere else, and a newsletter written from scratch each month by somebody
+reading all three. Everything is entered twice and the copies disagree by February.
+
+Here, **the site is the record**. A practice is cancelled once, on the practice; a news item is
+written once, as a news article; an event exists once, as an event. The newsletter is a *view* of
+what is already there, and the recipient list is a *query* against who is actually registered — not
+a list somebody maintains. Nothing is retyped, so nothing can drift.
+
+That means the newsletter is only as good as the records behind it. Cancelling a practice properly
+in the season manager is what puts it in the letter; telling people in a WhatsApp group is not.
+
+## Sending one
+
+1. **Template.** Choose a newsletter template. The **Newsletter Period** box appears as soon as you
+   do — it belongs to newsletter templates and to nothing else.
+2. **Newsletter period.** Pick a start and end date. This is the only thing that decides what gets
+   pulled in.
+3. **Recipients.** Choose a group — *Season Members*, *Meet Swimmers*, *Meet Volunteers*, *Club
+   Executives*, *Committee Members* — and narrow it with the filters that appear. **Preview
+   Recipient Count** tells you how many people that actually is before you send anything.
+4. **Send a test** to yourself first. Always. It renders exactly as it will be sent, with the
+   subject prefixed `[TEST]`.
+5. Send.
+
+Everyone is **BCC'd**, so recipients cannot see each other's addresses.
+
+## What the period pulls in
+
+Set the dates and three things assemble themselves from the club's own records:
+
+| In the letter | Comes from |
+|---|---|
+| **News** | News articles published inside the period |
+| **Events** | Club events dated inside the period |
+| **Practice changes** | Practices inside the period that were **cancelled** or moved off their regular time |
+
+Practice changes are the ones people actually open the letter for. A cancelled practice is listed
+with its date; a practice at an unusual hour is listed with the real start and end time, so nobody
+turns up at the wrong one.
+
+**An empty section says so rather than disappearing.** *"All practices are scheduled at their
+regular hours during this period"* is information — it tells a member there is nothing to catch, and
+that is worth more than a gap they have to interpret.
+
+## Writing the part that is yours
+
+The **message body** is what you write: the note at the top, the thing that needs saying this month.
+It is dropped into the template around the assembled sections.
+
+**Subject override** is optional — leave it blank and the template's own subject is used.
+
+Where the club runs more than one language, both are on the form: a body and a subject per language,
+and members receive the one matching their own preference. A member who has never chosen gets the
+club's default. This is why it is worth encouraging people to set a language on their profile.
+
+## Other group email
+
+The same screen sends anything to a group, not just newsletters. Choose a non-newsletter template
+and the period box simply does not appear.
+
+The recipient groups are the useful part:
+
+- **Season Members** — everyone registered for a season, optionally one season.
+- **Meet Swimmers** and **Meet Volunteers** — for one meet, optionally filtered by whether their
+  registration is confirmed, pending or cancelled. This is how you reach exactly the people going to
+  Saturday's meet. Find the meet by typing part of its name or its date; each one is listed with its
+  date, so this year's meet is easy to tell from last year's of the same name.
+- **Club Executives** — whoever is recorded as running the club this season.
+- **Committee Members** — whoever sits on one of the club's committees. A different list: the
+  executive is elected for a season, a committee is a standing group with its own membership.
+
+## Before you send
+
+- **Preview the recipient count.** A count that surprises you means the filters are not what you
+  think, and it is much easier to find out now.
+- **Send yourself a test.** A test to a registered user renders their real details and goes in their
+  language; a test to a bare address uses placeholder values.
+- **Check the period covers what you meant.** The most common newsletter mistake is a range that
+  stops before the cancellations you were writing about.
+
+Everything sent is recorded in **Admin → Email → Email Log**, which is where to look when somebody
+says they did not receive it.

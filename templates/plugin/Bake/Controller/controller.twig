@@ -1,0 +1,47 @@
+{#
+/**
+ * Open Swim Club custom controller bake template.
+ *
+ * Generates:
+ *   - initialize() with admin template path
+ *   - adminUrl() private helper (handles isAdmin flag)
+ *   - All requested CRUD actions (via element overrides)
+ */
+#}
+{{ element('Bake.file_header', {
+    namespace: "#{namespace}\\Controller#{prefix}",
+    classImports: (plugin or prefix) ? ["#{baseNamespace}\\Controller\\AppController"] : [],
+}) }}
+{% set urlSlug = currentModelName|underscore|replace({'_': '-'}) %}
+
+/**
+ * {{ name }} Controller
+ *
+{% if defaultModel %}
+ * @property \{{ defaultModel }} ${{ name }}
+{% endif %}
+ */
+class {{ name }}Controller extends AppController
+{
+    public function initialize(): void
+    {
+        parent::initialize();
+        if ($this->isAdmin) {
+            $this->viewBuilder()->setTemplatePath('Admin/{{ currentModelName }}');
+        }
+    }
+
+    private function adminUrl(string $action, ...$params): string
+    {
+        $base = $this->isAdmin ? '/admin/{{ urlSlug }}' : '/{{ urlSlug }}';
+        $path = $action === 'index' ? $base : $base . '/' . $action;
+        foreach ($params as $p) {
+            $path .= '/' . $p;
+        }
+        return $path;
+    }
+{% for action in actions %}
+    {%~ if loop.index > 1 %}{{ "\n" }}{% endif %}
+    {{- element('Bake.Controller/' ~ action) -}}
+{% endfor %}
+}

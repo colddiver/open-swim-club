@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The Send Group Email screen: what goes in the message on the left, who receives it on the right,
+    and the test send underneath. The Newsletter Period box appears only for a newsletter template,
+    which is the thing worth pointing at — it is what pulls the club's own records into the letter.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img"
+     aria-label="{{The Send Group Email screen: message, newsletter period, recipients and test send}}">
+
+    <!-- Message -->
+    <rect class="hf-panel" x="8" y="8" width="380" height="212" rx="6"/>
+    <rect class="hf-bar" x="8" y="8" width="380" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="26" width="380" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="26">{{Message}}</text>
+
+    <text class="hf-t-mut" x="24" y="56">{{Template}}</text>
+    <rect class="hf-field" x="24" y="62" width="348" height="26" rx="4"/>
+    <text class="hf-t-sm" x="36" y="80">{{Newsletter}}</text>
+    <circle class="hf-call" cx="24" cy="62" r="13"/>
+    <text class="hf-call-t" x="24" y="67" text-anchor="middle">1</text>
+
+    <!-- Newsletter period, only for a newsletter template -->
+    <rect class="hf-bar" x="24" y="100" width="348" height="72" rx="4"/>
+    <text class="hf-t-sm hf-t-b" x="36" y="120">{{Newsletter Period}}</text>
+    <rect class="hf-field" x="36" y="130" width="150" height="26" rx="4"/>
+    <text class="hf-t-sm" x="46" y="148">2026-09-01</text>
+    <rect class="hf-field" x="200" y="130" width="150" height="26" rx="4"/>
+    <text class="hf-t-sm" x="210" y="148">2026-09-30</text>
+    <circle class="hf-call" cx="24" cy="100" r="13"/>
+    <text class="hf-call-t" x="24" y="105" text-anchor="middle">2</text>
+
+    <text class="hf-t-mut" x="24" y="196">{{Message Body}}</text>
+    <rect class="hf-field" x="24" y="202" width="348" height="12" rx="3"/>
+
+    <!-- Recipients -->
+    <rect class="hf-panel" x="396" y="8" width="236" height="212" rx="6"/>
+    <rect class="hf-bar" x="396" y="8" width="236" height="26" rx="6"/>
+    <rect class="hf-bar" x="396" y="26" width="236" height="8"/>
+    <text class="hf-t hf-t-b" x="412" y="26">{{Recipients}}</text>
+
+    <text class="hf-t-mut" x="412" y="56">{{Group}}</text>
+    <rect class="hf-field" x="412" y="62" width="204" height="26" rx="4"/>
+    <text class="hf-t-sm" x="424" y="80">{{Season Members}}</text>
+    <circle class="hf-call" cx="412" cy="62" r="13"/>
+    <text class="hf-call-t" x="412" y="67" text-anchor="middle">3</text>
+
+    <text class="hf-t-mut" x="412" y="110">{{Season}}</text>
+    <rect class="hf-field" x="412" y="116" width="204" height="26" rx="4"/>
+
+    <rect class="hf-btn-quiet" x="412" y="156" width="204" height="26" rx="4"/>
+    <text class="hf-t-sm" x="514" y="174" text-anchor="middle">{{Preview Recipient Count}}</text>
+
+    <text class="hf-t-mut" x="412" y="202">{{Everyone is BCC’d.}}</text>
+
+    <!-- Test send -->
+    <rect class="hf-panel" x="8" y="232" width="624" height="72" rx="6"/>
+    <rect class="hf-bar" x="8" y="232" width="624" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="250" width="624" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="250">{{Send a Test}}</text>
+    <rect class="hf-field" x="24" y="268" width="360" height="26" rx="4"/>
+    <text class="hf-t-mut" x="36" y="286">{{Type a name or email…}}</text>
+    <rect class="hf-btn-quiet" x="396" y="268" width="110" height="26" rx="4"/>
+    <text class="hf-t-sm" x="451" y="286" text-anchor="middle">{{Send}}</text>
+    <circle class="hf-call" cx="24" cy="268" r="13"/>
+    <text class="hf-call-t" x="24" y="273" text-anchor="middle">4</text>
+</svg>

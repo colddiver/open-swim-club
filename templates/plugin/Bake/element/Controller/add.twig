@@ -1,0 +1,34 @@
+{#
+ * Open Swim Club add action — captures user_id from identity for WhoDidIt.
+#}
+{% set compact = ["'#{singularName}'"] %}
+    /**
+     * Add method
+     *
+     * @return \Cake\Http\Response|null|void Redirects on successful add, renders view otherwise.
+     */
+    public function add()
+    {
+        ${{ singularName }} = $this->{{ currentModelName }}->newEmptyEntity();
+        if ($this->request->is('post')) {
+            ${{ singularName }} = $this->{{ currentModelName }}->patchEntity(${{ singularName }}, $this->request->getData());
+            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
+            ${{ singularName }}->created_by  = $user_id;
+            ${{ singularName }}->modified_by = $user_id;
+            if ($this->{{ currentModelName }}->save(${{ singularName }})) {
+                $this->Flash->success(__('The form has been saved.'));
+
+                return $this->redirect($this->adminUrl('index'));
+            }
+            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+        }
+{% set associations = Bake.aliasExtractor(modelObj, 'BelongsTo') %}
+{% set associations = associations|merge(Bake.aliasExtractor(modelObj, 'BelongsToMany')) %}
+{%- for assoc in associations %}
+    {%~ set otherName = Bake.getAssociatedTableAlias(modelObj, assoc) %}
+    {%~ set otherPlural = otherName|variable %}
+        ${{ otherPlural }} = $this->{{ currentModelName }}->{{ otherName }}->find('list', limit: 200)->all();
+    {%~ set compact = compact|merge(["'#{otherPlural}'"]) %}
+{% endfor %}
+        $this->set(compact({{ compact|join(', ')|raw }}));
+    }

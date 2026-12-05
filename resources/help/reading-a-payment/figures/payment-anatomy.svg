@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    One payment's page, reduced to the figures that mean different things. The point of drawing it
+    is the arithmetic down the right-hand side: what changed hands, what the processor kept, and
+    what is left — three numbers a treasurer reads as one and should not.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{A payment record, with the amount, the processing fee and the net received}}">
+
+    <!-- The record -->
+    <rect class="hf-panel" x="8" y="10" width="330" height="200" rx="6"/>
+    <rect class="hf-bar" x="8" y="10" width="330" height="28" rx="6"/>
+    <rect class="hf-bar" x="8" y="30" width="330" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="30">{{Payment Details}}</text>
+
+    <text class="hf-t-mut" x="24" y="62">{{Payer}}</text>
+    <text class="hf-t-sm" x="170" y="62">A. Swimmer</text>
+
+    <text class="hf-t-mut" x="24" y="86">{{Type}}</text>
+    <rect class="hf-chip" x="170" y="72" width="62" height="20" rx="10"/>
+    <text class="hf-t-chip" x="201" y="86" text-anchor="middle">Stripe</text>
+
+    <text class="hf-t-mut" x="24" y="110">{{Season}}</text>
+    <text class="hf-t-sm" x="170" y="110">2026–2027</text>
+
+    <text class="hf-t-mut" x="24" y="134">{{Provider reference}}</text>
+    <text class="hf-t-mut" x="170" y="134">ch_3UC5…</text>
+
+    <text class="hf-t-mut" x="24" y="158">{{Handled by}}</text>
+    <text class="hf-t-mut" x="170" y="158">—</text>
+
+    <text class="hf-t-sm hf-t-mut" x="24" y="190">{{The reference is what you quote to the processor.}}</text>
+
+    <!-- The arithmetic -->
+    <rect class="hf-panel" x="354" y="10" width="278" height="200" rx="6"/>
+    <rect class="hf-bar" x="354" y="10" width="278" height="28" rx="6"/>
+    <rect class="hf-bar" x="354" y="30" width="278" height="8"/>
+    <text class="hf-t hf-t-b" x="370" y="30">{{Sale}}</text>
+
+    <text class="hf-t" x="370" y="66">{{Amount}}</text>
+    <text class="hf-t hf-t-b" x="616" y="66" text-anchor="end">{{$730.00}}</text>
+
+    <text class="hf-t-mut" x="370" y="94">{{Processing fee}}</text>
+    <text class="hf-t-mut" x="616" y="94" text-anchor="end">{{− $21.47}}</text>
+
+    <line x1="370" y1="108" x2="616" y2="108" stroke="var(--bs-border-color, #dee2e6)" stroke-width="1.5"/>
+
+    <text class="hf-t hf-t-b" x="370" y="132">{{Net received}}</text>
+    <text class="hf-t hf-t-b" x="616" y="132" text-anchor="end">{{$708.53}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="370" y="164">{{The fee is known only to the processor,}}</text>
+    <text class="hf-t-sm hf-t-mut" x="370" y="180">{{and arrives seconds after the payment.}}</text>
+
+    <!-- Refunds sit apart from chargebacks -->
+    <rect class="hf-panel" x="8" y="228" width="330" height="58" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="252">{{Refunds}}</text>
+    <text class="hf-t-mut" x="24" y="272">{{Money the club chose to return}}</text>
+
+    <rect class="hf-panel" x="354" y="228" width="278" height="58" rx="6" stroke="var(--bs-danger, #dc3545)"/>
+    <text class="hf-t hf-t-b" x="370" y="252">{{Charged back}}</text>
+    <text class="hf-t-mut" x="370" y="272">{{Money a bank took, plus its fee}}</text>
+</svg>

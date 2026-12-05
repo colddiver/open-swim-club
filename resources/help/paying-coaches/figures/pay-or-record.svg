@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The one distinction this screen exists to keep clear: whether pressing the button moves money.
+    Both paths end identically in the books, which is exactly why the difference has to be visible
+    before the press rather than discovered after it — so the buttons are drawn as the screen
+    draws them, one solid and one plain.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" role="img"
+     aria-label="{{Paying through the provider moves money; recording a manual payment does not}}">
+
+    <rect class="hf-panel" x="8" y="10" width="624" height="40" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="35">{{How are you paying?}}</text>
+
+    <!-- Through the provider -->
+    <rect class="hf-panel" x="8" y="62" width="306" height="168" rx="6"/>
+    <circle class="hf-btn-cta" cx="30" cy="86" r="7"/>
+    <text class="hf-t hf-t-b" x="46" y="91">{{Send it now through the payment provider}}</text>
+
+    <rect class="hf-btn-cta" x="24" y="108" width="274" height="34" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="161" y="130" text-anchor="middle">{{Pay $240.00}}</text>
+
+    <text class="hf-t-sm" x="24" y="164">{{This sends the money.}}</text>
+    <text class="hf-t-mut" x="24" y="184">{{To the coach’s bank account,}}</text>
+    <text class="hf-t-mut" x="24" y="200">{{and it cannot be undone here.}}</text>
+    <text class="hf-t-mut" x="24" y="220">{{Needs the coach set up first.}}</text>
+
+    <!-- By hand -->
+    <rect class="hf-panel" x="326" y="62" width="306" height="168" rx="6"/>
+    <circle class="hf-btn-quiet" cx="348" cy="86" r="7"/>
+    <text class="hf-t hf-t-b" x="364" y="91">{{e-Transfer}} · {{Cheque}} · {{Cash}}</text>
+
+    <rect class="hf-btn" x="342" y="108" width="274" height="34" rx="5"/>
+    <text class="hf-t hf-t-b" x="479" y="130" text-anchor="middle">{{Record payment of $240.00}}</text>
+
+    <text class="hf-t-sm" x="342" y="164">{{This records it only —}}</text>
+    <text class="hf-t-sm" x="342" y="180">{{you still pay it yourself.}}</text>
+    <text class="hf-t-mut" x="342" y="200">{{No money moves from here.}}</text>
+    <text class="hf-t-mut" x="342" y="220">{{Works for any coach.}}</text>
+
+    <!-- Both converge -->
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M161 230 V246 H320 V258"/>
+        <path d="M479 230 V246 H320 V258"/>
+    </g>
+    <path d="M320 264 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <text class="hf-t-sm hf-t-mut" x="320" y="284" text-anchor="middle">{{Either way: practices marked paid, expense in the season’s books.}}</text>
+</svg>

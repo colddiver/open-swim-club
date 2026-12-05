@@ -1,0 +1,10 @@
+# Not a security control -- anything that matters requires a login -- but it keeps well-behaved
+# crawlers out of the parts of the site that look like content and are not.
+User-agent: *
+Disallow: /admin
+Disallow: /users
+Disallow: /login
+Disallow: /feedback
+Disallow: /season-practices
+Disallow: /store
+Disallow: /seasons

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    What a season borrows from elsewhere in the admin panel. Drawn as four sources feeding one
+    season rather than as a checklist, because the point is not "do these four things" but "a
+    season is assembled out of things that already exist" — which is why discovering one missing
+    halfway through the wizard is so disruptive.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{Governing Bodies}}, {{Places}}, {{Liability Waivers}} and {{Rebate Types}} feeding into a new season">
+
+    <!-- The four sources -->
+    <rect class="hf-panel" x="8" y="16" width="180" height="46" rx="6"/>
+    <text class="hf-t hf-t-b" x="20" y="38">{{Governing Bodies}}</text>
+    <text class="hf-t-mut" x="20" y="54">{{Membership Setup}}</text>
+
+    <rect class="hf-panel" x="8" y="78" width="180" height="46" rx="6"/>
+    <text class="hf-t hf-t-b" x="20" y="100">{{Places}}</text>
+    <text class="hf-t-mut" x="20" y="116">{{Club}}</text>
+
+    <rect class="hf-panel" x="8" y="140" width="180" height="46" rx="6"/>
+    <text class="hf-t hf-t-b" x="20" y="162">{{Liability Waivers}}</text>
+    <text class="hf-t-mut" x="20" y="178">{{Membership Setup}}</text>
+
+    <rect class="hf-panel" x="8" y="202" width="180" height="46" rx="6"/>
+    <text class="hf-t hf-t-b" x="20" y="224">{{Rebate Types}}</text>
+    <text class="hf-t-mut" x="20" y="240">{{Membership Setup}}</text>
+
+    <!-- Arrows into the season -->
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M188 39 H232 Q244 39 244 60 V126"/>
+        <path d="M188 101 H232 Q244 101 244 112 V126"/>
+        <path d="M188 163 H232 Q244 163 244 152 V138"/>
+        <path d="M188 225 H232 Q244 225 244 200 V138"/>
+    </g>
+    <path d="M244 132 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- The season being built -->
+    <rect class="hf-panel" x="264" y="60" width="368" height="180" rx="8"/>
+    <rect class="hf-bar" x="264" y="60" width="368" height="30" rx="8"/>
+    <rect class="hf-bar" x="264" y="80" width="368" height="10"/>
+    <text class="hf-t hf-t-b" x="282" y="81">{{New Season}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="282" y="116">{{The season borrows what it needs:}}</text>
+
+    <rect class="hf-chip" x="282" y="130" width="150" height="22" rx="11"/>
+    <text class="hf-t-chip" x="357" y="145" text-anchor="middle">{{Fee Schedules}}</text>
+
+    <rect class="hf-chip" x="444" y="130" width="166" height="22" rx="11"/>
+    <text class="hf-t-chip" x="527" y="145" text-anchor="middle">{{Practice Schedule}}</text>
+
+    <rect class="hf-chip" x="282" y="162" width="150" height="22" rx="11"/>
+    <text class="hf-t-chip" x="357" y="177" text-anchor="middle">{{Membership Fees &amp; Packages}}</text>
+
+    <rect class="hf-chip" x="444" y="162" width="166" height="22" rx="11"/>
+    <text class="hf-t-chip" x="527" y="177" text-anchor="middle">{{Recurring Events}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="282" y="212">{{A missing piece is only noticed halfway through.}}</text>
+</svg>

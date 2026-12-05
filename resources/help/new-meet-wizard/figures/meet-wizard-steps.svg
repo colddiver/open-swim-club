@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The eight steps, with 5 and 7 marked as belonging to club-hosted meets only. Those two are
+    drawn differently rather than left out, because a reader comparing this against their own
+    screen needs to be able to tell "this step is missing for me" from "I have lost my place".
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" role="img"
+     aria-label="{{The eight steps of the meet setup wizard}}">
+
+    <circle class="hf-call" cx="24" cy="28" r="14"/>
+    <text class="hf-call-t" x="24" y="33" text-anchor="middle">1</text>
+    <rect class="hf-panel" x="46" y="12" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="33">{{Basic Information}}</text>
+
+    <circle class="hf-call" cx="338" cy="28" r="14"/>
+    <text class="hf-call-t" x="338" y="33" text-anchor="middle">2</text>
+    <rect class="hf-panel" x="360" y="12" width="272" height="32" rx="5"/>
+    <text class="hf-t" x="374" y="33">{{Sessions}}</text>
+
+    <circle class="hf-call" cx="24" cy="72" r="14"/>
+    <text class="hf-call-t" x="24" y="77" text-anchor="middle">3</text>
+    <rect class="hf-panel" x="46" y="56" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="77">{{Events}}</text>
+
+    <circle class="hf-call" cx="338" cy="72" r="14"/>
+    <text class="hf-call-t" x="338" y="77" text-anchor="middle">4</text>
+    <rect class="hf-panel" x="360" y="56" width="272" height="32" rx="5"/>
+    <text class="hf-t" x="374" y="77">{{Registration Rules}}</text>
+
+    <!-- 5 and 7: club-hosted only -->
+    <circle class="hf-call" cx="24" cy="116" r="14"/>
+    <text class="hf-call-t" x="24" y="121" text-anchor="middle">5</text>
+    <rect class="hf-bar" x="46" y="100" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="121">{{Volunteering}}</text>
+    <rect class="hf-chip" x="196" y="106" width="98" height="20" rx="10"/>
+    <text class="hf-t-chip" x="245" y="120" text-anchor="middle">{{Club-hosted}}</text>
+
+    <circle class="hf-call" cx="338" cy="116" r="14"/>
+    <text class="hf-call-t" x="338" y="121" text-anchor="middle">6</text>
+    <rect class="hf-panel" x="360" y="100" width="272" height="32" rx="5"/>
+    <text class="hf-t" x="374" y="121">{{Store Products}}</text>
+
+    <circle class="hf-call" cx="24" cy="160" r="14"/>
+    <text class="hf-call-t" x="24" y="165" text-anchor="middle">7</text>
+    <rect class="hf-bar" x="46" y="144" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="165">{{Financials}}</text>
+    <rect class="hf-chip" x="196" y="150" width="98" height="20" rx="10"/>
+    <text class="hf-t-chip" x="245" y="164" text-anchor="middle">{{Club-hosted}}</text>
+
+    <circle class="hf-call" cx="338" cy="160" r="14"/>
+    <text class="hf-call-t" x="338" y="165" text-anchor="middle">8</text>
+    <rect class="hf-btn-cta" x="360" y="144" width="272" height="32" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="374" y="165">{{Review &amp; Create}}</text>
+
+    <!-- The lock that arrives with the first entry -->
+    <rect class="hf-panel" x="16" y="196" width="616" height="40" rx="6"/>
+    <rect class="hf-chip" x="28" y="206" width="20" height="20" rx="4"/>
+    <text class="hf-t-chip hf-t-b" x="38" y="221" text-anchor="middle">!</text>
+    <text class="hf-t-sm" x="60" y="213">{{Once swimmers have entered, steps 2, 3 and 4 lock.}}</text>
+    <text class="hf-t-mut" x="60" y="229">{{Dates and times can still move; the structure cannot.}}</text>
+</svg>

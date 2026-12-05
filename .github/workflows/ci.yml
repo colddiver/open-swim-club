@@ -1,0 +1,95 @@
+name: CI
+
+# The previous version of this file triggered on branches 4.x, 4.next and 5.x. This repository is
+# master, so it had never run once -- it also pinned ubuntu-18.04, which GitHub retired, and PHP
+# 7.4 to 8.1 against an application that requires 8.5.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: Coding standard and static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # bin/cs-changed diffs against the base branch, which a depth-1 checkout does not have.
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          # Deliberately NOT the Dockerfile's full set: gd is left out, and that is not an
+          # oversight.
+          #
+          # Adding it deadlocked the runner. setup-php installs libgd3 from sury, whose
+          # dependencies (libavif16, libimagequant0) cannot be satisfied on the runner's Ubuntu
+          # noble image, so the package unpacks and then fails to configure. setup-php tries to
+          # repair that with `apt --fix-broken install`, which asks "Do you want to continue?" and
+          # waits on a stdin no CI job has. Release 1.6.10 sat on that prompt for an hour at zero
+          # per cent CPU before it was cancelled.
+          #
+          # Nothing in the suite touches gd today, so leaving it out costs nothing now -- but this
+          # list is still two lists pretending to be one, and the drift it was meant to fix will
+          # come back. The real fix is to stop installing PHP at run time and run the job inside an
+          # image built from the same base as the Dockerfile, which makes this list unnecessary
+          # rather than merely shorter.
+          extensions: intl, mbstring, pdo_mysql, zip
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      # Line-level: the project carries ~5,500 pre-existing findings, and a gate nobody can pass
+      # is a gate nobody keeps. bin/cs-changed explains the reasoning.
+      - run: composer cs-changed -- "origin/${{ github.base_ref || 'master' }}"
+      # Level 5 with a baseline: new and edited code is checked, the pre-existing findings are not.
+      - run: composer stan
+
+  tests:
+    name: PHPUnit
+    runs-on: ubuntu-latest
+    services:
+      # MariaDB rather than SQLite on purpose: the finance services call MariaDB's DATE_FORMAT,
+      # TIMEDIFF and TIME_TO_SEC, so the code most worth testing will not run on SQLite.
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: cakephp_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          # Deliberately NOT the Dockerfile's full set: gd is left out, and that is not an
+          # oversight.
+          #
+          # Adding it deadlocked the runner. setup-php installs libgd3 from sury, whose
+          # dependencies (libavif16, libimagequant0) cannot be satisfied on the runner's Ubuntu
+          # noble image, so the package unpacks and then fails to configure. setup-php tries to
+          # repair that with `apt --fix-broken install`, which asks "Do you want to continue?" and
+          # waits on a stdin no CI job has. Release 1.6.10 sat on that prompt for an hour at zero
+          # per cent CPU before it was cancelled.
+          #
+          # Nothing in the suite touches gd today, so leaving it out costs nothing now -- but this
+          # list is still two lists pretending to be one, and the drift it was meant to fix will
+          # come back. The real fix is to stop installing PHP at run time and run the job inside an
+          # image built from the same base as the Dockerfile, which makes this list unnecessary
+          # rather than merely shorter.
+          extensions: intl, mbstring, pdo_mysql, zip
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Configure
+        run: cp config/app_local.example.php config/app_local.php
+      - name: Run the suite
+        run: composer test
+        env:
+          # The migrations build this database at the start of the run.
+          DATABASE_TEST_URL: mysql://root:secret@127.0.0.1/cakephp_test

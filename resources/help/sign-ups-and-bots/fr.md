@@ -1,0 +1,90 @@
+# Inscriptions, robots et boutons de rappel
+
+*Administration → Gestion des utilisateurs → Utilisateurs, le Gestionnaire de saison et le tableau de
+bord de l'administration.*
+
+> **À qui s'adresse cette page :** aux dirigeants du club et aux administrateurs — à quiconque
+> s'occupe des deux cartes sur les personnes qui ont commencé à s'inscrire sans aller au bout.
+> Supprimer un compte exige un superutilisateur.
+
+## La plupart des inconnus ne sont pas des personnes
+
+N'importe qui peut ouvrir la page d'inscription, et en 2026 ce qui l'ouvre est surtout du logiciel.
+Les robots remplissent tous les formulaires qu'ils trouvent : pour essayer des mots de passe volés,
+pour glisser un message dans le courriel que le site renvoie, pour se fabriquer un compte qui aura
+l'air ancien et digne de confiance plus tard, ou simplement parce qu'ils ont été écrits pour
+s'inscrire partout. Le site d'un petit club en reçoit quelques-uns par semaine. Aucun réglage ne
+les arrête sans arrêter aussi de vrais membres.
+
+Le site en écarte la plupart sans le leur dire : un champ caché que seul un logiciel remplit, un
+formulaire envoyé plus vite que quiconque ne pourrait le taper, trop de tentatives depuis une même
+connexion. Ceux qui passent sont pilotés par quelque chose qui se comporte comme un vrai navigateur,
+et ils aboutissent sur les deux cartes — *inscrits qui ne peuvent pas se connecter*, et *ont
+commencé à s'inscrire sans terminer*.
+
+**Confirmer l'adresse ne prouve pas qu'il s'agit d'une personne.** Certains robots contrôlent la
+boîte qu'ils saisissent et cliquent sur le lien que nous envoyons ; la seconde carte s'en remplit
+donc tout autant que la première.
+
+## À quoi ressemble un robot
+
+Aucun indice ne suffit seul. Plusieurs ensemble, chez quelqu'un dont personne au club n'a entendu
+parler, oui.
+
+| Indice | Exemple (inventé) | Ce qui le trahit |
+| --- | --- | --- |
+| Des points semés dans une adresse Gmail | `e.xa.mp.le.us.er@gmail.com` | Gmail ignore les points : c'est la même boîte que `exampleuser`. C'est ainsi qu'une adresse se fait passer pour plusieurs. |
+| La même adresse avec des étiquettes `+` différentes | `nom+q4@…`, `nom+zz@…` | Chaque étiquette est une nouvelle inscription pour nous et la même boîte pour eux. |
+| Un nom d'utilisateur fait d'un prénom collé à du charabia | `DavidQuorvel`, `AnnaTox` | Généré, pas choisi. Les gens prennent leur nom ou un surnom. |
+| Un domaine inconnu ou jetable | `…@mailbox-temp.online` | Des adresses qui durent un jour. |
+| Un filet régulier, à toute heure | une tous les deux ou trois jours, à 3 h du matin | Une famille s'inscrit d'un coup avant la saison, pas toute l'année. |
+
+De vraies personnes utilisent aussi des adresses à points et s'inscrivent la nuit. Ce qui tranche,
+c'est que quelqu'un les reconnaisse : un parent qui a téléphoné, un nageur dont un entraîneur a
+parlé, un nom sur la liste de la saison dernière.
+
+## L'adresse est peut-être celle de quelqu'un d'autre
+
+C'est ce qui compte pour les boutons. Un robot saisit une adresse, et cette adresse est souvent
+celle d'une vraie personne — quelqu'un qui n'a jamais entendu parler du club et ne s'est jamais
+inscrit.
+
+Chaque *Renvoyer le courriel* et chaque *Relancer* vers cette adresse dépose dans la boîte d'un
+inconnu un courriel du club qu'il n'a pas demandé. Il le signale comme indésirable. À force, les
+grands fournisseurs de messagerie classent **tout** le courrier du club comme indésirable — les
+confirmations d'inscription de la saison, les reçus et les infolettres destinés aux membres qui, eux,
+les attendent.
+
+## Utiliser les boutons
+
+**Renvoyer le courriel** — sur *inscrits qui ne peuvent pas se connecter*. Pour quelqu'un que vous
+reconnaissez et qui vous dit n'avoir rien reçu. Une fois suffit : si un deuxième lien n'arrive pas
+non plus, sa messagerie filtre la nôtre ; qu'il regarde dans ses indésirables, ou appelez-le. Si
+vous le connaissez, activer **Peut se connecter** depuis sa fiche le fait entrer tout de suite, sans
+aucun courriel.
+
+**Envoyer un rappel / Relancer** — sur *ont commencé à s'inscrire sans terminer*. Même règle :
+relancez quelqu'un que vous reconnaissez. Chaque personne peut être relancée **deux fois** ; ensuite,
+la carte indique *Relancé deux fois* et le bouton disparaît. L'étape suivante est un coup de fil ou
+un mot à la piscine, pas un troisième courriel.
+
+**Pour un inconnu, ne faites rien.** Il quitte la carte de lui-même au bout de 30 jours. Un
+superutilisateur peut le retirer plus tôt avec **Supprimer**, qui montre d'abord ce que contient le
+compte — pour ceux-là, rien.
+
+**N'activez jamais Peut se connecter pour quelqu'un que vous ne connaissez pas.** Ce serait offrir à
+un robot un compte qui fonctionne sur le site du club.
+
+## Ce qui se fait tout seul
+
+- **Les deux cartes remontent sur 30 jours.** Les comptes plus anciens restent dans la liste des
+  utilisateurs ; ce n'est plus une nouvelle, et presque aucun n'est une personne.
+- **Les comptes jamais confirmés peuvent être purgés.** La personne qui gère le serveur peut
+  supprimer ceux de plus de 30 jours avec `bin/cake prune_registrations --delete` (sans `--delete`,
+  la commande se contente de les lister). Elle ne touche jamais un compte qui a été activé ou qui
+  s'est connecté une seule fois ; un ancien membre désactivé ne risque donc rien.
+- **Les comptes confirmés puis abandonnés ne sont jamais supprimés automatiquement.** Une vraie
+  personne peut s'y trouver — c'est déjà arrivé. Un superutilisateur les supprime à la main, une fois
+  sûr de son fait.
+
+Voir aussi *Les comptes et qui peut faire quoi*.

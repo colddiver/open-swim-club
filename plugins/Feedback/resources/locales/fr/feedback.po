@@ -1,0 +1,979 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "You must be signed in to report a problem."
+msgstr "Vous devez être connecté pour signaler un problème."
+
+msgid "Report a problem or suggest an improvement"
+msgstr "Signaler un problème ou proposer une amélioration"
+
+msgid "You have filed a lot of reports in the last hour. Please wait a little before filing another — this limit exists to catch a stuck script, not to stop you."
+msgstr "Vous avez soumis beaucoup de signalements dans la dernière heure. Veuillez patienter un peu avant d'en soumettre un autre : cette limite vise à repérer un script bloqué, pas à vous freiner."
+
+msgid "The report could not be saved — see the notes below."
+msgstr "Le signalement n'a pas pu être enregistré — voir les précisions ci-dessous."
+
+msgid "My reports"
+msgstr "Mes signalements"
+
+msgid "Something is broken"
+msgstr "Quelque chose ne fonctionne pas"
+
+msgid "The wording is wrong"
+msgstr "La formulation est incorrecte"
+
+msgid "Something could work better"
+msgstr "Quelque chose pourrait mieux fonctionner"
+
+msgid "Something is missing"
+msgstr "Il manque quelque chose"
+
+msgid "The dates are wrong."
+msgstr "Les dates sont incorrectes."
+
+msgid "On the page I was on, I changed the completion date field to a later date and pressed Save. The page reloaded and the summary at the top still showed the old date. I expected the summary to show what I had just saved."
+msgstr "Sur la page où je me trouvais, j'ai remplacé la date d'achèvement par une date ultérieure, puis j'ai cliqué sur Enregistrer. La page s'est rechargée et le sommaire, en haut, affichait toujours l'ancienne date. Je m'attendais à ce que le sommaire affiche ce que je venais d'enregistrer."
+
+msgid "The second one names the field, what was entered, what was pressed, what appeared, and what was expected instead. That is enough to reproduce it without asking you anything."
+msgstr "Le second exemple nomme le champ, la valeur saisie, le bouton utilisé, ce qui s'est affiché et ce qui était attendu. C'est suffisant pour reproduire le problème sans avoir à vous poser de questions."
+
+msgid "Bad French on this screen."
+msgstr "Mauvais français à cet écran."
+
+msgid "The button reads « Soumettre » but it saves a draft rather than submitting. It should read « Enregistrer le brouillon »."
+msgstr "Le bouton indique « Soumettre », mais il enregistre un brouillon au lieu de soumettre. Il devrait indiquer « Enregistrer le brouillon »."
+
+msgid "Quote the exact wording as it appears. One phrase we can search for is worth more than a description of where it is."
+msgstr "Citez la formulation exacte telle qu'elle apparaît. Une phrase que nous pouvons rechercher vaut mieux qu'une description de l'endroit où elle se trouve."
+
+msgid "This screen is annoying."
+msgstr "Cet écran est agaçant."
+
+msgid "To find one record I have to open each of the four tabs in turn, because I do not know which one it is in. About ten times a day. A search box that looked across all four would save the guessing."
+msgstr "Pour trouver un enregistrement, je dois ouvrir les quatre onglets un à un, car j'ignore dans lequel il se trouve. Une dizaine de fois par jour. Un champ de recherche couvrant les quatre m'éviterait de deviner."
+
+msgid "Say what you are doing, how often, and what is slow about it. The frequency is what decides whether it is worth building."
+msgstr "Dites ce que vous faites, à quelle fréquence et ce qui vous ralentit. C'est la fréquence qui détermine si cela vaut la peine d'être développé."
+
+msgid "We need reporting."
+msgstr "Il nous faut des rapports."
+
+msgid "Every month I copy figures from three screens into a spreadsheet to send my manager. If the app could produce that summary itself I would stop maintaining the spreadsheet."
+msgstr "Chaque mois, je recopie des chiffres provenant de trois écrans dans un tableur que j'envoie à mon gestionnaire. Si l'application produisait elle-même ce sommaire, je cesserais de tenir ce tableur."
+
+msgid "Describe the outcome you need and how you manage without it. The workaround usually shows the simplest thing that would help."
+msgstr "Décrivez le résultat dont vous avez besoin et comment vous vous débrouillez sans lui. La solution de contournement révèle souvent le moyen le plus simple de vous aider."
+
+msgid "Give the report a short title."
+msgstr "Donnez un titre bref au signalement."
+
+msgid "Please add a little more detail — a sentence or two about what happened."
+msgstr "Veuillez ajouter un peu de détail — une phrase ou deux sur ce qui s'est passé."
+
+msgid "Describe what happened or what you need."
+msgstr "Décrivez ce qui s'est passé ou ce dont vous avez besoin."
+
+msgid "In one line, what is broken?"
+msgstr "En une ligne, qu'est-ce qui ne fonctionne pas?"
+
+msgid "What happened?"
+msgstr "Que s'est-il passé?"
+
+msgid "What did you expect to happen instead?"
+msgstr "À quoi vous attendiez-vous plutôt?"
+
+msgid "What did you do just before it happened?"
+msgstr "Qu'avez-vous fait juste avant?"
+
+msgid "In one line, what is wrong?"
+msgstr "En une ligne, qu'est-ce qui cloche?"
+
+msgid "What is wrong with the wording?"
+msgstr "Qu'est-ce qui cloche dans la formulation?"
+
+msgid "The wording exactly as it appears now"
+msgstr "La formulation exacte, telle qu'elle apparaît"
+
+msgid "What should it say?"
+msgstr "Que devrait-on lire?"
+
+msgid "In one line, what could work better?"
+msgstr "En une ligne, qu'est-ce qui pourrait mieux fonctionner?"
+
+msgid "What are you doing today, and what is slow or confusing about it?"
+msgstr "Que faites-vous actuellement, et qu'est-ce qui est lent ou confus?"
+
+msgid "What would better look like?"
+msgstr "À quoi ressemblerait une meilleure façon de faire?"
+
+msgid "In one line, what is missing?"
+msgstr "En une ligne, qu'est-ce qui manque?"
+
+msgid "What are you trying to achieve?"
+msgstr "Que cherchez-vous à accomplir?"
+
+msgid "How do you manage without it today?"
+msgstr "Comment vous débrouillez-vous sans cela actuellement?"
+
+msgid "Even \"I pressed Save\" helps. It is usually the last thing you did."
+msgstr "Même « j'ai cliqué sur Enregistrer » aide. C'est habituellement la dernière chose que vous avez faite."
+
+msgid "Copy and paste it if you can — an exact phrase can be searched for."
+msgstr "Copiez-collez la formulation si possible : une phrase exacte peut être recherchée."
+
+msgid "Who else does this, and how often?"
+msgstr "Qui d'autre fait cela, et à quelle fréquence?"
+
+msgid "Reports this short usually need a follow-up question before anyone can act on them."
+msgstr "Les signalements aussi brefs exigent habituellement une question de suivi avant que quiconque puisse agir."
+
+msgid "What is attached automatically"
+msgstr "Ce qui est joint automatiquement"
+
+msgid "Is your report about that page?"
+msgstr "Votre signalement porte-t-il sur cette page?"
+
+msgid "Yes — it is about that page"
+msgstr "Oui — il porte sur cette page"
+
+msgid "No — this is a general report"
+msgstr "Non — il s'agit d'un signalement général"
+
+msgid "No page — you opened this directly."
+msgstr "Aucune page — vous avez ouvert ce formulaire directement."
+
+msgid "Your name, so we can come back to you"
+msgstr "Votre nom, pour que nous puissions vous recontacter"
+
+msgid "The language you are reading in"
+msgstr "La langue dans laquelle vous consultez l'application"
+
+msgid "Your browser and window size"
+msgstr "Votre navigateur et la taille de votre fenêtre"
+
+msgid "Which version of the app you are on"
+msgstr "La version de l'application que vous utilisez"
+
+msgid "Nothing you typed into the page is captured."
+msgstr "Rien de ce que vous avez saisi dans la page n'est capté."
+
+msgid "Send report"
+msgstr "Envoyer le signalement"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "It does not work, it shows an error, or it shows the wrong information."
+msgstr "Cela ne fonctionne pas, affiche une erreur ou présente une information erronée."
+
+msgid "A translation is inaccurate, awkward, or missing."
+msgstr "Une traduction est inexacte, maladroite ou absente."
+
+msgid "It works, but it is slower or more confusing than it should be."
+msgstr "Cela fonctionne, mais c'est plus lent ou plus déroutant que nécessaire."
+
+msgid "The app cannot do something you need it to do."
+msgstr "L'application ne peut pas faire quelque chose dont vous avez besoin."
+
+msgid "You came from {0}. The next page will ask whether your report is about it."
+msgstr "Vous venez de {0}. La page suivante vous demandera si votre signalement porte sur cette page."
+
+msgid "What I have reported ({0})"
+msgstr "Ce que j'ai signalé ({0})"
+
+msgid "What everyone has reported"
+msgstr "Ce que tout le monde a signalé"
+
+msgid "Your name is attached to your report so we can come back to you, and is never shown to other users."
+msgstr "Votre nom est joint à votre signalement afin que nous puissions vous recontacter; il n'est jamais montré aux autres utilisateurs."
+
+msgid "You have not reported anything yet."
+msgstr "Vous n'avez encore rien signalé."
+
+msgid "Reports you have filed"
+msgstr "Signalements que vous avez soumis"
+
+msgid "Reference"
+msgstr "Référence"
+
+msgid "What"
+msgstr "Objet"
+
+msgid "Kind"
+msgstr "Type"
+
+msgid "Status"
+msgstr "État"
+
+msgid "Filed"
+msgstr "Soumis"
+
+msgid "Pagination"
+msgstr "Pagination"
+
+msgid "Report something else"
+msgstr "Signaler autre chose"
+
+msgid "What happened"
+msgstr "Ce qui s'est passé"
+
+msgid "Expected instead"
+msgstr "Ce qui était attendu"
+
+msgid "What led to it"
+msgstr "Ce qui a mené à la situation"
+
+msgid "Wording now"
+msgstr "Formulation actuelle"
+
+msgid "Should say"
+msgstr "Devrait indiquer"
+
+msgid "Why it would help"
+msgstr "En quoi cela aiderait"
+
+msgid "Thank you — your report is filed as {0}."
+msgstr "Merci — votre signalement porte le numéro {0}."
+
+msgid "Somebody will read it and decide what happens next. You can come back to this page at any time to see where it has got to, and you will see any reply here."
+msgstr "Quelqu'un le lira et décidera de la suite. Vous pouvez revenir à cette page à tout moment pour voir où en est le dossier, et toute réponse s'affichera ici."
+
+msgid "Filed {0}"
+msgstr "Soumis le {0}"
+
+msgid "You wrote: “{0}”. It is listed publicly under the title above."
+msgstr "Vous aviez écrit : « {0} ». Le signalement est affiché publiquement sous le titre ci-dessus."
+
+msgid "What the application recorded"
+msgstr "Ce que l'application a consigné"
+
+msgid "Stack trace"
+msgstr "Trace d'appels"
+
+msgid "What has happened since"
+msgstr "Ce qui s'est passé depuis"
+
+msgid "Nothing yet. It is waiting to be looked at."
+msgstr "Rien pour l'instant. Le signalement attend d'être examiné."
+
+msgid "Status changed to {0}"
+msgstr "État changé à {0}"
+
+msgid "Note"
+msgstr "Note"
+
+msgid "Where"
+msgstr "Où"
+
+msgid "Marked as a general report, not about this page."
+msgstr "Marqué comme signalement général, sans lien avec cette page."
+
+msgid "No page recorded."
+msgstr "Aucune page consignée."
+
+msgid "Route"
+msgstr "Route"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Open in triage"
+msgstr "Ouvrir dans le tri"
+
+msgid "What makes a report easy to act on?"
+msgstr "Qu'est-ce qui rend un signalement facile à traiter?"
+
+msgid "Instead of:"
+msgstr "Au lieu de :"
+
+msgid "Try:"
+msgstr "Essayez :"
+
+msgid "Broken"
+msgstr "Ne fonctionne pas"
+
+msgid "Wording"
+msgstr "Formulation"
+
+msgid "Could be better"
+msgstr "Pourrait être mieux"
+
+msgid "Missing"
+msgstr "Manquant"
+
+msgid "Crash"
+msgstr "Plantage"
+
+msgid "Blocked action"
+msgstr "Action bloquée"
+
+msgid "Broken link"
+msgstr "Lien brisé"
+
+msgid "Recorded automatically by the application"
+msgstr "Consigné automatiquement par l'application"
+
+msgid "New"
+msgstr "Nouveau"
+
+msgid "Triaged"
+msgstr "Trié"
+
+msgid "Accepted"
+msgstr "Accepté"
+
+msgid "In progress"
+msgstr "En cours"
+
+msgid "Fixed, not yet released"
+msgstr "Corrigé, pas encore déployé"
+
+msgid "Released"
+msgstr "Déployé"
+
+msgid "Declined"
+msgstr "Refusé"
+
+msgid "Duplicate"
+msgstr "Doublon"
+
+msgid "Could not reproduce"
+msgstr "Impossible à reproduire"
+
+msgid "Seen {0} time"
+msgid_plural "Seen {0} times"
+msgstr[0] "Vu {0} fois"
+msgstr[1] "Vu {0} fois"
+
+msgid "You do not have access to feedback triage."
+msgstr "Vous n'avez pas accès au tri des signalements."
+
+msgid "Feedback & bug reports"
+msgstr "Signalements et rapports de bogue"
+
+msgid "That is not a status this tool knows."
+msgstr "Cet état est inconnu de cet outil."
+
+msgid "Say why. This is the answer the person who reported it will read."
+msgstr "Expliquez pourquoi. C'est la réponse que lira la personne qui a soumis le signalement."
+
+msgid "Nothing changed."
+msgstr "Aucun changement."
+
+msgid "That change could not be saved."
+msgstr "Ce changement n'a pas pu être enregistré."
+
+msgid "Saved."
+msgstr "Enregistré."
+
+msgid "Needs triage"
+msgstr "À trier"
+
+msgid "Open"
+msgstr "Ouverts"
+
+msgid "Crashes"
+msgstr "Plantages"
+
+msgid "Broken links"
+msgstr "Liens brisés"
+
+msgid "Everything"
+msgstr "Tout"
+
+msgid "Reference, words, or a page…"
+msgstr "Référence, mots ou page…"
+
+msgid "Any kind"
+msgstr "Tous les types"
+
+msgid "Search"
+msgstr "Rechercher"
+
+msgid "Clear"
+msgstr "Effacer"
+
+msgid "Nothing here."
+msgstr "Rien ici."
+
+msgid "Reports awaiting triage"
+msgstr "Signalements en attente de tri"
+
+msgid "People"
+msgstr "Personnes"
+
+msgid "Withheld from the shared list"
+msgstr "Retiré de la liste partagée"
+
+msgid "— reason —"
+msgstr "— motif —"
+
+msgid "Not enough information to act on"
+msgstr "Information insuffisante pour agir"
+
+msgid "The app already does this"
+msgstr "L'application le fait déjà"
+
+msgid "Working as designed"
+msgstr "Fonctionne comme prévu"
+
+msgid "Not something this app should do"
+msgstr "Ne relève pas de cette application"
+
+msgid "Cannot be done"
+msgstr "Impossible à réaliser"
+
+msgid "Overtaken by other work"
+msgstr "Remplacé par d'autres travaux"
+
+msgid "Reported by {0}"
+msgstr "Signalé par {0}"
+
+msgid "Recorded automatically"
+msgstr "Consigné automatiquement"
+
+msgid "{0} people affected"
+msgstr "{0} personnes touchées"
+
+msgid "The bad link is on {0}, not on the page that failed."
+msgstr "Le lien fautif se trouve dans {0}, et non dans la page en échec."
+
+msgid "When it happened"
+msgstr "Quand cela s'est produit"
+
+msgid "{0} more"
+msgstr "{0} de plus"
+
+msgid "Trail"
+msgstr "Historique"
+
+msgid "Nothing yet."
+msgstr "Rien pour l'instant."
+
+msgid "internal"
+msgstr "interne"
+
+msgid "Answer this report"
+msgstr "Répondre à ce signalement"
+
+msgid "If declining, why"
+msgstr "En cas de refus, pourquoi"
+
+msgid "Working as designed is rarely the whole story. If somebody competent used it this way, something invited them to — is there a wording, layout or documentation change worth raising?"
+msgstr "« Fonctionne comme prévu » explique rarement tout. Si une personne compétente s'en est servie ainsi, quelque chose l'y a menée : y aurait-il un changement de formulation, de mise en page ou de documentation à proposer?"
+
+msgid "Priority"
+msgstr "Priorité"
+
+msgid "— not set —"
+msgstr "— non défini —"
+
+msgid "Low"
+msgstr "Faible"
+
+msgid "Normal"
+msgstr "Normale"
+
+msgid "High"
+msgstr "Élevée"
+
+msgid "Critical"
+msgstr "Critique"
+
+msgid "Required when declining, marking a duplicate, or saying it could not be reproduced."
+msgstr "Obligatoire en cas de refus, de doublon ou d'impossibilité de reproduire."
+
+msgid "Internal note — do not show this to the reporter"
+msgstr "Note interne — ne pas la montrer à l'auteur du signalement"
+
+msgid "Title on the shared list"
+msgstr "Titre dans la liste partagée"
+
+msgid "Leave empty to use what the reporter wrote. Their original is always kept."
+msgstr "Laissez vide pour utiliser le texte de l'auteur. Sa formulation d'origine est toujours conservée."
+
+msgid "List this on the shared board"
+msgstr "Afficher dans la liste partagée"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "The reporter said this is not about that page."
+msgstr "L'auteur a indiqué que le signalement ne porte pas sur cette page."
+
+msgid "Window"
+msgstr "Fenêtre"
+
+msgid "Back to the queue"
+msgstr "Retour à la file"
+
+msgid "Feedback"
+msgstr "Signalements"
+
+msgid "Somebody who hit this described what they were doing — see {0}."
+msgstr "Une personne touchée par ce problème a décrit ce qu'elle faisait — voir {0}."
+
+msgid "regression"
+msgstr "régression"
+
+msgid "an unknown page"
+msgstr "une page inconnue"
+
+msgid "The application stopped with an error on {0}. This report was recorded automatically; nobody has said yet what they were trying to do."
+msgstr "L'application s'est arrêtée sur une erreur à {0}. Ce signalement a été consigné automatiquement; personne n'a encore indiqué ce qu'elle tentait de faire."
+
+msgid "Somebody was refused an action on {0}. Either they were offered something they cannot use, or a protection misfired — a session left open in another tab is the usual cause."
+msgstr "Une action a été refusée à {0}. Soit on a proposé à la personne quelque chose qu'elle ne peut pas utiliser, soit une protection s'est déclenchée à tort — une session laissée ouverte dans un autre onglet en est la cause habituelle."
+
+msgid "A link on {0} points to {1}, which does not exist."
+msgstr "Un lien dans {0} pointe vers {1}, qui n'existe pas."
+
+msgid "Somebody reached {0}, which does not exist."
+msgstr "Une personne a abouti à {0}, qui n'existe pas."
+
+msgid "This has been reported automatically. Reference {0}."
+msgstr "Ce problème a été signalé automatiquement. Référence {0}."
+
+msgid "The error itself was recorded. What we do not know is what you were trying to do — and that is usually the part that lets somebody reproduce it."
+msgstr "L'erreur elle-même a été consignée. Ce que nous ignorons, c'est ce que vous tentiez de faire — et c'est habituellement ce qui permet de reproduire le problème."
+
+msgid "Tell us what you were doing"
+msgstr "Dites-nous ce que vous faisiez"
+
+msgid "Everything reported here, with who reported it left out. Check this before reporting something — it may already be known, and you can see what is being done about it."
+msgstr "Tout ce qui a été signalé ici, sans mention de l'auteur. Consultez cette liste avant de signaler quelque chose : le problème est peut-être déjà connu, et vous pouvez voir ce qui est fait à son sujet."
+
+msgid "Nothing has been reported yet."
+msgstr "Rien n'a encore été signalé."
+
+msgid "Reports from everyone, open first"
+msgstr "Signalements de tous, les dossiers ouverts en premier"
+
+msgid "Last update"
+msgstr "Dernière mise à jour"
+
+msgid "Yours"
+msgstr "Le vôtre"
+
+msgid "Report something"
+msgstr "Signaler quelque chose"
+
+msgid "Where this wording lives"
+msgstr "Où se trouve cette formulation"
+
+msgid "Matched against the translation catalogues. Every candidate is listed — none is a guess."
+msgstr "Correspondance établie avec les catalogues de traduction. Tous les candidats sont énumérés; aucun n'est une supposition."
+
+msgid "No match in the translation catalogues. The wording is most likely stored data rather than interface text, so the fix is a record rather than a catalogue entry."
+msgstr "Aucune correspondance dans les catalogues de traduction. La formulation est probablement une donnée stockée plutôt qu'un texte d'interface : la correction porte donc sur un enregistrement et non sur une entrée de catalogue."
+
+msgid "For an agent"
+msgstr "Pour un agent"
+
+msgid "This report as a brief that can be pasted straight into an AI coding agent."
+msgstr "Ce signalement sous forme de sommaire, à coller directement dans un agent de codage IA."
+
+msgid "Copy as agent prompt"
+msgstr "Copier comme invite d'agent"
+
+msgid "Open as plain text"
+msgstr "Ouvrir en texte brut"
+
+msgid "Show the brief"
+msgstr "Afficher le sommaire"
+
+msgid "Copied."
+msgstr "Copié."
+
+msgid "Could not copy — select the text below instead."
+msgstr "Copie impossible — sélectionnez plutôt le texte ci-dessous."
+
+msgid "A picture of the problem (optional)"
+msgstr "Une image du problème (facultatif)"
+
+msgid "Take a screenshot, then press Ctrl+V here."
+msgstr "Faites une capture d'écran, puis appuyez sur Ctrl+V ici."
+
+msgid "On Windows use PrtScn; on a Mac use Command-Shift-4. Or choose a file below."
+msgstr "Sous Windows, utilisez Impr écran; sur un Mac, Commande-Majuscule-4. Ou choisissez un fichier ci-dessous."
+
+msgid "PNG, JPEG or WebP, up to 5 MB each. Administrators handling your report can see these."
+msgstr "PNG, JPEG ou WebP, jusqu'à 5 Mo chacun. Les administrateurs qui traitent votre signalement peuvent les consulter."
+
+msgid "Attached screenshot"
+msgstr "Capture d'écran jointe"
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Your report was saved, but one image could not be attached."
+msgid_plural "Your report was saved, but {0} images could not be attached."
+msgstr[0] "Votre signalement a été enregistré, mais une image n'a pas pu être jointe."
+msgstr[1] "Votre signalement a été enregistré, mais {0} images n'ont pas pu être jointes."
+
+msgid "Triage"
+msgstr "Tri"
+
+msgid "Picture of the problem"
+msgid_plural "Pictures of the problem"
+msgstr[0] "Image du problème"
+msgstr[1] "Images du problème"
+
+msgid "Screenshot attached to report {0}"
+msgstr "Capture d'écran jointe au signalement {0}"
+
+msgid "Pasted"
+msgstr "Collée"
+
+msgid "Uploaded"
+msgstr "Téléversée"
+
+msgid "Formatting help"
+msgstr "Aide à la mise en forme"
+
+msgid "Bold"
+msgstr "Gras"
+
+msgid "Italic"
+msgstr "Italique"
+
+msgid "Heading"
+msgstr "Titre"
+
+msgid "Bulleted list"
+msgstr "Liste à puces"
+
+msgid "Numbered list"
+msgstr "Liste numérotée"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Link"
+msgstr "Lien"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "(opens in a new tab)"
+msgstr "(s'ouvre dans un nouvel onglet)"
+
+msgid "Report a problem"
+msgstr "Signaler un problème"
+
+msgid "Breadcrumb"
+msgstr "Fil d'Ariane"
+
+msgid "Page {{page}} of {{pages}}, showing {{current}} of {{count}}"
+msgstr "Page {{page}} sur {{pages}}, affichage de {{current}} sur {{count}}"
+
+#: templates/element/screenshot_field.php
+msgid "Choose a picture, or take one"
+msgstr "Choisissez une image, ou prenez-en une"
+
+#: templates/element/screenshot_field.php
+msgid "On a computer you can take a screenshot and press Ctrl+V here — PrtScn on Windows, Command-Shift-4 on a Mac."
+msgstr "Sur un ordinateur, vous pouvez faire une capture d'écran et appuyer sur Ctrl+V ici — Impr. écran sous Windows, Commande-Majuscule-4 sur un Mac."
+
+#: templates/element/screenshot_field.php
+msgid "Up to 5 MB each. Administrators handling your report can see these."
+msgstr "Jusqu'à 5 Mo chacune. Les administrateurs qui traitent votre signalement peuvent les voir."
+
+msgid "Tick the reports that went out."
+msgstr "Cochez les rapports qui sont sortis."
+
+msgid "Tick every report shown"
+msgstr "Cocher tous les rapports affichés"
+
+msgid "Include {0}"
+msgstr "Inclure {0}"
+
+msgid "A line for everybody in this batch (optional)"
+msgstr "Un mot pour tout le lot (facultatif)"
+
+msgid "for example: went out in 1.6.4"
+msgstr "par exemple : sorti dans la 1.6.4"
+
+msgid "Mark the ticked reports released"
+msgstr "Marquer les rapports cochés comme sortis"
+
+msgid "Keep the note to ourselves"
+msgstr "Garder le mot pour nous"
+
+msgid "Each one is recorded and answered separately, exactly as if it had been released on its own."
+msgstr "Chacun est consigné et répondu séparément, exactement comme s'il était sorti seul."
+
+msgid "One ticked."
+msgstr "Un coché."
+
+msgid "{0} ticked."
+msgstr "{0} cochés."
+
+msgid "Awaiting release"
+msgstr "En attente de sortie"
+
+msgid "One report is now released."
+msgid_plural "{0} reports are now released."
+msgstr[0] "Un rapport est maintenant sorti."
+msgstr[1] "{0} rapports sont maintenant sortis."
+
+msgid "One was already released and was left alone."
+msgid_plural "{0} were already released and were left alone."
+msgstr[0] "Un était déjà sorti et a été laissé tel quel."
+msgstr[1] "{0} étaient déjà sortis et ont été laissés tels quels."
+
+
+msgid "API tokens"
+msgstr "Jetons d'API"
+
+msgid "That expiry date could not be read."
+msgstr "Cette date d'expiration n'a pas pu être lue."
+
+msgid "That token will not be accepted again."
+msgstr "Ce jeton ne sera plus accepté."
+
+msgid "That token could not be withdrawn."
+msgstr "Ce jeton n'a pas pu être révoqué."
+
+msgid "That token could not be created."
+msgstr "Ce jeton n'a pas pu être créé."
+
+msgid "Give it a name, so it can be told apart from the next one."
+msgstr "Donnez-lui un nom, pour le distinguer du suivant."
+
+msgid "Choose at least one thing this token may do."
+msgstr "Choisissez au moins une action permise à ce jeton."
+
+msgid "Read reports — the narrative, the status and the trail, never the screenshots"
+msgstr "Lire les signalements — le récit, l'état et l'historique, jamais les captures d'écran"
+
+msgid "Move a report through its statuses, including closing it with a reason"
+msgstr "Faire passer un signalement d'un état à l'autre, y compris le fermer avec un motif"
+
+msgid "Post a note on a report, to the reporter or internally"
+msgstr "Ajouter une note à un signalement, pour l'auteur ou à l'interne"
+
+msgid "Record what was done to fix it"
+msgstr "Consigner ce qui a été fait pour le corriger"
+
+msgid "Count the people signed in and active recently — a number, never who they are"
+msgstr "Compter les personnes connectées et actives récemment — un nombre, jamais leur identité"
+
+msgid "This application does not report activity."
+msgstr "Cette application ne communique pas son activité."
+
+msgid "The activity count could not be taken."
+msgstr "Le décompte de l'activité n'a pas pu être établi."
+
+msgid "No report with that reference."
+msgstr "Aucun signalement ne porte cette référence."
+
+msgid "No API endpoint answers {0} {1}."
+msgstr "Aucun point d'accès de l'API ne répond à {0} {1}."
+
+msgid "Fixed, and included in version {0}."
+msgstr "Corrigé, et inclus dans la version {0}."
+
+msgid "Fixed in version {0}. {1}"
+msgstr "Corrigé dans la version {0}. {1}"
+
+msgid "A note needs something in it."
+msgstr "Une note doit contenir quelque chose."
+
+msgid "This needs an Authorization: Bearer header."
+msgstr "Un en-tête « Authorization: Bearer » est requis."
+
+msgid "That token is not one this application will accept."
+msgstr "Ce jeton n'est pas accepté par cette application."
+
+msgid "That token does not carry {0}."
+msgstr "Ce jeton ne porte pas la portée {0}."
+
+msgid "These let a build or a deployment answer a report without anybody opening this tool — moving it to released when the fix ships, and saying so where the person who reported it will read it."
+msgstr "Ils permettent à une compilation ou à un déploiement de répondre à un signalement sans que personne n'ouvre cet outil — en le faisant passer à « livré » lorsque le correctif est déployé, et en le disant là où la personne qui l'a signalé le lira."
+
+msgid "Copy this now"
+msgstr "Copiez-le maintenant"
+
+msgid "This is the only time {0} will be shown. It is stored as a fingerprint, so it cannot be looked up again — if it is lost, withdraw it and make another."
+msgstr "C'est la seule fois que {0} sera affiché. Il est stocké sous forme d'empreinte, il ne peut donc pas être consulté de nouveau — s'il est perdu, révoquez-le et créez-en un autre."
+
+msgid "Issue a token"
+msgstr "Émettre un jeton"
+
+msgid "What is it for"
+msgstr "À quoi sert-il"
+
+msgid "triage bot (production)"
+msgstr "robot de tri (production)"
+
+msgid "What it may do"
+msgstr "Ce qu'il peut faire"
+
+msgid "Give it only what it needs. A token that can only move statuses cannot decline somebody’s report if it leaks."
+msgstr "Ne lui accordez que le nécessaire. Un jeton qui ne peut que changer les états ne peut pas refuser le signalement de quelqu'un s'il est divulgué."
+
+msgid "Stops working on (optional)"
+msgstr "Cesse de fonctionner le (facultatif)"
+
+msgid "Issue token"
+msgstr "Émettre le jeton"
+
+msgid "Issued"
+msgstr "Émis"
+
+msgid "None yet."
+msgstr "Aucun pour l'instant."
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Token"
+msgstr "Jeton"
+
+msgid "May do"
+msgstr "Peut faire"
+
+msgid "Last used"
+msgstr "Dernière utilisation"
+
+msgid "State"
+msgstr "État"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid "nothing"
+msgstr "rien"
+
+msgid "never"
+msgstr "jamais"
+
+msgid "Withdrawn"
+msgstr "Révoqué"
+
+msgid "Expired"
+msgstr "Expiré"
+
+msgid "Until {0}"
+msgstr "Jusqu'au {0}"
+
+msgid "Active"
+msgstr "Actif"
+
+msgid "Withdraw"
+msgstr "Révoquer"
+
+msgid "Withdraw {0}? Anything using it stops working immediately, and this cannot be undone."
+msgstr "Révoquer {0}? Tout ce qui l'utilise cessera de fonctionner immédiatement, et cette action est irréversible."
+
+msgid "Long lists"
+msgstr "Listes longues"
+
+msgid "Long list"
+msgstr "Liste longue"
+
+msgid "The {0} dropdown on {1} offered {2} options, more than the {3} a reader should have to scroll through. Replace it with a search, so a reader can type part of a name or a code instead."
+msgstr "La liste déroulante {0} de {1} offrait {2} options, plus que les {3} qu’on devrait avoir à faire défiler. Remplacez-la par une recherche, pour qu’on puisse taper une partie d’un nom ou d’un code."
+
+msgid "What the page’s console and requests showed"
+msgstr "Ce que la console et les requêtes de la page ont montré"
+
+msgid "See what will be sent"
+msgstr "Voir ce qui sera envoyé"
+
+msgid "{0} messages, {1} requests"
+msgstr "{0} messages, {1} requêtes"
+
+msgid "What the browser recorded"
+msgstr "Ce que le navigateur a enregistré"
+
+msgid "Page timings: first byte {0} ms, ready {1} ms, loaded {2} ms. Recorded {3} s after the page opened."
+msgstr "Temps de la page : premier octet {0} ms, prête {1} ms, chargée {2} ms. Enregistré {3} s après l’ouverture de la page."
+
+msgid "No errors or warnings were recorded."
+msgstr "Aucune erreur ni aucun avertissement n’a été enregistré."
+
+msgid "Requests that failed, took a second or more, or were still waiting"
+msgstr "Requêtes qui ont échoué, ont pris une seconde ou plus, ou étaient encore en attente"
+
+msgid "Request"
+msgstr "Requête"
+
+msgid "Started"
+msgstr "Début"
+
+msgid "Took"
+msgstr "Durée"
+
+msgid "The addresses of slow requests can include what you searched for. Untick to leave all of it out."
+msgstr "L’adresse d’une requête lente peut inclure ce que vous avez cherché. Décochez la case pour ne rien joindre."
+
+msgid "An error on {0}"
+msgstr "Une erreur sur {0}"
+
+msgid "An action refused on {0}"
+msgstr "Une action refusée sur {0}"
+
+msgid "A broken link on {0}"
+msgstr "Un lien brisé sur {0}"
+
+msgid "A long list to scroll on {0}"
+msgstr "Une longue liste à faire défiler sur {0}"
+
+msgid "Priority set to {0}"
+msgstr "Priorité fixée à {0}"
+
+msgid "Listed on the public board"
+msgstr "Affiché au tableau public"
+
+msgid "Taken off the public board"
+msgstr "Retiré du tableau public"
+
+msgid "Given a public title"
+msgstr "Titre public attribué"
+
+msgid "Public title removed"
+msgstr "Titre public retiré"
+
+msgid "Resolution updated"
+msgstr "Résolution mise à jour"
+
+msgid "Announced in the team chat"
+msgstr "Annoncé dans la discussion de l’équipe"
+
+msgid "Answered"
+msgstr "Répondue"
+
+msgid "Failed"
+msgstr "Échouée"
+
+msgid "Still waiting"
+msgstr "Toujours en attente"
+
+msgid "Included in version {0}"
+msgstr "Inclus dans la version {0}"
+
+msgid "That picture could not be read here. Try a screenshot of it, or a JPEG or PNG."
+msgstr "Cette image n’a pas pu être lue ici. Essayez une capture d’écran de l’image, ou un fichier JPEG ou PNG."
+
+msgid "Six pictures is the most one report can carry."
+msgstr "Un signalement peut contenir au plus six images."
+
+msgid "Payment"
+msgstr "Paiement"
+
+msgid "Payments"
+msgstr "Paiements"
+
+msgid "A payment problem"
+msgstr "Un problème de paiement"
+
+msgid "Roles at the time"
+msgstr "Rôles à ce moment-là"

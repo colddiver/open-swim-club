@@ -1,0 +1,117 @@
+# Production on any Docker host: docker compose -f docker-compose.prod.yml up -d
+# For TrueNAS Scale, use deploy/truenas-custom-app.yaml instead (Custom App → Install via YAML).
+#
+# Values come from a .env file beside this one (copy .env.example and fill it in; APP_ENV is set
+# here). Data lives under DATA_DIR (default ./data), one directory per mount below; create them
+# before the first start. Put a reverse proxy that terminates TLS in front of HTTP_PORT
+# (README § "Putting it behind Nginx Proxy Manager").
+#
+# The image: build it from this repository's Dockerfile (`docker build -t open-swim-club:<version> .`)
+# or pull one your CI publishes on a release tag, and set IMAGE to it, with its version.
+
+services:
+  app:
+    # Pinned to a version, never to a moving tag: what is running should be named rather than
+    # implied, and every release stays in the registry under its own tag, so a rollback is an edit
+    # to this one line.
+    image: ${IMAGE:?set IMAGE in .env, e.g. registry.example.org/open-swim-club:1.6.6}
+    container_name: open-swim-club
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      # Normally baked into the image by --build-arg APP_VERSION. Set it here only to correct a
+      # build that went out without one; crash reports record whichever value the app sees.
+      # APP_VERSION: ${APP_VERSION:-}
+      SECURITY_SALT: ${SECURITY_SALT:?}
+      # Encrypts the secrets in site_settings (Stripe, SMTP, geocoding) with a key of their own, so
+      # a leaked cookie salt does not also decrypt them. Optional: leave it empty and the
+      # salt is used, exactly as before. At least 32 characters — a shorter one is ignored and
+      # falls back to the salt silently. Generate one with:
+      #   php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+      #
+      # It has to be named *here*. This block is an explicit list, so a value set only in a .env
+      # file beside the compose file never reaches the container, `env()` never sees it, and the
+      # key is ignored without a word said.
+      #
+      # A new deployment should set it from the first start: nothing is stored
+      # yet, so there is nothing to re-encrypt. Switching it on over a database that already holds
+      # secrets is a sequence rather than a single edit — README § "Rotating the secrets key".
+      # Never the same value as SECURITY_SALT; the point is that the two are separate.
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      DB_HOST: open-swim-club-db
+      DB_NAME: ${DB_NAME:?}
+      DB_USER: ${DB_USER:?}
+      DB_PASS: ${DB_PASS:?}
+      SMTP_HOST: ${SMTP_HOST:?}
+      SMTP_PORT: ${SMTP_PORT:?}
+      SMTP_USER: ${SMTP_USER:?}
+      SMTP_PASS: ${SMTP_PASS:?}
+      SMTP_FROM: ${SMTP_FROM:?}
+      # Feedback → team chat, and the address the link in each message points at. Omit the token
+      # and reports are simply never announced; everything else about the plugin is unaffected.
+      APP_FULL_BASE_URL: ${APP_FULL_BASE_URL:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      # Optional — the topic inside a forum-mode supergroup.
+      TELEGRAM_MESSAGE_THREAD_ID: ${TELEGRAM_MESSAGE_THREAD_ID:-}
+      # Optional — what the site calls itself in those messages and their hashtag (default
+      # openswimclub). A site whose chat or triage tooling knows it by another name keeps that.
+      FEEDBACK_APP_NAME: ${FEEDBACK_APP_NAME:-}
+      # Optional — only for an installation that ran under another name before (comma-separated):
+      # the app stamp of its older backups, and the Stripe probe's former metadata key.
+      LEGACY_BACKUP_APP_NAMES: ${LEGACY_BACKUP_APP_NAMES:-}
+      LEGACY_STRIPE_PROBE_KEYS: ${LEGACY_STRIPE_PROBE_KEYS:-}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      # ── Do NOT mount /var/www/html/webroot/css ────────────────────────────
+      # Mounting it once cost a live deployment six months of CSS. A mount over that
+      # directory replaces the image's `site.css` — 195 lines of structural styles — with whatever
+      # the host folder happens to hold, and nothing ever refreshes it. The directory looks healthy
+      # because `deploy_styles` rewrites `custom.css` inside it at every container start, so the
+      # one file anybody checks is always current while the one that matters is frozen.
+      #
+      # Nothing there needs persisting: custom.css is regenerated from the database at every start
+      # and on demand from Admin › Theme › Styles. The same reasoning applies to webroot/img.
+      - ${DATA_DIR:-./data}/logs:/var/www/html/logs
+      - ${DATA_DIR:-./data}/tmp:/var/www/html/tmp
+      # The whole media directory, which is what production and development both mount. Mounting its two subdirectories separately worked but described a shape nothing
+      # actually runs.
+      - ${DATA_DIR:-./data}/media:/var/www/html/webroot/media
+      # Everything members and administrators upload: their photographs, store product photos, meet
+      # information documents, club asset pictures, and the photographs coaches attach to a
+      # practice. Development has always had this as a named volume; production did not, which
+      # means every deployment that replaced the container discarded the lot. Nothing in the image
+      # replaces them -- uploads happen at runtime, on the machine that runs.
+      - ${DATA_DIR:-./data}/files:/var/www/html/webroot/files
+      # Feedback screenshots. Outside webroot on purpose (served by the app, not the web server),
+      # and mounted so a rebuild does not silently delete what reporters attached.
+      - ${DATA_DIR:-./data}/feedback_uploads:/var/www/html/feedback_uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - oscnet
+
+  db:
+    image: mariadb:11.4
+    container_name: open-swim-club-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS:?}
+      MARIADB_DATABASE: ${DB_NAME:?}
+      MARIADB_USER: ${DB_USER:?}
+      MARIADB_PASSWORD: ${DB_PASS:?}
+    # No ports: DB is only reachable within the oscnet network
+    volumes:
+      - ${DATA_DIR:-./data}/db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oscnet
+
+networks:
+  oscnet:

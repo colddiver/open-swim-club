@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    A trigger as the join it is: one event on the left, one template on the right, and the roles
+    that decide who receives it. Two triggers are drawn on the same event, because that is the part
+    people do not expect — the member's confirmation and the committee's heads-up are separate
+    rows, worded differently and switched independently.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img"
+     aria-label="{{One event driving two triggers, each with its own template and recipients}}">
+
+    <!-- The event -->
+    <rect class="hf-panel" x="8" y="118" width="170" height="68" rx="6"/>
+    <rect class="hf-bar" x="8" y="118" width="170" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="136" width="170" height="8"/>
+    <text class="hf-t-sm hf-t-b" x="22" y="136">{{The event}}</text>
+    <text class="hf-t-sm" x="22" y="164">{{Season registration}}</text>
+    <text class="hf-t-sm" x="22" y="178">{{completed}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M178 152 H206 V62 H232"/>
+        <path d="M178 152 H206 V236 H232"/>
+    </g>
+    <path d="M238 62 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <path d="M238 236 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- Trigger one -->
+    <rect class="hf-panel" x="242" y="16" width="390" height="92" rx="6"/>
+    <rect class="hf-bar" x="242" y="16" width="390" height="26" rx="6"/>
+    <rect class="hf-bar" x="242" y="34" width="390" height="8"/>
+    <text class="hf-t-sm hf-t-b" x="258" y="34">{{Tell the member}}</text>
+    <rect class="hf-btn-ok" x="566" y="20" width="54" height="18" rx="9"/>
+    <text class="hf-t-cta" x="593" y="33" text-anchor="middle">{{Active}}</text>
+
+    <text class="hf-t-mut" x="258" y="62">{{Template}}</text>
+    <text class="hf-t-sm" x="360" y="62">{{Registration confirmed}}</text>
+    <text class="hf-t-mut" x="258" y="86">{{Recipients}}</text>
+    <rect class="hf-chip" x="360" y="72" width="150" height="20" rx="10"/>
+    <text class="hf-t-chip" x="435" y="86" text-anchor="middle">{{Person concerned}}</text>
+
+    <!-- Trigger two -->
+    <rect class="hf-panel" x="242" y="190" width="390" height="92" rx="6"/>
+    <rect class="hf-bar" x="242" y="190" width="390" height="26" rx="6"/>
+    <rect class="hf-bar" x="242" y="208" width="390" height="8"/>
+    <text class="hf-t-sm hf-t-b" x="258" y="208">{{Tell the committee}}</text>
+    <rect class="hf-field" x="566" y="194" width="54" height="18" rx="9"/>
+    <text class="hf-t-mut" x="593" y="207" text-anchor="middle">{{Off}}</text>
+
+    <text class="hf-t-mut" x="258" y="236">{{Template}}</text>
+    <text class="hf-t-sm" x="360" y="236">{{New registration notice}}</text>
+    <text class="hf-t-mut" x="258" y="260">{{Recipients}}</text>
+    <rect class="hf-chip" x="360" y="246" width="88" height="20" rx="10"/>
+    <text class="hf-t-chip" x="404" y="260" text-anchor="middle">{{Executives}}</text>
+    <rect class="hf-chip" x="456" y="246" width="150" height="20" rx="10"/>
+    <text class="hf-t-chip" x="531" y="260" text-anchor="middle">{{plus a fixed address}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="306">{{One event, two triggers — worded differently and switched independently.}}</text>
+</svg>

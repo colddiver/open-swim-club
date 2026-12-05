@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The three kinds, and the screens each one reaches. Drawn because the kind is set once at
+    creation and then explains a puzzle the screens never state: why a template you can see in the
+    list does not appear in the box you are trying to send from.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" role="img"
+     aria-label="{{The three kinds of template and where each one can be used}}">
+
+    <!-- System -->
+    <rect class="hf-panel" x="8" y="16" width="196" height="180" rx="6"/>
+    <rect class="hf-bar" x="8" y="16" width="196" height="30" rx="6"/>
+    <rect class="hf-bar" x="8" y="38" width="196" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="37">{{System / Transactional}}</text>
+    <text class="hf-t-sm hf-t-mut" x="24" y="66">{{Most of them}}</text>
+    <text class="hf-t-sm" x="24" y="90">{{One person, one event}}</text>
+    <text class="hf-t-mut" x="24" y="114">{{A registration confirmed,}}</text>
+    <text class="hf-t-mut" x="24" y="130">{{a refund issued}}</text>
+    <rect class="hf-chip" x="24" y="150" width="164" height="22" rx="11"/>
+    <text class="hf-t-chip" x="106" y="165" text-anchor="middle">{{Used by triggers}}</text>
+
+    <!-- Newsletter -->
+    <rect class="hf-panel" x="218" y="16" width="196" height="180" rx="6"/>
+    <rect class="hf-bar" x="218" y="16" width="196" height="30" rx="6"/>
+    <rect class="hf-bar" x="218" y="38" width="196" height="8"/>
+    <text class="hf-t hf-t-b" x="234" y="37">{{Newsletter}}</text>
+    <text class="hf-t-sm hf-t-mut" x="234" y="66">{{One of them}}</text>
+    <text class="hf-t-sm" x="234" y="90">{{Assembled for a period}}</text>
+    <text class="hf-t-mut" x="234" y="114">{{From the season’s own}}</text>
+    <text class="hf-t-mut" x="234" y="130">{{news and events}}</text>
+    <rect class="hf-chip" x="234" y="150" width="164" height="22" rx="11"/>
+    <text class="hf-t-chip" x="316" y="165" text-anchor="middle">{{Shows the period box}}</text>
+
+    <!-- Group -->
+    <rect class="hf-panel" x="428" y="16" width="204" height="180" rx="6"/>
+    <rect class="hf-bar" x="428" y="16" width="204" height="30" rx="6"/>
+    <rect class="hf-bar" x="428" y="38" width="204" height="8"/>
+    <text class="hf-t hf-t-b" x="444" y="37">{{Group Broadcast}}</text>
+    <text class="hf-t-sm hf-t-mut" x="444" y="66">{{One of them}}</text>
+    <text class="hf-t-sm" x="444" y="90">{{You write it}}</text>
+    <text class="hf-t-mut" x="444" y="114">{{Sent to a group}}</text>
+    <text class="hf-t-mut" x="444" y="130">{{you choose}}</text>
+    <rect class="hf-chip" x="444" y="150" width="172" height="22" rx="11"/>
+    <text class="hf-t-chip" x="530" y="165" text-anchor="middle">{{Offered on Send Email}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="226">{{The kind is set when the template is created, and decides which screens offer it —}}</text>
+    <text class="hf-t-sm hf-t-mut" x="8" y="242">{{which is why a template you can see may not appear where you want to send from.}}</text>
+</svg>

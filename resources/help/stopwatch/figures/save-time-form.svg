@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    What Save time opens: the recorded time, then what turns a number into a result — who swam it,
+    which stroke, how far, in what length of pool, and whether it was the full stroke — then a note,
+    and a lane for a swimmer not yet marked present. The callouts follow the numbered steps on the
+    page. Course only appears where the place is a 50 m pool; the lane row only for a coach,
+    executive or administrator, and only once a swimmer not yet present is chosen.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 540" role="img"
+     aria-label="{{The save-time form: time, swimmer, stroke, distance and course}}">
+
+    <rect class="hf-panel" x="8" y="8" width="404" height="524" rx="6"/>
+    <text class="hf-t hf-t-b" x="24" y="34">{{Save Time Entry}}</text>
+
+    <text class="hf-t-mut" x="24" y="58">{{Time}}</text>
+    <rect class="hf-bar" x="24" y="64" width="372" height="28" rx="4"/>
+    <text class="hf-t hf-t-b" x="36" y="83" style="font-family:monospace">01:23.45</text>
+
+    <text class="hf-t-mut" x="24" y="112">{{Swimmer}}</text>
+    <rect class="hf-field" x="24" y="118" width="372" height="28" rx="4"/>
+    <text class="hf-t-mut" x="36" y="137">{{Search by name…}}</text>
+    <circle class="hf-call" cx="24" cy="118" r="13"/>
+    <text class="hf-call-t" x="24" y="123" text-anchor="middle">1</text>
+
+    <text class="hf-t-mut" x="24" y="166">{{Stroke}}</text>
+    <rect class="hf-btn-cta" x="24" y="172" width="88" height="26" rx="13"/>
+    <text class="hf-t-cta" x="68" y="189" text-anchor="middle">{{Freestyle}}</text>
+    <rect class="hf-btn-quiet" x="118" y="172" width="88" height="26" rx="13"/>
+    <text class="hf-t-sm" x="162" y="189" text-anchor="middle">{{Backstroke}}</text>
+    <rect class="hf-btn-quiet" x="212" y="172" width="88" height="26" rx="13"/>
+    <text class="hf-t-sm" x="256" y="189" text-anchor="middle">{{Breaststroke}}</text>
+    <rect class="hf-btn-quiet" x="306" y="172" width="88" height="26" rx="13"/>
+    <text class="hf-t-sm" x="350" y="189" text-anchor="middle">{{Butterfly}}</text>
+    <circle class="hf-call" cx="24" cy="172" r="13"/>
+    <text class="hf-call-t" x="24" y="177" text-anchor="middle">2</text>
+
+    <text class="hf-t-mut" x="24" y="218">{{Distance}}</text>
+    <rect class="hf-btn-quiet" x="24" y="224" width="58" height="26" rx="13"/>
+    <text class="hf-t-sm" x="53" y="241" text-anchor="middle">50m</text>
+    <rect class="hf-btn-cta" x="90" y="224" width="58" height="26" rx="13"/>
+    <text class="hf-t-cta" x="119" y="241" text-anchor="middle">100m</text>
+    <rect class="hf-btn-quiet" x="156" y="224" width="58" height="26" rx="13"/>
+    <text class="hf-t-sm" x="185" y="241" text-anchor="middle">200m</text>
+    <circle class="hf-call" cx="24" cy="224" r="13"/>
+    <text class="hf-call-t" x="24" y="229" text-anchor="middle">3</text>
+
+    <text class="hf-t-mut" x="24" y="272">{{Course}}</text>
+    <circle class="hf-btn-cta" cx="50" cy="288" r="6"/>
+    <text class="hf-t-sm" x="64" y="292">{{Short Course (25m)}}</text>
+    <circle class="hf-field" cx="214" cy="288" r="6"/>
+    <text class="hf-t-sm" x="228" y="292">{{Long Course (50m)}}</text>
+    <circle class="hf-call" cx="24" cy="288" r="13"/>
+    <text class="hf-call-t" x="24" y="293" text-anchor="middle">4</text>
+
+    <text class="hf-t-mut" x="24" y="316">{{Variation}}</text>
+    <rect class="hf-btn-cta" x="24" y="322" width="110" height="26" rx="13"/>
+    <text class="hf-t-cta" x="79" y="339" text-anchor="middle">{{Full stroke}}</text>
+    <rect class="hf-btn-quiet" x="140" y="322" width="90" height="26" rx="13"/>
+    <text class="hf-t-sm" x="185" y="339" text-anchor="middle">{{Kick}}</text>
+    <rect class="hf-btn-quiet" x="236" y="322" width="70" height="26" rx="13"/>
+    <text class="hf-t-sm" x="271" y="339" text-anchor="middle">{{Pull}}</text>
+    <rect class="hf-btn-quiet" x="312" y="322" width="84" height="26" rx="13"/>
+    <text class="hf-t-sm" x="354" y="339" text-anchor="middle">{{Drill}}</text>
+    <rect class="hf-btn-quiet" x="24" y="354" width="80" height="26" rx="13"/>
+    <text class="hf-t-sm" x="64" y="371" text-anchor="middle">{{Fins}}</text>
+    <rect class="hf-btn-quiet" x="110" y="354" width="80" height="26" rx="13"/>
+    <text class="hf-t-sm" x="150" y="371" text-anchor="middle">{{Other}}</text>
+    <circle class="hf-call" cx="24" cy="322" r="13"/>
+    <text class="hf-call-t" x="24" y="327" text-anchor="middle">5</text>
+
+    <text class="hf-t-mut" x="24" y="400">{{Note}}</text>
+    <rect class="hf-field" x="24" y="406" width="372" height="28" rx="4"/>
+    <text class="hf-t-mut" x="36" y="425">{{Optional — “with paddles”, “from a push”…}}</text>
+    <circle class="hf-call" cx="24" cy="406" r="13"/>
+    <text class="hf-call-t" x="24" y="411" text-anchor="middle">6</text>
+
+    <text class="hf-t-mut" x="24" y="454">{{Lane}}</text>
+    <rect class="hf-field" x="24" y="460" width="160" height="28" rx="4"/>
+    <text class="hf-t-sm" x="36" y="479">{{Lane {0}|2}}</text>
+    <text class="hf-t-mut" x="170" y="479" text-anchor="end">▾</text>
+    <circle class="hf-call" cx="24" cy="460" r="13"/>
+    <text class="hf-call-t" x="24" y="465" text-anchor="middle">7</text>
+
+    <rect class="hf-btn-cta" x="256" y="500" width="140" height="24" rx="4"/>
+    <text class="hf-t-cta hf-t-b" x="326" y="517" text-anchor="middle">{{Save}}</text>
+    <circle class="hf-call" cx="256" cy="500" r="13"/>
+    <text class="hf-call-t" x="256" y="505" text-anchor="middle">8</text>
+</svg>

@@ -1,0 +1,115 @@
+<?php
+/**
+ * @var \App\View\AppView $this
+ * @var \App\Model\Entity\Event $event
+ */
+$this->assign('title', hd($event->name ?? ''));
+?>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/events', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <div class="d-flex gap-2">
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/events/edit/' . $event->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/events/delete/' . $event->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this event?')]) ?>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold"><?= __('Event Details') ?></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4"><?= __('Name') ?></dt>
+                    <dd class="col-sm-8"><?= hd($event->name ?? '') ?></dd>
+                    <dt class="col-sm-4"><?= __('Season') ?></dt>
+                    <dd class="col-sm-8">
+                        <?= $event->has('season')
+                            ? $this->Html->link(hd($event->season->name), '/admin/season/seasons/view/' . $event->season->id, ['escape' => false])
+                            : '—' ?>
+                    </dd>
+                    <dt class="col-sm-4"><?= __('Type') ?></dt>
+                    <dd class="col-sm-8"><?= hd($event->club_event_type->name ?? '—') ?></dd>
+                    <dt class="col-sm-4"><?= __('Date') ?></dt>
+                    <dd class="col-sm-8"><?= h($event->date) ?></dd>
+                    <dt class="col-sm-4"><?= __('Time') ?></dt>
+                    <dd class="col-sm-8"><?= h($event->start_time) ?> – <?= h($event->end_time) ?></dd>
+                    <dt class="col-sm-4"><?= __('Location') ?></dt>
+                    <dd class="col-sm-8"><?= hd($event->place->name ?? ($event->legacy_location ?: '—')) ?></dd>
+                    <?php if ($event->url): ?>
+                    <dt class="col-sm-4"><?= __('URL') ?></dt>
+                    <dd class="col-sm-8"><a href="<?= hd($event->url) ?>" target="_blank"><?= hd($event->url) ?></a></dd>
+                    <?php endif; ?>
+                    <?php if ($event->cost): ?>
+                    <dt class="col-sm-4"><?= __('Cost') ?></dt>
+                    <dd class="col-sm-8"><?= $this->Number->currency($event->cost) ?></dd>
+                    <?php endif; ?>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header fw-semibold"><?= __('Status & Flags') ?></div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-6"><?= __('Requires Travel') ?></dt>
+                    <dd class="col-sm-6"><?= ($event->requiresTravel ?? false) ? '<span class="badge text-bg-warning">' . __('Yes') . '</span>' : __('No') ?></dd>
+                    <dt class="col-sm-6"><?= __('Tentative') ?></dt>
+                    <dd class="col-sm-6"><?= ($event->is_tentative ?? false) ? '<span class="badge text-bg-warning">' . __('Yes') . '</span>' : __('No') ?></dd>
+                    <dt class="col-sm-6"><?= __('Submitted') ?></dt>
+                    <dd class="col-sm-6"><?= ($event->is_submitted ?? false) ? '<span class="badge text-bg-info">' . __('Yes') . '</span>' : __('No') ?></dd>
+                    <dt class="col-sm-6"><?= __('Approved') ?></dt>
+                    <dd class="col-sm-6"><?= ($event->is_approved ?? false) ? '<span class="badge text-bg-success">' . __('Yes') . '</span>' : __('No') ?></dd>
+                    <?php if ($event->has('committee')): ?>
+                    <dt class="col-sm-6"><?= __('Committee') ?></dt>
+                    <dd class="col-sm-6"><?= hd($event->committee->name) ?></dd>
+                    <?php endif; ?>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <?php if ($event->description): ?>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('Description') ?></div>
+            <div class="card-body">
+                <?= html_entity_decode($event->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if (!empty($locationEntity)): ?>
+    <div class="col-12">
+        <?= $this->element('location_map', ['location' => $locationEntity, 'zoom' => 15, 'height' => '300px']) ?>
+    </div>
+    <?php endif; ?>
+
+    <?php if (!empty($event->event_participants)): ?>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('Participants ({0})', count($event->event_participants)) ?></div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr>
+                        <th><?= __('User') ?></th>
+                        <th><?= __('Needs Transport') ?></th>
+                        <th><?= __('Provides Transport') ?></th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($event->event_participants as $ep): ?>
+                    <tr>
+                        <td><?= hd($ep->user_name ?? $ep->user_id) ?></td>
+                        <td><?= $ep->is_needing_transportation ? __('Yes') : __('No') ?></td>
+                        <td><?= $ep->is_providing_transportation ? __('Yes') : __('No') ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+</div>

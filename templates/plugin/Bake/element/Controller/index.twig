@@ -1,0 +1,15 @@
+{#
+ * Open Swim Club index action — simple paginate; omit BelongsTo contain here
+ * (index lists are usually flat; add contain manually if needed).
+#}
+    /**
+     * Index method
+     *
+     * @return \Cake\Http\Response|null|void Renders view
+     */
+    public function index()
+    {
+        ${{ pluralName }} = $this->paginate($this->{{ currentModelName }});
+
+        $this->set(compact('{{ pluralName }}'));
+    }

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Two lists that people expect to be one. Drawn side by side with a dotted, one-way reference
+    between them because publishing a page does not link it and deleting one does not unlink it —
+    both directions surprise somebody, and neither is visible on either screen.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img"
+     aria-label="{{Pages and menu items are separate lists; a menu item refers to a page but nothing keeps them in step}}">
+
+    <!-- Pages -->
+    <text class="hf-t hf-t-b" x="8" y="26">{{Pages}}</text>
+    <rect class="hf-panel" x="8" y="38" width="270" height="150" rx="6"/>
+
+    <rect class="hf-bar" x="24" y="54" width="238" height="34" rx="4"/>
+    <text class="hf-t-sm" x="36" y="70">pool-rules</text>
+    <rect class="hf-btn-ok" x="196" y="60" width="54" height="20" rx="10"/>
+    <text class="hf-t-cta" x="223" y="74" text-anchor="middle">{{Published}}</text>
+
+    <rect class="hf-bar" x="24" y="96" width="238" height="34" rx="4"/>
+    <text class="hf-t-sm" x="36" y="112">swim-meets</text>
+    <rect class="hf-btn-ok" x="196" y="102" width="54" height="20" rx="10"/>
+    <text class="hf-t-cta" x="223" y="116" text-anchor="middle">{{Published}}</text>
+
+    <rect class="hf-bar" x="24" y="138" width="238" height="34" rx="4"/>
+    <text class="hf-t-sm" x="36" y="154">newsletter</text>
+    <rect class="hf-field" x="196" y="144" width="54" height="20" rx="10"/>
+    <text class="hf-t-mut" x="223" y="158" text-anchor="middle">{{Draft}}</text>
+
+    <!-- Menu -->
+    <text class="hf-t hf-t-b" x="362" y="26">{{Menu}}</text>
+    <rect class="hf-panel" x="362" y="38" width="270" height="150" rx="6"/>
+
+    <rect class="hf-bar" x="378" y="54" width="238" height="34" rx="4"/>
+    <text class="hf-t-sm" x="390" y="70">{{Pool rules}}</text>
+    <text class="hf-t-mut" x="556" y="74" text-anchor="end">{{CMS Page}}</text>
+
+    <rect class="hf-bar" x="378" y="96" width="238" height="34" rx="4"/>
+    <text class="hf-t-sm" x="390" y="112">{{Provincial body}}</text>
+    <text class="hf-t-mut" x="556" y="116" text-anchor="end">{{Custom URL}}</text>
+
+    <rect class="hf-bar" x="378" y="138" width="238" height="34" rx="4"/>
+    <text class="hf-t-mut" x="390" y="154">{{Old news}}</text>
+    <text class="hf-t-mut" x="556" y="158" text-anchor="end">{{Hidden}}</text>
+
+    <!-- The one reference -->
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none" stroke-dasharray="4 3">
+        <path d="M278 71 H356"/>
+    </g>
+    <path d="M362 71 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <text class="hf-t-sm hf-t-mut" x="8" y="214">{{Publishing a page does not add it to the menu.}}</text>
+    <text class="hf-t-sm hf-t-mut" x="8" y="232">{{Deleting one leaves the menu item pointing at nothing.}}</text>
+    <text class="hf-t-sm hf-t-mut" x="8" y="250">{{A page with no menu item is reachable only by its address.}}</text>
+</svg>

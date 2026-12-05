@@ -1,0 +1,183 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Test\TestCase\Service\MeetEntries;
+
+use App\Lib\Hytek\MeetEventsFile;
+use App\Model\Entity\Meet;
+use App\Service\MeetEntries\MeetEventsImport;
+use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
+use Cake\Datasource\ConnectionManager;
+use Cake\ORM\TableRegistry;
+
+/**
+ * The host's events become this meet's events: under the host's numbers, in the host's sessions,
+ * and without taking away anything members have entered.
+ */
+class MeetEventsImportTest extends AppTestCase
+{
+    private const MEET = 97801;
+
+    /**
+     * @var array<string, list<int>>
+     */
+    private array $added = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->wipe();
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $this->ensure('swim_genders', [
+            ['id' => 1, 'applies_to_individuals' => 1, 'applies_to_events' => 1],
+            ['id' => 2, 'applies_to_individuals' => 1, 'applies_to_events' => 1],
+            ['id' => 3, 'applies_to_individuals' => 0, 'applies_to_events' => 1],
+        ]);
+        $this->ensure('swim_strokes', [
+            ['id' => 1, 'code' => 'FR'], ['id' => 2, 'code' => 'BK'], ['id' => 3, 'code' => 'BR'],
+            ['id' => 4, 'code' => 'FL'], ['id' => 5, 'code' => 'IM'], ['id' => 6, 'code' => 'MR'],
+        ]);
+        $this->ensure('swim_courses', [['id' => 1, 'distance' => 25], ['id' => 2, 'distance' => 50]]);
+        $this->ensure('swim_event_types', [['id' => 1]]);
+        $this->ensure('swim_relay_sizes', [['id' => 1, 'team_size' => 4]]);
+        $c->insert('meets', [
+            'id' => self::MEET, 'is_externally_hosted' => 1, 'has_club_registration' => 1,
+            'start_datetime' => '2026-11-14 08:00:00', 'end_datetime' => '2026-11-15 17:00:00',
+            'is_published' => 0, 'age_rule' => 'age_on_start_date',
+        ]);
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+    }
+
+    protected function tearDown(): void
+    {
+        $this->wipe();
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        foreach ($this->added as $table => $ids) {
+            $c->deleteQuery($table)->where(['id IN' => $ids])->execute();
+        }
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+        parent::tearDown();
+    }
+
+    public function testTheEventsArriveInTheirSessionsUnderTheHostsNumbers(): void
+    {
+        $result = $this->import();
+
+        $this->assertSame(3, $result['added']);
+        $this->assertSame(2, $result['sessionsCreated']);
+        $events = $this->events();
+        $this->assertSame([1, 2, 3], array_keys($events));
+        $this->assertSame([25, 29], [$events[2]['age_min'], $events[2]['age_max']]);
+        $this->assertNull($events[1]['age_min'], 'an open event has no limits');
+        $this->assertNotSame($events[1]['meet_session_id'], $events[3]['meet_session_id'], 'the relay is in session 2');
+
+        $session2 = TableRegistry::getTableLocator()->get('MeetSessions')->get($events[3]['meet_session_id']);
+        $this->assertSame('2026-11-15', $session2->get('date')->format('Y-m-d'), 'day 2 of the meet');
+        $this->assertSame('13:30', $session2->get('start_time')->format('H:i'));
+
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
+        $this->assertSame('age_on_dec31', $meet->get('age_rule'), 'the file’s age-up date is December 31');
+        $this->assertSame(1, $meet->get('swim_course_id'), 'short course');
+    }
+
+    public function testReadingItAgainChangesNothing(): void
+    {
+        $this->import();
+        $again = $this->import();
+
+        $this->assertSame([0, 0, 3, 0], [$again['added'], $again['updated'], $again['unchanged'], $again['sessionsCreated']]);
+    }
+
+    public function testAnEventMembersEnteredIsNotTurnedIntoAnotherOne(): void
+    {
+        $this->import();
+        $events = $this->events();
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $c->insert('meet_registration_events', ['meet_swimmer_registration_id' => 'x-9c78', 'meet_session_event_id' => $events[1]['id'], 'seed_time' => 16000]);
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+
+        // The host renumbers: event 1 is now a 400 free.
+        $changed = str_replace('1;1;F;1;I;X;0;109;200;A;', '1;1;F;1;I;X;0;109;400;A;', MeetEventsFileTest::EV3);
+        $result = (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($changed, 'x.ev3'));
+
+        $this->assertSame(['1'], $result['conflicts']);
+        $this->assertSame($events[1]['swim_event_id'], $this->events()[1]['swim_event_id']);
+    }
+
+    public function testAnEventTheFileDoesNotHaveIsLeftAndReported(): void
+    {
+        $this->import();
+        $withoutTwo = preg_replace('/^2;2;.*\R/m', '', MeetEventsFileTest::EV3);
+        $result = (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read((string)$withoutTwo, 'x.ev3'));
+
+        $this->assertSame([2], $result['notInFile']);
+        $this->assertArrayHasKey(2, $this->events());
+    }
+
+    /** @return array<string, mixed> */
+    private function import(): array
+    {
+        return (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read(MeetEventsFileTest::EV3, 'x.ev3'));
+    }
+
+    private function meet(): Meet
+    {
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
+        assert($meet instanceof Meet);
+
+        return $meet;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function events(): array
+    {
+        $c = ConnectionManager::get('test');
+        $rows = $c->selectQuery(['mse.id', 'mse.event_number', 'mse.meet_session_id', 'mse.swim_event_id', 'mse.age_min', 'mse.age_max'])
+            ->from(['mse' => 'meet_session_events'])
+            ->innerJoin(['ms' => 'meet_sessions'], ['ms.id = mse.meet_session_id'])
+            ->where(['ms.meet_id' => self::MEET])
+            ->orderBy(['mse.event_number' => 'ASC'])
+            ->execute()->fetchAll('assoc');
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int)$row['event_number']] = $row;
+        }
+
+        return $out;
+    }
+
+    /** @param list<array<string, mixed>> $rows */
+    private function ensure(string $table, array $rows): void
+    {
+        $c = ConnectionManager::get('test');
+        foreach ($rows as $row) {
+            if (!$c->selectQuery('id', $table)->where(['id' => $row['id']])->execute()->fetch()) {
+                $c->insert($table, $row);
+                $this->added[$table][] = (int)$row['id'];
+            }
+        }
+    }
+
+    private function wipe(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $sessionIds = array_column($c->selectQuery('id', 'meet_sessions')->where(['meet_id' => self::MEET])->execute()->fetchAll('num'), 0);
+        if ($sessionIds) {
+            $eventIds = array_column($c->selectQuery('id', 'meet_session_events')->where(['meet_session_id IN' => $sessionIds])->execute()->fetchAll('num'), 0);
+            if ($eventIds) {
+                $c->deleteQuery('meet_registration_events')->where(['meet_session_event_id IN' => $eventIds])->execute();
+            }
+            $c->deleteQuery('meet_session_events')->where(['meet_session_id IN' => $sessionIds])->execute();
+            $c->deleteQuery('meet_sessions')->where(['id IN' => $sessionIds])->execute();
+        }
+        $c->deleteQuery('meets')->where(['id' => self::MEET])->execute();
+        // Swim events and definitions the import made are left for the next test to find: they are
+        // what any meet would share, and the suite's own lookups.
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+    }
+}

@@ -1,0 +1,100 @@
+{
+    "name": "colddiver/open-swim-club",
+    "description": "Swim club management: memberships, seasons, practices, meets, store and payments, in English and French",
+    "license": "GPL-2.0-or-later",
+    "type": "project",
+    "homepage": "https://github.com/colddiver/open-swim-club",
+    "require": {
+        "php": ">=8.5",
+        "cakedc/users": "^17.0",
+        "cakephp/cakephp": "5.4.*",
+        "cakephp/migrations": "^5.0",
+        "cakephp/plugin-installer": "^2.0",
+        "dereuromark/cakephp-audit-stash": "^2.1",
+        "dompdf/dompdf": "^3.1",
+        "endroid/qr-code": "^6.1",
+        "enshrined/svg-sanitize": "^1.0",
+        "friendsofcake/cakepdf": "^5.2",
+        "intervention/image": "^3.11 || ^4.3",
+        "league/commonmark": "^2.10.3",
+        "mobiledetect/mobiledetectlib": "^4.8.03",
+        "mpdf/mpdf": "^8.3",
+        "robthree/twofactorauth": "^3.0",
+        "stripe/stripe-php": "^23.0",
+        "symfony/html-sanitizer": "^8.1"
+    },
+    "require-dev": {
+        "cakedc/cakephp-phpstan": "^4.3",
+        "cakephp/bake": "^3.0.0",
+        "cakephp/cakephp-codesniffer": "^5.0",
+        "cakephp/debug_kit": "^5.2",
+        "josegonzalez/dotenv": "^4.0",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpunit/phpunit": "^13.4"
+    },
+    "suggest": {
+        "cakephp/repl": "Console tools for a REPL interface for CakePHP applications.",
+        "dereuromark/cakephp-ide-helper": "After baking your code, this keeps your annotations in sync with the code evolving from there on for maximum IDE and PHPStan/Psalm compatibility.",
+        "markstory/asset_compress": "An asset compression plugin which provides file concatenation and a flexible filter system for preprocessing and minification.",
+        "phpstan/phpstan": "PHPStan focuses on finding errors in your code without actually running it. It catches whole classes of bugs even before you write tests for the code."
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/",
+            "Proffer\\": "./plugins/Proffer/src/",
+            "HereGeocoding\\": "./plugins/HereGeocoding/src/",
+            "Feedback\\": "./plugins/Feedback/src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Test\\": "tests/",
+            "Cake\\Test\\": "vendor/cakephp/cakephp/tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "cakephp/plugin-installer": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true
+        },
+        "platform": {
+            "php": "8.5.0"
+        },
+        "platform-check": true,
+        "sort-packages": true
+    },
+    "scripts": {
+        "post-install-cmd": "App\\Console\\Installer::postInstall",
+        "post-create-project-cmd": "App\\Console\\Installer::postInstall",
+        "cs-check": "phpcs --colors -p",
+        "cs-changed": "bin/cs-changed",
+        "cs-fix": "phpcbf --colors -p",
+        "stan": "phpstan analyse --no-progress --memory-limit=2G",
+        "stan-baseline": "phpstan analyse --no-progress --memory-limit=2G --generate-baseline phpstan-baseline.neon",
+        "test": "phpunit --colors=always",
+        "smoke": "bin/cake smoke_test --debug",
+        "audit:translations": "bin/cake audit_translations",
+        "audit:associations": "bin/cake audit_associations",
+        "audit:help": "bin/cake audit_help",
+        "audit:i18n": "bin/cake i18n_gaps",
+        "audit:all": [
+            "@audit:associations",
+            "@audit:translations",
+            "@audit:help",
+            "@audit:i18n"
+        ],
+        "check": "bin/check"
+    },
+    "scripts-descriptions": {
+        "check": "Everything the pre-push hook runs. Run it from the host, not inside the container.",
+        "test": "PHPUnit against the cakephp_test database, which the migrations build.",
+        "stan": "PHPStan level 5, with pre-existing findings frozen in phpstan-baseline.neon.",
+        "cs-check": "phpcs across the whole project. ~5,500 pre-existing findings; informational.",
+        "smoke": "GET every reachable controller action as a superuser; report anything 5xx and any deprecation raised while rendering.",
+        "audit:all": "The four project audits: associations, translations, help topics and i18n gaps.",
+        "cs-changed": "phpcs on the lines this branch changed \u2014 what the gate uses."
+    }
+}

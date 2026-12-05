@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Point git at the hooks kept in the repository, so they are versioned and reviewed like code.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+git config core.hooksPath bin/git-hooks
+chmod +x bin/git-hooks/pre-push
+echo "core.hooksPath is now bin/git-hooks; pre-push will run 'composer check' in the container."

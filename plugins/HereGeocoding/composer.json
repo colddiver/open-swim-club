@@ -1,0 +1,14 @@
+{
+    "name": "open-swim-club/here-geocoding",
+    "description": "HereGeocoding plugin for CakePHP 5 — address and place autocomplete via HERE API",
+    "type": "cakephp-plugin",
+    "license": "MIT",
+    "require": {
+        "cakephp/cakephp": "^5.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "HereGeocoding\\": "src/"
+        }
+    }
+}

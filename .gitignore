@@ -1,0 +1,92 @@
+# CakePHP specific files #
+##########################
+/config/app_local.php
+/config/.env
+/logs/*
+/tmp/*
+/vendor/*
+# Feedback plugin screenshot store — outside webroot on purpose, so a picture of
+# somebody's screen is served by the app rather than by the web server.
+#
+# The directory itself is ignored, not committed with a .gitkeep: it has to be owned by the web
+# user, and a checked-out .gitkeep would create it owned by whoever ran the deploy. See
+# plugins/Feedback/README.md. Without it the form simply does not offer to attach a picture.
+/feedback_uploads/
+
+# Docker environment — contains secrets, never commit
+/.env
+
+# OS generated files #
+######################
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+# Icon must end with two \r
+Icon
+ehthumbs.db
+Thumbs.db
+.directory
+
+# Tool specific files #
+#######################
+# PHPUnit
+.phpunit.result.cache
+tests.sqlite
+# vim
+*~
+*.swp
+*.swo
+# sublime text & textmate
+*.sublime-*
+*.stTheme.cache
+*.tmlanguage.cache
+*.tmPreferences.cache
+# Eclipse
+.settings/*
+# JetBrains, aka PHPStorm, IntelliJ IDEA
+.idea/*
+# NetBeans
+nbproject/*
+# Visual Studio Code
+.vscode
+# nova
+.nova
+# Sass preprocessor
+.sass-cache/
+# node
+/node_modules/*
+# yarn
+yarn-debug.log
+yarn-error.log
+
+# User-generated CSS (deployed by Site Styles editor) — exclude custom.css but track site.css
+/webroot/css/*.css
+!/webroot/css/site.css
+
+# User-uploaded media and files (managed via Media Library and Backup)
+/webroot/img/*
+!/webroot/img/empty
+# Shipped default branding (Open Swim Club) — tracked so it ships in the image
+!/webroot/img/logo.svg
+!/webroot/img/favicon.svg
+!/webroot/img/favicon-32.png
+!/webroot/img/apple-touch-icon.png
+/webroot/files/*
+!/webroot/files/empty
+/plugins/WetKit/
+
+# Staged legacy files for one-time photo migration
+/legacy_files/
+
+# Machine-specific Claude Code notes and personal permission overrides,
+# never committed. The project settings.json is tracked on purpose.
+CLAUDE.local.md
+/.claude/settings.local.json
+
+# Generated on demand by `bin/cake i18n extract`; i18n_gaps extracts its own copy each run.
+/resources/locales/default.pot
+
+# IDE project settings
+/.settings/

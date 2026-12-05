@@ -1,0 +1,96 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        APP_ENV: dev
+    container_name: open-swim-club
+    restart: unless-stopped
+    environment:
+      APP_ENV: dev
+      DEBUG: ${DEBUG:-false}
+      SECURITY_SALT: ${SECURITY_SALT}
+      # The site_settings secrets' own key. Unset — as it is on a developer's machine unless .env
+      # says otherwise — and the salt is used, which is the behaviour that shipped before it
+      # existed. See README § "Rotating the secrets key".
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      DB_HOST: open-swim-club-db
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_ROOT_PASS: ${DB_ROOT_PASS}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM}
+      # Feedback → team chat. Unset everywhere but a deployment that has a bot, which is what
+      # switches the announcement off without a code path for "off".
+      APP_FULL_BASE_URL: ${APP_FULL_BASE_URL:-}
+      FEEDBACK_APP_NAME: ${FEEDBACK_APP_NAME:-}
+      LEGACY_BACKUP_APP_NAMES: ${LEGACY_BACKUP_APP_NAMES:-}
+      LEGACY_STRIPE_PROBE_KEYS: ${LEGACY_STRIPE_PROBE_KEYS:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      TELEGRAM_MESSAGE_THREAD_ID: ${TELEGRAM_MESSAGE_THREAD_ID:-}
+    ports:
+      # Host port only, and development only. Production runs from docker-compose.prod.yml or
+      # deploy/truenas-custom-app.yaml, which publish their own port — and the image itself has no
+      # opinion either way: nginx listens on 80 inside the container and the Dockerfile EXPOSEs
+      # 80, so a mapping here cannot reach a deployed container. Moved off 8080 because another
+      # project on this machine had taken it.
+      - "8081:80"
+    volumes:
+      - .:/var/www/html
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf
+      - ./docker/php-dev.ini:/usr/local/etc/php/conf.d/zz-custom.ini
+      - ./docker/msmtprc.template:/etc/msmtprc.template
+      - ./docker/entrypoint.sh:/usr/local/bin/entrypoint.sh
+      # Persistent storage for user-uploaded media — survives container rebuilds.
+      # Named volumes are mounted inside webroot/media, shadowing the bind-mount.
+      # webroot/img and webroot/css remain code directories (bind-mounted from host).
+      # custom.css is re-deployed from the database on every container start.
+      - media_data:/var/www/html/webroot/media
+      - files_data:/var/www/html/webroot/files
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - oscnet
+
+  db:
+    image: mariadb:11.4
+    container_name: open-swim-club-db
+    restart: unless-stopped
+    # Pinned rather than inherited: a database created on the image default would land on
+    # whatever collation the next MariaDB release picks, and the schema is standardised on
+    # this one (see the StandardizeCollation migration).
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_uca1400_ai_ci
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASS}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASS}
+    ports:
+      # Likewise development only, and only for host-side tools: the application reaches the
+      # database as `open-swim-club-db:3306` over the compose network, which this does not affect.
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - oscnet
+
+networks:
+  oscnet:
+
+volumes:
+  db_data:
+  media_data:
+  files_data:

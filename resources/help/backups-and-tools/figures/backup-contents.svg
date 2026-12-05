@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    What is inside a backup, and therefore what a restore overwrites. Drawn as the same three
+    boxes on both sides because the symmetry is the warning: people picture a restore as touching
+    the database only, and then wonder where the uploaded files went.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250" role="img"
+     aria-label="{{A backup holds the database, the media library and uploaded files, and a restore replaces all three}}">
+
+    <text class="hf-t hf-t-b" x="8" y="26">{{One .zip}}</text>
+
+    <rect class="hf-panel" x="8" y="38" width="250" height="130" rx="6"/>
+    <rect class="hf-chip" x="24" y="54" width="218" height="30" rx="4"/>
+    <text class="hf-t-chip" x="133" y="74" text-anchor="middle">{{Full database dump (SQL)}}</text>
+    <rect class="hf-chip" x="24" y="90" width="218" height="30" rx="4"/>
+    <text class="hf-t-chip" x="133" y="110" text-anchor="middle">{{Media library}}</text>
+    <rect class="hf-chip" x="24" y="126" width="218" height="30" rx="4"/>
+    <text class="hf-t-chip" x="133" y="146" text-anchor="middle">{{Uploaded files}}</text>
+
+    <g stroke="var(--bs-danger, #dc3545)" stroke-width="2" fill="none">
+        <path d="M258 103 H320"/>
+    </g>
+    <path d="M326 103 l-10 -6 v12 z" fill="var(--bs-danger, #dc3545)"/>
+    <text class="hf-t-sm hf-t-b" x="292" y="94" text-anchor="middle" fill="var(--bs-danger, #dc3545)">{{Restore}}</text>
+
+    <text class="hf-t hf-t-b" x="330" y="26">{{The live site}}</text>
+    <rect class="hf-panel" x="330" y="38" width="302" height="130" rx="6" stroke="var(--bs-danger, #dc3545)"/>
+    <rect class="hf-bar" x="346" y="54" width="270" height="30" rx="4"/>
+    <text class="hf-t" x="481" y="74" text-anchor="middle">{{Replaced}}</text>
+    <rect class="hf-bar" x="346" y="90" width="270" height="30" rx="4"/>
+    <text class="hf-t" x="481" y="110" text-anchor="middle">{{Replaced}}</text>
+    <rect class="hf-bar" x="346" y="126" width="270" height="30" rx="4"/>
+    <text class="hf-t" x="481" y="146" text-anchor="middle">{{Replaced, unless you say otherwise}}</text>
+
+    <rect class="hf-panel" x="8" y="184" width="624" height="56" rx="6"/>
+    <text class="hf-t-sm" x="24" y="208">{{Everything since that backup is gone — registrations, payments, times, attendance.}}</text>
+    <text class="hf-t-sm hf-t-mut" x="24" y="228">{{Download your backups. One kept only on the machine it backs up is not a backup.}}</text>
+</svg>

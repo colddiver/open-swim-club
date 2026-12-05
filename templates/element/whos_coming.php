@@ -1,0 +1,134 @@
+<?php
+/**
+ * Who's Coming widget — attendance + carpooling.
+ *
+ * Works for both meets and club events. The two differ in one way:
+ *   $needsAttendance = true  → a row in the DB means the user explicitly said
+ *                              "I'm going" (external-individual meets & club events).
+ *                              Ride flags are optional on top of that.
+ *   $needsAttendance = false → a row means the user opted in to carpooling only;
+ *                              attendance is already tracked by site registration
+ *                              (internally-hosted meets and club-managed-external meets).
+ *
+ * For tables that have no `is_attending` column (club_event_participants), every
+ * row is treated as attending — `$p->is_attending ?? true` defaults to true.
+ *
+ * @var \App\View\AppView $this
+ * @var iterable         $participants      All participant records for this event/meet, with Users contained
+ * @var object|null      $myParticipant     Current user's participant record (or null)
+ * @var object|null      $identity          Authenticated user identity (or null)
+ * @var string           $participateUrl    POST URL for the participate action
+ * @var string           $loginRedirectUrl  URL to redirect back to after login
+ * @var bool             $needsAttendance   Whether explicit "I'm going" is required
+ */
+
+$goingList     = [];
+$offerRideList = [];
+$needRideList  = [];
+
+foreach ($participants as $p) {
+    $isAttending = $p->is_attending ?? true; // club_event_participants has no column → always true
+    if ($needsAttendance && !$isAttending) continue;
+    $fullName = h(trim(($p->user->first_name ?? '') . ' ' . ($p->user->last_name ?? '')));
+    $goingList[] = $fullName;
+    if (!empty($p->is_providing_transportation)) $offerRideList[] = $fullName;
+    if (!empty($p->is_needing_transportation))   $needRideList[]  = $fullName;
+}
+
+$iAmGoing = $myParticipant && (!$needsAttendance || ($myParticipant->is_attending ?? true));
+?>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-transparent d-flex align-items-center">
+        <span class="fw-semibold small">
+            <i class="bi bi-people me-1 text-primary"></i>
+            <?= __("Who's Coming") ?>
+            <?php if (!empty($goingList)): ?>
+            <span class="badge text-bg-secondary ms-1"><?= count($goingList) ?></span>
+            <?php endif; ?>
+        </span>
+    </div>
+    <div class="card-body">
+
+        <?php if (!empty($goingList)): ?>
+        <p class="small mb-2"><?= implode(', ', $goingList) ?></p>
+        <?php else: ?>
+        <p class="text-muted small mb-2"><?= __("No one has indicated they're going yet.") ?></p>
+        <?php endif; ?>
+
+        <?php if (!empty($offerRideList)): ?>
+        <p class="small mb-1">
+            <i class="bi bi-car-front me-1 text-success"></i>
+            <strong><?= __('Offering a ride:') ?></strong> <?= implode(', ', $offerRideList) ?>
+        </p>
+        <?php endif; ?>
+        <?php if (!empty($needRideList)): ?>
+        <p class="small mb-2">
+            <i class="bi bi-sign-stop me-1 text-warning"></i>
+            <strong><?= __('Looking for a ride:') ?></strong> <?= implode(', ', $needRideList) ?>
+        </p>
+        <?php endif; ?>
+
+        <?php if ($identity): ?>
+        <hr class="my-3">
+
+        <?php if ($needsAttendance && !$iAmGoing): ?>
+            <!-- Step 1: declare attendance -->
+            <?= $this->Form->create(null, ['url' => $participateUrl, 'method' => 'post']) ?>
+            <input type="hidden" name="is_attending" value="1">
+            <button type="submit" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-check2 me-1"></i><?= __("I'm going") ?>
+            </button>
+            <?= $this->Form->end() ?>
+
+        <?php else: ?>
+            <!-- Ride preference form -->
+            <?= $this->Form->create(null, ['url' => $participateUrl, 'method' => 'post']) ?>
+            <?php if ($needsAttendance): ?>
+            <input type="hidden" name="is_attending" value="1">
+            <?php endif; ?>
+
+            <div class="d-flex flex-wrap gap-3 mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox"
+                           name="is_providing_transportation" id="ride-offer-<?= md5($participateUrl) ?>" value="1"
+                           <?= !empty($myParticipant?->is_providing_transportation) ? 'checked' : '' ?>>
+                    <label class="form-check-label small" for="ride-offer-<?= md5($participateUrl) ?>">
+                        <i class="bi bi-car-front me-1 text-success"></i><?= __('I can offer a ride') ?>
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox"
+                           name="is_needing_transportation" id="ride-need-<?= md5($participateUrl) ?>" value="1"
+                           <?= !empty($myParticipant?->is_needing_transportation) ? 'checked' : '' ?>>
+                    <label class="form-check-label small" for="ride-need-<?= md5($participateUrl) ?>">
+                        <i class="bi bi-sign-stop me-1 text-warning"></i><?= __('I need a ride') ?>
+                    </label>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary"><?= __('Save') ?></button>
+            <?= $this->Form->end() ?>
+
+            <?php if ($needsAttendance && $iAmGoing): ?>
+                <?= $this->Form->create(null, ['url' => $participateUrl, 'method' => 'post']) ?>
+                <?php /* submitting without is_attending triggers deletion */ ?>
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    <?= __("I'm not going") ?>
+                </button>
+                <?= $this->Form->end() ?>
+            <?php endif; ?>
+            </div>
+
+        <?php endif; ?>
+
+        <?php else: ?>
+        <p class="text-muted small mb-0">
+            <?= $this->Html->link(__('Log in'), '/login?redirect=' . urlencode($loginRedirectUrl)) ?>
+            <?= __("to indicate you're going or share ride options.") ?>
+        </p>
+        <?php endif; ?>
+
+    </div>
+</div>

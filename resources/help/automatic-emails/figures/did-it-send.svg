@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Troubleshooting drawn as the question it actually is. "It didn't arrive" has two completely
+    different answers depending on whether the log has a line, and the log settles that in one
+    look — so the diagram forks there rather than listing causes flat.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 330" role="img"
+     aria-label="{{Checking the email log first, then the two kinds of reason an email did not arrive}}">
+
+    <rect class="hf-panel" x="170" y="10" width="300" height="46" rx="6"/>
+    <text class="hf-t hf-t-b" x="320" y="30" text-anchor="middle">{{“They never got the email”}}</text>
+    <text class="hf-t-mut" x="320" y="48" text-anchor="middle">{{Look in the Email Log first}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M280 56 V74 H150 V92"/>
+        <path d="M360 56 V74 H490 V92"/>
+    </g>
+    <path d="M150 98 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <path d="M490 98 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- In the log -->
+    <rect class="hf-btn-ok" x="16" y="98" width="268" height="28" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="150" y="117" text-anchor="middle">{{There is a line in the log}}</text>
+    <rect class="hf-panel" x="16" y="134" width="268" height="126" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="32" y="158">{{Sent}}</text>
+    <text class="hf-t-mut" x="32" y="176">{{Handed to the mail server.}}</text>
+    <text class="hf-t-mut" x="32" y="192">{{Spam folder, full mailbox,}}</text>
+    <text class="hf-t-mut" x="32" y="208">{{an address that bounces.}}</text>
+    <text class="hf-t-sm hf-t-b" x="32" y="232">{{Failed}}</text>
+    <text class="hf-t-mut" x="32" y="250">{{The mail server refused it — SMTP.}}</text>
+
+    <!-- Not in the log -->
+    <rect class="hf-bar" x="356" y="98" width="268" height="28" rx="5"/>
+    <text class="hf-t hf-t-b" x="490" y="117" text-anchor="middle">{{Nothing in the log}}</text>
+    <rect class="hf-panel" x="356" y="134" width="268" height="126" rx="6"/>
+    <text class="hf-t-sm hf-t-mut" x="372" y="156">{{Nothing was even attempted:}}</text>
+    <text class="hf-t-sm" x="372" y="178">· {{The trigger is switched off}}</text>
+    <text class="hf-t-sm" x="372" y="196">· {{Its template is missing}}</text>
+    <text class="hf-t-sm" x="372" y="214">· {{The role matched nobody}}</text>
+    <text class="hf-t-sm" x="372" y="232">· {{No address on file}}</text>
+    <text class="hf-t-sm" x="372" y="250">· {{Sent minutes ago, suppressed}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="16" y="292">{{The log answers the only question worth asking first:}}</text>
+    <text class="hf-t-sm hf-t-mut" x="16" y="310">{{did the site try at all?}}</text>
+</svg>

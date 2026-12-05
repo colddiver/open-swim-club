@@ -1,0 +1,46 @@
+<?php
+/**
+ * Copyright 2010 - 2026, Cake Development Corporation (https://www.cakedc.com)
+ *
+ * Licensed under The MIT License
+ * Redistributions of files must retain the above copyright notice.
+ *
+ * @copyright Copyright 2010 - 2026, Cake Development Corporation (https://www.cakedc.com)
+ * @license MIT License (http://www.opensource.org/licenses/mit-license.php)
+ */
+?>
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white text-center py-3">
+                <h4 class="mb-0">
+                    <span class="bi bi-person-badge me-2" aria-hidden="true"></span>
+                    <?= __d('cake_d_c/users', 'Connect Social Account') ?>
+                </h4>
+            </div>
+            <div class="card-body">
+                <?= $this->Flash->render() ?>
+                <?= $this->Form->create() ?>
+
+                <div class="mb-3">
+                    <label class="form-label" for="email"><?= __d('cake_d_c/users', 'Email') ?></label>
+                    <?= $this->Form->email('email', [
+                        'class' => 'form-control',
+                        'id' => 'email',
+                        'required' => true,
+                    ]) ?>
+                </div>
+
+                <?= $this->Form->button(__d('cake_d_c/users', 'Submit'), [
+                    'type' => 'submit',
+                    'class' => 'btn btn-primary w-100',
+                ]) ?>
+
+                <?= $this->Form->end() ?>
+            </div>
+            <div class="card-footer text-center small">
+                <?= $this->Html->link(__d('cake_d_c/users', 'Back to login'), ['action' => 'login']) ?>
+            </div>
+        </div>
+    </div>
+</div>

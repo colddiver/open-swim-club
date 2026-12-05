@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Model\Entity;
+
+use Cake\ORM\Entity;
+
+/**
+ * StoreProductPhoto Entity
+ *
+ * @property int $id
+ * @property int|null $store_product_id
+ * @property int|null $store_product_variant_id
+ * @property string $file_path
+ * @property int $display_order
+ * @property \Cake\I18n\DateTime|null $created
+ * @property \Cake\I18n\DateTime|null $modified
+ * @property \App\Model\Entity\StoreProduct $store_product
+ * @property \App\Model\Entity\StoreProductVariant $store_product_variant
+ */
+class StoreProductPhoto extends Entity
+{
+    protected array $_accessible = [
+        'store_product_id'         => true,
+        'store_product_variant_id' => true,
+        'file_path'                => true,
+        'display_order'            => true,
+        'store_product'            => true,
+        'store_product_variant'    => true,
+    ];
+
+    /** Absolute filesystem path derived from the web file_path. */
+    protected function _getAbsolutePath(): ?string
+    {
+        if (empty($this->file_path)) {
+            return null;
+        }
+        // file_path is like /files/store_product_photos/product/5/abc.jpg
+        // Map /files → WWW_ROOT . 'files'
+        return WWW_ROOT . ltrim($this->file_path, '/');
+    }
+}

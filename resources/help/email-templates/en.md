@@ -1,0 +1,75 @@
+# Writing the emails the site sends
+
+Every email this site sends comes from a template. There are around thirty, most of them installed
+when the site was set up, and you edit them rather than write them.
+
+*Admin → Email → Templates.*
+
+> **Who can do this:** club executives and administrators.
+
+## An email is made of three things
+
+![The shell, the body, and the tokens that fill in the details.](figures/template-parts.svg)
+
+**The shell** is the branded outer wrapper — the club's header, the footer, the styling. It contains
+`{{body}}` where the message goes, and it is usually shared and rarely touched. Change it once and
+every email that uses it changes.
+
+**The body** is the message: the words for this particular email. This is the part you edit.
+
+**Tokens** are the blanks the site fills in when it sends. `{{user.first_name}}` becomes the
+member's name; `{{season.name}}` becomes the season. Each template lists the tokens it may use,
+because they come from whatever the email is *about* — a membership email can say the package name,
+a store email cannot.
+
+A token the site does not recognise is not an error you will be warned about. It arrives in the
+member's inbox exactly as you typed it, so copy them from the list rather than from memory.
+
+## The three kinds
+
+![Each kind reaches a different screen.](figures/template-kinds.svg)
+
+**System / transactional** — the great majority. One person, one event: a registration confirmed, a
+refund issued, an invitation sent. These are what triggers use, and the *Automatic emails* topic
+covers when each one fires.
+
+**Newsletter** — assembled from the season's own content over a period. It behaves differently
+enough to have its own screen; see *Sending a newsletter*.
+
+**Group broadcast** — one message written by you, sent to a group you choose.
+
+The kind is set when a template is created and decides which screens offer it. A system template
+does not appear in the send-to-a-group list, and a newsletter template is the only kind that shows
+the newsletter period box.
+
+## Both languages
+
+A template carries a subject and a body **for each language the club uses**, and members receive
+whichever matches their own preference.
+
+Edit one language and the other is untouched — which is the trap. A template edited in English only
+will keep sending the old French wording to French-speaking members, with nothing to tell you. If
+you change the English, change the French in the same sitting.
+
+Where a language is missing entirely, the site falls back to English rather than sending nothing.
+That is a safety net, not a plan.
+
+## Turning one off
+
+A template that is not active is not offered anywhere and is not sent. Deactivating is the right way
+to retire wording you might want back; deleting it breaks any trigger pointing at it, and a trigger
+whose template has gone simply does nothing when its moment comes.
+
+## Getting back to the original
+
+Templates are installed from the site's own seed data, and that copy stays available. If you edit
+one into a state you regret, the original wording can be restored from the command line:
+
+```
+bin/cake resync_email_template <slug>
+```
+
+That restores the subject and body in every language from the shipped version, discarding your
+edits to that template.
+
+See also *Automatic emails* and *Sending a newsletter, and other group email*.

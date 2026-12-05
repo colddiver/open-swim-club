@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why there are 81 events but only 27 definitions and 6 strokes. Drawn as widening layers
+    because the multiplication is the answer to the question people actually arrive with — "I added
+    the distance, why can't I pick it?" — which is that they stopped one layer short.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" role="img"
+     aria-label="{{Strokes combine with distances to make definitions, and definitions with genders to make events}}">
+
+    <!-- Strokes -->
+    <rect class="hf-panel" x="150" y="16" width="340" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="166" y="38">{{Strokes}}</text>
+    <text class="hf-t-mut" x="166" y="58">{{Freestyle}} · {{Backstroke}} · {{Breaststroke}} · {{Butterfly}} …</text>
+    <text class="hf-t-mut" x="474" y="38" text-anchor="end">6</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M320 68 V84"/>
+    </g>
+    <path d="M320 90 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <text class="hf-t-sm hf-t-mut" x="336" y="84">{{plus a distance}}</text>
+
+    <!-- Definitions -->
+    <rect class="hf-panel" x="100" y="94" width="440" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="116" y="116">{{Event definitions}}</text>
+    <text class="hf-t-mut" x="116" y="136">{{100 Free}} · {{200 IM}} · {{200 Free relay}}</text>
+    <text class="hf-t-mut" x="524" y="116" text-anchor="end">27</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M320 146 V162"/>
+    </g>
+    <path d="M320 168 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <text class="hf-t-sm hf-t-mut" x="336" y="162">{{plus a gender}}</text>
+
+    <!-- Events -->
+    <rect class="hf-btn-cta" x="50" y="172" width="540" height="52" rx="6"/>
+    <text class="hf-t-cta hf-t-b" x="66" y="194">{{Swim Events}}</text>
+    <text class="hf-t-cta" x="66" y="214">{{100 Free, women}} · {{100 Free, men}} · {{100 Free, mixed}}</text>
+    <text class="hf-t-cta" x="574" y="194" text-anchor="end">81</text>
+
+    <text class="hf-t-sm hf-t-mut" x="50" y="250">{{A meet lists events — the bottom layer.}}</text>
+    <text class="hf-t-sm hf-t-mut" x="50" y="268">{{Add a definition and stop there, and no meet can offer it.}}</text>
+</svg>

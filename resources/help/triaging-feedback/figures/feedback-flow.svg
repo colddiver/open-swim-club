@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The two sources and the three ways out. Drawn because the queue looks like a list of problems
+    and is really a conversation: the arrow back to the reporter and the shared board are the parts
+    that decide whether anybody sends a second report, and neither is obvious from the screen.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img"
+     aria-label="{{Reports arrive from members and from the application, and leave by being answered, listed or declined}}">
+
+    <!-- Sources -->
+    <rect class="hf-panel" x="8" y="30" width="176" height="52" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="24" y="52">{{A member wrote one}}</text>
+    <text class="hf-t-mut" x="24" y="70">{{What happened, what they expected}}</text>
+
+    <rect class="hf-panel" x="8" y="96" width="176" height="52" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="24" y="118">{{The app filed one}}</text>
+    <text class="hf-t-mut" x="24" y="136">{{Crash, version, stack trace}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M184 56 H212 Q224 56 224 80 V96"/>
+        <path d="M184 122 H212 Q224 122 224 104 V96"/>
+    </g>
+    <path d="M224 90 l-5 -9 h10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <!-- The queue -->
+    <rect class="hf-bar" x="228" y="60" width="184" height="58" rx="6"/>
+    <text class="hf-t hf-t-b" x="320" y="84" text-anchor="middle">{{The queue}}</text>
+    <text class="hf-t-mut" x="320" y="104" text-anchor="middle">{{Status and priority}}</text>
+
+    <!-- Ways out -->
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M412 89 H444 V44 H468"/>
+        <path d="M412 89 H444 V110 H468"/>
+        <path d="M412 89 H444 V176 H468"/>
+    </g>
+    <path d="M474 44 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <path d="M474 110 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+    <path d="M474 176 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <rect class="hf-btn-ok" x="478" y="26" width="154" height="36" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="492" y="48">{{Answer the reporter}}</text>
+
+    <rect class="hf-panel" x="478" y="92" width="154" height="36" rx="5"/>
+    <text class="hf-t hf-t-b" x="492" y="114">{{List it on the board}}</text>
+
+    <rect class="hf-panel" x="478" y="158" width="154" height="36" rx="5"/>
+    <text class="hf-t hf-t-b" x="492" y="180">{{Decline, with a reason}}</text>
+
+    <!-- Why it matters -->
+    <rect class="hf-panel" x="8" y="222" width="624" height="62" rx="6"/>
+    <text class="hf-t-sm" x="24" y="246">{{A club where people see what became of their report sends more, and better ones.}}</text>
+    <text class="hf-t-mut" x="24" y="266">{{A report closed in silence teaches its author not to send the next one.}}</text>
+</svg>

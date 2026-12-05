@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The attendance panel, as the dialog actually stacks.
+
+    Accuracy notes — the first draft got the guest button wrong, and being wrong about where a
+    button is defeats the point of drawing it:
+
+      - The search row is an input group: magnifier, then a large text box, then a clear (x) that
+        only appears once there is something to clear.
+      - "Add as guest" is a FULL-WIDTH small button on its own row BELOW the search box, not a
+        button beside it. It stays hidden until a search has run, which is why the drawing shows it
+        with the box already filled in.
+      - The hint sits below that again, and the pool area below everything, on its pale blue ground.
+      - The header is green, matching the Attendance button that opened it.
+      - On a phone this dialog is full screen (modal-fullscreen-sm-down); the order of the rows,
+        which is what the steps refer to, does not change.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 400" role="img"
+     aria-label="{{The attendance panel, with a search box above one column per lane}}">
+
+    <!-- Dialog -->
+    <rect class="hf-panel" x="8" y="8" width="544" height="384" rx="8"/>
+
+    <!-- Header, green like the button that opened it -->
+    <rect class="hf-btn-ok" x="8" y="8" width="544" height="34" rx="8"/>
+    <rect class="hf-btn-ok" x="8" y="30" width="544" height="12"/>
+    <text class="hf-t-cta hf-t-b" x="26" y="31">{{Attendance}}</text>
+    <text class="hf-t-cta" x="532" y="31" text-anchor="end">✕</text>
+
+    <!-- Search area -->
+    <rect class="hf-bar" x="8" y="42" width="544" height="112"/>
+
+    <!-- Input group: [magnifier][text box][clear] -->
+    <rect class="hf-field" x="24" y="56" width="34" height="34" rx="4"/>
+    <text class="hf-t-mut" x="41" y="79" text-anchor="middle">⌕</text>
+    <rect class="hf-field" x="58" y="56" width="440" height="34"/>
+    <text class="hf-t" x="72" y="79">Smith, John</text>
+    <rect class="hf-btn-quiet" x="498" y="56" width="38" height="34" rx="4"/>
+    <text class="hf-t-mut" x="517" y="79" text-anchor="middle">✕</text>
+
+    <!-- Callout 2 on the search box -->
+    <circle class="hf-call" cx="24" cy="56" r="13"/>
+    <text class="hf-call-t" x="24" y="61" text-anchor="middle">2</text>
+
+    <!-- Guest button: full width, its own row, under the search box -->
+    <rect class="hf-btn-quiet" x="24" y="98" width="512" height="28" rx="4"/>
+    <text class="hf-t-sm" x="280" y="117" text-anchor="middle">{{Add “{0}” as guest|Smith, John}}</text>
+
+    <!-- Callout 4 on the guest button -->
+    <circle class="hf-call" cx="24" cy="112" r="13"/>
+    <text class="hf-call-t" x="24" y="117" text-anchor="middle">4</text>
+
+    <!-- Hint -->
+    <text class="hf-t-mut" x="24" y="145">{{Search for a swimmer, then tap a lane to assign them.}}</text>
+
+    <!-- Pool: one column per lane, plus the no-lane column, on the pale blue ground -->
+    <rect class="hf-pool" x="8" y="154" width="544" height="238"/>
+
+    <rect class="hf-lane" x="24" y="170" width="118" height="206" rx="4"/>
+    <text class="hf-t hf-t-b" x="83" y="192" text-anchor="middle">{{Lane}} 1</text>
+    <rect class="hf-chip" x="34" y="204" width="98" height="22" rx="11"/>
+    <text class="hf-t-chip" x="83" y="219" text-anchor="middle">A. Swimmer</text>
+    <rect class="hf-chip" x="34" y="234" width="98" height="22" rx="11"/>
+    <text class="hf-t-chip" x="83" y="249" text-anchor="middle">B. Swimmer</text>
+
+    <rect class="hf-lane" x="150" y="170" width="118" height="206" rx="4"/>
+    <text class="hf-t hf-t-b" x="209" y="192" text-anchor="middle">{{Lane}} 2</text>
+    <rect class="hf-chip" x="160" y="204" width="98" height="22" rx="11"/>
+    <text class="hf-t-chip" x="209" y="219" text-anchor="middle">C. Swimmer</text>
+
+    <rect class="hf-lane" x="276" y="170" width="118" height="206" rx="4"/>
+    <text class="hf-t hf-t-b" x="335" y="192" text-anchor="middle">{{Lane}} 3</text>
+
+    <rect class="hf-lane" x="402" y="170" width="134" height="206" rx="4" opacity="0.75"/>
+    <text class="hf-t-mut" x="469" y="192" text-anchor="middle">{{No lane}}</text>
+    <rect class="hf-chip" x="412" y="204" width="114" height="22" rx="11" opacity="0.65"/>
+    <text class="hf-t-chip" x="469" y="219" text-anchor="middle">D. Swimmer</text>
+
+    <!-- Callout 3 on the lane you tap -->
+    <circle class="hf-call" cx="335" cy="170" r="13"/>
+    <text class="hf-call-t" x="335" y="175" text-anchor="middle">3</text>
+
+    <!-- Callout 5 on the no-lane column -->
+    <circle class="hf-call" cx="536" cy="170" r="13"/>
+    <text class="hf-call-t" x="536" y="175" text-anchor="middle">5</text>
+</svg>

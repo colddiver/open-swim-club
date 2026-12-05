@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The two controls on a membership, drawn together because the order matters: a rebate lowers what
+    is owed, and a refund returns money already taken. Applying a rebate to somebody who has already
+    paid in full is what creates the overpayment the panel below then offers to refund.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" role="img"
+     aria-label="{{A membership: applying a rebate above, and issuing a refund below}}">
+
+    <!-- Rebate -->
+    <rect class="hf-panel" x="8" y="8" width="624" height="118" rx="6"/>
+    <rect class="hf-bar" x="8" y="8" width="624" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="26" width="624" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="26">{{Apply a Rebate}}</text>
+
+    <text class="hf-t-mut" x="24" y="58">{{Rebate Type}}</text>
+    <rect class="hf-field" x="24" y="64" width="300" height="28" rx="4"/>
+    <text class="hf-t-sm" x="36" y="83">{{Second swimmer in family}}</text>
+    <circle class="hf-call" cx="24" cy="64" r="13"/>
+    <text class="hf-call-t" x="24" y="69" text-anchor="middle">1</text>
+
+    <text class="hf-t-sm" x="340" y="83">{{Rebate {0} — new total {1}|$40.00|$160.00}}</text>
+
+    <rect class="hf-btn-cta" x="24" y="100" width="230" height="18" rx="4"/>
+    <text class="hf-t-cta" x="139" y="113" text-anchor="middle">{{Apply Rebate &amp; Notify Member}}</text>
+
+    <!-- Overpayment notice -->
+    <rect x="8" y="138" width="624" height="34" rx="5" fill="var(--bs-warning, #ffc107)" opacity="0.25"/>
+    <text class="hf-t-sm" x="24" y="160">{{A refund of {0} may be required — the member paid {1} but the current total is {2}.|$40.00|$200.00|$160.00}}</text>
+    <circle class="hf-call" cx="8" cy="138" r="13"/>
+    <text class="hf-call-t" x="8" y="143" text-anchor="middle">2</text>
+
+    <!-- Refund -->
+    <rect class="hf-panel" x="8" y="186" width="624" height="126" rx="6"/>
+    <rect class="hf-bar" x="8" y="186" width="624" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="204" width="624" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="204">{{Issue Refund}}</text>
+
+    <text class="hf-t-mut" x="24" y="236">{{Amount ($)}}</text>
+    <rect class="hf-field" x="24" y="242" width="150" height="26" rx="4"/>
+    <text class="hf-t-sm" x="36" y="260">40.00</text>
+
+    <text class="hf-t-mut" x="196" y="236">{{Reason}}</text>
+    <rect class="hf-field" x="196" y="242" width="240" height="26" rx="4"/>
+    <text class="hf-t-sm" x="208" y="260">{{Requested by customer}}</text>
+    <circle class="hf-call" cx="196" cy="242" r="13"/>
+    <text class="hf-call-t" x="196" y="247" text-anchor="middle">3</text>
+
+    <rect class="hf-btn-cta" x="452" y="242" width="160" height="26" rx="4"/>
+    <text class="hf-t-cta hf-t-b" x="532" y="260" text-anchor="middle">{{Issue Refund}}</text>
+
+    <text class="hf-t-mut" x="24" y="292">{{Refunding here really does send the money back to the card, through the payment provider.}}</text>
+</svg>

@@ -1,0 +1,80 @@
+.git/
+.env
+vendor/
+node_modules/
+tmp/cache/*
+logs/*
+.claude/
+.github/
+.settings/
+sql scripts/
+
+# Generated at container start by `bin/cake deploy_styles`, from the database.
+#
+# Only custom.css, NOT *.css. site.css is source — 195 lines of structural styles and the default
+# design tokens — and custom.css is 33 lines of `:root` overrides that its own header describes as
+# "consumed by /css/site.css". Excluding both put no stylesheet at all into the image, and it went
+# unseen because development bind-mounts the whole project over the top of it.
+/webroot/css/custom.css
+
+# The Feedback plugin's screenshot store: runtime data, and pictures of whatever a reporter had on
+# screen. It has no business in an image, and in production it is a mounted volume so that reports
+# survive a rebuild. The entrypoint creates it.
+/feedback_uploads/
+
+# User-uploaded media (managed via Media Library; mounted as Docker volumes)
+/webroot/media/img/*
+!/webroot/media/img/.gitkeep
+/webroot/media/files/*
+!/webroot/media/files/.gitkeep
+/config/app_local.php
+
+# ── Development-only. None of it is reachable from the web server, and most of it is data. ──
+#
+# `COPY . /var/www/html` copies from the *directory*, not from git, so a file being gitignored
+# keeps it out of the repository and does nothing whatever to keep it out of the image. Everything
+# below was shipping.
+
+# 150 MB, and four fifths of it is club data: PHPStan's cache, DebugKit's capture of every request
+# made in development (URLs, post bodies, session contents, SQL with its values), production logs
+# copied in to chase a bug, the budget spreadsheets, and the SQL that imported them. In production
+# tmp/ is a mounted volume, so none of it was ever *read* there -- it sat in the image for anyone
+# who could pull it. The entrypoint creates what the application needs.
+/tmp/*
+
+# Staged photographs for the one-time legacy migration. Done years ago; still 6.6 MB of members.
+/legacy_files/
+
+# Uploaded photographs -- members, products, practices. Runtime data in every environment, and in
+# development it is a copy of real people. It must reach production by being uploaded there, not by
+# being baked into an image built on somebody's laptop.
+#
+# NOTE: this makes a volume for webroot/files mandatory rather than merely advisable.
+/webroot/files/*
+
+# The test suite and the tooling that runs it. Harmless where it sat -- nothing under the docroot --
+# but it is not part of the application, and it is one more thing to read for anyone who should not
+# be reading anything.
+/tests/
+/phpunit.xml.dist
+/phpstan.neon
+/phpstan-baseline.neon
+/bin/check
+/bin/cs-changed
+/bin/git-hooks/
+
+# The reference dataset: a fictional club, for looking at during development.
+#
+# Committed to the repository on purpose -- a developer needs it -- and kept out of the image on
+# purpose too. Production has real data and would never import it, so half a megabyte of invented
+# members would sit in the image being of use to nobody.
+#
+# Note the path. `/resources/` as a whole must NOT be excluded: `resources/locales/` holds the
+# compiled `.mo` catalogues the application reads at runtime, and dropping those would ship a
+# site that silently renders in English for every French-speaking member -- the same shape of
+# mistake as the `/webroot/css/*.css` glob above, and just as invisible behind the dev bind-mount.
+/resources/reference-data/
+
+# Notes to ourselves, and an IDE's opinion of them.
+/Docs/
+/.idea/

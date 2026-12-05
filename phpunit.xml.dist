@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+    colors="true"
+    processIsolation="false"
+    stopOnFailure="false"
+    bootstrap="tests/bootstrap.php"
+    cacheDirectory="tmp/.phpunit.cache"
+    displayDetailsOnTestsThatTriggerErrors="true"
+    displayDetailsOnTestsThatTriggerWarnings="true"
+    displayDetailsOnTestsThatTriggerNotices="true"
+    displayDetailsOnTestsThatTriggerDeprecations="true"
+    displayDetailsOnPhpunitDeprecations="true"
+    failOnWarning="true"
+    failOnNotice="true"
+    beStrictAboutOutputDuringTests="true"
+    beStrictAboutCoverageMetadata="false"
+    >
+    <!--
+        failOnRisky is deliberately not set.
+
+        config/bootstrap.php registers an ErrorTrap and an ExceptionTrap, and every integration
+        request builds a fresh Application, so a test that renders a whole page leaves handlers
+        installed and PHPUnit marks it risky. That is CakePHP's own plumbing, not a defect in
+        anything under test, and failing CI over it would cost more than it is worth.
+
+        Warnings and notices still fail the run: those do say something about the code.
+    -->
+    <php>
+        <ini name="memory_limit" value="-1"/>
+    </php>
+
+    <testsuites>
+        <testsuite name="app">
+            <directory>tests/TestCase/</directory>
+        </testsuite>
+        <testsuite name="plugins">
+            <directory>plugins/*/tests/TestCase/</directory>
+        </testsuite>
+    </testsuites>
+
+    <extensions>
+        <bootstrap class="Cake\TestSuite\Fixture\Extension\PHPUnitExtension"/>
+    </extensions>
+
+    <source>
+        <include>
+            <directory suffix=".php">src/</directory>
+            <directory suffix=".php">plugins/*/src/</directory>
+        </include>
+        <exclude>
+            <file>src/Console/Installer.php</file>
+        </exclude>
+    </source>
+</phpunit>

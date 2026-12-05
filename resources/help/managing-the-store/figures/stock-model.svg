@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why the stock count does not move when something is sold. Drawn as one bar divided rather than
+    as three numbers side by side, because the whole point is that reserved is carved out of on
+    hand — it is not a separate pile — and two of the three figures are derived from the third.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img"
+     aria-label="{{On hand divided into reserved and available stock}}">
+
+    <text class="hf-t hf-t-b" x="16" y="26">{{On hand}}</text>
+    <text class="hf-t-mut" x="120" y="26">{{What is physically in the cupboard}}</text>
+
+    <!-- The whole bar -->
+    <rect class="hf-panel" x="16" y="38" width="608" height="44" rx="6"/>
+    <!-- Reserved portion -->
+    <rect class="hf-chip" x="17" y="39" width="228" height="42" rx="6"/>
+    <text class="hf-t-chip hf-t-b" x="131" y="58" text-anchor="middle">{{Reserved}}</text>
+    <text class="hf-t-chip" x="131" y="74" text-anchor="middle">{{Bought, not yet handed over}}</text>
+    <!-- Available portion -->
+    <text class="hf-t hf-t-b" x="434" y="58" text-anchor="middle">{{Available}}</text>
+    <text class="hf-t-mut" x="434" y="74" text-anchor="middle">{{What the shop may sell}}</text>
+
+    <!-- The moment stock actually moves -->
+    <text class="hf-t hf-t-b" x="16" y="122">{{When the count changes}}</text>
+
+    <rect class="hf-panel" x="16" y="136" width="188" height="62" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="30" y="158">{{Order placed}}</text>
+    <text class="hf-t-mut" x="30" y="176">{{Reserved goes up}}</text>
+    <text class="hf-t-mut" x="30" y="190">{{On hand unchanged}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M204 167 H236"/>
+    </g>
+    <path d="M242 167 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <rect class="hf-panel" x="246" y="136" width="188" height="62" rx="6"/>
+    <text class="hf-t-sm hf-t-b" x="260" y="158">{{Paid}}</text>
+    <text class="hf-t-mut" x="260" y="176">{{Still reserved}}</text>
+    <text class="hf-t-mut" x="260" y="190">{{On hand unchanged}}</text>
+
+    <g stroke="var(--bs-secondary-color, #6c757d)" stroke-width="1.5" fill="none">
+        <path d="M434 167 H466"/>
+    </g>
+    <path d="M472 167 l-9 -5 v10 z" fill="var(--bs-secondary-color, #6c757d)"/>
+
+    <rect class="hf-btn-ok" x="476" y="136" width="148" height="62" rx="6"/>
+    <text class="hf-t-cta hf-t-b" x="490" y="158">{{Handed over}}</text>
+    <text class="hf-t-cta" x="490" y="176">{{Reserved goes down}}</text>
+    <text class="hf-t-cta" x="490" y="190">{{On hand goes down}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="16" y="232">{{A busy week of orders can leave the count untouched:}}</text>
+    <text class="hf-t-sm hf-t-mut" x="16" y="248">{{nothing has been collected yet.}}</text>
+</svg>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The season manager's Overview: six cards that each answer one question about the season, and a
+    tab strip that is the same on every other tab. Nothing on this screen is edited — it is the
+    place you look to decide which tab to open.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img"
+     aria-label="{{The season manager's Overview tab, with six summary cards}}">
+
+    <!-- Season header -->
+    <text class="hf-t hf-t-b" x="20" y="26">2026–2027</text>
+    <rect class="hf-btn-quiet" x="512" y="10" width="112" height="24" rx="4"/>
+    <text class="hf-t-sm" x="568" y="26" text-anchor="middle">{{Edit Wizard}}</text>
+
+    <!-- Tabs -->
+    <line x1="8" y1="70" x2="632" y2="70" stroke="var(--bs-border-color, #dee2e6)" stroke-width="1.5"/>
+    <rect class="hf-tab-on" x="8" y="44" width="90" height="27" rx="5"/>
+    <rect class="hf-panel" x="8" y="66" width="90" height="6" stroke="none"/>
+    <text class="hf-t hf-t-b" x="24" y="62">{{Overview}}</text>
+    <text class="hf-t-mut" x="112" y="62">{{Registrations}}</text>
+    <text class="hf-t-mut" x="212" y="62">{{Practices}}</text>
+    <text class="hf-t-mut" x="292" y="62">{{Attendance}}</text>
+    <text class="hf-t-mut" x="380" y="62">{{Coaches}}</text>
+    <text class="hf-t-mut" x="452" y="62">{{Executives}}</text>
+    <text class="hf-t-mut" x="546" y="62">{{Finances}}</text>
+
+    <circle class="hf-call" cx="8" cy="44" r="13"/>
+    <text class="hf-call-t" x="8" y="49" text-anchor="middle">1</text>
+
+    <!-- Cards -->
+    <rect class="hf-panel" x="8" y="88" width="200" height="60" rx="6"/>
+    <text class="hf-t hf-t-b" x="26" y="114">34</text>
+    <text class="hf-t-mut" x="60" y="114">{{Members}}</text>
+    <text class="hf-t-mut" x="26" y="134">28 {{paid}} · 6 {{unpaid}}</text>
+
+    <rect class="hf-panel" x="216" y="88" width="200" height="60" rx="6"/>
+    <text class="hf-t hf-t-b" x="234" y="114">86</text>
+    <text class="hf-t-mut" x="268" y="114">{{Practices}}</text>
+    <text class="hf-t-sm" x="234" y="134" fill="var(--bs-danger, #dc3545)">3 {{future practice(s) with no coach}}</text>
+    <circle class="hf-call" cx="416" cy="148" r="13"/>
+    <text class="hf-call-t" x="416" y="153" text-anchor="middle">2</text>
+
+    <rect class="hf-panel" x="424" y="88" width="208" height="60" rx="6"/>
+    <text class="hf-t hf-t-b" x="442" y="114" fill="var(--bs-success, #198754)">+$3,600</text>
+    <text class="hf-t-mut" x="442" y="134">{{Surplus / Deficit}}</text>
+
+    <rect class="hf-panel" x="8" y="156" width="200" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="26" y="184">4</text>
+    <text class="hf-t-mut" x="52" y="184">{{Coaches}}</text>
+
+    <rect class="hf-panel" x="216" y="156" width="200" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="234" y="184">7</text>
+    <text class="hf-t-mut" x="260" y="184">{{Executives}}</text>
+
+    <rect class="hf-panel" x="424" y="156" width="208" height="52" rx="6"/>
+    <text class="hf-t hf-t-b" x="442" y="184">5</text>
+    <text class="hf-t-mut" x="468" y="184">{{Events}}</text>
+</svg>

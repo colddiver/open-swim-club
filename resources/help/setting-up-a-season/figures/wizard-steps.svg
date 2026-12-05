@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The wizard's own progress strip, laid out as two rows so the step names are readable at the
+    width a help page gives it. The two optional steps carry the same pill the wizard puts on them,
+    because that badge is the thing a reader is looking for when deciding what can wait.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img"
+     aria-label="{{The eight steps of the season setup wizard}}">
+
+    <!-- Row 1 -->
+    <circle class="hf-call" cx="24" cy="30" r="14"/>
+    <text class="hf-call-t" x="24" y="35" text-anchor="middle">1</text>
+    <rect class="hf-panel" x="46" y="14" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="35">{{Basic Information}}</text>
+
+    <circle class="hf-call" cx="338" cy="30" r="14"/>
+    <text class="hf-call-t" x="338" y="35" text-anchor="middle">2</text>
+    <rect class="hf-panel" x="360" y="14" width="272" height="32" rx="5"/>
+    <text class="hf-t" x="374" y="35">{{Fee Schedules}}</text>
+
+    <!-- Row 2 -->
+    <circle class="hf-call" cx="24" cy="76" r="14"/>
+    <text class="hf-call-t" x="24" y="81" text-anchor="middle">3</text>
+    <rect class="hf-panel" x="46" y="60" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="81">{{Practice Schedule}}</text>
+
+    <circle class="hf-call" cx="338" cy="76" r="14"/>
+    <text class="hf-call-t" x="338" y="81" text-anchor="middle">4</text>
+    <rect class="hf-panel" x="360" y="60" width="272" height="32" rx="5"/>
+    <text class="hf-t" x="374" y="81">{{Membership Fees &amp; Packages}}</text>
+
+    <!-- Row 3 -->
+    <circle class="hf-call" cx="24" cy="122" r="14"/>
+    <text class="hf-call-t" x="24" y="127" text-anchor="middle">5</text>
+    <rect class="hf-panel" x="46" y="106" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="127">{{Recurring Events}}</text>
+
+    <circle class="hf-call" cx="338" cy="122" r="14"/>
+    <text class="hf-call-t" x="338" y="127" text-anchor="middle">6</text>
+    <rect class="hf-panel" x="360" y="106" width="272" height="32" rx="5"/>
+    <text class="hf-t" x="374" y="127">{{Club Executives &amp; Coaches}}</text>
+    <rect class="hf-bar" x="556" y="112" width="66" height="20" rx="10"/>
+    <text class="hf-t-mut" x="589" y="126" text-anchor="middle">{{optional}}</text>
+
+    <!-- Row 4 -->
+    <circle class="hf-call" cx="24" cy="168" r="14"/>
+    <text class="hf-call-t" x="24" y="173" text-anchor="middle">7</text>
+    <rect class="hf-panel" x="46" y="152" width="256" height="32" rx="5"/>
+    <text class="hf-t" x="60" y="173">{{Store Products}}</text>
+    <rect class="hf-bar" x="226" y="158" width="66" height="20" rx="10"/>
+    <text class="hf-t-mut" x="259" y="172" text-anchor="middle">{{optional}}</text>
+
+    <circle class="hf-call" cx="338" cy="168" r="14"/>
+    <text class="hf-call-t" x="338" y="173" text-anchor="middle">8</text>
+    <rect class="hf-btn-cta" x="360" y="152" width="272" height="32" rx="5"/>
+    <text class="hf-t-cta hf-t-b" x="374" y="173">{{Review &amp; Create}}</text>
+
+    <text class="hf-t-sm hf-t-mut" x="46" y="212">{{Nothing is written until the last step is confirmed.}}</text>
+</svg>

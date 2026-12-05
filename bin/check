@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+#
+# Everything that has to pass before a push. Run it from wherever the repository is checked out.
+#
+# The work used to be split because no single place could do all of it: the coding-standard check
+# needs git, which the app image does not carry, and everything else needs PHP 8.5 with the app's
+# extensions and the test database, which a developer's own machine does not have. So the file list
+# was worked out here and the checks ran in the container -- and this script refused to start
+# without one.
+#
+# That is an arrangement, not a law. A machine with git, PHP 8.5 and a reachable test database can
+# run every step itself, and the dev boxes these agents work in are exactly that. So the container
+# is used when it is there and this machine when it is not, the same way bin/cs-changed has always
+# chosen between them for phpcs. The steps, and what counts as passing, are identical either way;
+# the first line of output says which was used, because a green run means nothing if you do not
+# know where it ran.
+#
+# CI runs the same steps as separate jobs; see .github/workflows/ci.yml.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+BASE="${1:-origin/master}"
+FAILED=()
+
+if docker compose ps --status running --services 2>/dev/null | grep -qx app; then
+    WHERE='the app container'
+    in_app() { docker compose exec -T -u www-data app "$@"; }
+elif php -r 'exit(version_compare(PHP_VERSION, "8.5", ">=") ? 0 : 1);' >/dev/null 2>&1; then
+    # No -u here: there is no php-fpm on a machine like this, so there is no second user whose
+    # cache files could be written as the wrong one. That gotcha belongs to the container.
+    WHERE="this machine ($(php -r 'echo PHP_VERSION;'))"
+    in_app() { "$@"; }
+else
+    printf 'bin/check: nowhere to run.\n' >&2
+    printf '  No app container ("docker compose up -d"), and no PHP 8.5 on this machine.\n' >&2
+    exit 1
+fi
+
+printf 'bin/check: running in \033[1m%s\033[0m, against %s.\n' "$WHERE" "$BASE"
+
+step() {
+    local label="$1"; shift
+    printf '\n\033[1m── %s\033[0m\n' "$label"
+    if ! "$@"; then
+        FAILED+=("$label")
+    fi
+}
+
+# Anything the suite deprecated that is not a dependency's problem.
+#
+# The suite runs saves, and a deprecation on a save path is the one kind this project keeps meeting:
+# audit-stash on every audited write (until its successor replaced it), Proffer on every user save.
+# Both were found by hand, days apart, each sitting in the middle of a green run.
+#
+# PHPUnit cannot gate this on its own. `failOnDeprecation` would fire on the dependencies too, its
+# baseline only covers code inside `<source>` so a vendor file cannot be recorded in it, and
+# `restrictDeprecations` ignores anything triggered outside `<source>` -- which includes ours, since
+# a behaviour returning a value is raised by CakePHP's EventManager rather than by the behaviour.
+# So the filtering is done here, against the same list of dependencies config/app.php already
+# declares as theirs to fix and not ours.
+# Each entry is the file the warning is *raised* from, which is not always where the fault is:
+# cakedc/auth calls a behaviour method on a table, and CakePHP reports that from its own ORM/Table.
+# Listing Table.php therefore also hides the same misuse in our code -- accepted because no file in
+# src/ or plugins/ does it, and checked by hand when this list is touched.
+IGNORED_DEPRECATION_PATHS='vendor/cakephp/cakephp/src/ORM/Table.php'
+
+deprecations_in_tests() {
+    local found
+    # Two shapes to read. PHP's own put the file on the same line; CakePHP's put the message on one
+    # line and the file on the next. The awk pass joins each with the line after it so a single
+    # filter can see both the wording and where it came from.
+    found=$(in_app php vendor/bin/phpunit 2>&1 \
+        | awk '/^Deprecated: /{ msg = $0; if ((getline nxt) > 0) { print msg " <- " nxt } else { print msg } }' \
+        | grep -Ev "$IGNORED_DEPRECATION_PATHS" \
+        | sort -u)
+
+    if [ -n "$found" ]; then
+        printf '%s\n' "$found"
+        printf '\nDeprecated today is removed in the next major version. Fix it, or add the\n'
+        printf 'dependency to IGNORED_DEPRECATION_PATHS in bin/check if it is not ours to fix.\n'
+        return 1
+    fi
+
+    printf 'No deprecations outside the known dependencies.\n'
+}
+
+# A baseline entry whose message quotes an absolute path matches on one checkout only. PHPStan now
+# resolves ROOT and CONFIG, so a finding about a file path carries the path it was generated on --
+# /home/dev/... here, /workspace/... on the CI runner -- and CI then reports the entry as unmatched
+# and the finding as new. It happened once (include() of a seed file); this keeps it from shipping.
+baseline_is_portable() {
+    local found
+    found=$(grep -nE "message: '.*\"/" phpstan-baseline.neon)
+    if [ -n "$found" ]; then
+        printf '%s\n' "$found"
+        printf '\nThese baseline entries name an absolute path, so they match on this machine only.\n'
+        printf 'Fix the finding rather than baselining it (see MenusController::_seedDefaultItems()).\n'
+        return 1
+    fi
+    printf 'phpstan-baseline.neon names no machine-specific paths.\n'
+}
+
+# Cheapest first, so a broken push fails in seconds rather than after the whole suite.
+step 'Coding standard (changed lines)' bin/cs-changed "$BASE"
+step 'Portable baseline'  baseline_is_portable
+step 'Static analysis'   in_app composer stan
+step 'Tests'             in_app php vendor/bin/phpunit --colors=always
+step 'Deprecations (tests)' deprecations_in_tests
+step 'Associations'      in_app php bin/cake.php audit_associations
+step 'Translations'      in_app php bin/cake.php audit_translations
+step 'Help topics'       in_app php bin/cake.php audit_help
+step 'Untranslated'      in_app php bin/cake.php i18n_gaps
+# --debug so deprecation notices are actually raised: CakePHP's deprecationWarning() returns
+# early when debug is off, which is how a framework warning can render into every response and
+# still be reported as a clean run.
+step 'Smoke test'        in_app php bin/cake.php smoke_test --debug
+
+printf '\n'
+if [ ${#FAILED[@]} -eq 0 ]; then
+    printf '\033[32mbin/check: everything passed.\033[0m\n'
+    exit 0
+fi
+
+printf '\033[31mbin/check: %d check(s) failed:\033[0m\n' "${#FAILED[@]}"
+printf '  - %s\n' "${FAILED[@]}"
+exit 1

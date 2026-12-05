@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    A governing-body year, and the card on it that records the club's own registration. The date in
+    that card is what puts the annual club fee into the books, so it gets the callout.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 230" role="img"
+     aria-label="{{A governing-body year, with the card recording the club's own registration}}">
+
+    <rect class="hf-panel" x="8" y="8" width="306" height="200" rx="6"/>
+    <rect class="hf-bar" x="8" y="8" width="306" height="26" rx="6"/>
+    <rect class="hf-bar" x="8" y="26" width="306" height="8"/>
+    <text class="hf-t hf-t-b" x="24" y="26">{{Year Details}}</text>
+
+    <text class="hf-t-mut" x="24" y="58">{{Governing Body}}</text>
+    <rect class="hf-field" x="24" y="64" width="266" height="26" rx="4"/>
+    <text class="hf-t-sm" x="36" y="82">Swim Canada</text>
+
+    <text class="hf-t-mut" x="24" y="110">{{Year Label}}</text>
+    <rect class="hf-field" x="24" y="116" width="266" height="26" rx="4"/>
+    <text class="hf-t-sm" x="36" y="134">2026–2027</text>
+
+    <text class="hf-t-mut" x="24" y="162">{{Start Date}}</text>
+    <rect class="hf-field" x="24" y="168" width="124" height="26" rx="4"/>
+    <text class="hf-t-mut" x="166" y="162">{{End Date}}</text>
+    <rect class="hf-field" x="166" y="168" width="124" height="26" rx="4"/>
+
+    <!-- The club's own registration -->
+    <rect class="hf-panel" x="326" y="8" width="306" height="200" rx="6"/>
+    <rect class="hf-bar" x="326" y="8" width="306" height="26" rx="6"/>
+    <rect class="hf-bar" x="326" y="26" width="306" height="8"/>
+    <text class="hf-t hf-t-b" x="342" y="26">{{The Club’s Own Registration}}</text>
+
+    <text class="hf-t-mut" x="342" y="58">{{Registered on}}</text>
+    <rect class="hf-field" x="342" y="64" width="266" height="26" rx="4"/>
+    <text class="hf-t-sm" x="354" y="82">2026-09-01</text>
+    <circle class="hf-call" cx="342" cy="64" r="13"/>
+    <text class="hf-call-t" x="342" y="69" text-anchor="middle">1</text>
+
+    <text class="hf-t-mut" x="342" y="110">{{Registration number}}</text>
+    <rect class="hf-field" x="342" y="116" width="266" height="26" rx="4"/>
+
+    <text class="hf-t-mut" x="342" y="170">{{The date is what puts the annual club fee in the books.}}</text>
+</svg>

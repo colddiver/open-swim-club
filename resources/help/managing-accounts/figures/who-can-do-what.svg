@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Why there is no permissions screen. Two columns: the handful of things somebody sets on an
+    account, and the much larger set that is derived from what the person does in the club. The
+    figure exists because the instinct is to go looking for a checkbox, and the answer is to record
+    the person as an executive for the season.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 290" role="img"
+     aria-label="{{A little is set on the account; most access is derived from what somebody is in the club}}">
+
+    <!-- Set on the account -->
+    <text class="hf-t hf-t-b" x="8" y="26">{{Set on the account}}</text>
+    <rect class="hf-panel" x="8" y="38" width="290" height="116" rx="6"/>
+
+    <rect class="hf-bar" x="24" y="54" width="258" height="28" rx="4"/>
+    <text class="hf-t-sm" x="36" y="73">{{Active}} — {{can sign in at all}}</text>
+
+    <rect class="hf-bar" x="24" y="88" width="258" height="28" rx="4"/>
+    <text class="hf-t-sm" x="36" y="107">{{Role}} — user {{or}} admin</text>
+
+    <rect class="hf-bar" x="24" y="122" width="258" height="22" rx="4"/>
+    <text class="hf-t-mut" x="36" y="137">{{Superuser}} — {{deleting and merging}}</text>
+
+    <!-- Derived -->
+    <text class="hf-t hf-t-b" x="342" y="26">{{Derived from the club}}</text>
+    <rect class="hf-panel" x="342" y="38" width="290" height="116" rx="6" stroke="var(--bs-success, #198754)"/>
+
+    <rect class="hf-btn-ok" x="358" y="54" width="258" height="40" rx="4"/>
+    <text class="hf-t-cta hf-t-b" x="370" y="72">{{Coaching this season}}</text>
+    <text class="hf-t-cta" x="370" y="88">→ {{the coaching screens}}</text>
+
+    <rect class="hf-btn-ok" x="358" y="102" width="258" height="40" rx="4"/>
+    <text class="hf-t-cta hf-t-b" x="370" y="120">{{A club executive}}</text>
+    <text class="hf-t-cta" x="370" y="136">→ {{the admin panel}}</text>
+
+    <!-- The consequence -->
+    <rect class="hf-panel" x="8" y="176" width="624" height="50" rx="6"/>
+    <text class="hf-t-sm" x="24" y="198">{{To give the new treasurer access, record them as an executive for the season.}}</text>
+    <text class="hf-t-mut" x="24" y="216">{{There is no permissions screen to find, and nothing to remember to revoke.}}</text>
+
+    <rect class="hf-panel" x="8" y="238" width="624" height="44" rx="6"/>
+    <text class="hf-t-mut" x="24" y="258">{{Last season’s executives keep the panel only until the new season’s are recorded —}}</text>
+    <text class="hf-t-mut" x="24" y="274">{{otherwise they would lose it the morning they need it to build that season.}}</text>
+</svg>

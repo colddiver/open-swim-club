@@ -1,0 +1,1 @@
+UPDATE meets SET is_published = 1 WHERE is_published = 0 OR is_published IS NULL;
