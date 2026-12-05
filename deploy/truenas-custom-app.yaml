@@ -4,9 +4,10 @@
 # New install (README § "Deploying on TrueNAS Scale" has the details):
 #   1. Datasets for persistent data, owned by the apps user, under <pool>/apps/open-swim-club/:
 #        db, logs, tmp, files, media, feedback_uploads
-#   2. An image: build it from this repository's Dockerfile and push it to a registry TrueNAS can
-#      pull from (Apps → Configuration → Image Registries for a private one), or use one your CI
-#      publishes on a release tag.
+#   2. The image: every release is published as ghcr.io/colddiver/open-swim-club:<version>, public,
+#      so TrueNAS needs no registry credentials. To run your own build instead, push it to a
+#      registry TrueNAS can pull from (Apps → Configuration → Image Registries for a private one)
+#      and put its name on the image line.
 #   3. Replace every <PLACEHOLDER> below, paste the file, name the app open-swim-club, Save.
 #   4. Open http://<truenas-ip>:<HOST_PORT>/setup to create the first admin. Migrations run
 #      themselves at every start in prod.
@@ -22,7 +23,7 @@ services:
     # Pinned to a version, never to a moving tag: what is running should be named rather than
     # implied, and every release stays in the registry under its own tag, so a rollback is an edit
     # to this one line.
-    image: <REGISTRY>/<IMAGE>:<VERSION>
+    image: ghcr.io/colddiver/open-swim-club:<VERSION>
     container_name: open-swim-club
     restart: unless-stopped
     environment:

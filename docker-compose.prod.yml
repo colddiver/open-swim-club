@@ -6,15 +6,16 @@
 # before the first start. Put a reverse proxy that terminates TLS in front of HTTP_PORT
 # (README § "Putting it behind Nginx Proxy Manager").
 #
-# The image: build it from this repository's Dockerfile (`docker build -t open-swim-club:<version> .`)
-# or pull one your CI publishes on a release tag, and set IMAGE to it, with its version.
+# The image: every release is published as ghcr.io/colddiver/open-swim-club:<version>. Set IMAGE to
+# that, pinned to a version. Or build your own from this repository's Dockerfile
+# (`docker build -t open-swim-club:<version> .`) and set IMAGE to it.
 
 services:
   app:
     # Pinned to a version, never to a moving tag: what is running should be named rather than
     # implied, and every release stays in the registry under its own tag, so a rollback is an edit
     # to this one line.
-    image: ${IMAGE:?set IMAGE in .env, e.g. registry.example.org/open-swim-club:1.6.6}
+    image: ${IMAGE:?set IMAGE in .env, e.g. ghcr.io/colddiver/open-swim-club:1.11.6}
     container_name: open-swim-club
     restart: unless-stopped
     environment:

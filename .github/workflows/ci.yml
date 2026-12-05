@@ -3,11 +3,15 @@ name: CI
 # The previous version of this file triggered on branches 4.x, 4.next and 5.x. This repository is
 # master, so it had never run once -- it also pinned ubuntu-18.04, which GitHub retired, and PHP
 # 7.4 to 8.1 against an application that requires 8.5.
+#
+# The public copy on GitHub publishes each release to `main`, and outside pull requests target
+# `main`; the development repository's branch is `master`. Both are listed so the file runs in
+# either place.
 on:
   push:
-    branches: [master]
+    branches: [master, main]
   pull_request:
-    branches: [master]
+    branches: [master, main]
 
 permissions:
   contents: read

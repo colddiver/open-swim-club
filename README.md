@@ -25,7 +25,7 @@ Docker. Uses **CakeDC/Users** for authentication.
 15. [Email (msmtp)](#email-msmtp)
 16. [CSS Overrides](#css-overrides)
 17. [Production Deployment](#production-deployment)
-    - [Building and pushing to Docker Hub](#building-and-pushing-to-docker-hub)
+    - [Published images](#published-images)
     - [Deploying on TrueNAS Scale](#deploying-on-truenas-scale)
 18. [Upgrading Runtime Components](#upgrading-runtime-components)
     - [Upgrading PHP](#upgrading-php)
@@ -1238,13 +1238,25 @@ docker push <registry>/<owner>/open-swim-club:"$VERSION"
 Images are **not** published to Docker Hub. They were until September 2026; anything still pointing
 at a `docker.io` repository for this application is out of date.
 
+### Published images
+
+Every release is published as a public image on the GitHub Container Registry:
+
+```
+ghcr.io/colddiver/open-swim-club:<version>
+```
+
+It is built on GitHub from the files of that release (`.github/workflows/image.yml`), started once
+to prove it runs, then pushed. Use it unless you build your own; TrueNAS needs no registry
+credentials for it. Versions are listed on the repository's *Packages* page.
+
 ### Pointing the deployment at a release
 
 Point the deployment at the version just released: the `image:` line of the TrueNAS app
 (`deploy/truenas-custom-app.yaml`), or `IMAGE` in `.env` for `docker-compose.prod.yml`:
 
 ```yaml
-image: <registry>/<owner>/open-swim-club:1.6.5
+image: ghcr.io/colddiver/open-swim-club:1.6.5
 ```
 
 Pin the version rather than a moving tag. What is running should be named, not implied, and the
