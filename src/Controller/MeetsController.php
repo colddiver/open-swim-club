@@ -147,6 +147,7 @@ class MeetsController extends AppController
                         ->contain([
                             'MeetSessionEvents' => fn($q) => $q
                                 ->orderByAsc('MeetSessionEvents.event_number')
+                                ->orderByAsc('MeetSessionEvents.event_letter')
                                 ->contain([
                                     'SwimEvents' => fn($q) => $q->contain([
                                         'SwimEventDefinitions' => fn($q) => $q->contain(['SwimStrokes']),
@@ -907,7 +908,11 @@ class MeetsController extends AppController
                 ->contain([
                     'MeetSessionEvents' => [
                         'strategy'   => 'select',
-                        'sort'       => ['MeetSessionEvents.display_order' => 'ASC', 'MeetSessionEvents.event_number' => 'ASC'],
+                        'sort'       => [
+                            'MeetSessionEvents.display_order' => 'ASC',
+                            'MeetSessionEvents.event_number' => 'ASC',
+                            'MeetSessionEvents.event_letter' => 'ASC',
+                        ],
                         'SwimEvents' => [
                             'SwimEventDefinitions' => ['SwimStrokes'],
                             'SwimGenders',

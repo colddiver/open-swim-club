@@ -328,7 +328,7 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
 
                     <!-- ── Meet Management ────────────────────────────── -->
                     <li class="nav-header"><?= __('Meet Management') ?></li>
-                    <li class="nav-item<?= $menuOpen('Meets', 'ImportReview') ?>">
+                    <li class="nav-item<?= $menuOpen('Meets', 'ImportReview', 'EntryFiles') ?>">
                         <a href="#" class="nav-link<?= $isActive('Meets') ?>" role="menuitem">
                             <i class="nav-icon bi bi-trophy" aria-hidden="true"></i>
                             <p><?= __('Meets') ?><i class="nav-arrow bi bi-chevron-right"></i></p>
@@ -338,6 +338,12 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                                 <a href="<?= $this->Url->build('/admin/meet/meets/wizard/1') ?>" class="nav-link<?= $isActiveAction('Meets', 'wizard') ?>" role="menuitem">
                                     <i class="nav-icon bi bi-plus-circle" aria-hidden="true"></i>
                                     <p><?= __('New Meet') ?></p>
+                                </a>
+                            </li>
+                            <li class="nav-item<?= $isActiveAction('EntryFiles', 'start', 'match') ?>">
+                                <a href="<?= $this->Url->build('/admin/meet/entry-files/start') ?>" class="nav-link<?= $isActiveAction('EntryFiles', 'start', 'match') ?>" role="menuitem">
+                                    <i class="nav-icon bi bi-box-arrow-in-down" aria-hidden="true"></i>
+                                    <p><?= __('Enter a meet from its package') ?></p>
                                 </a>
                             </li>
                             <li class="nav-item<?= $isActiveAction('Meets', 'index') ?>">

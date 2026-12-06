@@ -26,6 +26,37 @@ $ageRuleOptions = [
 <?= $this->Form->create(null, ['url' => $wizardBase . '/' . $step, 'method' => 'post', 'enctype' => 'multipart/form-data']) ?>
 <div class="row g-3">
 
+    <!-- The host's meet package -->
+    <div class="col-12">
+        <div class="card bg-body-tertiary border-0" id="host-package">
+            <div class="card-body py-3">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">
+                            <i class="bi bi-box-seam me-1"></i><?= $isEditWizard
+                                ? __('Compare with the host’s meet package')
+                                : __('Start from the host’s meet package') ?>
+                        </div>
+                        <div class="small text-muted"><?= $isEditWizard
+                            ? __('Read the package again: where it differs from this meet, each field offers the file’s value, and new or corrected events are saved with the meet.')
+                            : __('For a meet another club hosts: the zip, .ev3 or .ev3.txt, as you downloaded it. The meet’s details are filled in from it, and its events are created when you save.') ?></div>
+                    </div>
+                    <label class="btn btn-outline-primary btn-sm mb-0">
+                        <i class="bi bi-upload me-1"></i><?= __('Choose the package') ?>
+                        <input type="file" id="host-package-input" class="d-none" accept=".zip,.ev3,.hyv,.txt,.pdf">
+                    </label>
+                </div>
+                <div id="host-package-status" class="small mt-2<?= $v('_events_token') ? '' : ' d-none' ?>">
+                    <?php if ($v('_events_token')): ?>
+                    <i class="bi bi-check-circle text-success me-1"></i><?= __('The host’s meet events file is read. Its events are saved with the meet.') ?>
+                    <?php endif; ?>
+                </div>
+                <ul id="host-package-notes" class="small mt-2 mb-0 d-none"></ul>
+            </div>
+        </div>
+        <input type="hidden" name="_events_token" id="events-token" value="<?= h($v('_events_token')) ?>">
+    </div>
+
     <!-- Names -->
     <?php foreach ($configuredLocales as $locale): ?>
     <div class="col-md-6">
@@ -337,6 +368,8 @@ function updateWizardProgress(isExternal, isClubReg) {
         var hide = false;
         if (rule === 'external')            hide = isExternal;
         if (rule === 'external-individual') hide = isExternal && !isClubReg;
+        // Mirrors _getActiveSteps(): a new meet read from the host's file takes its sessions and events from it.
+        if ((li.dataset.step === '2' || li.dataset.step === '3') && hostPkgFromFile()) hide = hide || (isExternal && isClubReg);
         li.classList.toggle('d-none', hide);
     });
 
@@ -459,6 +492,182 @@ function pkgUpload(file) {
             ? <?= json_encode(__('That file is larger than the upload limit. Try a smaller one.')) ?>
             : <?= json_encode(__('The file could not be uploaded ({0}). Try again.')) ?>.replace('{0}', err && err.message ? err.message : err));
     });
+}
+
+// ── The host's meet package ───────────────────────────────────────────────────
+var HOST_PKG_URL   = <?= json_encode($this->Url->build(['controller' => 'Meets', 'action' => 'wizardReadPackage', 'prefix' => 'Admin/Meet'])) ?>;
+var IS_EDIT_WIZARD = <?= json_encode($isEditWizard) ?>;
+var HOST_PKG_TEXT  = {
+    reading:  <?= json_encode(__('Reading the package…')) ?>,
+    read:     <?= json_encode(__('Read. Fields filled in from the host’s file are marked; where a field already said something else, the file’s value is offered under it.')) ?>,
+    readEdit: <?= json_encode(__('Read. Where this meet differs from the host’s file, the file’s value is offered under the field.')) ?>,
+    noEvents: <?= json_encode(__('There was no meet events file in it, so nothing was filled in.')) ?>,
+    says:     <?= json_encode(__('The host’s file says: {0}')) ?>,
+    use:      <?= json_encode(__('Use it')) ?>,
+    rules:    <?= json_encode(__('Added as rules on the Registration Rules step: {0}')) ?>,
+    rulesEdit:<?= json_encode(__('After you save, Entry Files offers anything else the file says differently, such as its limits and fees.')) ?>,
+    attached: <?= json_encode(__('The meet document {0} is attached.')) ?>,
+    ignored:  <?= json_encode(__('Left out of the package: {0}')) ?>,
+    failed:   <?= json_encode(__('The package could not be read: {0}')) ?>
+};
+
+function hostPkgFromFile() {
+    return !IS_EDIT_WIZARD && document.getElementById('events-token').value !== '';
+}
+
+function hostPkgFormat(text, value) { return text.replace('{0}', value); }
+
+function hostPkgStatus(icon, text) {
+    var el = document.getElementById('host-package-status');
+    el.textContent = '';
+    var i = document.createElement('i');
+    i.className = 'bi ' + icon + ' me-1';
+    el.appendChild(i);
+    el.appendChild(document.createTextNode(text));
+    el.classList.remove('d-none');
+}
+
+function hostPkgNotes(lines) {
+    var ul = document.getElementById('host-package-notes');
+    ul.textContent = '';
+    lines.filter(Boolean).forEach(function (line) {
+        var li = document.createElement('li');
+        li.textContent = line;
+        ul.appendChild(li);
+    });
+    ul.classList.toggle('d-none', ul.children.length === 0);
+}
+
+document.getElementById('host-package-input').addEventListener('change', function () {
+    if (this.files[0]) hostPkgRead(this.files[0]);
+    this.value = '';
+});
+
+function hostPkgRead(file) {
+    hostPkgStatus('bi-hourglass-split', HOST_PKG_TEXT.reading);
+    var fd = new FormData();
+    fd.append('meet_package', file);
+    fd.append('_csrfToken', PKG_CSRF_TOKEN);
+    fetch(HOST_PKG_URL, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd})
+    .then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.json();
+    })
+    .then(function (data) {
+        if (data.error) {
+            hostPkgStatus('bi-exclamation-triangle text-danger', hostPkgFormat(HOST_PKG_TEXT.failed, data.error));
+            hostPkgNotes([]);
+            return;
+        }
+        var notes = [];
+        if (data.dir && data.file) {
+            document.getElementById('pkg-dir-input').value   = data.dir;
+            document.getElementById('pkg-file-hidden').value = data.file;
+            pkgShowDone(data.file);
+            notes.push(hostPkgFormat(HOST_PKG_TEXT.attached, data.file));
+        }
+        if (data.token) {
+            document.getElementById('events-token').value = data.token;
+            hostPkgFill(data.fields || {});
+            var s = data.summary || {};
+            notes.unshift(s.events, s.place, s.deadline);
+            if (IS_EDIT_WIZARD) {
+                notes.push(HOST_PKG_TEXT.rulesEdit);
+            } else if ((s.limits || []).length) {
+                notes.push(hostPkgFormat(HOST_PKG_TEXT.rules, s.limits.join(' ')));
+            }
+            hostPkgStatus('bi-check-circle text-success', IS_EDIT_WIZARD ? HOST_PKG_TEXT.readEdit : HOST_PKG_TEXT.read);
+        } else {
+            hostPkgStatus('bi-info-circle', HOST_PKG_TEXT.noEvents);
+        }
+        if ((data.ignored || []).length) notes.push(hostPkgFormat(HOST_PKG_TEXT.ignored, data.ignored.join(', ')));
+        hostPkgNotes(notes);
+        syncWizardProgress();
+    })
+    .catch(function (err) {
+        hostPkgStatus('bi-exclamation-triangle text-danger', hostPkgFormat(HOST_PKG_TEXT.failed, String(err && err.message)));
+    });
+}
+
+/**
+ * The file's values into step 1: a blank field takes it, a field that says something else is
+ * offered it. Hosting first, then the place before the course, since a place resets the courses.
+ */
+function hostPkgFill(fields) {
+    document.querySelectorAll('.host-pkg-says').forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.host-pkg-filled').forEach(function (el) { el.classList.remove('host-pkg-filled', 'border-success'); });
+    // The end before the start: a start typed into an empty end copies itself there.
+    var first = ['is_externally_hosted', 'has_club_registration', 'place_id', 'swim_course_id', 'end_datetime'];
+    var names = first.filter(function (n) { return n in fields; })
+        .concat(Object.keys(fields).filter(function (n) { return first.indexOf(n) < 0; }));
+    names.forEach(function (name) {
+        var want = String(fields[name]);
+        var els = document.querySelectorAll('[name="' + name + '"]');
+        if (!els.length) return;
+        if (els[0].type === 'radio') {
+            var target = Array.prototype.find.call(els, function (e) { return e.value === want; });
+            if (!target || target.checked) return;
+            var choose = function () { target.checked = true; target.dispatchEvent(new Event('change', {bubbles: true})); };
+            if (!IS_EDIT_WIZARD) { choose(); return; }
+            var label = document.querySelector('label[for="' + target.id + '"]');
+            hostPkgSuggest(target, label ? label.textContent.trim() : want, choose);
+            return;
+        }
+        var el = els[0];
+        var blank = el.value === '' || (!IS_EDIT_WIZARD && name === 'age_rule');
+        if (blank) {
+            if (hostPkgSet(el, want)) el.classList.add('host-pkg-filled', 'border-success');
+            return;
+        }
+        if (hostPkgSame(el, want)) return;
+        hostPkgSuggest(el, hostPkgDisplay(el, want), function () { hostPkgSet(el, want); });
+    });
+}
+
+function hostPkgSet(el, want) {
+    if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (o) { return o.value === want && !o.disabled; })) {
+        return false;
+    }
+    el.value = want;
+    if (el.id === 'swim-course-id' && _courseWrap) _courseWrap.style.display = '';
+    el.dispatchEvent(new Event('change', {bubbles: true}));
+    if (el._mhSync) el._mhSync();
+    return true;
+}
+
+/** A date and time as the form holds them; the page's date picker may make the input a text one. */
+var HOST_PKG_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+/** Dates are compared by the day: the file's times are only a first guess. */
+function hostPkgSame(el, want) {
+    if (HOST_PKG_DATETIME.test(want)) return el.value.substring(0, 10) === want.substring(0, 10);
+    if (el.type === 'number') return parseFloat(el.value) === parseFloat(want);
+    return el.value.trim() === want.trim();
+}
+
+function hostPkgDisplay(el, want) {
+    if (el.tagName === 'SELECT') {
+        var opt = Array.prototype.find.call(el.options, function (o) { return o.value === want; });
+        return opt ? opt.textContent.trim() : want;
+    }
+    return HOST_PKG_DATETIME.test(want) ? want.replace('T', ' ') : want;
+}
+
+function hostPkgSuggest(el, display, apply) {
+    var holder = el.closest('[class*="col-"]') || el.parentNode;
+    var note = document.createElement('div');
+    note.className = 'form-text text-warning-emphasis host-pkg-says';
+    var icon = document.createElement('i');
+    icon.className = 'bi bi-arrow-left-right me-1';
+    note.appendChild(icon);
+    note.appendChild(document.createTextNode(hostPkgFormat(HOST_PKG_TEXT.says, display) + ' '));
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-link btn-sm p-0 align-baseline';
+    btn.textContent = HOST_PKG_TEXT.use;
+    btn.addEventListener('click', function () { apply(); note.remove(); });
+    note.appendChild(btn);
+    holder.appendChild(note);
 }
 
 // ── Place select ──────────────────────────────────────────────────────────────

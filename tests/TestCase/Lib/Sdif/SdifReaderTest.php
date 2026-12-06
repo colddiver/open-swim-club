@@ -21,7 +21,7 @@ class SdifReaderTest extends AppTestCase
 {
     public function testWhatItWritesItReadsBack(): void
     {
-        $file = SdifReader::read(self::file('PECBAC', 'Example Masters Club'), 'entries.sd3');
+        $file = SdifReader::read(self::file('PECBAC', 'Example Masters Club', 'B'), 'entries.sd3');
 
         $this->assertSame(['PECBAC'], array_keys($file['teams']));
         $team = $file['teams']['PECBAC'];
@@ -33,12 +33,19 @@ class SdifReaderTest extends AppTestCase
         $this->assertSame('1980-03-15', $helene['birth']->format('Y-m-d'));
 
         $this->assertSame(
-            [['id:1234567', 1, 16530], ['id:7654321', 3, null]],
+            [['id:1234567', '1', 16530], ['id:7654321', '3B', null]],
             array_map(fn($e) => [$e['swimmer'], $e['number'], $e['seed']], $team['entries']),
         );
-        $this->assertSame(19, $team['relays'][0]['number']);
+        $this->assertSame('19', $team['relays'][0]['number'], 'an event is named by number and letter, as a string');
         $this->assertSame(5810, $team['relays'][0]['seed']);
         $this->assertSame(['id:1234567', 'id:7654321'], $team['relays'][0]['legs']);
+    }
+
+    public function testAClubKnownByItsCodeAloneIsReadByIt(): void
+    {
+        $file = SdifReader::read(self::file('CBAC', 'Example Masters Club'), 'entries.sd3');
+
+        $this->assertSame(['CBAC'], array_keys($file['teams']), 'the blank region in front is not part of the code');
     }
 
     public function testClubsArriveTogetherFromRems(): void
@@ -74,7 +81,8 @@ class SdifReaderTest extends AppTestCase
         SdifReader::read("Riverbend Fall Open;11/14/2026;11/15/2026;12/31/2026;S;Pool\r\n1;F;X;I;0;0;200;1\r\n", 'events.hyv');
     }
 
-    public static function file(string $code, string $name): string
+    /** @param string|null $letterForPaul An age-group letter on Paul's event, which is otherwise plain event 3. */
+    public static function file(string $code, string $name, ?string $letterForPaul = null): string
     {
         $day = new Date('2026-11-07');
 
@@ -87,7 +95,7 @@ class SdifReaderTest extends AppTestCase
             ],
             [
                 ['swimmer' => 'a', 'number' => 1, 'sex' => 'X', 'distance' => 200, 'stroke' => 1, 'ageMin' => null, 'ageMax' => null, 'date' => $day, 'seed' => 16530],
-                ['swimmer' => 'b', 'number' => 3, 'sex' => 'X', 'distance' => 100, 'stroke' => 2, 'ageMin' => null, 'ageMax' => null, 'date' => $day, 'seed' => null],
+                ['swimmer' => 'b', 'number' => 3, 'eventLetter' => $letterForPaul, 'sex' => 'X', 'distance' => 100, 'stroke' => 2, 'ageMin' => null, 'ageMax' => null, 'date' => $day, 'seed' => null],
             ],
             [
                 ['letter' => 'A', 'number' => 19, 'sex' => 'X', 'distance' => 200, 'stroke' => 6, 'ageMin' => null, 'ageMax' => null, 'date' => $day, 'seed' => 5810, 'legs' => ['a', 'b']],

@@ -126,7 +126,7 @@ $multiSession = count($sessions) > 1;
                         $isRelay = !empty($sEvt?->swim_event?->swim_event_definition?->is_relay);
                     ?>
                     <tr>
-                        <td class="text-center ps-3 text-muted"><?= h($sEvt?->event_number ?? '—') ?></td>
+                        <td class="text-center ps-3 text-muted"><?= h($sEvt?->event_code ?? '—') ?></td>
                         <td>
                             <?= $sEvt ? h(evtName($sEvt)) : '<span class="text-muted">—</span>' ?>
                             <?php if ($sEvt): ?>

@@ -16,26 +16,75 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
 
 ## Participer à une compétition organisée par un autre club
 
-1. **Créez la compétition dans l'assistant comme organisée par un autre club**, avec l'inscription
-   par le club activée, puis ouvrez **Fichiers d’inscriptions** et **lisez le fichier d'épreuves de
-   l'hôte**. Il accompagne la trousse de compétition — un zip, ou un fichier se terminant par `.ev3`
-   ou `.hyv`. La compétition reçoit ainsi les épreuves de l'hôte sous les numéros de l'hôte, dans
-   ses sessions, avec le bassin et la date de calcul de l'âge; le fichier d'inscriptions désigne
-   chaque course par son numéro, et c'est cette étape qui les garde justes. Relire le fichier après
-   une modification de l'hôte ajoute et corrige des épreuves, sans jamais en retirer. Saisissez les
-   limites de la compétition (nombre maximal d'épreuves, épreuves qui s'excluent) comme règles dans
-   l'assistant.
+1. **Partez de la trousse de compétition de l'hôte.** À la première étape de *Nouvelle
+   compétition*, choisissez la trousse sous **Partir de la trousse de compétition de l'hôte**, telle
+   que vous l'avez téléchargée : le zip, ou le fichier se terminant par `.ev3` ou `.hyv` (certains
+   navigateurs ajoutent `.txt`; laissez-le). Seuls le fichier d'épreuves et le document de la
+   compétition (un PDF dans le zip) sont utilisés; rien d'autre de la trousse n'est conservé.
+   L'assistant remplit ce que le fichier indique : le nom, les dates, la piscine et le bassin, la
+   règle d'âge, la date limite et les frais par nageur de l'hôte, et indique que la compétition est
+   organisée par un autre club, avec inscription par le club. Un champ que vous aviez déjà rempli
+   n'est pas écrasé; la valeur du fichier est plutôt proposée en dessous. Les limites de l'hôte sur
+   le nombre d'épreuves par nageur deviennent des règles à l'étape suivante, et les étapes des
+   sessions et des épreuves sont sautées : à l'enregistrement, elles sont créées à partir du
+   fichier, sous les numéros de l'hôte, dans ses sessions. Le fichier d'inscriptions désigne chaque
+   course par son numéro; c'est pourquoi ils doivent venir de l'hôte.
+
+   La date limite est celle du fichier, celle de l'hôte, et elle peut être périmée : un hôte qui
+   repousse sa date limite ne refait pas toujours le fichier. Fixez la date limite du club, plus
+   tôt, pour avoir le temps d'envoyer les inscriptions.
+
+   Une compétition qui existe déjà reçoit la trousse dans sa page **Fichiers d’inscriptions** (ou à
+   la première étape de son assistant de modification). La relire après une modification de l'hôte
+   ajoute et corrige des épreuves, sans jamais en retirer. Là où le fichier dit autre chose de la
+   compétition elle-même, la page présente les différences côte à côte, avec une case à cocher pour
+   chacune; rien ne change avant que vous choisissiez. La date limite et les frais sont décochés au
+   départ, puisque ceux du club diffèrent souvent de ceux de l'hôte. Un fichier dont les dates ne
+   sont pas celles de la compétition (un jour d'écart est toléré) est refusé, puisqu'il s'agit
+   sans doute d'une autre compétition; si l'hôte a déplacé la compétition, changez d'abord ses
+   dates.
+
+   **Groupes d'âge.** Bien des compétitions divisent une épreuve en groupes d'âge sous un même
+   numéro, chacun avec une lettre : `1A` est le 25 papillon des filles de 8 ans et moins, `1B` le
+   même pour les garçons, `1C` les filles de 9-10 ans. Chacun est aussi une épreuve distincte ici,
+   et le fichier d'inscriptions la désigne par son numéro et sa lettre. Quand deux groupes d'âge
+   d'une même course partagent une session, l'assistant de compétition ne peut pas les afficher; il
+   verrouille alors les sessions, les épreuves et les règles plutôt que d'en perdre à
+   l'enregistrement. Pour les modifier, relisez le fichier.
 2. **Les membres s'inscrivent** depuis la page de la compétition, comme pour toute autre :
    épreuves et temps d'inscription.
 3. **Ouvrez Fichiers d’inscriptions.** La page énumère chaque nageur qui serait laissé de côté, et
    pourquoi (ci-dessous). Corrigez ce que vous pouvez sur place.
-4. **Téléchargez le fichier d'inscriptions** (`.sd3`). Le code d'équipe est le code du club dans
-   les fichiers d'inscriptions; il est retenu pour la prochaine fois.
+4. **Téléchargez le fichier d'inscriptions** (`.sd3`). Le code d'équipe est le code du club tel
+   que l'organisme dirigeant le connaît, sans la province — pour Natation Canada, le code seul, par
+   exemple `RAC`. Il est retenu pour la prochaine fois. Le système d'inscription de Natation Canada
+   (REMS) accepte le `.sd3` tel quel.
 5. **Envoyez-le ou téléversez-le** là où l'indique la trousse. Un système d'inscription en ligne
    vérifie habituellement le fichier sur le champ et indique s'il est accepté.
 
 Beaucoup de compétitions laissent au club une courte période après la date limite pour relire la
 confirmation et corriger les inscriptions. Lisez la trousse de compétition.
+
+## Dans l'urgence : de la trousse au fichier d'inscriptions
+
+Quand la date limite approche et que la compétition n'a jamais été configurée ici, ou l'a été sans
+les épreuves de l'hôte, passez par *Administration → Gestion des compétitions → Compétitions →
+Inscrire à une compétition depuis sa trousse*. Choisissez la trousse telle que vous l'avez
+téléchargée. La page suivante montre ce que dit le fichier (compétition, dates, piscine, épreuves,
+date limite) et propose les compétitions déjà présentes à ces dates, à un jour près, la plus
+probable en premier, avec ses raisons : les mêmes dates, la même piscine, un nom semblable, des
+numéros d'épreuve en commun. Deux compétitions la même fin de semaine, cela arrive : vérifiez qu'il
+s'agit bien de la même avant de la choisir. Ses épreuves sont alors ajoutées et corrigées à partir
+du fichier, et tout le reste que le fichier indique autrement vous est présenté à cocher, comme
+ci-dessus.
+
+Si aucune n'est la bonne, choisissez **Une nouvelle compétition, créée à partir du fichier** : elle
+est créée d'un coup, comme une compétition organisée par un autre club à laquelle le club inscrit
+ses nageurs, avec les dates, la piscine, le bassin, la règle d'âge, la date limite, les frais et
+les limites du fichier, ses épreuves, et le document de la compétition si la trousse en contenait
+un. Cochez **La publier** pour que les membres s'y inscrivent depuis sa page. Dans les deux cas,
+vous arrivez à la page Fichiers d’inscriptions de la compétition, prête à produire le fichier
+d'inscriptions une fois les nageurs inscrits.
 
 ## Pourquoi un nageur est laissé de côté
 
@@ -78,8 +127,8 @@ que produit le logiciel d'équipe d'un club — Hy-Tek, PoolQ, Splash) et Open S
 club par club, avant toute importation :
 
 - le nombre de nageurs, d'inscriptions et de relais, et combien de nageurs sont nouveaux;
-- les **numéros d'épreuves que la compétition n'a pas** — le plus souvent un fichier pour une autre
-  compétition, ou des épreuves pas encore créées;
+- les **épreuves que la compétition n'a pas**, par numéro et lettre de groupe d'âge (`1A`) — le plus
+  souvent un fichier pour une autre compétition, ou des épreuves pas encore créées;
 - les nageurs **sans numéro d'inscription** — leurs résultats ne peuvent pas être transmis à
   l'organisme dirigeant sans lui;
 - quiconque dont les épreuves enfreignent les règles de la compétition (trop d'épreuves, épreuves

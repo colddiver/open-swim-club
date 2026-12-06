@@ -34,6 +34,7 @@ Ces deux réponses donnent trois formes :
 |---|---|
 | Organisée par le club | Les huit |
 | Externe, gérée par le club | 1, 2, 3, 4, 6, 8 — ni bénévolat, ni frais d'inscription |
+| Externe, gérée par le club, à partir de la trousse de l'hôte | 1, 4, 6, 8 — les sessions et les épreuves viennent du fichier |
 | Externe, inscription individuelle | L'étape 1 seulement ; enregistrée à la fin de celle-ci |
 
 Vous pouvez changer la réponse tant que vous êtes dans l'assistant, et les étapes se réorganisent.
@@ -48,11 +49,32 @@ courriel du responsable, et la règle d'âge. Cette dernière mérite réflexion
 est le choix habituel, mais une compétition qui répartit selon l'âge à la date de début placera les
 nageurs dans d'autres catégories.
 
+Pour une compétition organisée par un autre club, commencez par la case du haut, **Partir de la
+trousse de compétition de l'hôte** : choisissez la trousse telle que vous l'avez téléchargée (le
+zip, ou le `.ev3`, avec ou sans le `.txt` qu'ajoute un navigateur). L'assistant remplit ce que le
+fichier de l'hôte indique, marque les champs qu'il a remplis et propose la valeur du fichier sous
+tout champ qui indiquait déjà autre chose. Les limites de l'hôte sur le nombre d'épreuves par nageur
+deviennent des règles à l'étape Règles d'inscription, et les étapes Sessions et Épreuves sont
+sautées : les deux sont créées à partir du fichier à l'enregistrement. Un PDF dans le zip est joint
+comme document de la compétition. Vérifiez la date limite : le fichier donne celle de l'hôte, au
+moment où il a été produit, et le club a besoin de la sienne, plus tôt.
+
+Dans l'assistant de modification, la même case s'intitule **Comparer avec la trousse de compétition
+de l'hôte** : elle ne change rien d'elle-même, propose la valeur du fichier partout où la
+compétition diffère, et enregistre les épreuves nouvelles ou corrigées avec la compétition. Tout le
+reste que le fichier indique autrement, comme ses limites et ses frais, est présenté dans Fichiers
+d’inscriptions après l'enregistrement.
+
 **2. Sessions.** La compétition découpée en séances — samedi matin, samedi après-midi. Chacune a son
 lieu et ses heures, ce qui permet d'exprimer une compétition répartie sur deux piscines.
 
 **3. Épreuves.** Ce qui se nage à chaque session : style, distance, genre, catégorie d'âge.
-Ajoutez-les par session, dans l'ordre où elles seront nagées.
+Ajoutez-les par session, dans l'ordre où elles seront nagées. Pour une compétition organisée par un
+autre club, ne les saisissez pas : partez de la trousse de compétition de l'hôte à l'étape 1, ou
+lisez-la dans la page **Fichiers d’inscriptions** de la compétition. Elle apporte chaque épreuve
+sous le numéro et la lettre de groupe d'âge de l'hôte (`1A`, `1B`), et c'est ainsi que le fichier
+d'inscriptions que vous renvoyez doit la désigner. Voyez *Fichiers d'inscriptions : participer à une compétition, et en
+organiser une*.
 
 **4. Règles d'inscription.** Ce qu'un nageur peut faire — un nombre maximal d'épreuves
 individuelles, les règles de relais, les épreuves visées par une règle, et si une règle est
@@ -83,6 +105,15 @@ C'est voulu. Un nageur s'est inscrit au 50 libre de la session 2 ; supprimer la 
 son inscription pointer vers le vide. S'il faut vraiment restructurer la compétition, annulez
 d'abord les inscriptions et prévenez les nageurs — le logiciel ne le fera pas discrètement à votre
 place.
+
+**Une compétition lue dans le fichier d'épreuves de l'hôte peut être verrouillée avant toute
+inscription.** Un tel fichier divise souvent une même course en groupes d'âge dans une même session
+— le 25 papillon des filles de 8 ans et moins (`1A`) et des filles de 9-10 ans (`1C`). L'étape
+Épreuves n'affiche qu'une ligne par course dans une session ; l'enregistrer garderait un de ces
+groupes d'âge et perdrait les autres. Plutôt que de le faire, l'assistant verrouille les sessions,
+les épreuves et les règles, et indique que les épreuves viennent du fichier de l'hôte. Pour les
+modifier, relisez le fichier dans **Fichiers d’inscriptions** ; les dates, les heures et les autres
+étapes restent modifiables ici.
 
 ## Diriger la compétition
 

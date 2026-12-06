@@ -23,7 +23,7 @@
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-transparent d-flex align-items-center">
         <span class="fw-semibold">
-            <span class="text-muted me-1"><?= __('Event') ?> <?= h($evt->event_number) ?></span>
+            <span class="text-muted me-1"><?= __('Event') ?> <?= h($evt->event_code) ?></span>
             <?= h($evtLabel) ?>
             <span class="badge text-bg-warning ms-1"><?= __('Relay') ?></span>
             <?php if ($isMixed): ?><span class="badge text-bg-info ms-1"><?= __('Mixed') ?></span><?php endif; ?>

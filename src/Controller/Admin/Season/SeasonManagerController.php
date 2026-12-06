@@ -261,9 +261,14 @@ class SeasonManagerController extends AppController
             ->combine('id', fn($p) => $p->name ?? '—')
             ->toArray();
 
+        // Each breakdown sums by the name it prints rather than assigning, here and below: rows
+        // that print the same name (a translation not yet entered, a name used twice) are one
+        // line, and the second used to replace the first. The reference club's five unlabelled
+        // age groups showed as "Unknown 6" under a total of 22.
         $byPackage = [];
         foreach ($pkgCounts as $pkgId => $cnt) {
-            $byPackage[$pkgNames[$pkgId] ?? '—'] = (int)$cnt;
+            $name = $pkgNames[$pkgId] ?? '—';
+            $byPackage[$name] = ($byPackage[$name] ?? 0) + (int)$cnt;
         }
 
         // By age group.
@@ -283,7 +288,8 @@ class SeasonManagerController extends AppController
 
         $byAgeGroup = [];
         foreach ($ageCounts as $ageId => $cnt) {
-            $byAgeGroup[$ageNames[$ageId] ?? __('Unknown')] = (int)$cnt;
+            $name = $ageNames[$ageId] ?? __('Unknown');
+            $byAgeGroup[$name] = ($byAgeGroup[$name] ?? 0) + (int)$cnt;
         }
 
         // By practice group.
@@ -303,7 +309,8 @@ class SeasonManagerController extends AppController
 
         $byPracticeGroup = [];
         foreach ($grpCounts as $grpId => $cnt) {
-            $byPracticeGroup[$grpNames[$grpId] ?? __('Unassigned')] = (int)$cnt;
+            $name = $grpNames[$grpId] ?? __('Unassigned');
+            $byPracticeGroup[$name] = ($byPracticeGroup[$name] ?? 0) + (int)$cnt;
         }
 
         // Governing-body registration status for the registrar column.

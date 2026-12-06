@@ -39,12 +39,12 @@ final class HostedEntriesImport
     private const GENDER = ['M' => 1, 'F' => 2];
 
     /**
-     * @var array<int, \Cake\Datasource\EntityInterface> The meet's events by number.
+     * @var array<string, \Cake\Datasource\EntityInterface> The meet’s events by number and letter (`12`, `1A`).
      */
     private array $events = [];
 
     /**
-     * @var array<int, int> SDIF stroke codes by meet event number, to catch a file for another meet.
+     * @var array<string, int> SDIF stroke codes by meet event number and letter, to catch a file for another meet.
      */
     private array $strokes = [];
 
@@ -114,20 +114,20 @@ final class HostedEntriesImport
         // Entries by swimmer, so each swimmer's whole selection can be checked against the rules.
         $bySwimmer = [];
         foreach ($team['entries'] as $entry) {
-            $event = $this->events[(int)$entry['number']] ?? null;
+            $event = $this->events[(string)$entry['number']] ?? null;
             if ($event === null) {
-                $out['unknownEvents'][(int)$entry['number']] = true;
+                $out['unknownEvents'][(string)$entry['number']] = true;
                 continue;
             }
-            if (($this->strokes[(int)$entry['number']] ?? $entry['stroke']) !== (int)$entry['stroke']) {
-                $out['mismatched'][(int)$entry['number']] = true;
+            if (($this->strokes[(string)$entry['number']] ?? $entry['stroke']) !== (int)$entry['stroke']) {
+                $out['mismatched'][(string)$entry['number']] = true;
             }
             $bySwimmer[$entry['swimmer']][(int)$event->get('id')] = $entry['seed'];
         }
         $relaySwimmers = [];
         foreach ($team['relays'] as $relay) {
-            if (!isset($this->events[(int)$relay['number']])) {
-                $out['unknownEvents'][(int)$relay['number']] = true;
+            if (!isset($this->events[(string)$relay['number']])) {
+                $out['unknownEvents'][(string)$relay['number']] = true;
             }
             foreach ($relay['legs'] as $key) {
                 $relaySwimmers[$key] = true;
@@ -173,9 +173,9 @@ final class HostedEntriesImport
             $out['removed'] += $this->withdrawOthers((string)$team['code'], $keptRegistrations);
             $this->saveRelays($team, $clubCode, $swimmerIds);
         }
-        $out['unknownEvents'] = array_keys($out['unknownEvents']);
-        $out['mismatched'] = array_keys($out['mismatched']);
-        sort($out['unknownEvents']);
+        $out['unknownEvents'] = array_map('strval', array_keys($out['unknownEvents']));
+        $out['mismatched'] = array_map('strval', array_keys($out['mismatched']));
+        sort($out['unknownEvents'], SORT_NATURAL);
 
         return $out;
     }
@@ -202,7 +202,7 @@ final class HostedEntriesImport
             ])
             ->all();
         foreach ($events as $event) {
-            $number = (int)$event->get('event_number');
+            $number = MeetEventsImport::code((int)$event->get('event_number'), $event->get('event_letter'));
             $this->events[$number] = $event;
             $definition = $event->get('swim_event')?->get('swim_event_definition');
             $code = $codes[(int)$definition?->get('swim_stroke_id')] ?? '';
@@ -406,7 +406,7 @@ final class HostedEntriesImport
         }
         $short = mb_substr((string)$team['name'], 0, 40) ?: $clubCode;
         foreach ($team['relays'] as $relay) {
-            $event = $this->events[(int)$relay['number']] ?? null;
+            $event = $this->events[(string)$relay['number']] ?? null;
             if ($event === null) {
                 continue;
             }

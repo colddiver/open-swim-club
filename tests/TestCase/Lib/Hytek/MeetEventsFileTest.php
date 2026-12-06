@@ -39,9 +39,74 @@ class MeetEventsFileTest extends AppTestCase
         $this->assertSame('PE', $file['meet']['province']);
 
         [$open, $women, $relay] = $file['events'];
-        $this->assertSame(['number' => 1, 'final' => true, 'sex' => 'X', 'relay' => false, 'ageMin' => null, 'ageMax' => null, 'distance' => 200, 'stroke' => 1, 'session' => 1, 'day' => 1, 'time' => '09:00'], $open);
+        $this->assertSame(['number' => 1, 'letter' => null, 'final' => true, 'sex' => 'X', 'relay' => false, 'ageMin' => null, 'ageMax' => null, 'distance' => 200, 'stroke' => 1, 'session' => 1, 'day' => 1, 'time' => '09:00', 'fee' => null], $open);
         $this->assertSame(['F', 25, 29, 3], [$women['sex'], $women['ageMin'], $women['ageMax'], $women['stroke']]);
         $this->assertSame([true, 5, 2, 2, '13:30'], [$relay['relay'], $relay['stroke'], $relay['session'], $relay['day'], $relay['time']], 'a medley relay is stroke E');
+    }
+
+    /** What the meet's first line says beside its name and dates: what wizard and comparison use. */
+    public function testTheMeetLineCarriesTheDeadlineFeesAndLimits(): void
+    {
+        $meet = MeetEventsFile::read(self::EV3, 'events.ev3')['meet'];
+
+        $this->assertSame('2026-10-31', $meet['deadline']->format('Y-m-d'));
+        $this->assertSame(50.0, $meet['swimmerFee']);
+        $this->assertSame(['all' => 6, 'individual' => 5, 'relay' => 1], $meet['maxEvents']);
+        $this->assertNull($meet['meetNumber'], 'the host gave none');
+        $this->assertSame(['', 'Riverbend', 'C0A 0A0'], [$meet['street'], $meet['city'], $meet['postal']]);
+
+        $groups = MeetEventsFile::read(self::EV3_AGE_GROUPS, 'events.ev3');
+        $this->assertSame(['all' => 5, 'individual' => 5, 'relay' => null], $groups['meet']['maxEvents'], '0 is no limit');
+        $this->assertNull($groups['meet']['swimmerFee'], 'no fee is 0');
+        $this->assertSame('1 Example Street', $groups['meet']['street']);
+        $this->assertSame(21.78, $groups['events'][4]['fee'], 'a fee per event, on the event');
+    }
+
+    public function testAHyvHasNoneOfThat(): void
+    {
+        $meet = MeetEventsFile::read(self::HYV, 'events.hyv')['meet'];
+
+        $this->assertNull($meet['deadline']);
+        $this->assertSame(['all' => null, 'individual' => null, 'relay' => null], $meet['maxEvents']);
+    }
+
+    /**
+     * An age-group meet, laid out as the December 2026 files from REMS are: each age group of an
+     * event is its own line, under the event's number with a letter, in both the ev3 and the hyv.
+     */
+    public const EV3_AGE_GROUPS = "Riverbend Age Group Time Trial;Riverbend Aquatic Centre;12/12/2026;12/12/2026;12/12/2026;S;0;0;0;Created by Hy-Tek's MEET MANAGER;Example Club;8.0Gh;11/06/2026;3;;0;01/01/1970;0;5;5;0;6;A;12/09/2026;1 Example Street;;Riverbend;PE;C0A 0A0;CAN;PE;N;N;11/22/2026;3235A*>\r\n"
+        . "1;1A;F;1;I;F;0;8;25;D;0;;;N;0;;;;;;;1;1;1;07:30AM;S;3;3;0;0*>\r\n"
+        . "1;1B;F;1;I;M;0;8;25;D;0;;;N;0;;;;;;;1;1;1;07:30AM;S;3;3;0;0*>\r\n"
+        . "1;1C;F;1;I;F;9;10;25;D;0;;;N;0;;;;;;;1;1;1;07:30AM;S;3;3;0;0*>\r\n"
+        . "2;2;F;1;I;X;11;109;400;A;0;;;N;0;;;;;;;1;2;1;07:30AM;S;3;3;0;0*>\r\n"
+        . "101;101U;F;1;R;M;280;319;200;A;0;;;N;21.78;;;;;;;1;101;1;10:45AM;S;0;3;0;4*>\r\n";
+
+    public const HYV_AGE_GROUPS = "Riverbend Age Group Time Trial;12/12/2026;12/12/2026;12/12/2026;S;Riverbend Aquatic Centre;;Hy-Tek Sports Software;8.0Gh;CY;1156A\r\n"
+        . "1A;F;F;I;0;8;25;4;;;;0;;;;;;\r\n"
+        . "1B;F;M;I;0;8;25;4;;;;0;;;;;;\r\n"
+        . "1C;F;F;I;9;10;25;4;;;;0;;;;;;\r\n"
+        . "2;F;X;I;11;109;400;1;;;;0;;;;;;\r\n"
+        . "101U;F;M;R;280;319;200;1;;;;0;;;;;;\r\n";
+
+    public function testEachAgeGroupIsAnEventWithItsLetter(): void
+    {
+        $file = MeetEventsFile::read(self::EV3_AGE_GROUPS, 'Meet Events-Riverbend.ev3.txt');
+
+        $this->assertSame(
+            [[1, 'A', 'F', null, 8], [1, 'B', 'M', null, 8], [1, 'C', 'F', 9, 10], [2, null, 'X', 11, null], [101, 'U', 'M', 280, null]],
+            array_map(fn($e) => [$e['number'], $e['letter'], $e['sex'], $e['ageMin'], $e['ageMax']], $file['events']),
+            'a masters relay band is a combined age; the top one (280-319) is 280 and over, like any limit past 108',
+        );
+        $this->assertSame('ev3', $file['format'], 'a browser’s .txt on the end does not hide what it is');
+    }
+
+    public function testTheHyvGivesTheSameLetters(): void
+    {
+        $hyv = MeetEventsFile::read(self::HYV_AGE_GROUPS, 'x.hyv');
+        $ev3 = MeetEventsFile::read(self::EV3_AGE_GROUPS, 'x.ev3');
+
+        $pick = fn(array $e): array => [$e['number'], $e['letter'], $e['sex'], $e['ageMin'], $e['ageMax'], $e['stroke']];
+        $this->assertSame(array_map($pick, $ev3['events']), array_map($pick, $hyv['events']));
     }
 
     public function testAHyvSaysTheSameEventsWithoutTheSchedule(): void

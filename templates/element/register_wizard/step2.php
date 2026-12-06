@@ -64,7 +64,7 @@ foreach ($sessionEvents as $se) {
             <div class="flex-grow-1">
                 <label class="form-check-label small fw-semibold d-block" for="echk-<?= $se->id ?>">
                     <?php if (!empty($se->event_number)): ?>
-                    <span class="badge text-bg-secondary me-1">#<?= h($se->event_number) ?></span>
+                    <span class="badge text-bg-secondary me-1">#<?= h($se->event_code) ?></span>
                     <?php endif; ?>
                     <?= h($label) ?>
                     <?php if (!empty($se->is_open)): ?><span class="badge text-bg-info ms-1"><?= __('Open') ?></span><?php endif; ?>

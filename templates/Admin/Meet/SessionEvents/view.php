@@ -34,7 +34,7 @@ $this->assign('title', __('Session Event') . ' #' . $meetSessionEvent->id);
                         <?php else: ?>—<?php endif; ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('Event #') ?></dt>
-                    <dd class="col-sm-7"><?= $meetSessionEvent->event_number !== null ? h($meetSessionEvent->event_number) : '—' ?></dd>
+                    <dd class="col-sm-7"><?= $meetSessionEvent->event_number !== null ? h($meetSessionEvent->event_code) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Open') ?></dt>
                     <dd class="col-sm-7"><?= ($meetSessionEvent->is_open ?? false) ? '<span class="badge text-bg-success">' . __('Yes') . '</span>' : '<span class="badge text-bg-secondary">' . __('No') . '</span>' ?></dd>
                     <dt class="col-sm-5"><?= __('Created') ?></dt>

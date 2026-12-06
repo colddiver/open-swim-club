@@ -12,6 +12,8 @@ use Cake\ORM\Entity;
  * @property int $meet_session_id
  * @property int $swim_event_id
  * @property int|null $event_number
+ * @property string|null $event_letter
+ * @property-read string|null $event_code
  * @property int|null $age_min
  * @property int|null $age_max
  * @property bool $is_open
@@ -30,14 +32,18 @@ use Cake\ORM\Entity;
 class MeetSessionEvent extends Entity
 {
     /**
-     * Fields that can be mass assigned using newEntity() or patchEntity().
-     *
-     * Note that when '*' is set to true, this allows all unspecified fields to
-     * be mass assigned. For security purposes, it is advised to set '*' to false
-     * (or remove it), and explicitly make individual fields accessible as needed.
-     *
-     * @var array
+     * The host's name for the event: the number and its letter (`1A`, `101U`), or the number alone,
+     * or null when the event has no number. What an entry file and a heat sheet call it.
      */
+    protected function _getEventCode(): ?string
+    {
+        if ($this->event_number === null) {
+            return null;
+        }
+
+        return $this->event_number . (string)$this->event_letter;
+    }
+
     protected function _getDistance(): string
     {
         $def = $this->swim_event?->swim_event_definition ?? null;
@@ -58,10 +64,20 @@ class MeetSessionEvent extends Entity
         return $this->swim_event?->swim_gender?->name ?? '—';
     }
 
+    /**
+     * Fields that can be mass assigned using newEntity() or patchEntity().
+     *
+     * Note that when '*' is set to true, this allows all unspecified fields to
+     * be mass assigned. For security purposes, it is advised to set '*' to false
+     * (or remove it), and explicitly make individual fields accessible as needed.
+     *
+     * @var array<string, bool>
+     */
     protected array $_accessible = [
         'meet_session_id'    => true,
         'swim_event_id'      => true,
         'event_number'       => true,
+        'event_letter'       => true,
         'age_min'            => true,
         'age_max'            => true,
         'is_open'            => true,

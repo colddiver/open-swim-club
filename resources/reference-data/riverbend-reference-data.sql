@@ -3,7 +3,7 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 --
 -- A complete, fictional swim club, so that a developer can see the application
--- working instead of staring at an empty database. Roughly 1542 rows
+-- working instead of staring at an empty database. Roughly 1552 rows
 -- across 121 tables: three seasons, a roster, practices with
 -- attendance, two meets with results, payments, a store and a public site.
 --
@@ -459,7 +459,7 @@ INSERT INTO `swim_age_groups` (`id`, `min_age`, `max_age`) VALUES (1,8,10);
 INSERT INTO `swim_age_groups` (`id`, `min_age`, `max_age`) VALUES (2,11,12);
 INSERT INTO `swim_age_groups` (`id`, `min_age`, `max_age`) VALUES (3,13,14);
 INSERT INTO `swim_age_groups` (`id`, `min_age`, `max_age`) VALUES (4,15,17);
-INSERT INTO `swim_age_groups` (`id`, `min_age`, `max_age`) VALUES (5,18,120);
+INSERT INTO `swim_age_groups` (`id`, `min_age`, `max_age`) VALUES (5,18,NULL);
 
 -- payment_types (6 rows)
 INSERT INTO `payment_types` (`id`, `code`, `is_system_type`, `created`, `created_by`, `modified`, `modified_by`) VALUES (1,'cash',1,TIMESTAMP(@base, '17:52:39'),NULL,TIMESTAMP(@base, '17:52:39'),NULL);
@@ -812,6 +812,18 @@ INSERT INTO `season_memberships` (`id`, `user_id`, `season_id`, `season_membersh
 INSERT INTO `season_memberships` (`id`, `user_id`, `season_id`, `season_membership_package_id`, `swim_age_group_id`, `club_practice_group_id`, `total_cost`, `is_waiver_accepted`, `is_paid`, `offline_payment_requested_at`, `is_registered_with_governing_body`, `is_complete`, `is_cancelled`, `cancelled_at`, `cancellation_notes`, `is_coach_membership`, `is_admin_created`, `invitation_sent_at`, `wizard_step`, `wizard_data`, `created`, `created_by`, `modified`, `modified_by`) VALUES ('e2f5d227-62be-459c-9e64-410ba6da1d8a','8e98a2f4-067a-4716-9ddc-fead3dca97f4',3,7,1,1,410.00,1,1,NULL,0,1,0,NULL,NULL,NULL,0,NULL,99,NULL,TIMESTAMP(@base - INTERVAL 7 DAY, '18:00:00'),NULL,TIMESTAMP(@base, '17:52:54'),NULL);
 INSERT INTO `season_memberships` (`id`, `user_id`, `season_id`, `season_membership_package_id`, `swim_age_group_id`, `club_practice_group_id`, `total_cost`, `is_waiver_accepted`, `is_paid`, `offline_payment_requested_at`, `is_registered_with_governing_body`, `is_complete`, `is_cancelled`, `cancelled_at`, `cancellation_notes`, `is_coach_membership`, `is_admin_created`, `invitation_sent_at`, `wizard_step`, `wizard_data`, `created`, `created_by`, `modified`, `modified_by`) VALUES ('edc27f2e-c2f1-4613-adb2-dc9e8aa5f3ff','e868d07a-2419-4457-8ea7-2bc41c984d22',2,4,2,2,410.00,1,1,NULL,1,1,0,NULL,NULL,NULL,0,NULL,99,NULL,TIMESTAMP(@base - INTERVAL 400 DAY, '18:00:00'),NULL,TIMESTAMP(@base, '17:52:54'),NULL);
 INSERT INTO `season_memberships` (`id`, `user_id`, `season_id`, `season_membership_package_id`, `swim_age_group_id`, `club_practice_group_id`, `total_cost`, `is_waiver_accepted`, `is_paid`, `offline_payment_requested_at`, `is_registered_with_governing_body`, `is_complete`, `is_cancelled`, `cancelled_at`, `cancellation_notes`, `is_coach_membership`, `is_admin_created`, `invitation_sent_at`, `wizard_step`, `wizard_data`, `created`, `created_by`, `modified`, `modified_by`) VALUES ('ef53562d-2b33-4966-8cca-04d0c066aab9','2e8413cc-4c8e-498a-9980-65e60636a1fc',2,4,2,2,410.00,1,1,NULL,1,1,0,NULL,NULL,NULL,0,NULL,99,NULL,TIMESTAMP(@base - INTERVAL 400 DAY, '18:00:00'),NULL,TIMESTAMP(@base, '17:52:54'),NULL);
+
+-- Each membership's age group, worked out here rather than written down: the age a swimmer turns by
+-- December 31 of the year the season starts (the club's age_group_policy, dec31), against the
+-- groups above. Written as literals they went stale as @base moved, and they once followed the
+-- practice group instead, which put the masters swimmers in 13-14.
+UPDATE `season_memberships` sm
+  JOIN `users` u ON u.`id` = sm.`user_id`
+  JOIN `seasons` s ON s.`id` = sm.`season_id`
+  JOIN `swim_age_groups` g
+    ON TIMESTAMPDIFF(YEAR, u.`date_of_birth`, MAKEDATE(YEAR(s.`start_date`) + 1, 1) - INTERVAL 1 DAY)
+       BETWEEN g.`min_age` AND COALESCE(g.`max_age`, 999)
+SET sm.`swim_age_group_id` = g.`id`;
 
 -- season_membership_rebates (1 row)
 INSERT INTO `season_membership_rebates` (`id`, `season_membership_id`, `season_rebate_type_id`, `amount`, `notes`, `created`, `created_by`, `modified`, `modified_by`) VALUES (1,'b87fea98-2668-485d-ae2a-f0925ca053be',1,45.00,'Second child in the family.',TIMESTAMP(@base, '17:52:54'),NULL,TIMESTAMP(@base, '17:52:54'),NULL);
@@ -1440,7 +1452,7 @@ INSERT INTO `club_event_participants` (`id`, `user_id`, `club_event_id`, `is_nee
 -- Translations for everything above
 -- ──────────────────────────────────────────────────────────────────────────
 
--- content_translations (553 rows)
+-- content_translations (563 rows)
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (1,'en','PaymentRefundReasons',1,'name','Refunded outside the site');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (2,'fr','PaymentRefundReasons',1,'name','Remboursé hors du site');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (3,'en','PaymentRefundReasons',2,'name','Charged back by the bank');
@@ -1994,6 +2006,16 @@ INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `fie
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (532,'en','ClubEvents',3,'description','Reference-data event.');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (533,'fr','ClubEvents',3,'name','Assemblée générale annuelle');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (534,'fr','ClubEvents',3,'description','Événement de données de référence.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (554,'en','SwimAgeGroups',1,'label','8-10');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (555,'fr','SwimAgeGroups',1,'label','8-10');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (556,'en','SwimAgeGroups',2,'label','11-12');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (557,'fr','SwimAgeGroups',2,'label','11-12');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (558,'en','SwimAgeGroups',3,'label','13-14');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (559,'fr','SwimAgeGroups',3,'label','13-14');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (560,'en','SwimAgeGroups',4,'label','15-17');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (561,'fr','SwimAgeGroups',4,'label','15-17');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (562,'en','SwimAgeGroups',5,'label','18+');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (563,'fr','SwimAgeGroups',5,'label','18+');
 
 
 SET FOREIGN_KEY_CHECKS = 1;

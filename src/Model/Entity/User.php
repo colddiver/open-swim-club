@@ -354,6 +354,17 @@ class User extends CakeDCUsersUser
 
     }
 
+    /**
+     * What a username chosen at sign-up may be: 3 to 30 letters, digits, dots, hyphens and
+     * underscores. No spaces, so it cannot carry a sentence. The sign-up bots of late 2026 used the
+     * username for an advert ("Pick Up Your Welcome Bonus example.ru"); nobody signing up for a
+     * swim club needs a space in theirs. Accounts made before the rule keep what they have.
+     */
+    public const USERNAME_PATTERN = '/^[\p{L}\p{N}._-]{3,30}$/u';
+
+    /** The same rule for a browser's `pattern` attribute (the `v` flag: a hyphen is escaped). */
+    public const USERNAME_HTML_PATTERN = '[\p{L}\p{N}._\-]{3,30}';
+
     /** additional_data key marking an account that still owes its profile. */
     public const NEEDS_PROFILE = 'needs_profile';
 

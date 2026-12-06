@@ -199,7 +199,12 @@ class BrandedUsersMailer extends AppMailer
         // Usually the user's own address; the email-change flow overrides it to reach the new
         // address (for the confirm link) or the old one (for the "this is changing" notice).
         $email     = $recipient ?? (string)$user['email'];
-        $firstName = (string)($user['first_name'] ?? '') ?: (string)($user['username'] ?? '');
+        // The first name only, never the username. At sign-up there is no first name yet, and the
+        // username is whatever a stranger typed: bots register with an advert as the username and
+        // somebody else's address as the email, so that this message carries the advert to that
+        // inbox from the club's server (December 2026). Nothing a visitor typed goes out to an
+        // address that has not been confirmed.
+        $firstName = trim((string)($user['first_name'] ?? ''));
         $locale    = (string)($user['preferred_language'] ?? 'en') ?: 'en';
         $extra     = ['action.url' => $url, 'user.first_name' => $firstName];
 
@@ -209,6 +214,11 @@ class BrandedUsersMailer extends AppMailer
         if ($tpl !== null) {
             $subjectRaw = $tpl->subjectForLocale($locale) ?: $fallbackSubject;
             $content    = $tpl->defaultBodyForLocale($locale) ?: $fallbackContent;
+        }
+        if ($firstName === '') {
+            // "Hi {{user.first_name}}!" becomes "Hi!", in the built-in copy and in a stored one.
+            $subjectRaw = self::withoutFirstName($subjectRaw);
+            $content    = self::withoutFirstName($content);
         }
 
         // Resolve caller + site/colour tokens in the copy, then wrap in the site
@@ -220,12 +230,18 @@ class BrandedUsersMailer extends AppMailer
 
         $from = $this->_fromAddress();
         $this->setFrom($from['email'], $from['name'])
-             ->setTo($email, $firstName ?: $email)
+             ->setTo($email, $firstName !== '' ? $firstName : null)
              ->setSubject($subject)
              ->setEmailFormat('html')
              ->setViewVars(['emailBody' => $body]);
 
         $this->viewBuilder()->setTemplate('broadcast')->setLayout(null);
+    }
+
+    /** The copy with the first-name token, and the space before it, taken out. */
+    private static function withoutFirstName(string $copy): string
+    {
+        return (string)preg_replace('/(?:\s|&nbsp;)*\{\{\s*user\.first_name\s*\}\}/u', '', $copy);
     }
 
     private function _loadTemplate(string $slug): ?EntityInterface

@@ -101,6 +101,7 @@ baseline_is_portable() {
 }
 
 # Cheapest first, so a broken push fails in seconds rather than after the whole suite.
+step 'PHP version parity' bin/check-php-parity.sh
 step 'Coding standard (changed lines)' bin/cs-changed "$BASE"
 step 'Portable baseline'  baseline_is_portable
 step 'Static analysis'   in_app composer stan

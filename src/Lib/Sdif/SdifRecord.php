@@ -62,6 +62,16 @@ final class SdifRecord
         return $this->put($start, $length, $value);
     }
 
+    /**
+     * Left-justified whatever it holds, digits included: how Hy-Tek Team Manager writes a swimmer's
+     * registration number, in a file Swimming Canada's entry system accepted (`128849116   `), where
+     * the standard's rule for an all-digit alpha field would right-justify it.
+     */
+    public function left(int $start, int $length, ?string $value): self
+    {
+        return $this->put($start, $length, mb_substr(self::clean((string)$value), 0, $length));
+    }
+
     public function int(int $start, int $length, ?int $value): self
     {
         if ($value === null) {
@@ -73,6 +83,45 @@ final class SdifRecord
         }
 
         return $this->put($start, $length, str_pad($text, $length, ' ', STR_PAD_LEFT));
+    }
+
+    /**
+     * An event number, with the letter of its age group when it has one: the digits right-justified
+     * in the first three characters and the letter, or a blank, in the fourth -- `  4 `, `  1A`,
+     * `101U`. That is how Hy-Tek Team Manager and Team Unify write it, in files Swimming Canada's
+     * entry system has accepted; the standard says only "event number", and a bare `   4` would
+     * leave nowhere for the letter.
+     */
+    public function event(int $start, ?int $number, ?string $letter): self
+    {
+        if ($number === null) {
+            return $this;
+        }
+        $digits = (string)$number;
+        if (strlen($digits) > 3) {
+            // Four digits fill the field, and leave no room for a letter.
+            return $this->int($start, 4, $number);
+        }
+        $letter = strtoupper(trim((string)$letter));
+
+        return $this->put($start, 4, str_pad($digits, 3, ' ', STR_PAD_LEFT) . ($letter !== '' ? $letter[0] : ' '));
+    }
+
+    /**
+     * SDIF's six-character TEAM Code: two for the region (an American LSC), then the club's code.
+     *
+     * A code of four characters or fewer is the club's alone, written after a blank region: `  RAC`,
+     * as Hy-Tek Team Manager wrote it in a file Swimming Canada's entry system accepted, where the
+     * club is known by its code and nothing else. A longer one already carries a region and is
+     * written as it is.
+     */
+    public function team(int $start, string $code): self
+    {
+        $code = strtoupper((string)preg_replace('/[^A-Za-z0-9]/', '', $code));
+        $code = substr($code, 0, 6);
+        $text = strlen($code) <= 4 ? '  ' . str_pad($code, 4) : str_pad($code, 6);
+
+        return $this->put($start, 6, $text);
     }
 
     /** A date or a datetime: birth dates and session days are Cake `Date`s, which are not DateTimeInterface. */

@@ -32,7 +32,8 @@ cancelled individually, per swimmer or across a group order.
 
 ## Once entries close
 
-**Psych sheet** lists each event with its entrants ordered by seed time. It is the first look at
+**Psych sheet** lists each event with its entrants ordered by seed time. Every sheet names an event
+the way the host does, with its age-group letter when it has one (`1A`, `101U`). It is the first look at
 what the meet actually is, and the last chance to notice that an event has two entrants or sixty.
 
 **Relay management** is where relay teams are built — a team per club and event, with swimmers
@@ -66,7 +67,9 @@ settled; see *Managing a season's revenues and expenses*.
 ## A meet that has entries is a meet you cannot restructure
 
 Once a swimmer has entered, the wizard will not let you add or remove sessions, change which events
-are in them, or alter the registration rules. Dates and times can still move.
+are in them, or alter the registration rules. Dates and times can still move. A meet whose events
+came from the host's events file in age groups can be locked the same way before anyone enters; see
+*Setting up a meet*.
 
 That is deliberate: an entry points at an event in a session, and deleting the session would leave
 it pointing at nothing. If a meet really must be rebuilt, cancel the entries first and tell the

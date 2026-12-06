@@ -24,8 +24,9 @@ use Cake\ORM\Locator\LocatorAwareTrait;
  * - an event the file does not mention is **left alone** and reported, since it may be holding
  *   entries.
  *
- * The meet's course and age rule follow the file too: they decide which seed times are valid and
- * how old every swimmer is.
+ * The meet's own details -- its course, age rule, deadline, fees and limits -- are filled in only
+ * where the meet has none; where it has, MeetDetailsFromFile compares them with the file, and a
+ * person chooses.
  *
  * Swim events and their definitions are found, or made, the way the wizard's own event picker
  * makes them, so an imported event is the same row the wizard would have used.
@@ -47,7 +48,7 @@ final class MeetEventsImport
 
     /**
      * @param array{meet: array<string, mixed>, events: list<array<string, mixed>>} $file MeetEventsFile::read()
-     * @return array{added: int, updated: int, unchanged: int, sessionsCreated: int, conflicts: list<string>, notInFile: list<int>, skipped: list<int>}
+     * @return array{added: int, updated: int, unchanged: int, sessionsCreated: int, conflicts: list<string>, notInFile: list<string>, skipped: list<string>}
      */
     public function apply(array $file): array
     {
@@ -56,7 +57,7 @@ final class MeetEventsImport
             'conflicts' => [], 'notInFile' => [], 'skipped' => [],
         ];
         $strokeIds = array_flip($this->fetchTable('SwimStrokes')->codesById());
-        $courseId = $this->courseId((string)$file['meet']['course']);
+        $courseId = MeetDetailsFromFile::courseId((string)$file['meet']['course']);
 
         $this->updateMeet($file['meet'], $courseId);
         $sessions = $this->sessionsByNumber($file['events'], $file['meet'], $courseId, $out);
@@ -77,7 +78,7 @@ final class MeetEventsImport
                     ->contain(['MeetRegistrationEvents' => fn($q) => $q->select(['id', 'meet_session_event_id'])])
                     ->all() as $se
             ) {
-                $existing[(int)$se->get('event_number')] = $se;
+                $existing[self::code((int)$se->get('event_number'), $se->get('event_letter'))] = $se;
             }
         }
 
@@ -89,7 +90,7 @@ final class MeetEventsImport
             $strokeId = $code !== null ? ($strokeIds[$code] ?? null) : null;
             $genderId = self::GENDER[$event['sex']] ?? null;
             if ($strokeId === null || $genderId === null) {
-                $out['skipped'][] = $event['number'];
+                $out['skipped'][] = self::code($event['number'], $event['letter'] ?? null);
                 continue;
             }
             $swimEventId = $this->swimEventId(
@@ -98,15 +99,18 @@ final class MeetEventsImport
                 (bool)$event['relay'],
                 $genderId,
             );
-            $seen[$event['number']] = true;
+            // The number and its letter name one event: `1A` and `1B` are two age groups, two events.
+            $code = self::code($event['number'], $event['letter'] ?? null);
+            $seen[$code] = true;
             $fields = ['swim_event_id' => $swimEventId, 'age_min' => $event['ageMin'], 'age_max' => $event['ageMax']];
 
-            $se = $existing[$event['number']] ?? null;
+            $se = $existing[$code] ?? null;
             if ($se === null) {
                 $session = $sessions[$event['session']] ?? reset($sessions);
                 $new = $sessionEvents->newEntity($fields + [
                     'meet_session_id' => $session->get('id'),
                     'event_number' => $event['number'],
+                    'event_letter' => $event['letter'] ?? null,
                     'is_open' => true,
                     'display_order' => $event['number'],
                 ]);
@@ -116,7 +120,7 @@ final class MeetEventsImport
                 continue;
             }
             if ((int)$se->get('swim_event_id') !== $swimEventId && !empty($se->get('meet_registration_events'))) {
-                $out['conflicts'][] = (string)$event['number'];
+                $out['conflicts'][] = $code;
                 continue;
             }
             $sessionEvents->patchEntity($se, $fields);
@@ -127,31 +131,72 @@ final class MeetEventsImport
             }
         }
 
-        $out['notInFile'] = array_values(array_diff(array_keys($existing), array_keys($seen)));
-        sort($out['notInFile']);
+        $out['notInFile'] = array_values(array_diff(
+            array_map('strval', array_keys($existing)),
+            array_map('strval', array_keys($seen)),
+        ));
+        sort($out['notInFile'], SORT_NATURAL);
 
         return $out;
     }
 
-    /** The course and age rule the file states; the name and dates only where the meet has none. */
+    /**
+     * What an import did, as a person reads it: one line for what was read, and one warning for
+     * each thing that needs a look.
+     *
+     * @param array{events: list<array<string, mixed>>} $file
+     * @param array{added: int, updated: int, unchanged: int, conflicts: list<string>, notInFile: list<string>, skipped: list<string>} $result apply()
+     * @return array{done: string, warnings: list<string>}
+     */
+    public static function summary(array $file, array $result): array
+    {
+        $warnings = [];
+        if ($result['conflicts']) {
+            $warnings[] = __(
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                'Not changed, because members have entered them and the file describes a different event: {0}. Check the meet package.',
+                implode(', ', $result['conflicts']),
+            );
+        }
+        if ($result['notInFile']) {
+            $warnings[] = __(
+                'This meet has events the host’s file does not: {0}. They were left as they are.',
+                implode(', ', $result['notInFile']),
+            );
+        }
+        if ($result['skipped']) {
+            $warnings[] = __(
+                'These events could not be read and were skipped: {0}.',
+                implode(', ', $result['skipped']),
+            );
+        }
+
+        return [
+            'done' => __(
+                'Read {0} events from the host’s file: {1} added, {2} updated, {3} already right.',
+                count($file['events']),
+                $result['added'],
+                $result['updated'],
+                $result['unchanged'],
+            ),
+            'warnings' => $warnings,
+        ];
+    }
+
+    /** An event's name in the host's numbering: `12`, or `1A` for one age group of event 1. */
+    public static function code(int $number, ?string $letter): string
+    {
+        return $number . (string)$letter;
+    }
+
+    /** The course and dates, where the meet has none yet. */
     private function updateMeet(array $fileMeet, ?int $courseId): void
     {
-        $meets = $this->fetchTable('Meets');
         $meet = $this->meet;
-        if ($courseId !== null) {
+        if ($meet->swim_course_id === null && $courseId !== null) {
             $meet->set('swim_course_id', $courseId);
         }
-        $ageUp = $fileMeet['ageUp'] ?? null;
         $start = $fileMeet['start'] ?? null;
-        if ($ageUp instanceof Date && $start instanceof Date) {
-            if ($ageUp->format('m-d') === '12-31' && $ageUp->year === $start->year) {
-                $meet->set('age_rule', 'age_on_dec31');
-            } elseif ($ageUp->equals($start)) {
-                $meet->set('age_rule', 'age_on_start_date');
-            } else {
-                $meet->set(['age_rule' => 'age_on_specific_date', 'age_rule_date' => $ageUp]);
-            }
-        }
         if ($meet->start_datetime === null && $start instanceof Date) {
             $meet->set('start_datetime', $start->format('Y-m-d') . ' 00:00:00');
         }
@@ -159,7 +204,7 @@ final class MeetEventsImport
             $meet->set('end_datetime', $fileMeet['end']->format('Y-m-d') . ' 23:59:00');
         }
         if ($meet->isDirty()) {
-            $meets->save($meet);
+            $this->fetchTable('Meets')->save($meet);
         }
     }
 
@@ -248,21 +293,5 @@ final class MeetEventsImport
         }
 
         return (int)$event->get('id');
-    }
-
-    /** The course a meet file names, as this database's row: S is a 25 m pool, L a 50 m one. */
-    private function courseId(string $course): ?int
-    {
-        $metres = match ($course) {
-            'L' => 50,
-            'S' => 25,
-            default => null,
-        };
-        if ($metres === null) {
-            return null;
-        }
-        $row = $this->fetchTable('SwimCourses')->find()->select(['id'])->where(['distance' => $metres])->first();
-
-        return $row !== null ? (int)$row->get('id') : null;
     }
 }

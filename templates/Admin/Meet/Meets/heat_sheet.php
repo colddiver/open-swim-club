@@ -117,7 +117,7 @@ function fmtMs(?int $cs): string {
                     $dist    = $def?->distance !== null ? ((int)$def->distance) . 'm' : '';
                     $stroke  = $def?->swim_stroke?->name ?? '';
                     $isRelay = !empty($def?->is_relay);
-                    $evtLabel = trim($mEvt->event_number . ' – ' . implode(' ', array_filter([$dist, $stroke])));
+                    $evtLabel = trim($mEvt->event_code . ' – ' . implode(' ', array_filter([$dist, $stroke])));
                 ?>
                 <tr>
                     <td class="align-middle">

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use ArrayObject;
+use Cake\Event\EventInterface;
 use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -78,6 +80,15 @@ class MeetSessionEventsTable extends Table
         ]);
     }
 
+    /** An event letter is stored as one capital, or not at all: `a` is `A`, blank is none. */
+    public function beforeMarshal(EventInterface $event, ArrayObject $data, ArrayObject $options): void
+    {
+        if (array_key_exists('event_letter', (array)$data)) {
+            $letter = strtoupper(trim((string)$data['event_letter']));
+            $data['event_letter'] = $letter === '' ? null : $letter;
+        }
+    }
+
     /**
      * Default validation rules.
      *
@@ -103,6 +114,10 @@ class MeetSessionEventsTable extends Table
         $validator
             ->nonNegativeInteger('event_number')
             ->allowEmptyString('event_number');
+
+        $validator
+            ->allowEmptyString('event_letter')
+            ->regex('event_letter', '/^[A-Z]$/', __('An event letter is one capital letter, A to Z.'));
 
         $validator
             ->nonNegativeInteger('age_min')

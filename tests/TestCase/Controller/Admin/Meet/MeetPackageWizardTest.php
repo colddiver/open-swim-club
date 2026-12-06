@@ -1,0 +1,336 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Test\TestCase\Controller\Admin\Meet;
+
+use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
+use Cake\Datasource\ConnectionManager;
+use Cake\ORM\TableRegistry;
+use Cake\TestSuite\IntegrationTestTrait;
+use Cake\Utility\Hash;
+use Laminas\Diactoros\UploadedFile;
+use PHPUnit\Framework\Attributes\WithoutErrorHandler;
+use ZipArchive;
+
+/**
+ * The host's meet package, from the wizard and from Entry Files.
+ *
+ * A new meet is filled in from it and gets its sessions and events from it when it is created;
+ * an existing one is compared with it, and changes only where somebody ticked.
+ */
+class MeetPackageWizardTest extends AppTestCase
+{
+    use IntegrationTestTrait;
+
+    /** A name no other test or the reference data uses, to find the meet the wizard makes. */
+    private const NAME = 'Package Wizard Test Open';
+    private const MEET = 97301;
+    private const ADMIN = '9c730000-0000-4000-8000-000000000001';
+
+    /**
+     * @var array<string, list<int>>
+     */
+    private array $added = [];
+
+    /**
+     * The highest swim event and definition ids before the test: the import makes the ones it needs,
+     * and they are taken away again, since other tests insert theirs under fixed ids.
+     *
+     * @var array<string, int>
+     */
+    private array $before = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->wipe();
+        $c = ConnectionManager::get('test');
+        foreach (['swim_events', 'swim_event_definitions'] as $table) {
+            $q = $c->selectQuery([], $table);
+            $this->before[$table] = (int)$q->select(['m' => $q->func()->max('id')])->execute()->fetchColumn(0);
+        }
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $this->ensure('swim_genders', [
+            ['id' => 1, 'applies_to_individuals' => 1, 'applies_to_events' => 1],
+            ['id' => 2, 'applies_to_individuals' => 1, 'applies_to_events' => 1],
+            ['id' => 3, 'applies_to_individuals' => 0, 'applies_to_events' => 1],
+        ]);
+        $this->ensure('swim_strokes', [
+            ['id' => 1, 'code' => 'FR'], ['id' => 2, 'code' => 'BK'], ['id' => 3, 'code' => 'BR'],
+            ['id' => 4, 'code' => 'FL'], ['id' => 5, 'code' => 'IM'], ['id' => 6, 'code' => 'MR'],
+        ]);
+        $this->ensure('swim_courses', [['id' => 1, 'distance' => 25], ['id' => 2, 'distance' => 50]]);
+        $this->ensure('swim_event_types', [['id' => 1]]);
+        $this->ensure('swim_relay_sizes', [['id' => 1, 'team_size' => 4]]);
+        $this->ensure('place_types', [['id' => 1]]);
+        $c->insert('users', [
+            'id' => self::ADMIN, 'username' => 'package-admin', 'email' => 'package-admin@example.test', 'password' => 'x',
+            'role' => 'superuser', 'is_superuser' => 1, 'active' => 1,
+            'first_name' => 'Package', 'last_name' => 'Tester', 'info_confirmed_at' => '2026-01-01 00:00:00',
+            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
+        ]);
+        $c->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+
+        $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
+        $this->enableCsrfToken();
+        $this->enableRetainFlashMessages();
+    }
+
+    protected function tearDown(): void
+    {
+        // A comparison left waiting keeps its events file; the test's own go with it.
+        foreach ((array)($_SESSION['MeetEventsFiles'] ?? []) as $token => $name) {
+            if (is_file(TMP . 'meet_events' . DS . $token)) {
+                unlink(TMP . 'meet_events' . DS . $token);
+            }
+        }
+        $this->wipe();
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        foreach ($this->added as $table => $ids) {
+            $c->deleteQuery($table)->where(['id IN' => $ids])->execute();
+        }
+        foreach ($this->before as $table => $max) {
+            $c->deleteQuery($table)->where(['id >' => $max])->execute();
+        }
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+        parent::tearDown();
+    }
+
+    #[WithoutErrorHandler]
+    public function testANewMeetIsMadeFromThePackage(): void
+    {
+        $this->post('/admin/meet/meets/wizard-read-package', ['meet_package' => self::upload(self::zip(), 'Meet Events.zip')]);
+        $this->keepSession();
+        $this->assertResponseOk();
+        $read = json_decode((string)$this->_response->getBody(), true);
+        $this->assertNotEmpty($read['token']);
+        $this->assertSame(self::NAME, $read['fields']['_translations[en][name]']);
+        $this->assertSame('2026-11-14T09:00', $read['fields']['start_datetime']);
+        $this->assertStringContainsString('3 events in 2 sessions', $read['summary']['events']);
+
+        // Step 1 as the page leaves it once the file has filled it in.
+        $step1 = ['_translations' => ['en' => ['name' => self::NAME]], '_events_token' => $read['token']];
+        foreach ($read['fields'] as $name => $value) {
+            if (!str_starts_with($name, '_translations')) {
+                $step1[$name] = str_replace('T', ' ', $value);
+            }
+        }
+        // The rest of the form, as the page posts it.
+        $step1 += ['place_type_id' => '1', 'place_id' => '', 'registration_change_deadline' => '', 'manager_name' => '', 'manager_email' => ''];
+        $this->post('/admin/meet/meets/wizard/1', $step1 + ['_wizard_action' => 'next']);
+        $this->keepSession();
+        $this->assertRedirectContains('/admin/meet/meets/wizard/4', 'sessions and events come from the file: steps 2 and 3 are skipped');
+        $rules = (array)Hash::get($_SESSION ?? [], 'MeetWizard.step4.rules');
+        $this->assertSame([6, 5, 1], array_column($rules, 'max_allowed'), 'the host’s limits are the rules step 4 shows');
+
+        $this->post('/admin/meet/meets/wizard/4', ['rules' => $rules, '_wizard_action' => 'create']);
+
+        $meet = TableRegistry::getTableLocator()->get('Meets')->find()
+            ->innerJoin(['t' => 'content_translations'], ['t.model' => 'Meets', 't.foreign_key = Meets.id', 't.field' => 'name', 't.content' => self::NAME])
+            ->firstOrFail();
+        $this->assertSame([1, 'age_on_dec31'], [$meet->get('swim_course_id'), $meet->get('age_rule')]);
+        $sessions = TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => $meet->get('id')])->all()->extract('id')->toList();
+        $this->assertCount(2, $sessions);
+        $this->assertSame(3, TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()->where(['meet_session_id IN' => $sessions])->count());
+        $this->assertSame(3, TableRegistry::getTableLocator()->get('MeetRuleGroups')->find()->where(['meet_id' => $meet->get('id')])->count());
+        $this->assertSame(50.0, (float)TableRegistry::getTableLocator()->get('MeetFees')->find()->where(['meet_id' => $meet->get('id'), 'fee_type' => 'base'])->firstOrFail()->get('amount'));
+        $this->assertRedirectContains('/admin/meet/meets/view/' . $meet->get('id'), 'nothing left to compare');
+        $this->assertSame([], glob(TMP . 'meet_events' . DS . $read['token']) ?: [], 'the file is gone once used');
+    }
+
+    #[WithoutErrorHandler]
+    public function testAMeetThatExistsChangesOnlyWhereTicked(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('meets', [
+            'id' => self::MEET, 'is_externally_hosted' => 1, 'has_club_registration' => 1, 'swim_course_id' => 2,
+            'start_datetime' => '2026-11-14 08:00:00', 'end_datetime' => '2026-11-15 17:00:00',
+            'registration_deadline' => '2026-10-24 23:59:00', 'is_published' => 0, 'age_rule' => 'age_on_start_date',
+        ]);
+        $c->insert('content_translations', ['model' => 'Meets', 'foreign_key' => self::MEET, 'field' => 'name', 'locale' => 'en', 'content' => self::NAME]);
+
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3.txt')]);
+        $this->keepSession();
+        $this->assertRedirectContains('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertFlashMessage('Read 3 events from the host’s file: 3 added, 0 updated, 0 already right.');
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
+        $this->assertSame([2, 'age_on_start_date'], [$meet->get('swim_course_id'), $meet->get('age_rule')], 'reading the events changes no detail of the meet');
+
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->keepSession();
+        $this->assertResponseContains('The host’s file says something else about this meet');
+        $this->assertResponseContains('value="course"');
+        $this->assertResponseContains('value="deadline"');
+
+        $this->post('/admin/meet/entry-files/apply-details/' . self::MEET, ['fields' => ['course', 'max_individual']]);
+        $this->keepSession();
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
+        $this->assertSame([1, '2026-10-24'], [$meet->get('swim_course_id'), $meet->get('registration_deadline')->format('Y-m-d')]);
+        $this->assertSame(1, TableRegistry::getTableLocator()->get('MeetRuleGroups')->find()->where(['meet_id' => self::MEET])->count());
+
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseNotContains('The host’s file says something else about this meet', 'the comparison is done with');
+    }
+
+    #[WithoutErrorHandler]
+    public function testInAHurryAMeetIsMadeFromThePackageAlone(): void
+    {
+        $this->post('/admin/meet/entry-files/start', ['meet_package' => self::upload(self::zip(true), 'Meet Events.zip')]);
+        $this->keepSession();
+        $this->assertRedirectContains('/admin/meet/entry-files/match/');
+        $token = basename((string)$this->_response->getHeaderLine('Location'));
+
+        $this->get('/admin/meet/entry-files/match/' . $token);
+        $this->keepSession();
+        $this->assertResponseOk();
+        $this->assertSame('new', $this->viewVariable('chosen'), 'no meet is on its dates, so a new one is offered');
+        $this->assertSame('Meet Package.pdf', $this->viewVariable('documentName'));
+
+        $this->post('/admin/meet/entry-files/match/' . $token, ['meet' => 'new', 'publish' => '0']);
+        $meet = TableRegistry::getTableLocator()->get('Meets')->find()
+            ->innerJoin(['t' => 'content_translations'], ['t.model' => 'Meets', 't.foreign_key = Meets.id', 't.field' => 'name', 't.content' => self::NAME])
+            ->firstOrFail();
+        $id = (int)$meet->get('id');
+        $this->assertRedirectContains('/admin/meet/entry-files/index/' . $id, 'straight to its entry file');
+        $this->assertSame([1, 1, 0, 1], [
+            (int)$meet->get('is_externally_hosted'), (int)$meet->get('has_club_registration'),
+            (int)$meet->get('is_published'), (int)$meet->get('swim_course_id'),
+        ]);
+        $this->assertSame('2026-11-14', $meet->get('start_datetime')->format('Y-m-d'));
+        $sessions = TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => $id])->all()->extract('id')->toList();
+        $this->assertSame(3, TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()->where(['meet_session_id IN' => $sessions])->count());
+        $this->assertSame(3, TableRegistry::getTableLocator()->get('MeetRuleGroups')->find()->where(['meet_id' => $id])->count());
+        $this->assertSame('Meet_Package.pdf', $meet->get('meet_package_file'), 'the package’s document is the meet’s');
+        $dir = WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS . $meet->get('meet_package_dir');
+        $this->assertFileExists($dir . DS . 'Meet_Package.pdf');
+        unlink($dir . DS . 'Meet_Package.pdf');
+        rmdir($dir);
+        $this->assertSame([], glob(TMP . 'meet_events' . DS . $token) ?: [], 'nothing of the package is left behind');
+    }
+
+    #[WithoutErrorHandler]
+    public function testInAHurryTheMeetOnTheSameDatesIsOffered(): void
+    {
+        $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
+
+        $this->post('/admin/meet/entry-files/start', ['meet_package' => self::upload(self::ev3(), 'Meet Events.ev3.txt')]);
+        $this->keepSession();
+        $token = basename((string)$this->_response->getHeaderLine('Location'));
+        $this->get('/admin/meet/entry-files/match/' . $token);
+        $this->keepSession();
+        $this->assertSame((string)self::MEET, $this->viewVariable('chosen'), 'same dates and name: it is offered first');
+        $this->assertResponseContains('A new meet, made from the file', 'a new one stays a choice');
+
+        $this->post('/admin/meet/entry-files/match/' . $token, ['meet' => (string)self::MEET]);
+        $this->assertRedirectContains('/admin/meet/entry-files/index/' . self::MEET);
+        $sessions = TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => self::MEET])->all()->extract('id')->toList();
+        $this->assertSame(3, TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()->where(['meet_session_id IN' => $sessions])->count());
+        $named = ConnectionManager::get('test')->selectQuery('foreign_key', 'content_translations')
+            ->where(['model' => 'Meets', 'field' => 'name', 'content' => self::NAME])->execute()->fetchAll();
+        $this->assertCount(1, $named, 'no second meet was made');
+    }
+
+    #[WithoutErrorHandler]
+    public function testAFileForOtherDatesIsNotReadIntoAMeet(): void
+    {
+        $this->insertMeet('2026-12-19 08:00:00', '2026-12-20 17:00:00');
+
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+        $this->assertRedirectContains('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertFlashMessageContains('so nothing was read into it');
+        $this->assertSame(0, TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => self::MEET])->count());
+    }
+
+    private function insertMeet(string $start, string $end): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('meets', [
+            'id' => self::MEET, 'is_externally_hosted' => 1, 'has_club_registration' => 1, 'swim_course_id' => 2,
+            'start_datetime' => $start, 'end_datetime' => $end, 'place_type_id' => 1,
+            'registration_deadline' => '2026-10-24 23:59:00', 'is_published' => 0, 'age_rule' => 'age_on_start_date',
+        ]);
+        $c->insert('content_translations', ['model' => 'Meets', 'foreign_key' => self::MEET, 'field' => 'name', 'locale' => 'en', 'content' => self::NAME]);
+    }
+
+    /**
+     * What the last request left in the session, for the next, as a browser would keep it.
+     *
+     * Read from `$_SESSION`, not the harness's session object: Cake closes the session after each
+     * request, and reopening it on the command line starts it empty. (A request that sets a flash
+     * message happens to write it all back first, which is why the redirects alone would pass.)
+     */
+    private function keepSession(): void
+    {
+        $this->session((array)($_SESSION ?? []));
+    }
+
+    private static function ev3(): string
+    {
+        return str_replace('Riverbend Fall Open;', self::NAME . ';', MeetEventsFileTest::EV3);
+    }
+
+    private static function zip(bool $withDocument = false): string
+    {
+        $path = (string)tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::OVERWRITE);
+        $zip->addFromString('Meet Events.ev3', self::ev3());
+        $zip->addFromString('Meet Events.hyv', MeetEventsFileTest::HYV);
+        if ($withDocument) {
+            $zip->addFromString('Meet Package.pdf', "%PDF-1.4\n%%EOF\n");
+        }
+        $zip->close();
+        $bytes = (string)file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
+
+    private static function upload(string $bytes, string $name): UploadedFile
+    {
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $bytes);
+        rewind($handle);
+
+        return new UploadedFile($handle, strlen($bytes), UPLOAD_ERR_OK, $name, 'application/octet-stream');
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows
+     */
+    private function ensure(string $table, array $rows): void
+    {
+        $c = ConnectionManager::get('test');
+        foreach ($rows as $row) {
+            if (!$c->selectQuery('id', $table)->where(['id' => $row['id']])->execute()->fetch()) {
+                $c->insert($table, $row);
+                $this->added[$table][] = (int)$row['id'];
+            }
+        }
+    }
+
+    private function wipe(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $meetIds = array_column($c->selectQuery('foreign_key', 'content_translations')
+            ->where(['model' => 'Meets', 'field' => 'name', 'content' => self::NAME])->execute()->fetchAll('num'), 0);
+        $meetIds[] = self::MEET;
+        $sessionIds = array_column($c->selectQuery('id', 'meet_sessions')->where(['meet_id IN' => $meetIds])->execute()->fetchAll('num'), 0);
+        if ($sessionIds) {
+            $c->deleteQuery('meet_session_events')->where(['meet_session_id IN' => $sessionIds])->execute();
+            $c->deleteQuery('meet_sessions')->where(['id IN' => $sessionIds])->execute();
+        }
+        foreach (['meet_rule_groups', 'meet_fees'] as $table) {
+            $c->deleteQuery($table)->where(['meet_id IN' => $meetIds])->execute();
+        }
+        $c->deleteQuery('content_translations')->where(['model' => 'Meets', 'foreign_key IN' => $meetIds])->execute();
+        $c->deleteQuery('meets')->where(['id IN' => $meetIds])->execute();
+        $c->deleteQuery('users')->where(['id' => self::ADMIN])->execute();
+        $c->deleteQuery('site_settings')->where(['setting_key' => 'locales'])->execute();
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+    }
+}

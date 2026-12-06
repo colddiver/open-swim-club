@@ -183,6 +183,7 @@ final class ClubEntryExport
                     $entries[] = [
                         'swimmer' => $swimmer->id,
                         'number' => $sessionEvent->event_number,
+                        'eventLetter' => $sessionEvent->event_letter,
                         'sex' => self::SEX[(int)$sessionEvent->swim_event->swim_gender_id] ?? 'X',
                         'distance' => (int)$this->metres($sessionEvent),
                         'stroke' => self::STROKE[$strokes[$definition->swim_stroke_id] ?? ''] ?? 1,
@@ -195,7 +196,11 @@ final class ClubEntryExport
             }
         }
 
-        usort($entries, fn(array $a, array $b): int => [$a['number'], $a['swimmer']] <=> [$b['number'], $b['swimmer']]);
+        usort(
+            $entries,
+            fn(array $a, array $b): int => [$a['number'], (string)$a['eventLetter'], $a['swimmer']]
+                <=> [$b['number'], (string)$b['eventLetter'], $b['swimmer']],
+        );
         [$relays, $droppedRelays] = $this->relays($swimmers, $strokes, $unnumbered);
 
         return $this->plan = [
@@ -224,8 +229,10 @@ final class ClubEntryExport
         return Sd3EntryFile::build(
             [
                 'name' => (string)$this->meet->name,
+                // Left blank, as Team Manager left them in the file REMS accepted: the team code is
+                // no longer province-and-club, and the meet's own city is not something we hold.
                 'city' => '',
-                'province' => strtoupper(substr($team['code'], 0, 2)),
+                'province' => '',
                 'start' => $start,
                 'end' => $this->meet->end_datetime ?? $start,
                 'course' => $this->course(),
@@ -338,6 +345,7 @@ final class ClubEntryExport
             $relays[] = [
                 'letter' => chr(ord('A') + min($letters[$sessionEvent->id] - 1, 25)),
                 'number' => $sessionEvent->event_number,
+                'eventLetter' => $sessionEvent->event_letter,
                 'sex' => self::SEX[(int)$sessionEvent->swim_event->swim_gender_id] ?? 'X',
                 'distance' => (int)$this->metres($sessionEvent),
                 'stroke' => self::RELAY_STROKE[$strokes[$definition->swim_stroke_id] ?? ''] ?? 6,

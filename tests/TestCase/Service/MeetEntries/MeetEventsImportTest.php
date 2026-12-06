@@ -79,8 +79,7 @@ class MeetEventsImportTest extends AppTestCase
         $this->assertSame('13:30', $session2->get('start_time')->format('H:i'));
 
         $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
-        $this->assertSame('age_on_dec31', $meet->get('age_rule'), 'the file’s age-up date is December 31');
-        $this->assertSame(1, $meet->get('swim_course_id'), 'short course');
+        $this->assertSame('age_on_start_date', $meet->get('age_rule'), 'the meet’s own details are a person’s choice (MeetDetailsFromFile)');
     }
 
     public function testReadingItAgainChangesNothing(): void
@@ -114,8 +113,30 @@ class MeetEventsImportTest extends AppTestCase
         $withoutTwo = preg_replace('/^2;2;.*\R/m', '', MeetEventsFileTest::EV3);
         $result = (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read((string)$withoutTwo, 'x.ev3'));
 
-        $this->assertSame([2], $result['notInFile']);
+        $this->assertSame(['2'], $result['notInFile']);
         $this->assertArrayHasKey(2, $this->events());
+    }
+
+    public function testEachAgeGroupBecomesItsOwnEvent(): void
+    {
+        $file = MeetEventsFile::read(MeetEventsFileTest::EV3_AGE_GROUPS, 'x.ev3');
+        $result = (new MeetEventsImport($this->meet()))->apply($file);
+
+        $this->assertSame(5, $result['added'], '1A, 1B and 1C are three events, not one overwritten twice');
+        $c = ConnectionManager::get('test');
+        $rows = $c->selectQuery(['mse.event_number', 'mse.event_letter', 'mse.age_min', 'mse.age_max'])
+            ->from(['mse' => 'meet_session_events'])
+            ->innerJoin(['ms' => 'meet_sessions'], ['ms.id = mse.meet_session_id'])
+            ->where(['ms.meet_id' => self::MEET])
+            ->orderBy(['mse.event_number' => 'ASC', 'mse.event_letter' => 'ASC'])
+            ->execute()->fetchAll('assoc');
+        $this->assertSame(
+            ['1A:0-8', '1B:0-8', '1C:9-10', '2:11-', '101U:280-'],
+            array_map(fn($r) => $r['event_number'] . $r['event_letter'] . ':' . (int)$r['age_min'] . '-' . $r['age_max'], $rows),
+        );
+
+        $again = (new MeetEventsImport($this->meet()))->apply($file);
+        $this->assertSame([0, 0, 5], [$again['added'], $again['updated'], $again['unchanged']], 'reading it again finds each group by its letter');
     }
 
     /** @return array<string, mixed> */

@@ -20,7 +20,7 @@ foreach ($sessionEvents as $se) {
     $seMap[$se->id] = [
         'label'   => $event->distance . 'm ' . ($stroke->name ?? '') . (!empty($event->gender_id) ? ' (' . ($event->gender->name ?? $event->gender_id) . ')' : ''),
         'session' => $se->meet_session->name ?? '',
-        'number'  => $se->event_number,
+        'number'  => $se->event_code,
     ];
 }
 

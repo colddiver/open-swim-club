@@ -50,6 +50,11 @@ tranche où tombe une personne, non.
 Modifier les bornes d'une tranche touche toutes les compétitions non encore réparties : c'est donc un
 travail de septembre, non de la semaine de la course.
 
+Ces tranches ne sont pas les groupes d'âge du fichier d'épreuves d'un hôte. Là, chaque groupe d'âge
+est une épreuve distincte, avec ses âges et une lettre après le numéro d'épreuve (`1A` filles de
+8 ans et moins, `1C` filles de 9-10 ans), et il arrive avec le fichier ; rien n'est à configurer ici
+pour lui.
+
 ## Les rôles de bénévoles
 
 *Administration → Gestion des compétitions → Rôles de bénévoles.*

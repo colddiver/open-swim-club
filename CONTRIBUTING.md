@@ -148,7 +148,7 @@ codebase.
     in a select or a where, and a subquery as a join table (`->innerJoin(['ps' => $subquery], …)`).
     Joins take arbitrary, non-equi conditions. `having()`, `union()` and window functions (`over()`)
     all exist.
-  - **Plain arrays instead of entities:** `disableHydration()`.
+  - **Plain arrays instead of entities:** `Table::unhydratedFind()` (`disableHydration()` is deprecated).
   - **Writes that should skip the behaviours:** `Table::updateAll()` / `deleteAll()` /
     `insertQuery()`. They skip behaviours exactly as raw SQL does, but with typed binds.
   - **The schema:** `getSchemaCollection()->listTablesWithoutViews()` / `describe()` cover columns

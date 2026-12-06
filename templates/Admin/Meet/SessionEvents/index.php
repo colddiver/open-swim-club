@@ -7,6 +7,7 @@ $this->assign('title', __('Meet Session Events'));
 $fields = [
     'meet_session.name'  => ['label' => __('Session'), 'hd' => true, 'sortable' => false],
     'event_number'       => ['label' => __('Event #')],
+    'event_letter'       => ['label' => __('Letter')],
     'meet_event.stroke.name' => ['label' => __('Meet Event'), 'hd' => true, 'sortable' => false],
     'is_open'            => ['label' => __('Open'), 'bool' => true],
 ];

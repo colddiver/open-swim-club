@@ -7,6 +7,12 @@ name: Image
 on:
   push:
     tags: ['v*', '[0-9]*']
+  # By hand (Actions → Image → Run workflow) for a release whose build didn't start or failed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build (for example 1.11.6)
+        required: true
 
 permissions:
   contents: read
@@ -17,11 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
 
       - name: Names
         id: names
         run: |
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
       - name: Build

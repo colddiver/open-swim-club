@@ -4,6 +4,8 @@ A CakePHP 5 application for managing swim club operations (meets, registrations,
 seasons, members, news, and more). Runs on PHP 8-FPM, Nginx, and MariaDB inside
 Docker. Uses **CakeDC/Users** for authentication.
 
+Project page: [www.colddiver.com/projects/open-swim-club](https://www.colddiver.com/projects/open-swim-club/)
+
 ---
 
 ## Table of Contents
@@ -494,16 +496,17 @@ bin/git-hooks/install     # sets core.hooksPath to bin/git-hooks
 git push --no-verify      # skip it deliberately, when you mean to
 ```
 
-If the app container is not running the hook says so and lets the push through — CI is still the
-backstop. Run `./bin/check` from the **host**: the coding-standard check needs `git`, which the app
-image does not carry, and everything else needs PHP 8.5 with the app's extensions and the test
-database, which the host does not have. The script works out the file list here and runs the checks
-in there.
+`bin/check` runs in the app container when it is up, and otherwise on this machine if it has PHP
+8.5 and a reachable test database (the development machines do). With neither it fails, and so
+does the push: a push is not let through unchecked. Run it from the **host** rather than from
+inside the container: the coding-standard check needs `git`, which the app image does not carry,
+so the script works out the file list here and runs the other checks in the container.
 
 ### What the gate runs
 
 | Step | Command | What it catches |
 |---|---|---|
+| PHP parity | `bin/check-php-parity.sh` | The Dockerfile's PHP and Composer's platform PHP disagreeing |
 | Coding standard | `composer cs-changed` | Style problems **on the lines you changed** |
 | Static analysis | `composer stan` | Undefined methods, impossible types, dead branches |
 | Tests | `composer test` | Regressions in the behaviour under test |
@@ -1458,9 +1461,9 @@ below, followed by a rebuild — not something that happens on its own.
 PHP is declared in **two** places that must always agree: the `Dockerfile` base image
 (what dev and prod actually run) and `composer.json` → `config.platform.php` (the PHP
 version Composer resolves `composer.lock` against). If they drift, the prod image build
-would `composer install` a lockfile resolved for the wrong PHP. A CI check enforces
-this — `bin/check-php-parity.sh`, run by `.gitea/workflows/php-version-parity.yml` —
-and fails the push/PR on any mismatch. You can run it locally too.
+would `composer install` a lockfile resolved for the wrong PHP. `bin/check-php-parity.sh`
+enforces this: it is the first step of `bin/check`, so the pre-push hook refuses a push on
+any mismatch. You can run it on its own too.
 
 To upgrade (example: 8.5 → 8.6):
 

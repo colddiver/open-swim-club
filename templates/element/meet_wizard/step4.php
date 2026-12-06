@@ -70,7 +70,9 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
     <i class="bi bi-lock-fill mt-1 flex-shrink-0"></i>
     <div>
         <strong><?= __('Registration rules are locked') ?></strong><br>
-        <span class="small"><?= __('Swimmer registrations exist for this meet. Registration rules cannot be changed. Changes to this step will not be saved.') ?></span>
+        <span class="small"><?= ($wizardData['_locks']['sessionsReason'] ?? null) === 'events_file'
+            ? __('This meet’s events came from the host’s meet events file, in age groups these screens cannot show. Rules are saved with the sessions, so they cannot be changed here either until that is supported. Changes to this step will not be saved.')
+            : __('Swimmer registrations exist for this meet. Registration rules cannot be changed. Changes to this step will not be saved.') ?></span>
     </div>
 </div>
 <?php endif; ?>

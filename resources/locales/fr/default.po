@@ -32131,3 +32131,280 @@ msgstr "{0}, mais ce site est écrit pour {1}. Les événements peuvent arriver 
 
 msgid "A webhook keeps the API version it was registered under for good. Replacing it registers a new one on the version this site is written for."
 msgstr "Un webhook garde pour toujours la version d’API sous laquelle il a été inscrit. Le remplacer en inscrit un nouveau sur la version pour laquelle ce site est écrit."
+
+msgid "An event letter is one capital letter, A to Z."
+msgstr "La lettre d’une épreuve est une seule majuscule, de A à Z."
+
+msgid "The club’s code as the governing body knows it, without the province (such as RAC)"
+msgstr "Le code du club tel que l’organisme dirigeant le connaît, sans la province (par exemple RAC)"
+
+msgid "Age-group letter"
+msgstr "Lettre du groupe d’âge"
+
+msgid "The letter after the host’s event number, as in 1A or 101U. Leave it blank when there is none."
+msgstr "La lettre qui suit le numéro d’épreuve de l’hôte, comme dans 1A ou 101U. Laissez vide s’il n’y en a pas."
+
+msgid "Letter"
+msgstr "Lettre"
+
+msgid "This meet’s events came from the host’s meet events file, in age groups these screens cannot show, and saving them here would lose some. Change sessions and events by reading the file again on Entry Files. Changes to this step will not be saved."
+msgstr "Les épreuves de cette compétition viennent du fichier d’épreuves de l’hôte, en groupes d’âge que ces écrans ne peuvent pas afficher, et les enregistrer ici en ferait perdre. Pour modifier les sessions et les épreuves, relisez le fichier dans Fichiers d’inscriptions. Les modifications apportées à cette étape ne seront pas enregistrées."
+
+msgid "This meet’s events came from the host’s meet events file, in age groups these screens cannot show. Rules are saved with the sessions, so they cannot be changed here either until that is supported. Changes to this step will not be saved."
+msgstr "Les épreuves de cette compétition viennent du fichier d’épreuves de l’hôte, en groupes d’âge que ces écrans ne peuvent pas afficher. Les règles sont enregistrées avec les sessions ; elles ne peuvent donc pas non plus être modifiées ici tant que ce n’est pas pris en charge. Les modifications apportées à cette étape ne seront pas enregistrées."
+
+msgid "A username is 3 to 30 letters or digits, and may use dots, hyphens and underscores. No spaces."
+msgstr "Un nom d’utilisateur compte de 3 à 30 lettres ou chiffres, et peut contenir des points, des traits d’union et des traits de soulignement. Pas d’espaces."
+
+msgid "3 to 30 letters or digits; dots, hyphens and underscores are fine. No spaces."
+msgstr "De 3 à 30 lettres ou chiffres ; points, traits d’union et traits de soulignement acceptés. Pas d’espaces."
+
+msgid "Confirm your email address"
+msgstr "Confirmez votre adresse courriel"
+
+msgid "One more click: press the button to confirm this address and finish creating your account."
+msgstr "Encore un clic : appuyez sur le bouton pour confirmer cette adresse et terminer la création de votre compte."
+
+msgid "Confirm my address"
+msgstr "Confirmer mon adresse"
+
+msgid "If you did not sign up, close this page: nothing happens unless the button is pressed."
+msgstr "Si vous ne vous êtes pas inscrit, fermez cette page : rien ne se passe tant que le bouton n’est pas utilisé."
+
+msgid "This link has expired. Ask for a new one and use it soon after it arrives."
+msgstr "Ce lien a expiré. Demandez-en un nouveau et utilisez-le peu après sa réception."
+
+msgid "Send me a new link"
+msgstr "M’envoyer un nouveau lien"
+
+msgid "This link has already been used, or it is not a link we sent. If your address is confirmed, you can sign in."
+msgstr "Ce lien a déjà été utilisé, ou ce n’est pas un lien que nous avons envoyé. Si votre adresse est confirmée, vous pouvez vous connecter."
+
+msgid "That has no meet events file (.ev3 or .hyv) in it."
+msgstr "Il ne contient aucun fichier d’épreuves (.ev3 ou .hyv)."
+
+msgid "That comparison has expired. Read the file again."
+msgstr "Cette comparaison a expiré. Relisez le fichier."
+
+msgid "The meet now says what the host’s file says in {0} fields."
+msgstr "La compétition reprend maintenant le fichier de l’hôte pour {0} champs."
+
+msgid "Nothing was changed."
+msgstr "Rien n’a été modifié."
+
+msgid "The file’s pool, {0} ({1}), is not one of the club’s places yet. Choose it, or add it with +."
+msgstr "La piscine du fichier, {0} ({1}), ne fait pas encore partie des endroits du club. Choisissez-la, ou ajoutez-la avec +."
+
+msgid "The deadline is the host’s, as it was when the file was made. Check the meet’s page, and leave the club time to send its entries."
+msgstr "La date limite est celle de l’hôte au moment où le fichier a été produit. Vérifiez la page de la compétition, et laissez au club le temps d’envoyer ses inscriptions."
+
+msgid "{0} events in one session. They are created from the file when the meet is saved."
+msgid_plural "{0} events in {1} sessions. They are created from the file when the meet is saved."
+msgstr[0] "{0} épreuves en une session. Elles sont créées à partir du fichier quand la compétition est enregistrée."
+msgstr[1] "{0} épreuves en {1} sessions. Elles sont créées à partir du fichier quand la compétition est enregistrée."
+
+msgid "Age on {0}"
+msgstr "Âge au {0}"
+
+msgid "Fee per individual event"
+msgstr "Frais par épreuve individuelle"
+
+msgid "Most events per swimmer"
+msgstr "Nombre maximal d’épreuves par nageur"
+
+msgid "Most individual events per swimmer"
+msgstr "Nombre maximal d’épreuves individuelles par nageur"
+
+msgid "Most relays per swimmer"
+msgstr "Nombre maximal de relais par nageur"
+
+msgid "At most {0} individual events (the host’s limit)."
+msgstr "Au plus {0} épreuves individuelles (limite de l’hôte)."
+
+msgid "At most {0} relays (the host’s limit)."
+msgstr "Au plus {0} relais (limite de l’hôte)."
+
+msgid "At most {0} events in all (the host’s limit)."
+msgstr "Au plus {0} épreuves en tout (limite de l’hôte)."
+
+msgid "That file is not the kind its name says it is."
+msgstr "Ce fichier n’est pas du type qu’annonce son nom."
+
+msgid "Choose the meet package as you downloaded it: the zip, or the file ending in .ev3 or .hyv (some browsers add .txt). Reading it gives this meet the host’s events under the host’s numbers, which the entry file has to quote. It adds and corrects events; it never removes one. Where the file says something else about the meet itself, you choose what to change."
+msgstr "Choisissez la trousse de compétition telle que vous l’avez téléchargée : le zip, ou le fichier se terminant par .ev3 ou .hyv (certains navigateurs ajoutent .txt). La lire donne à cette compétition les épreuves de l’hôte sous ses numéros, que le fichier d’inscriptions doit reprendre. Elle ajoute et corrige des épreuves, sans jamais en retirer. Là où le fichier dit autre chose de la compétition elle-même, vous choisissez ce qui change."
+
+msgid "Meet package"
+msgstr "Trousse de compétition"
+
+msgid "The host’s file says something else about this meet"
+msgstr "Le fichier de l’hôte dit autre chose de cette compétition"
+
+msgid "Leave it as it is"
+msgstr "Laisser tel quel"
+
+msgid "Tick what this meet should take from the file. The deadline and fees are not ticked: the club’s deadline is usually earlier than the host’s, what it charges is its own, and a host that moves its deadline does not always make the file again."
+msgstr "Cochez ce que cette compétition doit reprendre du fichier. La date limite et les frais ne sont pas cochés : la date limite du club précède habituellement celle de l’hôte, les frais qu’il demande lui appartiennent, et un hôte qui repousse sa date limite ne refait pas toujours le fichier."
+
+msgid "Take it"
+msgstr "Reprendre"
+
+msgid "This meet"
+msgstr "Cette compétition"
+
+msgid "The host’s file"
+msgstr "Le fichier de l’hôte"
+
+msgid "Update the meet"
+msgstr "Mettre à jour la compétition"
+
+msgid "Compare with the host’s meet package"
+msgstr "Comparer avec la trousse de compétition de l’hôte"
+
+msgid "Start from the host’s meet package"
+msgstr "Partir de la trousse de compétition de l’hôte"
+
+msgid "Read the package again: where it differs from this meet, each field offers the file’s value, and new or corrected events are saved with the meet."
+msgstr "Relisez la trousse : là où elle diffère de cette compétition, chaque champ propose la valeur du fichier, et les épreuves nouvelles ou corrigées sont enregistrées avec la compétition."
+
+msgid "For a meet another club hosts: the zip, .ev3 or .ev3.txt, as you downloaded it. The meet’s details are filled in from it, and its events are created when you save."
+msgstr "Pour une compétition organisée par un autre club : le zip, le .ev3 ou le .ev3.txt, tel que vous l’avez téléchargé. Les renseignements de la compétition en sont tirés, et ses épreuves sont créées à l’enregistrement."
+
+msgid "Choose the package"
+msgstr "Choisir la trousse"
+
+msgid "The host’s meet events file is read. Its events are saved with the meet."
+msgstr "Le fichier d’épreuves de l’hôte est lu. Ses épreuves sont enregistrées avec la compétition."
+
+msgid "Reading the package…"
+msgstr "Lecture de la trousse…"
+
+msgid "Read. Fields filled in from the host’s file are marked; where a field already said something else, the file’s value is offered under it."
+msgstr "Lue. Les champs remplis à partir du fichier de l’hôte sont marqués; là où un champ indiquait déjà autre chose, la valeur du fichier est proposée en dessous."
+
+msgid "Read. Where this meet differs from the host’s file, the file’s value is offered under the field."
+msgstr "Lue. Là où cette compétition diffère du fichier de l’hôte, la valeur du fichier est proposée sous le champ."
+
+msgid "There was no meet events file in it, so nothing was filled in."
+msgstr "Elle ne contenait aucun fichier d’épreuves; rien n’a donc été rempli."
+
+msgid "The host’s file says: {0}"
+msgstr "Le fichier de l’hôte indique : {0}"
+
+msgid "Use it"
+msgstr "L’utiliser"
+
+msgid "Added as rules on the Registration Rules step: {0}"
+msgstr "Ajoutées comme règles à l’étape Règles d’inscription : {0}"
+
+msgid "After you save, Entry Files offers anything else the file says differently, such as its limits and fees."
+msgstr "Après l’enregistrement, Fichiers d’inscriptions propose tout ce que le fichier indique autrement, comme ses limites et ses frais."
+
+msgid "The meet document {0} is attached."
+msgstr "Le document de la compétition {0} est joint."
+
+msgid "Left out of the package: {0}"
+msgstr "Laissés de côté dans la trousse : {0}"
+
+msgid "The package could not be read: {0}"
+msgstr "La trousse n’a pas pu être lue : {0}"
+
+msgid "Enter a meet from its package"
+msgstr "Inscrire à une compétition depuis sa trousse"
+
+msgid "That package is no longer here. Choose it again."
+msgstr "Cette trousse n’est plus disponible. Choisissez-la de nouveau."
+
+msgid "The meet {0} is made from the host’s file."
+msgstr "La compétition {0} est créée à partir du fichier de l’hôte."
+
+msgid "Choose one of the meets offered, or a new one."
+msgstr "Choisissez une des compétitions proposées, ou une nouvelle."
+
+msgid "The host’s file is for other dates than this meet’s, so its events were not read in."
+msgstr "Le fichier de l’hôte porte sur d’autres dates que celles de cette compétition; ses épreuves n’ont donc pas été lues."
+
+msgid "That file is for {0}, on {1}; this meet is on {2}, so nothing was read into it. If the host moved the meet, change its dates first. If it is another meet, enter it from its package."
+msgstr "Ce fichier porte sur {0}, le {1}; cette compétition a lieu le {2}, donc rien n’y a été lu. Si l’hôte a déplacé la compétition, changez d’abord ses dates. S’il s’agit d’une autre compétition, inscrivez-vous-y depuis sa trousse."
+
+msgid "Meet from the host’s file"
+msgstr "Compétition tirée du fichier de l’hôte"
+
+msgid "the same dates"
+msgstr "les mêmes dates"
+
+msgid "dates that overlap"
+msgstr "des dates qui se chevauchent"
+
+msgid "dates a day apart"
+msgstr "des dates à un jour d’écart"
+
+msgid "the same pool"
+msgstr "la même piscine"
+
+msgid "a name like the file’s"
+msgstr "un nom semblable à celui du fichier"
+
+msgid "{0} of its event numbers is in the file"
+msgid_plural "{0} of its event numbers are in the file"
+msgstr[0] "{0} de ses numéros d’épreuve figure dans le fichier"
+msgstr[1] "{0} de ses numéros d’épreuve figurent dans le fichier"
+
+msgid "It has {0}."
+msgstr "Elle a {0}."
+
+msgid "A new meet, made from the file"
+msgstr "Une nouvelle compétition, créée à partir du fichier"
+
+msgid "Somebody else hosts it and the club enters it, with the file’s dates, pool, deadline, fees and limits."
+msgstr "Un autre club l’organise et le club y inscrit ses nageurs, avec les dates, la piscine, la date limite, les frais et les limites du fichier."
+
+msgid "the host’s, as it was when the file was made"
+msgstr "celle de l’hôte, au moment où le fichier a été produit"
+
+msgid "Document"
+msgstr "Document"
+
+msgid "Left out"
+msgstr "Laissés de côté"
+
+msgid "Which meet is it?"
+msgstr "De quelle compétition s’agit-il?"
+
+msgid "These meets are on or next to the file’s dates, the likeliest first. Two meets on one weekend do happen, so check it is the same meet. Its events are added and corrected from the file; an event a swimmer has entered keeps its swim."
+msgstr "Ces compétitions ont lieu aux dates du fichier ou tout près, la plus probable en premier. Deux compétitions la même fin de semaine, cela arrive : vérifiez qu’il s’agit bien de la même. Ses épreuves sont ajoutées et corrigées à partir du fichier; une épreuve à laquelle un nageur est inscrit garde sa course."
+
+msgid "No meet here is on or next to the file’s dates."
+msgstr "Aucune compétition ici n’a lieu aux dates du fichier ou tout près."
+
+msgid "Publish it, so members can register for it themselves"
+msgstr "La publier, pour que les membres puissent s’y inscrire eux-mêmes"
+
+msgid "Use this meet"
+msgstr "Utiliser cette compétition"
+
+msgid "{0} swimmer entered"
+msgid_plural "{0} swimmers entered"
+msgstr[0] "{0} nageur inscrit"
+msgstr[1] "{0} nageurs inscrits"
+
+msgid "{0} event"
+msgid_plural "{0} events"
+msgstr[0] "{0} épreuve"
+msgstr[1] "{0} épreuves"
+
+msgid "{0} events in one session"
+msgid_plural "{0} events in {1} sessions"
+msgstr[0] "{0} épreuves en une session"
+msgstr[1] "{0} épreuves en {1} sessions"
+
+msgid "For a meet the club has to enter soon and never set up, or set up without the host’s events. Choose the package, and the next page offers the meet already here on its dates, or makes a new one from the file. Either way you land on its entry file."
+msgstr "Pour une compétition à laquelle le club doit bientôt s’inscrire et qui n’a jamais été configurée, ou l’a été sans les épreuves de l’hôte. Choisissez la trousse : la page suivante propose la compétition déjà présente à ces dates, ou en crée une nouvelle à partir du fichier. Dans les deux cas, vous arrivez à son fichier d’inscriptions."
+
+msgid "The host’s meet package"
+msgstr "La trousse de compétition de l’hôte"
+
+msgid "As you downloaded it: the zip, or the file ending in .ev3 or .hyv (some browsers add .txt). Only the events file and the meet’s document are kept from it."
+msgstr "Telle que vous l’avez téléchargée : le zip, ou le fichier se terminant par .ev3 ou .hyv (certains navigateurs ajoutent .txt). Seuls le fichier d’épreuves et le document de la compétition en sont conservés."
+
+msgid "Read the package"
+msgstr "Lire la trousse"

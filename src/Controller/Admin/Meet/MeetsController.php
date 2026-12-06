@@ -5,16 +5,24 @@ namespace App\Controller\Admin\Meet;
 
 use App\Controller\AppController;
 use App\Lib\SwimTime;
+use App\Model\Entity\Meet;
 use App\Model\Table\MeetsTable;
 use App\Service\Cms\VisualBlocks;
 use App\Service\GoverningBodyName;
+use App\Service\MeetEntries\MeetDetailsFromFile;
+use App\Service\MeetEntries\MeetEventsImport;
+use App\Service\MeetEntries\MeetMatches;
+use App\Service\MeetEntries\MeetPackage;
+use App\Service\MeetEntries\PendingEventsFiles;
 use Cake\Core\Configure;
+use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\ORM\Query\SelectQuery;
 use DateTimeImmutable;
 use Psr\Http\Message\UploadedFileInterface;
+use RuntimeException;
 
 /**
  * Meets Controller
@@ -47,13 +55,7 @@ class MeetsController extends AppController
      * Which meet document types may be attached, by extension, and how each one's file begins.
      * `doc`/`xls` are OLE compound files and `docx`/`xlsx` are zips.
      */
-    private const PACKAGE_SIGNATURES = [
-        'pdf' => '%PDF-',
-        'doc' => "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1",
-        'xls' => "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1",
-        'docx' => "PK\x03\x04",
-        'xlsx' => "PK\x03\x04",
-    ];
+    private const PACKAGE_SIGNATURES = MeetPackage::DOCUMENT_SIGNATURES;
 
     use MailerAwareTrait;
 
@@ -356,7 +358,7 @@ class MeetsController extends AppController
      * Returns the ordered list of active wizard steps based on hosting type.
      * External meets skip sessions/events/rules/volunteering/products (steps 2–6).
      */
-    private function _getActiveSteps(array $wizardData): array
+    private function _getActiveSteps(array $wizardData, bool $eventsFromFile = false): array
     {
         $s1         = $wizardData['step1'] ?? [];
         $isExternal = !empty($s1['is_externally_hosted']) && $s1['is_externally_hosted'] !== '0';
@@ -364,6 +366,9 @@ class MeetsController extends AppController
 
         if (!$isExternal) {
             return [1, 2, 3, 4, 5, 6, 7, 8];
+        }
+        if ($isClubReg && $eventsFromFile) {
+            return [1, 4, 6, 8]; // sessions and events come from the host's file
         }
         if ($isClubReg) {
             return [1, 2, 3, 4, 6, 8]; // skip Volunteering (5) and Financials (7)
@@ -386,10 +391,17 @@ class MeetsController extends AppController
             unset($postData['meet_package_file']);
 
             $wizardData["step{$step}"] = $postData;
+            $eventsFile = $this->wizardEventsFile($wizardData);
+            if ($step === 1 && $eventsFile !== null && !isset($wizardData['step4'])) {
+                // The host's limits, as rules the next steps show and can change.
+                $wizardData['step4'] = ['rules' => MeetDetailsFromFile::wizardRules(
+                    (new MeetDetailsFromFile())->proposal($eventsFile),
+                )];
+            }
             $session->write('MeetWizard', $wizardData);
 
             // Recompute after possibly changing step1 hosting-type radios.
-            $activeSteps = $this->_getActiveSteps($wizardData);
+            $activeSteps = $this->_getActiveSteps($wizardData, $eventsFile !== null);
             $stepPos     = array_search($step, $activeSteps);
             $isLastStep  = $stepPos !== false && $stepPos === count($activeSteps) - 1;
 
@@ -403,7 +415,7 @@ class MeetsController extends AppController
             }
         }
 
-        $activeSteps = $this->_getActiveSteps($wizardData);
+        $activeSteps = $this->_getActiveSteps($wizardData, $this->wizardEventsFile($wizardData) !== null);
         $totalSteps  = count($activeSteps);
 
         $swimCourses = $this->fetchTable('SwimCourses')
@@ -603,6 +615,10 @@ class MeetsController extends AppController
         $s6 = $data['step6'] ?? [];   // Store Products
         $s7 = $data['step7'] ?? [];   // Fees
         $s8 = $data['step8'] ?? [];   // Widget
+        if ($this->wizardEventsFile($data) !== null) {
+            // Steps 2 and 3 were skipped: the sessions and events are the host's file's.
+            $s2 = $s3 = [];
+        }
 
         $userId = $this->request->getAttribute('identity')?->id ?? null;
 
@@ -920,7 +936,8 @@ class MeetsController extends AppController
 
         $this->request->getSession()->delete('MeetWizard');
         $this->Flash->success(__('The meet has been created successfully.'));
-        return $this->redirect(['action' => 'view', $meetId]);
+
+        return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
     }
 
     /**
@@ -1126,6 +1143,180 @@ class MeetsController extends AppController
         $this->viewBuilder()->setTemplate('edit_wizard');
 
         return null;
+    }
+
+    /**
+     * AJAX: read the host's meet package -- the zip as downloaded, a bare `.ev3`/`.hyv` (`.txt`
+     * or not), or its PDF -- for step 1 of either wizard.
+     *
+     * The meet's document, if the package has one, is stored as an uploaded one is. The events file
+     * is kept for the save (PendingEventsFiles), and what it says about the meet comes back as step
+     * 1's own field values, for the page to fill the blanks with and offer where they differ.
+     *
+     * Returns JSON: {fields, summary, token, dir, file, ignored} or {error}.
+     * POST /admin/meet/meets/wizard-read-package
+     */
+    public function wizardReadPackage(): Response
+    {
+        $this->request->allowMethod('post');
+        $this->autoRender = false;
+        $json = fn(array $body): Response => $this->response->withType('application/json')
+            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
+
+        $upload = $this->request->getData('meet_package');
+        if (!$upload instanceof UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK) {
+            return $json(['error' => __('No file uploaded or upload error.')]);
+        }
+        try {
+            $package = MeetPackage::open((string)$upload->getStream(), (string)$upload->getClientFilename());
+        } catch (RuntimeException $e) {
+            return $json(['error' => $e->getMessage()]);
+        }
+
+        $body = [
+            'fields' => [], 'summary' => null, 'token' => null, 'dir' => null, 'file' => null,
+            'ignored' => $package['ignored'],
+        ];
+        $document = $package['document'];
+        if ($document !== null) {
+            $stored = $this->storePackageDocument($document['name'], $document['extension'], $document['bytes']);
+            if ($stored !== null) {
+                [$body['dir'], $body['file']] = $stored;
+            }
+        }
+        if ($package['events'] !== null) {
+            $pending = new PendingEventsFiles($this->request->getSession());
+            $token = $pending->put($package['events']['name'], $package['events']['bytes']);
+            $file = $pending->read($token);
+            if ($file !== null) {
+                $proposal = (new MeetDetailsFromFile())->proposal($file);
+                $body['token'] = $token;
+                $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
+                $body['fields'] = MeetDetailsFromFile::wizardFields($proposal, $locales);
+                $body['summary'] = $this->packageSummary($proposal);
+            }
+        }
+
+        return $json($body);
+    }
+
+    /**
+     * What the file brings that step 1 has no field for, in sentences for the page.
+     *
+     * @param array<string, mixed> $proposal MeetDetailsFromFile::proposal()
+     * @return array{events: string, place: string|null, deadline: string|null, limits: list<string>}
+     */
+    private function packageSummary(array $proposal): array
+    {
+        $limits = array_map(
+            fn(array $rule): string => (string)$rule['description'],
+            MeetDetailsFromFile::wizardRules($proposal),
+        );
+
+        return [
+            'events' => __n(
+                '{0} events in one session. They are created from the file when the meet is saved.',
+                '{0} events in {1} sessions. They are created from the file when the meet is saved.',
+                $proposal['sessions'],
+                $proposal['events'],
+                $proposal['sessions'],
+            ),
+            'place' => $proposal['placeId'] === null && $proposal['facility'] !== ''
+                ? __(
+                    'The file’s pool, {0} ({1}), is not one of the club’s places yet. Choose it, or add it with +.',
+                    $proposal['facility'],
+                    $proposal['address'] ?: '—',
+                )
+                : null,
+            'deadline' => $proposal['deadline'] !== null
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                ? __('The deadline is the host’s, as it was when the file was made. Check the meet’s page, and leave the club time to send its entries.')
+                : null,
+            'limits' => $limits,
+        ];
+    }
+
+    /**
+     * The step 1 data's events file, if the wizard read one and the meet is entered through the club.
+     *
+     * @param array<string, mixed> $wizardData
+     * @return array{meet: array<string, mixed>, events: list<array<string, mixed>>, format: string}|null
+     */
+    private function wizardEventsFile(array $wizardData): ?array
+    {
+        $s1 = $wizardData['step1'] ?? [];
+        $clubEntered = (string)($s1['is_externally_hosted'] ?? '0') === '1'
+            && (string)($s1['has_club_registration'] ?? '0') === '1';
+        $token = (string)($s1['_events_token'] ?? '');
+        if (!$clubEntered || $token === '') {
+            return null;
+        }
+
+        return (new PendingEventsFiles($this->request->getSession()))->read($token);
+    }
+
+    /**
+     * After a wizard has saved the meet: its events from the host's file, if one was read; then
+     * Entry Files, if the file still says something the meet does not, or null to go on as usual.
+     *
+     * @param array<string, mixed> $wizardData
+     */
+    private function eventsFromWizardFile(EntityInterface $saved, array $wizardData): ?Response
+    {
+        $file = $this->wizardEventsFile($wizardData);
+        if ($file === null) {
+            return null;
+        }
+        $token = (string)$wizardData['step1']['_events_token'];
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $meet = $this->fetchTable('Meets')->get($saved->get('id'));
+        assert($meet instanceof Meet);
+        $details = new MeetDetailsFromFile();
+        if (!MeetMatches::datesFit($meet, $details->proposal($file))) {
+            // A file for other dates is another meet's: its events are not this one's to take.
+            $pending->forget($token);
+            $this->Flash->warning(
+                __('The host’s file is for other dates than this meet’s, so its events were not read in.'),
+            );
+
+            return null;
+        }
+
+        $summary = MeetEventsImport::summary($file, (new MeetEventsImport($meet))->apply($file));
+        $this->Flash->success($summary['done']);
+        foreach ($summary['warnings'] as $warning) {
+            $this->Flash->warning($warning);
+        }
+
+        if ($details->differences($this->fetchTable('Meets')->get($meet->id), $details->proposal($file)) === []) {
+            $pending->forget($token);
+
+            return null;
+        }
+        $pending->compareLater((int)$meet->id, $token);
+
+        return $this->redirect(['controller' => 'EntryFiles', 'action' => 'index', $meet->id]);
+    }
+
+    /**
+     * Store a meet document where the wizard's documents live, as [dir, file]; null if it cannot be.
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    private function storePackageDocument(string $original, string $extension, string $bytes): ?array
+    {
+        $stored = MeetPackage::storeDocument($original, $extension, $bytes);
+        if ($stored === null) {
+            return null;
+        }
+        [$uuid] = $stored;
+        // Only folders uploaded in this session (or the meet's own) are taken at save, see packageFromWizard().
+        $session = $this->request->getSession();
+        $uploaded = (array)$session->read('MeetPackageUploads');
+        $uploaded[] = $uuid;
+        $session->write('MeetPackageUploads', array_slice($uploaded, -20));
+
+        return $stored;
     }
 
     /**
@@ -1338,7 +1529,11 @@ class MeetsController extends AppController
                 'MeetSessions' => fn($q) => $q
                     ->find('translations')
                     ->contain([
-                        'MeetSessionEvents' => fn($q2) => $q2->orderBy(['MeetSessionEvents.display_order' => 'ASC', 'MeetSessionEvents.event_number' => 'ASC']),
+                        'MeetSessionEvents' => fn($q2) => $q2->orderBy([
+                            'MeetSessionEvents.display_order' => 'ASC',
+                            'MeetSessionEvents.event_number' => 'ASC',
+                            'MeetSessionEvents.event_letter' => 'ASC',
+                        ]),
                         'MeetSessionRoleRequirements',
                         'MeetEventCombos' => fn($q2) => $q2
                             ->find('translations')
@@ -1696,28 +1891,29 @@ class MeetsController extends AppController
         $locks = $this->_computeLocks($meetId);
 
         // --- Clear existing child data, then selectively recreate ---
-        // The ages each event is open to are not on the wizard's screens: they come from the host's
-        // meet events file (Entry Files). Kept by event number and swim event, so rebuilding the
-        // sessions below does not forget them.
+        // The ages each event is open to, and the letter of its age group, are not on the wizard's
+        // screens: they come from the host's meet events file (Entry Files). Kept by event number
+        // and swim event, so rebuilding the sessions below does not forget them. (A meet with two
+        // age groups of one swim event in a session never gets here: see _eventsBeyondWizard().)
         $agesByEvent = [];
         $oldSessionIds = $locks['sessions'] ? [] : $sessionsTable->find()
             ->select(['MeetSessions.id'])->where(['MeetSessions.meet_id' => $meetId])->all()->extract('id')->toList();
         if ($oldSessionIds) {
             foreach (
                 $sessionEventsTable->find()
-                    ->select(['event_number', 'swim_event_id', 'age_min', 'age_max'])
+                    ->select(['event_number', 'event_letter', 'swim_event_id', 'age_min', 'age_max'])
                     ->where([
                         'meet_session_id IN' => $oldSessionIds,
-                        'OR' => ['age_min IS NOT' => null, 'age_max IS NOT' => null],
+                        'OR' => ['age_min IS NOT' => null, 'age_max IS NOT' => null, 'event_letter IS NOT' => null],
                     ])
                     ->all() as $old
             ) {
                 $key = $old->get('event_number') . ':' . $old->get('swim_event_id');
-                $agesByEvent[$key] = [$old->get('age_min'), $old->get('age_max')];
+                $agesByEvent[$key] = [$old->get('age_min'), $old->get('age_max'), $old->get('event_letter')];
             }
         }
         $agesFor = function (array $a, mixed $swimEventId) use ($agesByEvent): array {
-            return $agesByEvent[($a['event_number'] ?: '') . ':' . $swimEventId] ?? [null, null];
+            return $agesByEvent[($a['event_number'] ?: '') . ':' . $swimEventId] ?? [null, null, null];
         };
         if (!$locks['sessions']) {
             // 1. Role requirements (no ORM cascade from sessions)
@@ -1828,6 +2024,7 @@ class MeetsController extends AppController
                     'event_number'  => $a['event_number'] ?: null,
                     'age_min'       => $agesFor($a, $swimEventId)[0],
                     'age_max'       => $agesFor($a, $swimEventId)[1],
+                    'event_letter'  => $agesFor($a, $swimEventId)[2],
                     'is_open'       => !empty($a['is_open']) ? 1 : 0,
                     'display_order' => (int)($a['sort_order'] ?? 0),
                 ]);
@@ -1971,7 +2168,8 @@ class MeetsController extends AppController
 
         $this->request->getSession()->delete($sessionKey);
         $this->Flash->success(__('The meet has been updated successfully.'));
-        return $this->redirect(['action' => 'view', $meetId]);
+
+        return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
     }
 
     // =========================================================================
@@ -1986,7 +2184,9 @@ class MeetsController extends AppController
      * 'store'    — true when any store group order exists (locks store product
      *              offerings and group orders).
      *
-     * @return array{sessions: bool, store: bool}
+     * 'sessionsReason' — 'registrations', 'events_file' (see _eventsBeyondWizard()) or null.
+     *
+     * @return array{sessions: bool, sessionsReason: string|null, store: bool}
      */
     private function _computeLocks(int $meetId): array
     {
@@ -2012,10 +2212,40 @@ class MeetsController extends AppController
             ->where(['MeetSwimmers.meet_id' => $meetId])
             ->count() > 0;
 
+        $beyondWizard = !$hasRegistrations && $this->_eventsBeyondWizard($meetId);
+
         return [
-            'sessions' => $hasRegistrations,
+            'sessions' => $hasRegistrations || $beyondWizard,
+            // Why sessions are locked, for the screens to say: members have registered, or the
+            // events came from the host's file in a shape these screens cannot show.
+            'sessionsReason' => $hasRegistrations ? 'registrations' : ($beyondWizard ? 'events_file' : null),
             'store'    => $hasActiveGroupItems || $hasActiveRegularItems,
         ];
+    }
+
+    /**
+     * Whether the meet has events the wizard's event screen cannot hold.
+     *
+     * That screen keeps one event per swim event in each session, and saving rebuilds the sessions
+     * from it. A meet read from the host's events file can have several -- the 25 fly for girls 8
+     * and under (1A) and for girls 9-10 (1C) are one swim event in two age groups -- and a save
+     * would keep one of them and lose the rest. Such a meet's events are changed by reading the
+     * file again, on Entry Files.
+     */
+    private function _eventsBeyondWizard(int $meetId): bool
+    {
+        $sessionEvents = $this->fetchTable('MeetSessionEvents');
+        $sessionIds = $this->fetchTable('MeetSessions')->find()
+            ->select(['MeetSessions.id'])
+            ->where(['MeetSessions.meet_id' => $meetId]);
+        $query = $sessionEvents->find();
+
+        return $query
+            ->select(['meet_session_id', 'swim_event_id', 'n' => $query->func()->count('*')])
+            ->where(['meet_session_id IN' => $sessionIds])
+            ->groupBy(['meet_session_id', 'swim_event_id'])
+            ->having(['n >' => 1])
+            ->first() !== null;
     }
 
     // =========================================================================
@@ -3281,7 +3511,11 @@ class MeetsController extends AppController
                 $aOrd = $a->meet_session_event?->display_order ?? 9999;
                 $bOrd = $b->meet_session_event?->display_order ?? 9999;
                 if ($aOrd !== $bOrd) return $aOrd - $bOrd;
-                return ($a->meet_session_event?->event_number ?? 9999) - ($b->meet_session_event?->event_number ?? 9999);
+                // Number, then age-group letter: 1A before 1B before 2.
+                return strnatcmp(
+                    (string)($a->meet_session_event->event_code ?? '9999'),
+                    (string)($b->meet_session_event->event_code ?? '9999'),
+                );
             });
         }
 
@@ -3334,7 +3568,11 @@ class MeetsController extends AppController
                 ->find()
                 ->contain(['SwimEvents' => ['SwimEventDefinitions' => ['SwimStrokes'], 'SwimGenders']])
                 ->matching('MeetSessions', fn($q) => $q->where(['MeetSessions.meet_id' => $id]))
-                ->orderBy(['MeetSessionEvents.display_order' => 'ASC', 'MeetSessionEvents.event_number' => 'ASC'])
+                ->orderBy([
+                    'MeetSessionEvents.display_order' => 'ASC',
+                    'MeetSessionEvents.event_number' => 'ASC',
+                    'MeetSessionEvents.event_letter' => 'ASC',
+                ])
                 ->all()->toList()
             : [];
 
@@ -3620,7 +3858,7 @@ class MeetsController extends AppController
                             'MeetRelayTeamMembers' => ['MeetSwimmers' => ['SwimGenders']],
                         ]),
                     ])
-                    ->orderBy(['MeetSessionEvents.event_number' => 'ASC']),
+                    ->orderBy(['MeetSessionEvents.event_number' => 'ASC', 'MeetSessionEvents.event_letter' => 'ASC']),
             ])
             ->where(['MeetSessions.meet_id' => $id])
             ->orderBy(['MeetSessions.date' => 'ASC', 'MeetSessions.start_time' => 'ASC'])
@@ -4046,7 +4284,7 @@ class MeetsController extends AppController
 
                 $normEvents[] = [
                     'id'           => $evt->id,
-                    'event_number' => $evt->event_number,
+                    'event_number' => $evt->event_code,
                     'label'        => $this->_heatEventLabel($evt),
                     'is_relay'     => $isRelay,
                     'is_mixed'     => $evtData['is_mixed'],
@@ -4196,7 +4434,7 @@ class MeetsController extends AppController
                         'MeetRelayTeams' => fn($q3) => $q3
                             ->contain(['MeetRelayTeamMembers' => ['MeetSwimmers' => ['SwimGenders']]]),
                     ])
-                    ->orderBy(['MeetSessionEvents.event_number' => 'ASC']),
+                    ->orderBy(['MeetSessionEvents.event_number' => 'ASC', 'MeetSessionEvents.event_letter' => 'ASC']),
             ])
             ->where(['MeetSessions.meet_id' => $meetId])
             ->orderBy(['MeetSessions.date' => 'ASC', 'MeetSessions.start_time' => 'ASC'])

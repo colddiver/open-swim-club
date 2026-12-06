@@ -45,6 +45,10 @@ not.
 Changing a band's boundaries affects every meet that has not yet been seeded, so this is a
 September job rather than a race-week one.
 
+These bands are not the age groups in a host's meet events file. There, each age group is an event
+of its own, with its ages and a letter after the event number (`1A` girls 8 and under, `1C` girls
+9–10), and it comes in with the file; nothing here needs to be set up for it.
+
 ## Volunteer roles
 
 *Admin → Meet Management → Volunteer Roles.*

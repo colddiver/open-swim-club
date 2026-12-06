@@ -13,23 +13,63 @@ hosts, so no other software is needed.
 
 ## Entering a meet somebody else hosts
 
-1. **Create the meet in the wizard as one somebody else hosts**, with club registration on, then
-   open **Entry Files** and **read the host's meet events file**. It comes with the meet package —
-   a zip, or a file ending in `.ev3` or `.hyv`. That gives the meet the host's events under the
-   host's numbers, in the host's sessions, with the course and the age-up date; the entry file names
-   every swim by its number, so this is the step that keeps them right. Reading the file again
-   after the host changes it adds and corrects events, and never removes one. Add the meet's limits
-   (the most events a swimmer may enter, events that cannot be combined) as rules in the wizard.
+1. **Start the meet from the host's meet package.** On the first step of *New Meet*, choose the
+   package under **Start from the host's meet package**, as you downloaded it: the zip, or the file
+   ending in `.ev3` or `.hyv` (some browsers add `.txt`; leave it). Only the events file and the
+   meet's document (a PDF in the zip) are used; nothing else in the package is kept. The wizard fills
+   in what the file says: the name, dates, pool and course, the age rule, the host's deadline and
+   fee per swimmer, and marks the meet as one somebody else hosts, entered through the club. A field
+   you had already filled in is not overwritten; the file's value is offered under it instead. The
+   host's limits on how many events a swimmer may enter become rules on the next step, and the
+   steps for sessions and events are skipped: when the meet is saved, they are made from the file,
+   under the host's numbers, in the host's sessions. The entry file names every swim by its number,
+   which is why they have to come from the host.
+
+   The deadline is the one in the file, which is the host's and can be out of date: a host that
+   extends its deadline does not always make the file again. Set the club's own, earlier deadline,
+   so there is time to send the entries.
+
+   A meet that already exists takes the package on its **Entry Files** page (or on the first step
+   of its edit wizard). Reading it again after the host changes it adds and corrects events, and
+   never removes one. Where the file says something else about the meet itself, the page lists the
+   differences side by side, with a box to tick for each; nothing changes until you choose. The
+   deadline and the fees start unticked, since the club's are often not the host's. A file whose
+   dates are not the meet's (a day either side is allowed) is refused, since it is most likely
+   another meet's; if the host moved the meet, change its dates first.
+
+   **Age groups.** Many meets split an event into age groups under one number, each with a letter:
+   `1A` is the 25 fly for girls 8 and under, `1B` the same for boys, `1C` girls 9–10. Each is an
+   event of its own here too, and the entry file names it by number and letter. When two age groups
+   of the same swim share a session, the meet wizard cannot show them, so it locks the meet's
+   sessions, events and rules rather than lose some on saving; change them by reading the file again.
 2. **Members register** through the meet's page, as for any other meet: events and seed times.
 3. **Open Entry Files.** It lists every swimmer who would be left out, and why (below). Fix what you
    can there.
-4. **Download the entry file** (`.sd3`). The team code is the club's code in entry files; it is
-   remembered for next time.
+4. **Download the entry file** (`.sd3`). The team code is the club's code as the governing body
+   knows it, without the province — for Swimming Canada, the code alone, such as `RAC`. It is
+   remembered for next time. Swimming Canada's entry system (REMS) takes the `.sd3` as it is.
 5. **Send or upload it** where the meet package says. An online entry system usually checks the file
    there and then and says whether it was accepted.
 
 Many meets give a club a short window after the deadline to look over the confirmation and correct
 entries. Read the meet package.
+
+## In a hurry: from the package straight to the entry file
+
+When a deadline is close and the meet was never set up here, or was set up without the host's
+events, use *Administration → Meet Management → Meets → Enter a meet from its package*. Choose the
+package as you downloaded it. The next page shows what the file says (meet, dates, pool, events,
+deadline) and offers the meets already here on those dates, a day either side, the likeliest first,
+with the reasons: the same dates, the same pool, a similar name, event numbers in common. Two meets
+on one weekend do happen, so check that it is the same meet before you choose it. Its events are
+then added and corrected from the file, and anything else the file says differently is listed for
+you to tick, as above.
+
+If none of them is the meet, choose **A new meet, made from the file**: it is made in one go, as
+somebody else's meet the club enters, with the file's dates, pool, course, age rule, deadline, fees
+and limits, its events, and the meet's document if the package had one. Tick **Publish it** for
+members to register on its page. Either way you land on the meet's Entry Files page, ready to
+download the entry file once swimmers are registered.
 
 ## Why a swimmer is left out
 
@@ -68,8 +108,8 @@ or the zip a club's team software makes — Hy-Tek, PoolQ, Splash) and Open Swim
 by club, before anything is imported:
 
 - how many swimmers, entries and relays, and how many swimmers are new to the meet;
-- **event numbers this meet does not have** — usually a file for another meet, or events not set up
-  yet;
+- **events this meet does not have**, by number and age-group letter (`1A`) — usually a file for
+  another meet, or events not set up yet;
 - swimmers with **no registration number** — their results cannot go back to the governing body
   without one;
 - anybody whose events break the meet's rules (too many events, events that exclude each other).

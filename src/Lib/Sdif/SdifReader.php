@@ -76,8 +76,8 @@ final class SdifReader
                     $key = $swimmer['key'];
                     $teams[$team]['swimmers'][$key] ??= $swimmer;
                     $lastSwimmer = $key;
-                    $number = (int)$f(73, 4);
-                    if ($number > 0 && $f(68, 4) !== '') {
+                    $number = self::eventCode($f(73, 4));
+                    if ($number !== null && $f(68, 4) !== '') {
                         $teams[$team]['entries'][] = [
                             'swimmer' => $key,
                             'number' => $number,
@@ -106,7 +106,7 @@ final class SdifReader
                     $teams[$relayTeam] ??= self::team($relayTeam, '');
                     $teams[$relayTeam]['relays'][] = [
                         'letter' => $f(12, 1) ?: 'A',
-                        'number' => (int)$f(27, 4),
+                        'number' => self::eventCode($f(27, 4)) ?? '0',
                         'distance' => (int)$f(22, 4),
                         'stroke' => (int)$f(26, 1),
                         'sex' => $f(21, 1),
@@ -167,6 +167,20 @@ final class SdifReader
             'birth' => $date,
             'sex' => strtoupper($sex),
         ];
+    }
+
+    /**
+     * The host's event number with its age-group letter, as one string: `12`, or `1A`. SDIF's event
+     * number is four characters, and a meet split into age groups puts the letter in the last of
+     * them (`  1A`). Null for no number at all.
+     */
+    private static function eventCode(string $value): ?string
+    {
+        if (preg_match('/^\s*0*(\d+)\s*([A-Za-z]?)\s*$/', $value, $m) !== 1 || (int)$m[1] === 0) {
+            return null;
+        }
+
+        return (int)$m[1] . strtoupper($m[2]);
     }
 
     /**

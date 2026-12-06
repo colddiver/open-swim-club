@@ -70,7 +70,7 @@ $this->assign('title', hd($meetSession->name ?? ''));
                     <tbody>
                         <?php foreach ($meetSession->meet_session_events as $mse): ?>
                         <tr>
-                            <td><?= h($mse->event_number ?? '—') ?></td>
+                            <td><?= h($mse->event_code ?? '—') ?></td>
                             <td><?= h($mse->distance ?? '—') ?></td>
                             <td><?= h($mse->stroke ?? '—') ?></td>
                             <td><?= h($mse->gender_id ?? '—') ?></td>

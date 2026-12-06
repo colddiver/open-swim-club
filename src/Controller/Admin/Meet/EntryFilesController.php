@@ -4,13 +4,19 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Meet;
 
 use App\Controller\AppController;
-use App\Lib\Hytek\MeetEventsFile;
 use App\Lib\Sdif\SdifReader;
 use App\Model\Entity\Meet;
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\HostedEntriesImport;
+use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetEventsImport;
+use App\Service\MeetEntries\MeetMatches;
+use App\Service\MeetEntries\MeetPackage;
+use App\Service\MeetEntries\PendingEventsFiles;
 use Cake\Http\Response;
+use Cake\I18n\Date;
+use DateTimeInterface;
+use IntlDateFormatter;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 
@@ -32,6 +38,9 @@ class EntryFilesController extends AppController
     /** Where an uploaded entry file waits between its preview and the import. */
     private const PENDING_KEY = 'EntryFiles.pending';
 
+    /** Where a package read on the start page waits to be told which meet it is for. */
+    private const START_KEY = 'EntryFiles.start';
+
     public function index(int $meetId): ?Response
     {
         $export = ClubEntryExport::forMeet($meetId);
@@ -39,8 +48,18 @@ class EntryFilesController extends AppController
         $settings = $this->fetchTable('SiteSettings')->findAsKeyValue();
         $identity = $this->request->getAttribute('identity');
 
+        // What the host's file, read last, still says differently from the meet.
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $file = $pending->read($pending->comparisonFor($meetId));
+        $details = new MeetDetailsFromFile();
+        $differences = $file !== null ? $details->differences($meet, $details->proposal($file)) : [];
+        if ($file !== null && $differences === []) {
+            $pending->endComparison($meetId);
+        }
+
         $this->set([
             'meet' => $meet,
+            'differences' => $differences,
             'plan' => $export->plan(),
             'teamCode' => (string)($settings[ClubEntryExport::TEAM_CODE_SETTING] ?? $this->ownClubCode()),
             'teamName' => $this->ownClubName(),
@@ -101,7 +120,11 @@ class EntryFilesController extends AppController
         return $this->redirect(['action' => 'index', $meetId]);
     }
 
-    /** The host's meet events file (.zip, .ev3 or .hyv), read into this meet's sessions and events. */
+    /**
+     * The host's meet package (the zip, a bare .ev3 or .hyv, `.txt` or not): its events read into
+     * this meet's sessions and events, and the rest of what it says about the meet kept for the page
+     * to compare, field by field.
+     */
     public function importEvents(int $meetId): ?Response
     {
         $this->request->allowMethod(['post']);
@@ -114,43 +137,240 @@ class EntryFilesController extends AppController
             return $this->redirect(['action' => 'index', $meetId]);
         }
 
+        $pending = new PendingEventsFiles($this->request->getSession());
         try {
-            $file = MeetEventsFile::read((string)$upload->getStream(), (string)$upload->getClientFilename());
+            [$token, $file] = $this->readPackage($upload, $pending);
         } catch (RuntimeException $e) {
             $this->Flash->error($e->getMessage());
 
             return $this->redirect(['action' => 'index', $meetId]);
         }
-        $result = (new MeetEventsImport($meet))->apply($file);
+        $proposal = (new MeetDetailsFromFile())->proposal($file);
+        if (!MeetMatches::datesFit($meet, $proposal)) {
+            $pending->forget($token);
+            $this->Flash->error($this->otherDates($meet, $proposal));
 
-        $this->Flash->success(__(
-            'Read {0} events from the host’s file: {1} added, {2} updated, {3} already right.',
-            count($file['events']),
-            $result['added'],
-            $result['updated'],
-            $result['unchanged'],
-        ));
-        if ($result['conflicts']) {
-            $this->Flash->warning(__(
-                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
-                'Not changed, because members have entered them and the file describes a different event: {0}. Check the meet package.',
-                implode(', ', $result['conflicts']),
-            ));
+            return $this->redirect(['action' => 'index', $meetId]);
         }
-        if ($result['notInFile']) {
-            $this->Flash->warning(__(
-                'This meet has events the host’s file does not: {0}. They were left as they are.',
-                implode(', ', $result['notInFile']),
-            ));
+
+        $summary = MeetEventsImport::summary($file, (new MeetEventsImport($meet))->apply($file));
+        $this->Flash->success($summary['done']);
+        foreach ($summary['warnings'] as $warning) {
+            $this->Flash->warning($warning);
         }
-        if ($result['skipped']) {
-            $this->Flash->warning(__(
-                'These events could not be read and were skipped: {0}.',
-                implode(', ', $result['skipped']),
-            ));
+        $pending->endComparison($meetId);
+        $pending->compareLater($meetId, $token);
+
+        return $this->redirect(['action' => 'index', $meetId]);
+    }
+
+    /** Make the meet what the host's file says, in the fields ticked. */
+    public function applyDetails(int $meetId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $file = $pending->read($pending->comparisonFor($meetId));
+        if ($file === null) {
+            $this->Flash->error(__('That comparison has expired. Read the file again.'));
+
+            return $this->redirect(['action' => 'index', $meetId]);
+        }
+        $meet = $this->fetchTable('Meets')->get($meetId);
+        assert($meet instanceof Meet);
+        $fields = array_values(array_filter((array)$this->request->getData('fields'), 'is_string'));
+        $details = new MeetDetailsFromFile();
+        $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
+        $changed = $details->apply($meet, $details->proposal($file), $fields, $locales);
+        $pending->endComparison($meetId);
+
+        if ($changed) {
+            $this->Flash->success(__('The meet now says what the host’s file says in {0} fields.', count($changed)));
+        } else {
+            $this->Flash->info(__('Nothing was changed.'));
         }
 
         return $this->redirect(['action' => 'index', $meetId]);
+    }
+
+    /** Leave the meet as it is. */
+    public function dismissDetails(int $meetId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        (new PendingEventsFiles($this->request->getSession()))->endComparison($meetId);
+
+        return $this->redirect(['action' => 'index', $meetId]);
+    }
+
+    /**
+     * Enter a meet in a hurry, from nothing but the host's package: the meet that is already here
+     * for it, or a new one made from the file, with the host's events, and then this page.
+     *
+     * For the club that never set the meet up, or set it up without the host's events, and has a
+     * deadline coming. The package is read here; match() asks which meet it is for.
+     */
+    public function start(): ?Response
+    {
+        $this->set('title', __('Enter a meet from its package'));
+        if (!$this->request->is('post')) {
+            return null;
+        }
+        $upload = $this->request->getData('meet_package');
+        $pending = new PendingEventsFiles($this->request->getSession());
+        try {
+            [$token, , $package] = $this->readPackage($upload, $pending);
+        } catch (RuntimeException $e) {
+            $this->Flash->error($e->getMessage());
+
+            return $this->redirect(['action' => 'start']);
+        }
+        $document = $package['document'];
+        $this->request->getSession()->write(self::START_KEY . '.' . $token, [
+            'document' => $document !== null ? $pending->put($document['name'], $document['bytes']) : null,
+            'ignored' => $package['ignored'],
+        ]);
+
+        return $this->redirect(['action' => 'match', $token]);
+    }
+
+    /**
+     * Which meet the package read on the start page is for: one already here on its dates, or a new
+     * one. The meets are offered, best first, with the reasons; the person chooses.
+     */
+    public function match(string $token): ?Response
+    {
+        $session = $this->request->getSession();
+        $pending = new PendingEventsFiles($session);
+        $file = $pending->read($token);
+        $held = $session->read(self::START_KEY . '.' . $token);
+        if ($file === null || !is_array($held)) {
+            $this->Flash->error(__('That package is no longer here. Choose it again.'));
+
+            return $this->redirect(['action' => 'start']);
+        }
+        $details = new MeetDetailsFromFile();
+        $proposal = $details->proposal($file);
+        $candidates = (new MeetMatches())->candidates($proposal, $file);
+
+        if (!$this->request->is('post')) {
+            $documentName = $pending->bytes($held['document'] ?? null)['name'] ?? null;
+            $this->set([
+                'token' => $token,
+                'proposal' => $proposal,
+                'candidates' => $candidates,
+                'chosen' => ($candidates[0]['score'] ?? 0) >= MeetMatches::LIKELY
+                    ? (string)$candidates[0]['meet']->id
+                    : 'new',
+                'documentName' => $documentName,
+                'ignored' => (array)($held['ignored'] ?? []),
+                'title' => __('Enter a meet from its package'),
+            ]);
+
+            return null;
+        }
+
+        $choice = (string)$this->request->getData('meet');
+        $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
+        if ($choice === 'new') {
+            $meet = $details->create($proposal, $locales, (bool)$this->request->getData('publish'));
+            $this->Flash->success(__('The meet {0} is made from the host’s file.', $meet->name));
+        } else {
+            $meet = null;
+            foreach ($candidates as $candidate) {
+                if ((string)$candidate['meet']->id === $choice) {
+                    $meet = $this->fetchTable('Meets')->get($candidate['meet']->id);
+                }
+            }
+            if (!$meet instanceof Meet) {
+                $this->Flash->error(__('Choose one of the meets offered, or a new one.'));
+
+                return $this->redirect(['action' => 'match', $token]);
+            }
+        }
+
+        $this->attachDocument($meet, $pending, $held['document'] ?? null);
+        $session->delete(self::START_KEY . '.' . $token);
+        $summary = MeetEventsImport::summary($file, (new MeetEventsImport($meet))->apply($file));
+        $this->Flash->success($summary['done']);
+        foreach ($summary['warnings'] as $warning) {
+            $this->Flash->warning($warning);
+        }
+        $pending->endComparison((int)$meet->id);
+        if ($details->differences($this->fetchTable('Meets')->get($meet->id), $proposal) === []) {
+            $pending->forget($token);
+        } else {
+            $pending->compareLater((int)$meet->id, $token);
+        }
+
+        return $this->redirect(['action' => 'index', $meet->id]);
+    }
+
+    /**
+     * The package uploaded, opened, and its events file kept: [token, file, package].
+     *
+     * @return array{
+     *     0: string,
+     *     1: array{meet: array<string, mixed>, events: list<array<string, mixed>>, format: string},
+     *     2: array{document: array{name: string, extension: string, bytes: string}|null, ignored: list<string>},
+     * }
+     * @throws \RuntimeException With a message for the person, when there is nothing to use.
+     */
+    private function readPackage(mixed $upload, PendingEventsFiles $pending): array
+    {
+        if (!$upload instanceof UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK) {
+            throw new RuntimeException(__('Choose the meet events file from the meet package first.'));
+        }
+        $package = MeetPackage::open((string)$upload->getStream(), (string)$upload->getClientFilename());
+        if ($package['events'] === null) {
+            throw new RuntimeException(__('That has no meet events file (.ev3 or .hyv) in it.'));
+        }
+        $token = $pending->put($package['events']['name'], $package['events']['bytes']);
+        $file = $pending->read($token) ?? throw new RuntimeException(__('No event in that file could be read.'));
+
+        return [$token, $file, $package];
+    }
+
+    /** The package's document, as the meet's own, unless the meet has one already. */
+    private function attachDocument(Meet $meet, PendingEventsFiles $pending, ?string $token): void
+    {
+        $document = $pending->bytes($token);
+        $pending->forget($token);
+        if ($document === null || (string)$meet->get('meet_package_file') !== '') {
+            return;
+        }
+        $extension = strtolower(pathinfo($document['name'], PATHINFO_EXTENSION));
+        $stored = MeetPackage::storeDocument($document['name'], $extension, $document['bytes']);
+        if ($stored === null) {
+            return;
+        }
+        $meet->set('meet_package_dir', $stored[0]);
+        $meet->set('meet_package_file', $stored[1]);
+        $this->fetchTable('Meets')->saveOrFail($meet);
+        $this->Flash->info(__('The meet document {0} is attached.', $stored[1]));
+    }
+
+    /**
+     * Why a file was not read into a meet: its dates are another meet's.
+     *
+     * @param array<string, mixed> $proposal
+     */
+    private function otherDates(Meet $meet, array $proposal): string
+    {
+        $span = function (Date|DateTimeInterface|null $from, Date|DateTimeInterface|null $to): string {
+            $a = $from !== null ? (new Date($from->format('Y-m-d')))->i18nFormat(IntlDateFormatter::LONG) : '—';
+            $b = $to !== null ? (new Date($to->format('Y-m-d')))->i18nFormat(IntlDateFormatter::LONG) : $a;
+
+            return $a === $b ? $a : $a . ' – ' . $b;
+        };
+
+        // phpcs:disable Generic.Files.LineLength.TooLong -- one translatable sentence
+
+        return __(
+            'That file is for {0}, on {1}; this meet is on {2}, so nothing was read into it. If the host moved the meet, change its dates first. If it is another meet, enter it from its package.',
+            $proposal['name'],
+            $span($proposal['start'], $proposal['end'] ?? $proposal['start']),
+            $span($meet->start_datetime, $meet->end_datetime ?? $meet->start_datetime),
+        );
+        // phpcs:enable
     }
 
     /**

@@ -19,6 +19,11 @@ $this->assign('title', __('Edit Session Event') . ' #' . $meetSessionEvent->id);
                 <?= $this->Form->control('meet_session_id', ['options' => $meetSessions, 'empty' => __('-- Select Session --'), 'label' => __('Session'), 'required' => true]) ?>
                 <?= $this->Form->control('swim_event_id', ['options' => $meetEvents, 'empty' => __('-- Select Event --'), 'label' => __('Meet Event'), 'required' => true]) ?>
                 <?= $this->Form->control('event_number', ['type' => 'number', 'label' => __('Event Number')]) ?>
+                <?= $this->Form->control('event_letter', [
+                    'label' => __('Age-group letter'),
+                    'maxlength' => 1,
+                    'help' => __('The letter after the host’s event number, as in 1A or 101U. Leave it blank when there is none.'),
+                ]) ?>
                 <?= $this->Form->control('is_open', ['type' => 'checkbox', 'label' => __('Open to all clubs')]) ?>
             </div>
         </div>

@@ -19,7 +19,18 @@ that get through are driven by something that behaves like a real browser, and t
 two cards — *registered and cannot sign in*, and *started signing up and never finished*.
 
 **Confirming the address does not prove a person.** Some bots control the mailbox they type and
-click the link we send, so the second card fills with them just as the first one does.
+confirm it, so the second card can fill with them just as the first one does.
+
+Since December 2026 two more things are closed:
+
+- **The username cannot carry a message.** Bots used to register with an advert as the username
+  and a stranger's address as the email, so that the confirmation email delivered the advert from
+  the club's server. A username is now 3 to 30 letters and digits (dots, hyphens and underscores
+  allowed, no spaces), and no email to an unconfirmed address repeats it anyway.
+- **The link in the confirmation email no longer confirms by itself.** It opens a page with a
+  *Confirm my address* button. School and company mail filters open every link in a message as it
+  arrives, which used to confirm any work address a bot had typed in. A filter opens the page; it
+  does not press the button. A real person makes one extra click.
 
 ## What a bot looks like
 

@@ -23,8 +23,21 @@ et ils aboutissent sur les deux cartes — *inscrits qui ne peuvent pas se conne
 commencé à s'inscrire sans terminer*.
 
 **Confirmer l'adresse ne prouve pas qu'il s'agit d'une personne.** Certains robots contrôlent la
-boîte qu'ils saisissent et cliquent sur le lien que nous envoyons ; la seconde carte s'en remplit
-donc tout autant que la première.
+boîte qu'ils saisissent et la confirment ; la seconde carte peut donc s'en remplir tout autant que
+la première.
+
+Depuis décembre 2026, deux autres portes sont fermées :
+
+- **Le nom d'utilisateur ne peut plus porter de message.** Des robots s'inscrivaient avec une
+  publicité comme nom d'utilisateur et l'adresse d'un inconnu comme courriel, pour que le courriel
+  de confirmation livre la publicité depuis le serveur du club. Un nom d'utilisateur compte
+  maintenant de 3 à 30 lettres et chiffres (points, traits d'union et traits de soulignement
+  permis, sans espaces), et aucun courriel envoyé à une adresse non confirmée ne le répète.
+- **Le lien du courriel de confirmation ne confirme plus à lui seul.** Il ouvre une page avec un
+  bouton *Confirmer mon adresse*. Les filtres de courriel des écoles et des entreprises ouvrent
+  chaque lien d'un message dès son arrivée, ce qui confirmait toute adresse de travail saisie par
+  un robot. Un filtre ouvre la page ; il n'appuie pas sur le bouton. Une vraie personne fait un clic
+  de plus.
 
 ## À quoi ressemble un robot
 

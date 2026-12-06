@@ -34,7 +34,9 @@ commande groupée.
 
 ## Une fois les inscriptions closes
 
-**Feuille de pointage** liste chaque épreuve avec ses inscrits classés par temps d'engagement. C'est
+**Feuille de pointage** liste chaque épreuve avec ses inscrits classés par temps d'engagement.
+Chaque feuille désigne une épreuve comme le fait l'hôte, avec sa lettre de groupe d'âge s'il y en a
+une (`1A`, `101U`). C'est
 le premier vrai portrait de la compétition, et la dernière occasion de remarquer qu'une épreuve
 compte deux inscrits, ou soixante.
 
@@ -75,7 +77,9 @@ moment où les livres sont arrêtés ; voyez *Gérer les revenus et les dépense
 
 Dès qu'un nageur s'est inscrit, l'assistant refuse d'ajouter ou de retirer des sessions, de changer
 les épreuves qu'elles contiennent, ou de modifier les règles d'inscription. Les dates et les heures
-peuvent encore bouger.
+peuvent encore bouger. Une compétition dont les épreuves viennent du fichier d'épreuves de l'hôte,
+en groupes d'âge, peut être verrouillée de la même façon avant toute inscription ; voyez *Créer une
+compétition*.
 
 C'est voulu : une inscription vise une épreuve dans une session, et supprimer la session la
 laisserait pointer vers le vide. S'il faut vraiment reconstruire une compétition, annulez d'abord

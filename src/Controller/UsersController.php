@@ -1448,6 +1448,29 @@ class UsersController extends AppController
      */
     public function validateEmail(?string $token = null): ?Response
     {
+        // Following the link only shows a button; pressing it confirms. School and company mail
+        // filters open every link in a message as it arrives, so a link that activates on GET
+        // confirms any address a bot typed in at one of them, no person involved -- which is how
+        // the "never finished" card filled with bots at real people's work addresses
+        // (December 2026). A filter fetches; it does not press buttons.
+        if (!$this->request->is('post')) {
+            $pending = $token === null ? null : $this->Users->find()
+                ->select(['id', 'token_expires'])
+                ->where(['token' => $token, 'active' => false])
+                ->first();
+            $this->set([
+                'token' => $token,
+                'state' => match (true) {
+                    $pending === null => 'unknown',
+                    $pending->get('token_expires') !== null && $pending->get('token_expires')->isPast() => 'expired',
+                    default => 'ready',
+                },
+                'title' => __('Confirm your email address'),
+            ]);
+
+            return $this->render('confirm_email');
+        }
+
         return $this->validate('email', $token);
     }
 
@@ -1458,19 +1481,20 @@ class UsersController extends AppController
      * account created by our two-step registration that is a dead end -- they
      * have proved they own the address, and the half of the form we deferred is
      * still outstanding -- so they are signed in here and taken straight to it.
-     * Returning an array is the plugin's own way of overriding the destination.
+     * An array as the event's result is the plugin's own way of overriding the destination.
      *
      * Guests and anyone whose profile is already complete keep the plugin's
      * behaviour untouched.
      *
-     * @return array<string, string>|null
+     * The destination goes back through `setResult()`: a listener's return value is deprecated
+     * since CakePHP 5.2, and the plugin reads `getResult()` either way.
      */
-    public function afterEmailTokenValidation(EventInterface $event): ?array
+    public function afterEmailTokenValidation(EventInterface $event): void
     {
         $partial = $event->getData('user');
         $id      = $partial?->get('id');
         if (!$id) {
-            return null;
+            return;
         }
 
         // Re-read rather than trust what the event carries: RegisterBehavior
@@ -1479,12 +1503,14 @@ class UsersController extends AppController
         // identity written to the session has to be the whole record anyway.
         $user = $this->Users->get($id);
         if ($user->is_profile_complete) {
-            return null;
+            return;
         }
 
         $this->Authentication->setIdentity($user);
 
-        return ['prefix' => false, 'plugin' => null, 'controller' => 'Users', 'action' => 'completeProfile'];
+        $event->setResult([
+            'prefix' => false, 'plugin' => null, 'controller' => 'Users', 'action' => 'completeProfile',
+        ]);
     }
 
     /**
@@ -1692,7 +1718,18 @@ class UsersController extends AppController
 
                 return $this->redirect(['action' => 'login']);
             }
-            $this->Flash->error(__('Your account could not be created. Please, try again.'));
+            // The form is hand-written fields rather than Form->control(), so nothing beside them
+            // shows a rule's message: say each one here, or a refused username or a weak password
+            // reads as an unexplained failure.
+            $reasons = [];
+            $errors = $user->getErrors();
+            array_walk_recursive($errors, function ($message) use (&$reasons): void {
+                $reasons[] = (string)$message;
+            });
+            $this->Flash->error(trim(
+                __('Your account could not be created. Please, try again.')
+                . ' ' . implode(' ', array_unique($reasons)),
+            ));
         }
 
         $this->set('user', $user);

@@ -10,6 +10,7 @@
  * @var string $teamName
  * @var string $contactName
  * @var string $contactPhone
+ * @var list<array{field: string, label: string, current: string, proposed: string}> $differences
  */
 use App\Service\GoverningBodyName;
 use App\Service\MeetEntries\ClubEntryExport;
@@ -69,15 +70,15 @@ $noIdCount = count(array_filter($plan['dropped'], fn($d) => in_array(ClubEntryEx
     <div class="card-header fw-semibold"><?= __('The host’s events') ?></div>
     <div class="card-body">
         <p class="small mb-2">
-            <?= __('The meet package comes with a meet events file — a zip, or a file ending in .ev3 or .hyv. Reading it gives this meet the host’s events under the host’s numbers, which the entry file has to quote. It adds and corrects events; it never removes one.') ?>
+            <?= __('Choose the meet package as you downloaded it: the zip, or the file ending in .ev3 or .hyv (some browsers add .txt). Reading it gives this meet the host’s events under the host’s numbers, which the entry file has to quote. It adds and corrects events; it never removes one. Where the file says something else about the meet itself, you choose what to change.') ?>
         </p>
         <?= $this->Form->create(null, ['url' => ['action' => 'importEvents', $meet->id], 'type' => 'file']) ?>
         <div class="row g-2 align-items-end">
             <div class="col-sm-8">
                 <?= $this->Form->control('events_file', [
                     'type' => 'file',
-                    'label' => __('Meet events file'),
-                    'accept' => '.zip,.ev3,.hyv',
+                    'label' => __('Meet package'),
+                    'accept' => '.zip,.ev3,.hyv,.txt',
                     'required' => true,
                 ]) ?>
             </div>
@@ -88,6 +89,54 @@ $noIdCount = count(array_filter($plan['dropped'], fn($d) => in_array(ClubEntryEx
         <?= $this->Form->end() ?>
     </div>
 </div>
+
+<?php if ($differences): ?>
+<?php
+// Ticked unless it is usually the club's own business: its deadline comes before the host's, and
+// what it charges is its own. The file's deadline can also be out of date.
+$unticked = ['deadline', 'swimmer_fee', 'event_fee'];
+?>
+<div class="card mb-3 border-warning">
+    <div class="card-header d-flex align-items-center bg-warning-subtle">
+        <span class="fw-semibold"><?= __('The host’s file says something else about this meet') ?></span>
+        <?= $this->Form->postLink(__('Leave it as it is'), ['action' => 'dismissDetails', $meet->id], ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'block' => 'dismissDetails']) ?>
+    </div>
+    <div class="card-body">
+        <p class="small mb-2">
+            <?= __('Tick what this meet should take from the file. The deadline and fees are not ticked: the club’s deadline is usually earlier than the host’s, what it charges is its own, and a host that moves its deadline does not always make the file again.') ?>
+        </p>
+        <?= $this->Form->create(null, ['url' => ['action' => 'applyDetails', $meet->id]]) ?>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-2">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-center"><?= __('Take it') ?></th>
+                        <th scope="col"><?= __('Field') ?></th>
+                        <th scope="col"><?= __('This meet') ?></th>
+                        <th scope="col"><?= __('The host’s file') ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($differences as $d): ?>
+                    <tr>
+                        <td class="text-center">
+                            <input class="form-check-input" type="checkbox" name="fields[]" value="<?= h($d['field']) ?>"
+                                   id="field-<?= h($d['field']) ?>" <?= in_array($d['field'], $unticked, true) ? '' : 'checked' ?>>
+                        </td>
+                        <td><label for="field-<?= h($d['field']) ?>"><?= h($d['label']) ?></label></td>
+                        <td class="text-muted"><?= h($d['current']) ?></td>
+                        <td class="fw-semibold"><?= h($d['proposed']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?= $this->Form->button(__('Update the meet'), ['class' => 'btn btn-primary btn-sm']) ?>
+        <?= $this->Form->end() ?>
+        <?= $this->fetch('dismissDetails') ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="row g-3 mb-3">
     <div class="col-sm-4">
@@ -235,7 +284,7 @@ $noIdCount = count(array_filter($plan['dropped'], fn($d) => in_array(ClubEntryEx
                     'value' => $teamCode,
                     'maxlength' => 6,
                     'required' => true,
-                    'help' => __('The club’s code in entry files, up to six letters and digits'),
+                    'help' => __('The club’s code as the governing body knows it, without the province (such as RAC)'),
                 ]) ?>
             </div>
             <div class="col-sm-5">

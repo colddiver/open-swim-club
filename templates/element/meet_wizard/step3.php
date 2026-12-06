@@ -177,7 +177,9 @@ $eventsLocked = !empty($wizardData['_locks']['sessions']);
     <i class="bi bi-lock-fill mt-1 flex-shrink-0"></i>
     <div>
         <strong><?= __('Event assignments are locked') ?></strong><br>
-        <span class="small"><?= __('Swimmer registrations exist for this meet. Event assignments cannot be changed. Changes to this step will not be saved.') ?></span>
+        <span class="small"><?= ($wizardData['_locks']['sessionsReason'] ?? null) === 'events_file'
+            ? __('This meet’s events came from the host’s meet events file, in age groups these screens cannot show, and saving them here would lose some. Change sessions and events by reading the file again on Entry Files. Changes to this step will not be saved.')
+            : __('Swimmer registrations exist for this meet. Event assignments cannot be changed. Changes to this step will not be saved.') ?></span>
     </div>
 </div>
 <?php endif; ?>

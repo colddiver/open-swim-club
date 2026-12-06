@@ -78,7 +78,12 @@ $v = fn(string $k) => h($formData[$k] ?? '');
     </label>
     <input type="text" id="reg-username" name="username"
            class="form-control" value="<?= $v('username') ?>"
-           required maxlength="100" autocomplete="username">
+           required minlength="3" maxlength="30" autocomplete="username"
+           pattern="<?= h(\App\Model\Entity\User::USERNAME_HTML_PATTERN) ?>"
+           aria-describedby="reg-username-help">
+    <div id="reg-username-help" class="form-text">
+        <?= __('3 to 30 letters or digits; dots, hyphens and underscores are fine. No spaces.') ?>
+    </div>
 </div>
 
 <div class="mb-3">

@@ -244,7 +244,7 @@ foreach ($ruleGroups as $grp) {
 
                 <label class="form-check-label flex-grow-1 d-flex align-items-center gap-1 flex-wrap" for="se-<?= $se->id ?>">
                     <?php if ($se->event_number): ?>
-                    <span class="badge text-bg-secondary font-monospace">#<?= $se->event_number ?></span>
+                    <span class="badge text-bg-secondary font-monospace">#<?= h($se->event_code) ?></span>
                     <?php endif; ?>
                     <?php if ($isRelay): ?>
                     <span class="badge text-bg-warning"><?= __('Relay') ?></span>

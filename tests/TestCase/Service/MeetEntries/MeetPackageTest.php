@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Test\TestCase\Service\MeetEntries;
+
+use App\Service\MeetEntries\MeetPackage;
+use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
+use RuntimeException;
+use ZipArchive;
+
+/**
+ * A meet package as the host's site hands it over, in each shape it comes in.
+ */
+class MeetPackageTest extends AppTestCase
+{
+    public function testTheZipGivesItsEv3AndItsDocumentAndNothingElse(): void
+    {
+        $package = MeetPackage::open(self::zip([
+            'Meet Events-Riverbend.hyv' => MeetEventsFileTest::HYV,
+            'Meet Events-Riverbend.ev3' => MeetEventsFileTest::EV3,
+            'Riverbend Fall Open.pdf' => '%PDF-1.7 the meet package',
+            'notes.pdf' => '<html>not a PDF at all</html>',
+            '../../webroot/x.php' => '<?php echo 1;',
+            '__MACOSX/' => '',
+        ]), 'Meet Events-Riverbend.zip');
+
+        $this->assertSame('Meet Events-Riverbend.ev3', $package['events']['name'], 'the ev3 over the hyv');
+        $this->assertSame(MeetEventsFileTest::EV3, $package['events']['bytes']);
+        $this->assertSame(['Riverbend Fall Open.pdf', 'pdf'], [$package['document']['name'], $package['document']['extension']]);
+        $this->assertSame(['notes.pdf', 'x.php'], $package['ignored'], 'a document that is not what it says, and anything else');
+    }
+
+    public function testAnEv3RenamedTxtByTheBrowserIsAnEv3(): void
+    {
+        $package = MeetPackage::open(MeetEventsFileTest::EV3, 'Meet Events-Riverbend.ev3.txt');
+
+        $this->assertSame('Meet Events-Riverbend.ev3', $package['events']['name']);
+        $this->assertNull($package['document']);
+    }
+
+    public function testAnyOtherFileIsAnEventsFileOnlyIfItReadsAsOne(): void
+    {
+        $this->assertNotNull(MeetPackage::open(MeetEventsFileTest::EV3, 'download.txt')['events']);
+
+        $this->expectException(RuntimeException::class);
+        MeetPackage::open("Dear swimmers,\r\nsee you there.\r\n", 'letter.txt');
+    }
+
+    public function testADocumentOnItsOwnIsTheMeetsDocument(): void
+    {
+        $package = MeetPackage::open('%PDF-1.4 the meet package', 'package.pdf');
+
+        $this->assertNull($package['events']);
+        $this->assertSame('package.pdf', $package['document']['name']);
+
+        $this->expectException(RuntimeException::class);
+        MeetPackage::open('<script>alert(1)</script>', 'package.pdf');
+    }
+
+    public function testAZipWithNothingUsableIsRefused(): void
+    {
+        $this->expectException(RuntimeException::class);
+        MeetPackage::open(self::zip(['readme.html' => '<p>hi</p>']), 'package.zip');
+    }
+
+    /** @param array<string, string> $files */
+    private static function zip(array $files): string
+    {
+        $path = (string)tempnam(sys_get_temp_dir(), 'zip');
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::OVERWRITE);
+        foreach ($files as $name => $content) {
+            str_ends_with($name, '/') ? $zip->addEmptyDir($name) : $zip->addFromString($name, $content);
+        }
+        $zip->close();
+        $bytes = (string)file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
+}

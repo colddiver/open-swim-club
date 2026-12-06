@@ -1,6 +1,7 @@
 <?php
 namespace App\Model\Table;
 
+use App\Model\Entity\User;
 use App\Service\PasswordPolicy;
 use App\Service\ServableImage;
 use Cake\Core\Configure;
@@ -334,7 +335,12 @@ class UsersTable extends CakeDCUsersTable
         $validator
             ->scalar('username')->maxLength('username', 100)
             ->requirePresence('username', 'create')
-            ->notEmptyString('username');
+            ->notEmptyString('username')
+            ->regex(
+                'username',
+                User::USERNAME_PATTERN,
+                __('A username is 3 to 30 letters or digits, and may use dots, hyphens and underscores. No spaces.'),
+            );
 
         $validator
             ->scalar('password')

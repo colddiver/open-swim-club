@@ -173,7 +173,7 @@ $this->assign('title', h($meet->name));
                                 <?php foreach ($session->meet_session_events as $se): ?>
                                 <tr>
                                     <td class="text-muted small">
-                                        <?= !empty($se->event_number) ? h($se->event_number) : '&mdash;' ?>
+                                        <?= !empty($se->event_number) ? h($se->event_code) : '&mdash;' ?>
                                     </td>
                                     <td class="small">
                                         <?= h($se->swim_event?->label ?? '') ?>

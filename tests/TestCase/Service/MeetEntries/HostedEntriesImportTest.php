@@ -72,6 +72,20 @@ class HostedEntriesImportTest extends AppTestCase
         $this->assertSame(0, $this->rowCount('meet_swimmers'));
     }
 
+    public function testAnAgeGroupIsFoundByItsLetter(): void
+    {
+        ConnectionManager::get('test')->updateQuery('meet_session_events')
+            ->set(['event_letter' => 'B'])->where(['id' => 97902])->execute();
+
+        $withLetter = SdifReader::read(SdifReaderTest::file('PECBAC', 'Example Masters Club', 'B'), 'entries.sd3');
+        $summary = $this->importer()->preview($withLetter);
+        $this->assertSame(2, $summary['PECBAC']['entries'], '3B in the file is event 3B here');
+        $this->assertSame([], $summary['PECBAC']['unknownEvents']);
+
+        $plain = $this->importer()->preview($this->file());
+        $this->assertSame(['3'], $plain['PECBAC']['unknownEvents'], 'a plain 3 is not 3B: another age group, or another meet');
+    }
+
     public function testTheEntriesBecomeTheMeetsOwn(): void
     {
         $this->importer()->apply($this->file());
