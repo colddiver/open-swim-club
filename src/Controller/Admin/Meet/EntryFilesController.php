@@ -5,16 +5,22 @@ namespace App\Controller\Admin\Meet;
 
 use App\Controller\AppController;
 use App\Lib\Sdif\SdifReader;
+use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
+use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryExport;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\HostedEntriesImport;
 use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetEventsImport;
 use App\Service\MeetEntries\MeetMatches;
 use App\Service\MeetEntries\MeetPackage;
 use App\Service\MeetEntries\PendingEventsFiles;
+use Cake\Datasource\EntityInterface;
+use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\I18n\Date;
+use Cake\I18n\Number;
 use DateTimeInterface;
 use IntlDateFormatter;
 use Psr\Http\Message\UploadedFileInterface;
@@ -61,6 +67,7 @@ class EntryFilesController extends AppController
             'meet' => $meet,
             'differences' => $differences,
             'plan' => $export->plan(),
+            'owing' => (new ClubEntryPayments())->owing($meetId),
             'teamCode' => (string)($settings[ClubEntryExport::TEAM_CODE_SETTING] ?? $this->ownClubCode()),
             'teamName' => $this->ownClubName(),
             'contactName' => trim((string)$identity?->get('first_name') . ' ' . (string)$identity?->get('last_name')),
@@ -199,6 +206,196 @@ class EntryFilesController extends AppController
         (new PendingEventsFiles($this->request->getSession()))->endComparison($meetId);
 
         return $this->redirect(['action' => 'index', $meetId]);
+    }
+
+    /**
+     * The swimmers the meet has, and a search for members the club enters itself.
+     */
+    public function entries(int $meetId): ?Response
+    {
+        $meet = $this->meetForNav($meetId);
+        $entries = new AdminEntries($meet);
+        $search = trim((string)$this->request->getQuery('q'));
+        $payments = new ClubEntryPayments();
+        $this->set([
+            'meet' => $meet,
+            'entered' => $entries->entered(),
+            'search' => $search,
+            'members' => $search !== '' ? $entries->members($search) : [],
+            'owing' => $payments->owing($meetId),
+            'payments' => $payments,
+            'emailIsOn' => $payments->emailIsOn(),
+            'title' => __('Swimmers the club enters'),
+        ]);
+
+        return null;
+    }
+
+    /**
+     * One member's entries, as the club makes them: the events they can swim, each with a seed
+     * time. Saved as a registration of the club's, with nothing to pay here.
+     */
+    public function swimmer(int $meetId, string $userId): ?Response
+    {
+        if (preg_match('/^[0-9a-f-]{36}$/', $userId) !== 1) {
+            throw new NotFoundException();
+        }
+        $meet = $this->meetForNav($meetId);
+        $entries = new AdminEntries($meet);
+
+        if ($this->request->is('post')) {
+            $wanted = [];
+            $unreadable = [];
+            foreach ((array)$this->request->getData('events') as $eventId => $row) {
+                if (!is_array($row) || empty($row['entered'])) {
+                    continue;
+                }
+                $text = trim((string)($row['seed'] ?? ''));
+                $seed = SwimTime::parse($text);
+                if ($text !== '' && $seed === null && !in_array(strtoupper($text), ['NT', 'NS'], true)) {
+                    $unreadable[] = $text;
+                    continue;
+                }
+                $wanted[(int)$eventId] = $seed;
+            }
+            if ($unreadable) {
+                $this->Flash->error(__(
+                    'Nothing was saved: {0} is not a time. Write it as 1:02.34, 32.10, or NT for none.',
+                    implode(', ', $unreadable),
+                ));
+
+                return $this->redirect(['action' => 'swimmer', $meetId, $userId]);
+            }
+            $amountText = trim(str_replace(',', '.', (string)$this->request->getData('amount')));
+            if ($amountText !== '' && !is_numeric($amountText)) {
+                $this->Flash->error(__('Nothing was saved: {0} is not an amount.', $amountText));
+
+                return $this->redirect(['action' => 'swimmer', $meetId, $userId]);
+            }
+            $result = $entries->save($userId, $wanted);
+            $this->Flash->success(__n(
+                'Saved: {0} event entered.',
+                'Saved: {0} events entered.',
+                count($wanted),
+                count($wanted),
+            ));
+            foreach ($result['warnings'] as $warning) {
+                $this->Flash->warning(__('The meet’s rules say: {0}', $warning));
+            }
+            if ($result['registration'] !== null) {
+                $payments = new ClubEntryPayments();
+                $amount = $amountText === '' ? $payments->suggested($meet, count($wanted)) : (float)$amountText;
+                $paid = $payments->apply(
+                    $result['registration'],
+                    (string)$this->request->getData('payment'),
+                    $amount,
+                    (string)$this->request->getData('method'),
+                    $this->request->getAttribute('identity')?->get('id'),
+                );
+                $this->flashPayment($paid, $result['registration'], $payments);
+            }
+
+            return $this->redirect(['action' => 'entries', $meetId]);
+        }
+
+        $payments = new ClubEntryPayments();
+        $this->set($entries->form($userId) + [
+            'meet' => $meet,
+            'fees' => [
+                // [base and late fees, each event]: the form keeps the amount in step as boxes are ticked.
+                'host' => [
+                    $payments->hostFees($meet, 0),
+                    $payments->hostFees($meet, 1) - $payments->hostFees($meet, 0),
+                ],
+                'percent' => (float)($meet->club_charge_percent ?? 0),
+                'fixed' => (float)($meet->club_charge_fixed ?? 0),
+            ],
+            'payments' => $payments,
+            'emailIsOn' => $payments->emailIsOn(),
+            'title' => __('Swimmers the club enters'),
+        ]);
+
+        return null;
+    }
+
+    /**
+     * The club's charge on the entries it makes for the meet, on top of the host's fees.
+     */
+    public function charge(int $meetId): ?Response
+    {
+        $this->request->allowMethod('post');
+        $meet = $this->meetForNav($meetId);
+        $values = [];
+        foreach (['club_charge_percent', 'club_charge_fixed'] as $field) {
+            $text = trim(str_replace(',', '.', (string)$this->request->getData($field)));
+            if ($text !== '' && (!is_numeric($text) || (float)$text < 0)) {
+                $this->Flash->error(__('Nothing was saved: {0} is not an amount.', $text));
+
+                return $this->redirect(['action' => 'entries', $meetId]);
+            }
+            $values[$field] = $text === '' ? null : round((float)$text, 2);
+        }
+        $meets = $this->fetchTable('Meets');
+        $meets->saveOrFail($meets->patchEntity($meets->get($meet->id), $values));
+        $this->Flash->success(__(
+            'The club’s charge is saved. It applies to amounts set from now on; what members already owe is unchanged.',
+        ));
+
+        return $this->redirect(['action' => 'entries', $meetId]);
+    }
+
+    /**
+     * Email a member the link to pay for the club's entries again.
+     */
+    public function requestPayment(int $meetId, string $registrationId): ?Response
+    {
+        $this->request->allowMethod('post');
+        $this->meetForNav($meetId);
+        $registration = $this->fetchTable('MeetSwimmerRegistrations')->find()
+            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where(['MeetSwimmers.meet_id' => $meetId]))
+            ->where(['MeetSwimmerRegistrations.id' => $registrationId])
+            ->first();
+        if ($registration === null || !AdminEntries::isClubs($registration)) {
+            throw new NotFoundException();
+        }
+        $payments = new ClubEntryPayments();
+        if ($registration->get('payment_status') !== 'pending') {
+            $this->Flash->error(__('This swimmer owes nothing: there is no link to send.'));
+        } elseif ($payments->request($registration, $this->request->getAttribute('identity')?->get('id'))) {
+            $this->Flash->success(__('The payment link was emailed again.'));
+        } else {
+            $this->Flash->warning(__(
+                'No email went: payment emails are off, or the swimmer has no address. Send the link yourself: {0}',
+                (string)$payments->payUrl($registration),
+            ));
+        }
+
+        return $this->redirect(['action' => 'entries', $meetId]);
+    }
+
+    /**
+     * Say what became of the payment when the club's entries were saved.
+     *
+     * @param array{state: string, emailed: bool} $paid
+     */
+    private function flashPayment(array $paid, EntityInterface $registration, ClubEntryPayments $payments): void
+    {
+        $amount = Number::currency((float)$registration->get('total_amount'));
+        match ($paid['state']) {
+            'already_paid' => $this->Flash->info(__(
+                'Already paid ({0}): the payment is unchanged. A refund is made from Payments.',
+                $amount,
+            )),
+            'paid' => $this->Flash->success(__('Recorded as paid to the club: {0}.', $amount)),
+            'owed' => $paid['emailed']
+                ? $this->Flash->success(__('The swimmer was emailed a link to pay {0}.', $amount))
+                : $this->Flash->info(__(
+                    'The swimmer owes {0}. Their payment link: {1}',
+                    $amount,
+                    (string)$payments->payUrl($registration),
+                )),
+            default => null,
+        };
     }
 
     /**

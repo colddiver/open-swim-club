@@ -406,6 +406,27 @@ et <strong>{{meet.register_url}}</strong>.]</p>
 <p style="text-align:center;margin:32px 0;"><a href="{{meet.view_url}}" style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;">Voir mon inscription</a></p>',
     ],
 
+    // ── Payment link for an entry the club made (trigger: meet_registration.payment_requested) ──
+    // phpcs:disable Generic.Files.LineLength.TooLong
+    [
+        'slug' => 'meet_registration_payment_requested', 'name' => 'Meet Entry Payment Link', 'category' => 'system',
+        'description' => 'Sent when the club enters a swimmer in a meet and they have not paid yet. Tokens: {{user.first_name}}, {{meet.name}}, {{registration.amount}}, {{registration.events}}, {{registration.pay_url}}.',
+        'body_html' => $shell, 'is_active' => true,
+        'en_subject' => 'Your entry for {{meet.name}} — payment',
+        'fr_subject' => 'Votre inscription à {{meet.name}} — paiement',
+        'en_default_body' => '<p>Hi {{user.first_name}}!</p>
+<p>The club has entered you in <strong>{{meet.name}}</strong> ({{registration.events}} events) and pays the host\'s entry fees.</p>
+<p>Your share for the entry is <strong>${{registration.amount}}</strong>. You can pay it by card, no sign-in needed:</p>
+<p style="text-align:center;margin:32px 0;"><a href="{{registration.pay_url}}" style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;">Pay ${{registration.amount}}</a></p>
+<p>If you have already paid the club another way, you can ignore this message.</p>',
+        'fr_default_body' => '<p>Bonjour {{user.first_name}}!</p>
+<p>Le club vous a inscrit à <strong>{{meet.name}}</strong> ({{registration.events}} épreuves) et règle les frais d\'inscription de l\'hôte.</p>
+<p>Votre part pour l\'inscription est de <strong>{{registration.amount}} $</strong>. Vous pouvez la payer par carte, sans vous connecter :</p>
+<p style="text-align:center;margin:32px 0;"><a href="{{registration.pay_url}}" style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;">Payer {{registration.amount}} $</a></p>
+<p>Si vous avez déjà payé le club autrement, vous pouvez ignorer ce message.</p>',
+    ],
+    // phpcs:enable
+
     // ── Volunteer sign-up confirmation (trigger: meet_volunteer.signed_up) ──
     [
         'slug' => 'meet_volunteer_signed_up', 'name' => 'Volunteer Sign-up Confirmed', 'category' => 'system',

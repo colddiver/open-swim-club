@@ -34,6 +34,8 @@ final class InstantColumns
         'first_seen_at', 'last_seen_at', 'occurred_at', 'sent_at', 'notified_at', 'last_active_at',
         // Feedback's API tokens, converted by its migration 20261019120000.
         'expires_at', 'revoked_at', 'last_used_at',
+        // When the club last emailed a member the link to pay for the entries it made for them.
+        'payment_requested_at',
     ];
 
     /**

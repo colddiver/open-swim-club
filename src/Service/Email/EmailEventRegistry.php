@@ -98,6 +98,20 @@ class EmailEventRegistry
                 ],
                 'recipients' => [self::ROLE_SUBJECT, self::ROLE_EXECUTIVES],
             ],
+            // Never fires on its own: sent when the club enters a member and they have not paid, or
+            // when an administrator sends the link again. See ClubEntryPayments::request().
+            'meet_registration.payment_requested' => [
+                'label'      => __('Meet entry made by the club — payment link'),
+                'model'      => 'MeetSwimmerRegistrations',
+                'tokens'     => [
+                    'user.first_name'      => __('Swimmer\'s first name'),
+                    'meet.name'            => __('Meet name'),
+                    'registration.amount'  => __('Amount owed to the club (formatted)'),
+                    'registration.events'  => __('Number of events the club entered'),
+                    'registration.pay_url' => __('Link to pay by card, no sign-in needed'),
+                ],
+                'recipients' => [self::ROLE_SUBJECT],
+            ],
             'meet_volunteer.signed_up' => [
                 'label'      => __('Meet volunteer signed up'),
                 'model'      => 'MeetVolunteers',

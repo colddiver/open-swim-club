@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\PaymentRowNotReadyException;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\PaymentProblems;
 use App\Service\RefundService;
 use App\Service\StripeHealth;
@@ -237,6 +238,11 @@ class PaymentsController extends AppController
             ->where(['provider_transaction_id IN' => $ids, 'provider' => 'stripe'])
             ->orderBy(['Payments.created' => 'DESC'])
             ->first();
+
+        // A club entry paid through its link, whose payer never came back: record it from here.
+        if (!$payment && (new ClubEntryPayments())->settleFromWebhook($intent)) {
+            return;
+        }
 
         if (!$payment) {
             /*

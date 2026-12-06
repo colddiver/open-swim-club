@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller\Admin\Meet;
 
+use App\Service\MeetEntries\ClubEntryExport;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
 use Cake\Datasource\ConnectionManager;
+use Cake\Datasource\EntityInterface;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\Utility\Hash;
@@ -27,6 +30,8 @@ class MeetPackageWizardTest extends AppTestCase
     private const NAME = 'Package Wizard Test Open';
     private const MEET = 97301;
     private const ADMIN = '9c730000-0000-4000-8000-000000000001';
+    private const MEMBER = '9c730000-0000-4000-8000-000000000002';
+    private const SEASON = 97301;
 
     /**
      * @var array<string, list<int>>
@@ -255,6 +260,182 @@ class MeetPackageWizardTest extends AppTestCase
         $c->insert('content_translations', ['model' => 'Meets', 'foreign_key' => self::MEET, 'field' => 'name', 'locale' => 'en', 'content' => self::NAME]);
     }
 
+    #[WithoutErrorHandler]
+    public function testTheClubEntersAMemberEventByEvent(): void
+    {
+        $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+        $this->keepSession();
+        $this->insertMember();
+        $events = TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()
+            ->innerJoin(['ms' => 'meet_sessions'], ['ms.id = MeetSessionEvents.meet_session_id'])
+            ->where(['ms.meet_id' => self::MEET])
+            ->all()->combine('event_number', 'id')->toArray();
+
+        $this->get('/admin/meet/entry-files/entries/' . self::MEET . '?q=Marina');
+        $this->keepSession();
+        $this->assertResponseContains('Marina Testeuse');
+
+        $this->get('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::MEMBER);
+        $this->keepSession();
+        $shown = array_merge(...array_map(fn($s) => array_column($s['events'], 'id'), $this->viewVariable('sessions')));
+        $this->assertSame([$events[1], $events[2]], $shown, 'the open event and her age group; not the relay');
+
+        $this->post('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::MEMBER, ['payment' => 'none', 'events' => [
+            $events[1] => ['entered' => '1', 'seed' => '2:31.4'],
+            $events[2] => ['entered' => '1', 'seed' => ''],
+        ]]);
+        $this->keepSession();
+        $this->assertRedirectContains('/admin/meet/entry-files/entries/' . self::MEET);
+        $registration = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->find()
+            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where(['MeetSwimmers.user_id' => self::MEMBER]))
+            ->contain(['MeetRegistrationEvents'])
+            ->firstOrFail();
+        $this->assertSame(['confirmed', 'not_required'], [$registration->get('registration_status'), $registration->get('payment_status')]);
+        $seeds = array_column(array_map(fn($r) => $r->toArray(), $registration->get('meet_registration_events')), 'seed_time', 'meet_session_event_id');
+        $this->assertEquals([$events[1] => 15140, $events[2] => null], $seeds);
+        $plan = ClubEntryExport::forMeet(self::MEET)->plan();
+        $this->assertSame('Marina', $plan['dropped'][0]['swimmer']->get('first_name'), 'the entry file sees her (and asks for her number)');
+
+        $this->post('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::MEMBER, ['events' => [
+            $events[1] => ['entered' => '1', 'seed' => 'abc'],
+        ]]);
+        $this->keepSession();
+        $this->assertFlashMessageContains('abc is not a time');
+
+        $this->post('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::MEMBER, ['events' => []]);
+        $registration = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->get($registration->get('id'), contain: ['MeetRegistrationEvents']);
+        $this->assertSame('cancelled', $registration->get('registration_status'), 'nothing ticked withdraws her');
+        $this->assertSame([], $registration->get('meet_registration_events'));
+    }
+
+    #[WithoutErrorHandler]
+    public function testAMemberTheClubEnteredPaysThroughTheirLink(): void
+    {
+        $this->prepareMeet();
+        $this->post('/admin/meet/entry-files/charge/' . self::MEET, ['club_charge_percent' => '3', 'club_charge_fixed' => '0,30']);
+        $this->keepSession();
+        $registration = $this->enterMarina(['payment' => 'request', 'amount' => '']);
+
+        // Two events: 5 + 2 × 10 from the host, plus 3 % and 0.30 for the club.
+        $this->assertSame('pending', $registration->get('payment_status'));
+        $this->assertEqualsWithDelta(26.05, (float)$registration->get('total_amount'), 0.001);
+        $token = (string)$registration->get('payment_token');
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{48}$/', $token);
+        $this->assertFlashMessageContains('/meet-payments/pay/' . $token, 'flash', 'emails are off here: the link is shown to send by hand');
+
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseContains('1 swimmer the club entered has not paid yet');
+
+        // The link, signed out.
+        $this->session(['Auth' => null]);
+        $this->get('/meet-payments/pay/' . $token);
+        $this->assertResponseOk();
+        $this->assertResponseContains('$26.05');
+        $this->get('/meet-payments/pay/' . str_repeat('0', 48));
+        $this->assertResponseCode(404);
+
+        // The member closed the tab after paying: the webhook records it, once.
+        $intent = (object)['id' => 'pi_club_entry_test', 'amount' => 2605, 'metadata' => [ClubEntryPayments::METADATA_KEY => $registration->get('id')]];
+        $this->assertTrue((new ClubEntryPayments())->settleFromWebhook($intent));
+        (new ClubEntryPayments())->settleFromWebhook($intent);
+        $registration = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->get($registration->get('id'));
+        $this->assertSame(['paid', 'pi_club_entry_test'], [$registration->get('payment_status'), $registration->get('provider_payment_reference')]);
+        $payments = TableRegistry::getTableLocator()->get('Payments')->find()
+            ->where(['notes' => 'meet_registration:' . $registration->get('id')])->contain(['PaymentItems'])->all()->toList();
+        $this->assertCount(1, $payments);
+        $this->assertEqualsWithDelta(26.05, (float)$payments[0]->get('amount'), 0.001);
+        $this->assertSame('MeetSwimmerRegistrations', $payments[0]->get('payment_items')[0]->get('model'));
+        $this->assertFalse((new ClubEntryPayments())->settleFromWebhook((object)['id' => 'pi_other', 'metadata' => []]), 'not ours');
+
+        $this->get('/meet-payments/pay/' . $token);
+        $this->assertResponseContains('Thank you');
+    }
+
+    #[WithoutErrorHandler]
+    public function testAMemberWhoPaidTheClubByHand(): void
+    {
+        $registration = $this->enterMarina(['payment' => 'paid', 'method' => 'etransfer', 'amount' => '20']);
+
+        $this->assertSame(['paid', 'etransfer'], [$registration->get('payment_status'), $registration->get('provider_payment_reference')]);
+        $payment = TableRegistry::getTableLocator()->get('Payments')->find()
+            ->contain(['PaymentTypes'])
+            ->where(['notes' => 'meet_registration:' . $registration->get('id')])->firstOrFail();
+        $this->assertSame('etransfer', $payment->get('payment_type')->get('code'));
+        $this->assertEqualsWithDelta(20.0, (float)$payment->get('amount'), 0.001);
+
+        // Saved again as owing nothing: the money is in the books, and stays there.
+        $registration = $this->enterMarina(['payment' => 'none', 'amount' => '']);
+        $this->assertSame('paid', $registration->get('payment_status'));
+        $this->assertFlashMessageContains('Already paid');
+
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseNotContains('has not paid yet');
+    }
+
+    /**
+     * Marina entered by the club in the two events she can swim.
+     *
+     * @param array<string, string> $payment
+     */
+    private function enterMarina(array $payment): EntityInterface
+    {
+        $this->prepareMeet();
+        $events = TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()
+            ->innerJoin(['ms' => 'meet_sessions'], ['ms.id = MeetSessionEvents.meet_session_id'])
+            ->where(['ms.meet_id' => self::MEET])
+            ->all()->combine('event_number', 'id')->toArray();
+        $this->post('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::MEMBER, $payment + ['events' => [
+            $events[1] => ['entered' => '1', 'seed' => ''],
+            $events[2] => ['entered' => '1', 'seed' => ''],
+        ]]);
+        $this->keepSession();
+        $this->assertRedirectContains('/admin/meet/entry-files/entries/' . self::MEET);
+
+        return TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->find()
+            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where(['MeetSwimmers.user_id' => self::MEMBER]))
+            ->firstOrFail();
+    }
+
+    /** The meet with the host's events, Marina a member, and host fees of 5 + 10 an event. */
+    private function prepareMeet(): void
+    {
+        if (!TableRegistry::getTableLocator()->get('Meets')->exists(['Meets.id' => self::MEET])) {
+            $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
+            $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+            $this->keepSession();
+            $this->insertMember();
+            $c = ConnectionManager::get('test');
+            // The books file money by payment type, found by code; fixed ids, as types are cached by code.
+            foreach (['stripe' => 97301, 'etransfer' => 97302] as $code => $id) {
+                if (!$c->selectQuery('id', 'payment_types')->where(['code' => $code])->execute()->fetch()) {
+                    $this->ensure('payment_types', [['id' => $id, 'code' => $code, 'is_system_type' => 1]]);
+                }
+            }
+            $c->deleteQuery('meet_fees')->where(['meet_id' => self::MEET])->execute();
+            foreach (['base' => 5, 'per_event' => 10] as $type => $amount) {
+                $c->insert('meet_fees', ['meet_id' => self::MEET, 'fee_type' => $type, 'amount' => $amount]);
+            }
+        }
+    }
+
+    private function insertMember(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('users', [
+            'id' => self::MEMBER, 'username' => 'marina-test', 'email' => 'marina@example.test', 'password' => 'x',
+            'role' => 'user', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Marina', 'last_name' => 'Testeuse',
+            'date_of_birth' => '2000-05-01', 'swim_gender_id' => 2,
+            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
+        ]);
+        $c->insert('seasons', ['id' => self::SEASON, 'start_date' => '2026-09-01', 'end_date' => '2027-08-31']);
+        $c->insert('season_memberships', [
+            'id' => '9c730000-0000-4000-8000-0000000000a1', 'user_id' => self::MEMBER, 'season_id' => self::SEASON,
+            // As the site leaves them: neither flag set.
+            'is_complete' => 1, 'is_cancelled' => null, 'is_coach_membership' => null, 'wizard_step' => 0,
+        ]);
+    }
+
     /**
      * What the last request left in the session, for the next, as a browser would keep it.
      *
@@ -327,6 +508,25 @@ class MeetPackageWizardTest extends AppTestCase
         foreach (['meet_rule_groups', 'meet_fees'] as $table) {
             $c->deleteQuery($table)->where(['meet_id IN' => $meetIds])->execute();
         }
+        $swimmerIds = array_column($c->selectQuery('id', 'meet_swimmers')->where(['meet_id IN' => $meetIds])->execute()->fetchAll('num'), 0);
+        if ($swimmerIds) {
+            $registrationIds = array_column($c->selectQuery('id', 'meet_swimmer_registrations')
+                ->where(['meet_swimmer_id IN' => $swimmerIds])->execute()->fetchAll('num'), 0);
+            if ($registrationIds) {
+                $notes = array_map(fn($id) => 'meet_registration:' . $id, $registrationIds);
+                $paymentIds = array_column($c->selectQuery('id', 'payments')->where(['notes IN' => $notes])->execute()->fetchAll('num'), 0);
+                if ($paymentIds) {
+                    $c->deleteQuery('payment_items')->where(['payment_id IN' => $paymentIds])->execute();
+                    $c->deleteQuery('payments')->where(['id IN' => $paymentIds])->execute();
+                }
+                $c->deleteQuery('meet_registration_events')->where(['meet_swimmer_registration_id IN' => $registrationIds])->execute();
+                $c->deleteQuery('meet_swimmer_registrations')->where(['id IN' => $registrationIds])->execute();
+            }
+            $c->deleteQuery('meet_swimmers')->where(['id IN' => $swimmerIds])->execute();
+        }
+        $c->deleteQuery('season_memberships')->where(['user_id' => self::MEMBER])->execute();
+        $c->deleteQuery('seasons')->where(['id' => self::SEASON])->execute();
+        $c->deleteQuery('users')->where(['id' => self::MEMBER])->execute();
         $c->deleteQuery('content_translations')->where(['model' => 'Meets', 'foreign_key IN' => $meetIds])->execute();
         $c->deleteQuery('meets')->where(['id IN' => $meetIds])->execute();
         $c->deleteQuery('users')->where(['id' => self::ADMIN])->execute();

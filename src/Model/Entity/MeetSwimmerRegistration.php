@@ -16,6 +16,8 @@ use Cake\ORM\Entity;
  * @property string|null $wizard_data
  * @property float|string|null $total_amount
  * @property string|null $provider_payment_reference
+ * @property string|null $payment_token
+ * @property \Cake\I18n\DateTime|null $payment_requested_at
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  * @property \App\Model\Entity\MeetSwimmer $meet_swimmer

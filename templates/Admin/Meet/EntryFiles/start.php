@@ -12,6 +12,10 @@ $this->assign('title', $title ?? '');
             <?= __('For a meet the club has to enter soon and never set up, or set up without the host’s events. Choose the package, and the next page offers the meet already here on its dates, or makes a new one from the file. Either way you land on its entry file.') ?>
             <?= $this->Html->link(__('How entry files work'), ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'action' => 'view', 'meet-entry-files']) ?>
         </p>
+        <div class="alert alert-warning small">
+            <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>
+            <?= __('In a hurry, the club often enters swimmers before they have paid. Once the entry file is submitted, the club owes the host for each of them whether they pay or not. Entry Files shows who still owes before you download the file.') ?>
+        </div>
         <div class="card">
             <div class="card-header fw-semibold"><?= __('The host’s meet package') ?></div>
             <div class="card-body">

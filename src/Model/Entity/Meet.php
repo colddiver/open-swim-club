@@ -20,6 +20,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \Cake\I18n\DateTime|null $registration_change_deadline
  * @property float|string|null $per_meet_sanction_fee
  * @property float|string|null $per_swimmer_fee
+ * @property float|string|null $club_charge_percent
+ * @property float|string|null $club_charge_fixed
  * @property bool $is_published
  * @property int|null $place_type_id
  * @property \Cake\I18n\DateTime|null $created
@@ -92,6 +94,8 @@ class Meet extends Entity
         'url'                          => true,
         'per_meet_sanction_fee'        => true,
         'per_swimmer_fee'              => true,
+        'club_charge_percent'          => true,
+        'club_charge_fixed'            => true,
         'place_hourly_cost'         => true,
         'is_published'                 => true,
         'meet_package_file'            => true,

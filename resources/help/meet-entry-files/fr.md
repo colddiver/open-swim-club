@@ -52,7 +52,15 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    verrouille alors les sessions, les épreuves et les règles plutôt que d'en perdre à
    l'enregistrement. Pour les modifier, relisez le fichier.
 2. **Les membres s'inscrivent** depuis la page de la compétition, comme pour toute autre :
-   épreuves et temps d'inscription.
+   épreuves et temps d'inscription. **Ou le club les inscrit** : dans Fichiers d’inscriptions,
+   **Inscrire des nageurs**, trouvez le membre par son nom, cochez ses épreuves et tapez chaque
+   temps d'inscription (`1:02.34`, `32.10`, ou `NT` s'il n'y en a pas). Seules les épreuves que
+   permettent son genre et son âge (selon la règle d'âge de la compétition) sont affichées; les
+   relais relèvent de l'écran des relais. Ces inscriptions sont celles du club, et une épreuve à
+   laquelle un membre s'est inscrit lui-même reste la sienne. Les limites de la compétition sont
+   vérifiées à l'enregistrement; une limite dépassée donne un avertissement, pas un refus. Décochez
+   tout pour retirer un nageur que le club a inscrit. Voyez *Percevoir auprès des nageurs inscrits
+   par le club* ci-dessous pour ce qu'ils paient.
 3. **Ouvrez Fichiers d’inscriptions.** La page énumère chaque nageur qui serait laissé de côté, et
    pourquoi (ci-dessous). Corrigez ce que vous pouvez sur place.
 4. **Téléchargez le fichier d'inscriptions** (`.sd3`). Le code d'équipe est le code du club tel
@@ -82,9 +90,36 @@ Si aucune n'est la bonne, choisissez **Une nouvelle compétition, créée à par
 est créée d'un coup, comme une compétition organisée par un autre club à laquelle le club inscrit
 ses nageurs, avec les dates, la piscine, le bassin, la règle d'âge, la date limite, les frais et
 les limites du fichier, ses épreuves, et le document de la compétition si la trousse en contenait
-un. Cochez **La publier** pour que les membres s'y inscrivent depuis sa page. Dans les deux cas,
+un. Cochez **La publier** pour que les membres s'y inscrivent depuis sa page, ou inscrivez-les
+vous-même avec **Inscrire des nageurs**. Dans les deux cas,
 vous arrivez à la page Fichiers d’inscriptions de la compétition, prête à produire le fichier
 d'inscriptions une fois les nageurs inscrits.
+
+## Percevoir auprès des nageurs inscrits par le club
+
+Le club paie l'hôte pour chaque nageur de son fichier d'inscriptions, que ce nageur paie le club ou
+non. Chaque fois que vous enregistrez les inscriptions d'un nageur, indiquez donc s'il a payé :
+
+- **Pas encore payé** : il reçoit par courriel un lien pour payer par carte. Le lien ne demande
+  aucune connexion, un parent peut donc s'en servir, et il ne permet que de payer ce montant. Si
+  les courriels de paiement sont désactivés (Courriel > Déclencheurs, *Inscription
+  par le club — lien de paiement au nageur*), la page vous donne le lien à envoyer vous-même.
+- **Déjà payé au club** : en espèces, par chèque ou par virement Interac. C'est enregistré dans
+  Paiements comme tout autre paiement.
+- **Rien à payer.**
+
+Le montant part des frais de l'hôte pour les épreuves cochées (frais de base, par épreuve et de
+retard de la compétition), plus **les frais du club** pour la compétition, fixés dans la page
+*Inscrire des nageurs* en pourcentage des frais de l'hôte et en montant fixe par nageur. Ces frais
+couvrent surtout ce que retient le service de paiement par carte, environ 2,9 % plus 30 cents par
+paiement. Vous pouvez changer le montant pour n'importe qui. Un paiement ne s'annule jamais depuis
+cet écran : un remboursement se fait depuis Paiements.
+
+La liste *Inscrire des nageurs* montre qui a payé, qui doit et quand son lien est parti, avec un
+bouton pour le renvoyer. **Avant de télécharger le fichier d'inscriptions**, Fichiers d’inscriptions
+vous avertit si quelqu'un que le club a inscrit doit encore. Une fois le fichier soumis, le club
+doit à l'hôte les frais de ces nageurs, et un hôte rembourse rarement une inscription après sa date
+limite. Quand vous en avez le temps, percevez d'abord; sinon, c'est le club qui prend ce risque.
 
 ## Pourquoi un nageur est laissé de côté
 

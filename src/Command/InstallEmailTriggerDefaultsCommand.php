@@ -125,6 +125,13 @@ class InstallEmailTriggerDefaultsCommand extends Command
             'name_fr' => 'Inscription compétition — confirmation au nageur',
         ],
         [
+            // Sent only by ClubEntryPayments, when the club enters a member who has not paid.
+            'event' => 'meet_registration.payment_requested', 'slug' => 'meet_registration_payment_requested',
+            'roles' => ['subject'], 'cond' => null, 'active' => true,
+            'name_en' => 'Meet entry by the club — payment link to swimmer',
+            'name_fr' => 'Inscription par le club — lien de paiement au nageur',
+        ],
+        [
             'event' => 'meet_volunteer.signed_up', 'slug' => 'meet_volunteer_signed_up',
             'roles' => ['subject'], 'cond' => null, 'active' => true,
             'name_en' => 'Volunteer sign-up — confirmation', 'name_fr' => 'Inscription bénévole — confirmation',

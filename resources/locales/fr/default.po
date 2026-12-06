@@ -32408,3 +32408,256 @@ msgstr "Telle que vous l’avez téléchargée : le zip, ou le fichier se termin
 
 msgid "Read the package"
 msgstr "Lire la trousse"
+
+msgid "Swimmers the club enters"
+msgstr "Nageurs inscrits par le club"
+
+msgid "Nothing was saved: {0} is not a time. Write it as 1:02.34, 32.10, or NT for none."
+msgstr "Rien n’a été enregistré : {0} n’est pas un temps. Écrivez-le 1:02.34, 32.10, ou NT s’il n’y en a pas."
+
+msgid "The meet’s rules say: {0}"
+msgstr "Les règles de la compétition indiquent : {0}"
+
+msgid "Saved: {0} event entered."
+msgid_plural "Saved: {0} events entered."
+msgstr[0] "Enregistré : {0} épreuve inscrite."
+msgstr[1] "Enregistré : {0} épreuves inscrites."
+
+msgid "Boys"
+msgstr "Garçons"
+
+msgid "Girls"
+msgstr "Filles"
+
+msgid "{0} & under"
+msgstr "{0} ans et moins"
+
+msgid "{0} & over"
+msgstr "{0} ans et plus"
+
+msgid "Enter a member event by event, with seed times. The entries are the club’s: nothing is charged to the member on the site, and an event a member entered themselves stays theirs."
+msgstr "Inscrivez un membre épreuve par épreuve, avec ses temps d’inscription. Ces inscriptions sont celles du club : rien n’est facturé au membre sur le site, et une épreuve à laquelle un membre s’est inscrit lui-même reste la sienne."
+
+msgid "Back to Entry Files"
+msgstr "Retour à Fichiers d’inscriptions"
+
+msgid "Enter a member"
+msgstr "Inscrire un membre"
+
+msgid "Member’s name"
+msgstr "Nom du membre"
+
+msgid "Find"
+msgstr "Chercher"
+
+msgid "No member of the meet’s season has that name."
+msgstr "Aucun membre de la saison de la compétition ne porte ce nom."
+
+msgid "Entered so far"
+msgstr "Inscrits jusqu’ici"
+
+msgid "Entered by"
+msgstr "Inscrit par"
+
+msgid "the club"
+msgstr "le club"
+
+msgid "themselves"
+msgstr "lui-même"
+
+msgid "Nobody is entered yet."
+msgstr "Personne n’est encore inscrit."
+
+msgid "Enter swimmers"
+msgstr "Inscrire des nageurs"
+
+msgid "Members who have not registered themselves can be entered here, event by event, with their seed times. Nothing is charged to them on the site; the club settles the host’s fees."
+msgstr "Les membres qui ne se sont pas inscrits eux-mêmes peuvent être inscrits ici, épreuve par épreuve, avec leurs temps d’inscription. Rien ne leur est facturé sur le site; le club règle les frais de l’hôte."
+
+msgid "{0} years old for this meet"
+msgstr "{0} ans pour cette compétition"
+
+msgid "Tick each event to enter and give the seed time (1:02.34, or 32.10; leave it blank or write NT for none). Events for another gender or age group are not shown."
+msgstr "Cochez chaque épreuve à inscrire et donnez le temps d’inscription (1:02.34 ou 32.10; laissez vide ou écrivez NT s’il n’y en a pas). Les épreuves d’un autre genre ou groupe d’âge ne sont pas affichées."
+
+msgid "This meet has no event this swimmer can enter. Read the host’s events file on Entry Files first."
+msgstr "Cette compétition n’a aucune épreuve à laquelle ce nageur peut s’inscrire. Lisez d’abord le fichier d’épreuves de l’hôte dans Fichiers d’inscriptions."
+
+msgid "Enter"
+msgstr "Inscrire"
+
+msgid "Seed time"
+msgstr "Temps d’inscription"
+
+msgid "registered themselves"
+msgstr "inscrit lui-même"
+
+msgid "NT"
+msgstr "NT"
+
+msgid "Save the entries"
+msgstr "Enregistrer les inscriptions"
+
+msgid "{0} event is hidden."
+msgid_plural "{0} events are hidden."
+msgstr[0] "{0} épreuve est masquée."
+msgstr[1] "{0} épreuves sont masquées."
+
+msgid "Nothing was saved: {0} is not an amount."
+msgstr "Rien n’a été enregistré : {0} n’est pas un montant."
+
+msgid "The club’s charge is saved. It applies to amounts set from now on; what members already owe is unchanged."
+msgstr "Les frais du club sont enregistrés. Ils s’appliquent aux montants fixés dorénavant; ce que les membres doivent déjà ne change pas."
+
+msgid "This swimmer owes nothing: there is no link to send."
+msgstr "Ce nageur ne doit rien : il n’y a aucun lien à envoyer."
+
+msgid "The payment link was emailed again."
+msgstr "Le lien de paiement a été envoyé de nouveau par courriel."
+
+msgid "No email went: payment emails are off, or the swimmer has no address. Send the link yourself: {0}"
+msgstr "Aucun courriel n’est parti : les courriels de paiement sont désactivés, ou le nageur n’a pas d’adresse. Envoyez le lien vous-même : {0}"
+
+msgid "Already paid ({0}): the payment is unchanged. A refund is made from Payments."
+msgstr "Déjà payé ({0}) : le paiement reste tel quel. Un remboursement se fait depuis Paiements."
+
+msgid "Recorded as paid to the club: {0}."
+msgstr "Enregistré comme payé au club : {0}."
+
+msgid "The swimmer was emailed a link to pay {0}."
+msgstr "Le nageur a reçu par courriel un lien pour payer {0}."
+
+msgid "The swimmer owes {0}. Their payment link: {1}"
+msgstr "Le nageur doit {0}. Son lien de paiement : {1}"
+
+msgid "There is nothing to pay."
+msgstr "Il n’y a rien à payer."
+
+msgid "Your payment could not be confirmed yet. If your card was charged, it will show here shortly."
+msgstr "Votre paiement n’a pas encore pu être confirmé. Si votre carte a été débitée, il apparaîtra ici sous peu."
+
+msgid "This payment link is not valid. Ask the club for a new one."
+msgstr "Ce lien de paiement n’est pas valide. Demandez-en un nouveau au club."
+
+msgid "Pay for your meet entry"
+msgstr "Payer votre inscription à la compétition"
+
+msgid "Meet entry made by the club — payment link"
+msgstr "Inscription faite par le club — lien de paiement"
+
+msgid "Amount owed to the club (formatted)"
+msgstr "Montant dû au club (formaté)"
+
+msgid "Number of events the club entered"
+msgstr "Nombre d’épreuves inscrites par le club"
+
+msgid "Link to pay by card, no sign-in needed"
+msgstr "Lien pour payer par carte, sans connexion"
+
+msgid "The club’s charge for this meet"
+msgstr "Frais du club pour cette compétition"
+
+msgid "What a swimmer the club enters owes starts as the host’s fees for their events plus this charge, which mostly covers what the card processor keeps (about 2.9% + $0.30 a payment). You can still change the amount for each swimmer."
+msgstr "Ce que doit un nageur inscrit par le club part des frais de l’hôte pour ses épreuves, plus ces frais, qui couvrent surtout ce que retient le service de paiement par carte (environ 2,9 % + 0,30 $ par paiement). Vous pouvez toujours changer le montant pour chaque nageur."
+
+msgid "Percentage of the host’s fees"
+msgstr "Pourcentage des frais de l’hôte"
+
+msgid "Fixed amount per swimmer"
+msgstr "Montant fixe par nageur"
+
+msgid "Save the charge"
+msgstr "Enregistrer les frais"
+
+msgid "Payment to the club"
+msgstr "Paiement au club"
+
+msgid "Owes"
+msgstr "Doit"
+
+msgid "link sent {0}"
+msgstr "lien envoyé le {0}"
+
+msgid "Email the link again"
+msgstr "Renvoyer le lien par courriel"
+
+msgid "Try emailing the link"
+msgstr "Essayer d’envoyer le lien par courriel"
+
+msgid "Nothing to pay"
+msgstr "Rien à payer"
+
+msgid "{0} swimmer the club entered has not paid yet ({1} in all)."
+msgid_plural "{0} swimmers the club entered have not paid yet ({1} in all)."
+msgstr[0] "{0} nageur inscrit par le club n’a pas encore payé ({1} en tout)."
+msgstr[1] "{0} nageurs inscrits par le club n’ont pas encore payé ({1} en tout)."
+
+msgid "See who"
+msgstr "Voir qui"
+
+msgid "Once the file is submitted, the club owes the host for every swimmer in it, whether or not they pay the club, and a host rarely refunds an entry after its deadline. Collect first if there is time; otherwise the club takes that risk for them."
+msgstr "Une fois le fichier soumis, le club doit à l’hôte les frais de chaque nageur qu’il contient, que ce nageur paie le club ou non, et un hôte rembourse rarement une inscription après sa date limite. Percevez d’abord si vous en avez le temps; sinon, le club prend ce risque pour eux."
+
+msgid "{0} swimmer the club entered has not paid yet"
+msgid_plural "{0} swimmers the club entered have not paid yet"
+msgstr[0] "{0} nageur inscrit par le club n’a pas encore payé"
+msgstr[1] "{0} nageurs inscrits par le club n’ont pas encore payé"
+
+msgid "In a hurry, the club often enters swimmers before they have paid. Once the entry file is submitted, the club owes the host for each of them whether they pay or not. Entry Files shows who still owes before you download the file."
+msgstr "Dans l’urgence, le club inscrit souvent des nageurs avant qu’ils aient payé. Une fois le fichier d’inscriptions soumis, le club doit à l’hôte les frais de chacun, qu’il paie ou non. Fichiers d’inscriptions montre qui doit encore avant que vous téléchargiez le fichier."
+
+msgid "Paid by card: {0}."
+msgstr "Payé par carte : {0}."
+
+msgid "Paid to the club: {0}."
+msgstr "Payé au club : {0}."
+
+msgid "Changing the events does not change the payment; a refund is made from Payments."
+msgstr "Changer les épreuves ne change pas le paiement; un remboursement se fait depuis Paiements."
+
+msgid "The club pays the host for every swimmer in its entry file, whether or not they pay the club. Has this swimmer paid?"
+msgstr "Le club paie l’hôte pour chaque nageur de son fichier d’inscriptions, que ce nageur paie le club ou non. Ce nageur a-t-il payé?"
+
+msgid "Amount the swimmer owes the club"
+msgstr "Montant que le nageur doit au club"
+
+msgid "The host’s fees for the events ticked, plus the club’s charge for this meet. Change it as you need."
+msgstr "Les frais de l’hôte pour les épreuves cochées, plus les frais du club pour cette compétition. Modifiez-le au besoin."
+
+msgid "Not paid yet: email them a link to pay by card"
+msgstr "Pas encore payé : lui envoyer par courriel un lien pour payer par carte"
+
+msgid "Not paid yet: give me a link to send them (payment emails are turned off)"
+msgstr "Pas encore payé : me donner un lien à lui envoyer (les courriels de paiement sont désactivés)"
+
+msgid "Already paid to the club (cash, cheque or transfer)"
+msgstr "Déjà payé au club (espèces, chèque ou virement)"
+
+msgid "Paid by"
+msgstr "Payé par"
+
+msgid "Interac e-Transfer"
+msgstr "Virement Interac"
+
+msgid "Their payment link:"
+msgstr "Son lien de paiement :"
+
+msgid "Entered by the club in"
+msgstr "Inscrit par le club à"
+
+msgid "Paid: {0}. Thank you!"
+msgstr "Payé : {0}. Merci!"
+
+msgid "This entry was withdrawn: there is nothing to pay."
+msgstr "Cette inscription a été retirée : il n’y a rien à payer."
+
+msgid "There is nothing to pay for this entry."
+msgstr "Il n’y a rien à payer pour cette inscription."
+
+msgid "The club has entered {0} in this meet and pays the host’s fees. This is what it asks of you for the entry."
+msgstr "Le club a inscrit {0} à cette compétition et paie les frais de l’hôte. Voici ce qu’il vous demande pour l’inscription."
+
+msgid "Meet entry, {0} event"
+msgid_plural "Meet entry, {0} events"
+msgstr[0] "Inscription à la compétition, {0} épreuve"
+msgstr[1] "Inscription à la compétition, {0} épreuves"

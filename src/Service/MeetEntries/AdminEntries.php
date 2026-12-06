@@ -1,0 +1,440 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Service\MeetEntries;
+
+use App\Model\Entity\Meet;
+use App\Service\MeetRuleEngineService;
+use Cake\Datasource\EntityInterface;
+use Cake\I18n\Date;
+use Cake\ORM\Locator\LocatorAwareTrait;
+
+/**
+ * Entries a club administrator makes for members, for a meet somebody else hosts.
+ *
+ * A meet entered in a hurry has no time for members to register themselves, and some never will:
+ * the club enters them. Each member the club enters gets a registration of their own, confirmed
+ * and marked as the club's (what they owe the club for it is ClubEntryPayments' business), so
+ * the entry file and every screen that counts entries treat it like any other, and the swimmer's
+ * own registration, if they made one, is left as it is: an event they entered themselves is theirs.
+ *
+ * Only individual events are entered here. Relays are teams, and have their own screen.
+ */
+final class AdminEntries
+{
+    use LocatorAwareTrait;
+
+    /** What `wizard_data.source` says on a registration the club made. */
+    public const SOURCE = 'admin';
+
+    /** The mixed gender: an event for it takes anyone. */
+    private const MIXED = 3;
+
+    public function __construct(private readonly Meet $meet)
+    {
+    }
+
+    /**
+     * Members of the meet's season whose name matches, for the club to choose from.
+     *
+     * @return list<array{userId: string, name: string, birth: \Cake\I18n\Date|null}>
+     */
+    public function members(string $search, int $limit = 20): array
+    {
+        $words = array_filter(preg_split('/\s+/', trim($search)) ?: []);
+        if ($words === []) {
+            return [];
+        }
+        $query = $this->fetchTable('SeasonMemberships')->find()
+            ->contain(['Users'])
+            ->where([
+                'SeasonMemberships.season_id IN' => $this->seasonIds(),
+                'SeasonMemberships.is_complete' => true,
+            ])
+            // Unset is not true: most memberships leave both flags null, and `!= 1` would drop them.
+            ->where(['OR' => ['SeasonMemberships.is_cancelled' => false, 'SeasonMemberships.is_cancelled IS' => null]])
+            ->where(['OR' => [
+                'SeasonMemberships.is_coach_membership' => false,
+                'SeasonMemberships.is_coach_membership IS' => null,
+            ]]);
+        foreach ($words as $word) {
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word) . '%';
+            $query->where(['OR' => ['Users.first_name LIKE' => $like, 'Users.last_name LIKE' => $like]]);
+        }
+        $out = [];
+        foreach ($query->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])->all() as $membership) {
+            $user = $membership->get('user');
+            if ($user === null || isset($out[$user->get('id')])) {
+                continue;
+            }
+            $out[(string)$user->get('id')] = [
+                'userId' => (string)$user->get('id'),
+                'name' => trim($user->get('first_name') . ' ' . $user->get('last_name')),
+                'birth' => $user->get('date_of_birth'),
+            ];
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+
+        return array_values($out);
+    }
+
+    /**
+     * The swimmers entered so far, with how many events each and who entered them.
+     *
+     * @return list<array{swimmer: \Cake\Datasource\EntityInterface, events: int, byClub: bool, byThemselves: bool, clubs: \Cake\Datasource\EntityInterface|null}>
+     */
+    public function entered(): array
+    {
+        $swimmers = $this->fetchTable('MeetSwimmers')->find()
+            ->where(['MeetSwimmers.meet_id' => $this->meet->id])
+            ->contain(['MeetSwimmerRegistrations' => fn($q) => $q
+                ->where(['MeetSwimmerRegistrations.registration_status' => 'confirmed'])
+                ->contain(['MeetRegistrationEvents'])])
+            ->orderBy(['MeetSwimmers.last_name' => 'ASC', 'MeetSwimmers.first_name' => 'ASC'])
+            ->all();
+        $out = [];
+        foreach ($swimmers as $swimmer) {
+            $registrations = (array)$swimmer->get('meet_swimmer_registrations');
+            if ($registrations === []) {
+                continue;
+            }
+            $events = 0;
+            $byClub = false;
+            $byThemselves = false;
+            $clubs = null;
+            foreach ($registrations as $registration) {
+                $events += count((array)$registration->get('meet_registration_events'));
+                if (self::isClubs($registration)) {
+                    $byClub = true;
+                    $clubs = $registration;
+                } else {
+                    $byThemselves = true;
+                }
+            }
+            $out[] = [
+                'swimmer' => $swimmer,
+                'events' => $events,
+                'byClub' => $byClub,
+                'byThemselves' => $byThemselves,
+                'clubs' => $clubs,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * What the form for one member shows: who they are, and each individual event they can swim,
+     * by session, with the entry the club made or the one they made themselves.
+     *
+     * @return array{
+     *     user: \Cake\Datasource\EntityInterface,
+     *     age: int|null,
+     *     sessions: list<array{name: string, date: \Cake\I18n\Date|null, events: list<array{id: int, label: string, seed: int|null, chosen: bool, theirs: bool}>}>,
+     *     hidden: int,
+     *     registration: \Cake\Datasource\EntityInterface|null,
+     * }
+     */
+    public function form(string $userId): array
+    {
+        $user = $this->fetchTable('Users')->get($userId);
+        $age = ClubEntryExport::ageAtMeet($this->meet, $user->get('date_of_birth'));
+        [$clubs, $theirs] = $this->entries($userId);
+        $strokes = $this->strokeNames();
+
+        $sessions = [];
+        $hidden = 0;
+        foreach ($this->sessions() as $session) {
+            $rows = [];
+            foreach ($this->sessionEvents((int)$session->get('id')) as $event) {
+                $id = (int)$event->get('id');
+                $entered = array_key_exists($id, $clubs) || array_key_exists($id, $theirs);
+                if (!$entered && !$this->canSwim($event, $user, $age)) {
+                    $hidden++;
+                    continue;
+                }
+                $rows[] = [
+                    'id' => $id,
+                    'label' => $this->label($event, $strokes),
+                    'seed' => $theirs[$id] ?? $clubs[$id] ?? null,
+                    'chosen' => $entered,
+                    'theirs' => array_key_exists($id, $theirs),
+                ];
+            }
+            if ($rows !== []) {
+                $sessions[] = [
+                    'name' => (string)$session->get('name'),
+                    'date' => $session->get('date'),
+                    'events' => $rows,
+                ];
+            }
+        }
+
+        $swimmer = $this->fetchTable('MeetSwimmers')->find()
+            ->where(['meet_id' => $this->meet->id, 'user_id' => $userId])
+            ->first();
+        $registration = $swimmer !== null ? $this->clubRegistration((string)$swimmer->get('id')) : null;
+
+        return [
+            'user' => $user,
+            'age' => $age,
+            'sessions' => $sessions,
+            'hidden' => $hidden,
+            'registration' => $registration,
+        ];
+    }
+
+    /**
+     * Make the club's entries for a member what was chosen: these events, with these seed times
+     * (centiseconds, or null for none). An event the member entered themselves is left to them.
+     *
+     * @param array<int, int|null> $wanted Seed times by meet session event id.
+     * @return array{saved: int, removed: int, warnings: list<string>, registration: \Cake\Datasource\EntityInterface|null}
+     */
+    public function save(string $userId, array $wanted): array
+    {
+        $user = $this->fetchTable('Users')->get($userId);
+        [, $theirs] = $this->entries($userId);
+        $wanted = array_diff_key(array_intersect_key($wanted, $this->individualEventIds()), $theirs);
+
+        $registrations = $this->fetchTable('MeetSwimmerRegistrations');
+        $rows = $this->fetchTable('MeetRegistrationEvents');
+        $swimmer = $this->swimmer($user);
+        $registration = $this->clubRegistration((string)$swimmer->get('id'));
+        if ($registration === null && $wanted === []) {
+            return ['saved' => 0, 'removed' => 0, 'warnings' => [], 'registration' => null];
+        }
+        $registration ??= $registrations->saveOrFail($registrations->newEntity([
+            'meet_swimmer_id' => $swimmer->get('id'),
+            'registration_status' => 'confirmed',
+            'payment_status' => 'not_required',
+            'wizard_step' => 0,
+            'wizard_data' => json_encode(['source' => self::SOURCE]),
+        ]));
+        $age = ClubEntryExport::ageAtMeet($this->meet, $user->get('date_of_birth'));
+
+        $have = $rows->find()
+            ->where(['meet_swimmer_registration_id' => $registration->get('id')])
+            ->all()->indexBy('meet_session_event_id')->toArray();
+        $saved = 0;
+        foreach ($wanted as $eventId => $seed) {
+            $row = $have[$eventId] ?? $rows->newEntity([
+                'meet_swimmer_registration_id' => $registration->get('id'),
+                'meet_session_event_id' => $eventId,
+            ]);
+            $row->set('seed_time', $seed);
+            $row->set('computed_age', $age);
+            if ($row->isNew() || $row->isDirty('seed_time')) {
+                $rows->saveOrFail($row);
+                $saved++;
+            }
+        }
+        $removed = 0;
+        foreach ($have as $eventId => $row) {
+            if (!array_key_exists((int)$eventId, $wanted)) {
+                $rows->delete($row);
+                $removed++;
+            }
+        }
+        $registration->set('registration_status', $wanted === [] ? 'cancelled' : 'confirmed');
+        $registrations->saveOrFail($registration);
+
+        $all = array_merge(array_keys($wanted), array_keys($theirs));
+        $warnings = $all === [] ? [] : (new MeetRuleEngineService())->validate((int)$this->meet->id, 0, $all, []);
+
+        return ['saved' => $saved, 'removed' => $removed, 'warnings' => $warnings, 'registration' => $registration];
+    }
+
+    /** Whether a registration is one the club made here. */
+    public static function isClubs(EntityInterface $registration): bool
+    {
+        $data = json_decode((string)$registration->get('wizard_data'), true);
+
+        return is_array($data) && ($data['source'] ?? null) === self::SOURCE;
+    }
+
+    /**
+     * A member's entries in this meet: the club's, and their own, as seed times by event id.
+     *
+     * @return array{0: array<int, int|null>, 1: array<int, int|null>}
+     */
+    private function entries(string $userId): array
+    {
+        $clubs = [];
+        $theirs = [];
+        $registrations = $this->fetchTable('MeetSwimmerRegistrations')->find()
+            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where([
+                'MeetSwimmers.meet_id' => $this->meet->id,
+                'MeetSwimmers.user_id' => $userId,
+            ]))
+            ->where(['MeetSwimmerRegistrations.registration_status' => 'confirmed'])
+            ->contain(['MeetRegistrationEvents'])
+            ->all();
+        foreach ($registrations as $registration) {
+            foreach ((array)$registration->get('meet_registration_events') as $row) {
+                $seed = $row->get('seed_time') !== null ? (int)$row->get('seed_time') : null;
+                if (self::isClubs($registration)) {
+                    $clubs[(int)$row->get('meet_session_event_id')] = $seed;
+                } else {
+                    $theirs[(int)$row->get('meet_session_event_id')] = $seed;
+                }
+            }
+        }
+
+        return [$clubs, $theirs];
+    }
+
+    /** The member's swimmer record for this meet, made from their profile the first time. */
+    private function swimmer(EntityInterface $user): EntityInterface
+    {
+        $table = $this->fetchTable('MeetSwimmers');
+        $swimmer = $table->find()
+            ->where(['meet_id' => $this->meet->id, 'user_id' => $user->get('id')])
+            ->orderBy(['created' => 'ASC'])
+            ->first();
+        if ($swimmer !== null) {
+            return $swimmer;
+        }
+
+        return $table->saveOrFail($table->newEntity([
+            'meet_id' => $this->meet->id,
+            'user_id' => $user->get('id'),
+            'email' => $user->get('email'),
+            'first_name' => (string)$user->get('first_name'),
+            'last_name' => (string)$user->get('last_name'),
+            'date_of_birth' => $user->get('date_of_birth'),
+            'swim_gender_id' => $user->get('swim_gender_id'),
+            'is_registered_with_governing_body' => false,
+        ]));
+    }
+
+    private function clubRegistration(string $swimmerId): ?EntityInterface
+    {
+        $registrations = $this->fetchTable('MeetSwimmerRegistrations')->find()
+            ->where(['meet_swimmer_id' => $swimmerId])
+            ->all();
+        foreach ($registrations as $registration) {
+            if (self::isClubs($registration)) {
+                return $registration;
+            }
+        }
+
+        return null;
+    }
+
+    private function canSwim(EntityInterface $event, EntityInterface $user, ?int $age): bool
+    {
+        $gender = (int)$event->get('swim_event')?->get('swim_gender_id');
+        if ($gender !== self::MIXED && $gender !== (int)$user->get('swim_gender_id')) {
+            return false;
+        }
+        if ($age === null) {
+            return true;
+        }
+        $min = $event->get('age_min');
+        $max = $event->get('age_max');
+
+        return ($min === null || $age >= (int)$min) && ($max === null || $age <= (int)$max);
+    }
+
+    /**
+     * `12B  Girls 9–10  100 m Freestyle`
+     *
+     * @param array<int, string> $strokes
+     */
+    private function label(EntityInterface $event, array $strokes): string
+    {
+        $definition = $event->get('swim_event')?->get('swim_event_definition');
+        $min = $event->get('age_min');
+        $max = $event->get('age_max');
+        $adult = $min !== null && (int)$min >= 18;
+        $gender = match ((int)$event->get('swim_event')?->get('swim_gender_id')) {
+            1 => $adult ? __('Men') : __('Boys'),
+            2 => $adult ? __('Women') : __('Girls'),
+            default => __('Mixed'),
+        };
+        $ages = match (true) {
+            $min === null && $max === null => __('open'),
+            $min === null => __('{0} & under', $max),
+            $max === null => __('{0} & over', $min),
+            $min === $max => (string)$min,
+            default => $min . '–' . $max,
+        };
+
+        return trim(sprintf(
+            '%s  %s %s  %s m %s',
+            (string)$event->get('event_code'),
+            $gender,
+            $ages,
+            rtrim(rtrim((string)$definition?->get('distance'), '0'), '.'),
+            $strokes[(int)$definition?->get('swim_stroke_id')] ?? '',
+        ));
+    }
+
+    /**
+     * Stroke names in the page's language, or another the stroke has, or its code.
+     *
+     * @return array<int, string>
+     */
+    private function strokeNames(): array
+    {
+        $out = [];
+        foreach ($this->fetchTable('SwimStrokes')->find('translations')->all() as $stroke) {
+            $name = $stroke->get('name');
+            foreach ((array)$stroke->get('_translations') as $translation) {
+                $name = $name ?: $translation->get('name');
+            }
+            $out[(int)$stroke->get('id')] = (string)($name ?: $stroke->get('code'));
+        }
+
+        return $out;
+    }
+
+    /** @return list<\Cake\Datasource\EntityInterface> */
+    private function sessions(): array
+    {
+        return $this->fetchTable('MeetSessions')->find()
+            ->where(['MeetSessions.meet_id' => $this->meet->id])
+            ->orderBy(['MeetSessions.date' => 'ASC', 'MeetSessions.start_time' => 'ASC', 'MeetSessions.id' => 'ASC'])
+            ->all()->toList();
+    }
+
+    /** @return list<\Cake\Datasource\EntityInterface> The session's individual events, in order. */
+    private function sessionEvents(int $sessionId): array
+    {
+        return $this->fetchTable('MeetSessionEvents')->find()
+            ->where(['MeetSessionEvents.meet_session_id' => $sessionId])
+            ->contain(['SwimEvents' => ['SwimEventDefinitions']])
+            ->orderBy(['MeetSessionEvents.display_order' => 'ASC', 'MeetSessionEvents.event_letter' => 'ASC'])
+            ->all()
+            ->filter(fn($e) => !$e->get('swim_event')?->get('swim_event_definition')?->get('is_relay'))
+            ->toList();
+    }
+
+    /** @return array<int, true> The meet's individual events, by id. */
+    private function individualEventIds(): array
+    {
+        $ids = [];
+        foreach ($this->sessions() as $session) {
+            foreach ($this->sessionEvents((int)$session->get('id')) as $event) {
+                $ids[(int)$event->get('id')] = true;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** @return list<int> The season or seasons the meet falls in (by its first day). */
+    private function seasonIds(): array
+    {
+        $day = new Date(($this->meet->start_datetime ?? new Date())->format('Y-m-d'));
+        $ids = $this->fetchTable('Seasons')->find()
+            ->select(['id'])
+            ->where(['start_date <=' => $day, 'end_date >=' => $day])
+            ->all()->extract('id')->toList();
+
+        return $ids !== [] ? array_map('intval', $ids) : [0];
+    }
+}

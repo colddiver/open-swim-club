@@ -166,6 +166,9 @@ class PermissionRulesTest extends AppTestCase
             // Members-only photos are controller-enforced; only the public coach photo truly
             // opens to a signed-out visitor. See MediaController and audit finding F3.
             'App/Media' => ['member', 'coach', 'content', 'clubAsset'],
+            // Paying for an entry the club made, by the emailed link: the secret in it is the
+            // permission, and all it permits is paying that registration's own amount.
+            'App/MeetPayments' => ['pay', 'intent', 'done'],
             'App/Meets' => [
                 'index', 'view', 'results', 'register', 'requestAccess', 'saveForLater',
                 'paymentIntent', 'paymentReturn', 'registerComplete', 'alreadyRegistered',

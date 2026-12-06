@@ -201,6 +201,15 @@ return [
             'bypassAuth' => true,
         ],
 
+        // ── Paying for a club's meet entry through its emailed link (no sign-in) ──
+        [
+            'prefix'     => false,
+            'plugin'     => false,
+            'controller' => 'MeetPayments',
+            'action'     => ['pay', 'intent', 'done'],
+            'bypassAuth' => true,
+        ],
+
         // ── Stripe payment webhooks & return ──────────────────────────────────
         [
             'prefix'     => false,

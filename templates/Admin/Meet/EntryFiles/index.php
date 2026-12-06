@@ -6,6 +6,7 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet
  * @var array<string, mixed> $plan  ClubEntryExport::plan()
+ * @var array{count: int, total: float, names: list<string>} $owing  ClubEntryPayments::owing()
  * @var string $teamCode
  * @var string $teamName
  * @var string $contactName
@@ -158,6 +159,43 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
         </div></div>
     </div>
 </div>
+
+<div class="card mb-3">
+    <div class="card-header d-flex align-items-center">
+        <span class="fw-semibold"><?= __('Swimmers the club enters') ?></span>
+        <?= $this->Html->link(
+            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter swimmers')),
+            ['action' => 'entries', $meet->id],
+            ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false],
+        ) ?>
+    </div>
+    <div class="card-body small">
+        <?= __('Members who have not registered themselves can be entered here, event by event, with their seed times. Nothing is charged to them on the site; the club settles the host’s fees.') ?>
+    </div>
+</div>
+
+<?php if ($owing['count'] > 0): ?>
+<div class="card border-warning mb-3">
+    <div class="card-header d-flex align-items-center bg-warning-subtle">
+        <span class="fw-semibold">
+            <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>
+            <?= __n(
+                '{0} swimmer the club entered has not paid yet',
+                '{0} swimmers the club entered have not paid yet',
+                $owing['count'],
+                $owing['count'],
+            ) ?>
+        </span>
+        <?= $this->Html->link(__('See who'), ['action' => 'entries', $meet->id], ['class' => 'btn btn-sm btn-outline-secondary ms-auto']) ?>
+    </div>
+    <div class="card-body small">
+        <p class="mb-2"><?= h(implode(', ', $owing['names'])) ?>: <?= $this->Number->currency($owing['total']) ?>.</p>
+        <p class="mb-0">
+            <?= __('Once the file is submitted, the club owes the host for every swimmer in it, whether or not they pay the club, and a host rarely refunds an entry after its deadline. Collect first if there is time; otherwise the club takes that risk for them.') ?>
+        </p>
+    </div>
+</div>
+<?php endif; ?>
 
 <?php if ($plan['dropped']): ?>
 <div class="card border-warning mb-3">

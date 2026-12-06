@@ -366,13 +366,19 @@ final class ClubEntryExport
      */
     private function ageOf(?Date $birth): ?int
     {
+        return self::ageAtMeet($this->meet, $birth);
+    }
+
+    /** A swimmer's age for a meet, on the day its age rule names. */
+    public static function ageAtMeet(Meet $meet, ?Date $birth): ?int
+    {
         if ($birth === null) {
             return null;
         }
-        $start = $this->meet->start_datetime ?? new DateTime();
-        $on = match ($this->meet->age_rule) {
+        $start = $meet->start_datetime ?? new DateTime();
+        $on = match ($meet->age_rule) {
             'age_on_start_date' => new Date($start->format('Y-m-d')),
-            'age_on_specific_date' => $this->meet->age_rule_date ?? new Date($start->format('Y') . '-12-31'),
+            'age_on_specific_date' => $meet->age_rule_date ?? new Date($start->format('Y') . '-12-31'),
             default => new Date($start->format('Y') . '-12-31'),
         };
 
