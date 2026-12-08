@@ -5,10 +5,12 @@ namespace App\Controller\Admin;
 
 use App\Controller\AppController;
 use App\Lib\EncryptedSetting;
+use App\Service\AbandonedSignups;
 use App\Service\Cms\BuilderRegistry;
 use App\Service\Cms\StyleTokens;
 use App\Service\Cms\TokenUsages;
 use App\Service\Cms\VisualBlocks;
+use App\Service\OrphanedUserReferences;
 use App\Service\PaymentProblems;
 use App\Service\StripeHealth;
 use App\Service\StripeProbe;
@@ -41,6 +43,19 @@ class SettingsController extends AppController
         // never arrived or expired before they read it. Nothing used to surface these people: the
         // account simply sat there, and the club heard about it only if the member wrote in.
         $this->set((new UnconfirmedAccounts())->forCard());
+
+        // What a superuser could clean up: old sign-ups that never became members, and records
+        // still naming accounts already deleted. Both pages delete, so nobody else is told.
+        $cleanup = null;
+        if ($this->request->getAttribute('identity')?->get('is_superuser')) {
+            $signups = 0;
+            foreach ((new AbandonedSignups())->candidates(AbandonedSignups::DEFAULT_DAYS) as $rows) {
+                $signups += count(array_filter($rows, fn($row) => $row['deletable']));
+            }
+            $records = array_sum(array_column((new OrphanedUserReferences())->scan(), 'actionable'));
+            $cleanup = ['signups' => $signups, 'records' => $records];
+        }
+        $this->set('cleanup', $cleanup);
     }
 
     /**

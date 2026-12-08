@@ -3,6 +3,7 @@
  * @var \App\View\AppView $this
  * @var list<\App\Model\Entity\User> $waiting
  * @var bool $overflow
+ * @var array{signups: int, records: int}|null $cleanup Superusers only.
  */
 ?>
 <div class="row">
@@ -10,6 +11,46 @@
         <?= $this->element('Admin/unconfirmed_accounts_card') ?>
     </div>
 </div>
+
+<?php if ($cleanup && ($cleanup['signups'] > 0 || $cleanup['records'] > 0)): ?>
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4 border-secondary">
+            <div class="card-header d-flex align-items-center">
+                <span class="card-title">
+                    <i class="bi bi-eraser me-2" aria-hidden="true"></i><?= __('Clean up accounts') ?>
+                </span>
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <?php if ($cleanup['signups'] > 0): ?>
+                    <li class="list-group-item d-flex align-items-center">
+                        <span><?= __n(
+                            'One sign-up older than a month never became a member.',
+                            '{0} sign-ups older than a month never became members.',
+                            $cleanup['signups'],
+                            $this->Number->format($cleanup['signups']),
+                        ) ?></span>
+                        <?= $this->Html->link(__('Review and delete'), '/admin/users/prune-signups', ['class' => 'btn btn-sm btn-outline-danger ms-auto']) ?>
+                    </li>
+                    <?php endif; ?>
+                    <?php if ($cleanup['records'] > 0): ?>
+                    <li class="list-group-item d-flex align-items-center">
+                        <span><?= __n(
+                            'One record still names a deleted account.',
+                            '{0} records still name deleted accounts.',
+                            $cleanup['records'],
+                            $this->Number->format($cleanup['records']),
+                        ) ?></span>
+                        <?= $this->Html->link(__('Review and clean up'), '/admin/users/orphans', ['class' => 'btn btn-sm btn-outline-danger ms-auto']) ?>
+                    </li>
+                    <?php endif; ?>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="row">
     <div class="col-12">

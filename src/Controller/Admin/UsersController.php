@@ -6,7 +6,9 @@ namespace App\Controller\Admin;
 use App\Controller\UsersController as AppUsersController;
 use App\Lib\SwimmerStats;
 use App\Model\Entity\User;
+use App\Service\AbandonedSignups;
 use App\Service\DuplicateAccountFinder;
+use App\Service\OrphanedUserReferences;
 use App\Service\Email\EmailDispatcher;
 use App\Service\ProfileSectionLoader;
 use App\Service\RequestThrottle;
@@ -193,6 +195,129 @@ class UsersController extends \App\Controller\UsersController
         parent::index();
         $this->set((new UnconfirmedAccounts())->forCard());
         $this->set((new StalledRegistrations())->forCard());
+    }
+
+    /**
+     * Delete, in one go, the sign-ups that never became members.
+     *
+     * The bulk version of the single *Delete* on the two cards above the users list, for the
+     * hundreds that have left the cards and still sit in the database. Superuser-only, like every
+     * delete (config/permissions.php). What qualifies, and why it is safe, is
+     * {@see \App\Service\AbandonedSignups}; the service decides again on POST, so only what this
+     * page would offer can be deleted, whatever the form says.
+     *
+     * Self-registered accounts with no history are not records anybody needs back, but an account
+     * that confirmed its address may be a person, so the page ticks the unconfirmed ones and leaves
+     * the stalled ones for somebody to choose.
+     */
+    public function pruneSignups(): ?Response
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $service = new AbandonedSignups();
+
+        $raw = $this->request->is('post')
+            ? $this->request->getData('days')
+            : $this->request->getQuery('days');
+        $days = is_numeric($raw) ? (int)$raw : AbandonedSignups::DEFAULT_DAYS;
+        $days = max(AbandonedSignups::MIN_DAYS, $days);
+
+        if ($this->request->is('post')) {
+            $ids = array_values(array_filter(
+                (array)$this->request->getData('ids'),
+                fn($id) => is_string($id) && $id !== '',
+            ));
+            if (!$ids) {
+                $this->Flash->error(__('Tick the accounts to delete first.'));
+
+                return $this->redirect(['action' => 'pruneSignups', '?' => ['days' => $days]]);
+            }
+
+            $done = $service->delete($ids, $days);
+            $message = __n('Deleted {0} account.', 'Deleted {0} accounts.', $done['accounts'], $done['accounts']);
+            if ($done['drafts'] > 0) {
+                $message .= ' ' . __n(
+                    'One unfinished registration went with them.',
+                    '{0} unfinished registrations went with them.',
+                    $done['drafts'],
+                    $done['drafts'],
+                );
+            }
+            $this->Flash->success($message);
+            if ($done['skipped'] > 0) {
+                $this->Flash->warning(__n(
+                    'One ticked account was left alone: it no longer qualifies.',
+                    '{0} ticked accounts were left alone: they no longer qualify.',
+                    $done['skipped'],
+                    $done['skipped'],
+                ));
+            }
+            if ($done['failed'] > 0) {
+                $this->Flash->error(__n(
+                    'One account could not be deleted. The error log says why.',
+                    '{0} accounts could not be deleted. The error log says why.',
+                    $done['failed'],
+                    $done['failed'],
+                ));
+            }
+
+            return $this->redirect(['action' => 'pruneSignups', '?' => ['days' => $days]]);
+        }
+
+        $this->set('groups', $service->candidates($days));
+        $this->set('days', $days);
+        $this->set('minDays', AbandonedSignups::MIN_DAYS);
+        $this->set('contentLabels', $this->contentLabels());
+
+        return null;
+    }
+
+    /**
+     * Find the rows that still name a deleted account, and clean up the ones that may be.
+     *
+     * Deleting a member from their record leaves almost everything they touched pointing at an id
+     * that no longer exists. This lists each column that does, says what cleaning it would do --
+     * clear the reference, delete the row, or keep it because it is money or history -- and does
+     * it for the ones ticked. Superuser-only, like every delete (config/permissions.php). What is
+     * done to which column is {@see \App\Service\OrphanedUserReferences}; the POST re-scans
+     * rather than trusting the page, and a kept column cannot be cleaned whatever is posted.
+     */
+    public function orphans(): ?Response
+    {
+        $this->request->allowMethod(['get', 'post']);
+        $service = new OrphanedUserReferences();
+
+        if ($this->request->is('post')) {
+            $keys = array_values(array_filter(
+                (array)$this->request->getData('columns'),
+                fn($key) => is_string($key) && $key !== '',
+            ));
+            if (!$keys) {
+                $this->Flash->error(__('Tick what to clean up first.'));
+
+                return $this->redirect(['action' => 'orphans']);
+            }
+
+            $done = $service->clean($keys);
+            $this->Flash->success(__n(
+                'Cleaned up {0} record.',
+                'Cleaned up {0} records.',
+                $done['changed'],
+                $done['changed'],
+            ));
+            if ($done['failed']) {
+                $this->Flash->error(__(
+                    'These could not be cleaned up, and the error log says why: {0}',
+                    implode(', ', $done['failed']),
+                ));
+            }
+
+            return $this->redirect(['action' => 'orphans']);
+        }
+
+        $this->set('found', $service->scan());
+        $this->set('contentLabels', $this->contentLabels());
+
+        return null;
     }
 
     /**

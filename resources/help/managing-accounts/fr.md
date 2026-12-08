@@ -139,6 +139,32 @@ le plus ancien.
 dit. Prenez une sauvegarde d'abord si la paire est le moindrement douteuse : c'est la seule action de
 cet écran qui ne peut pas être annulée, d'où l'exigence d'un superutilisateur.
 
+## Après la suppression d'un compte
+
+Supprimer un compte supprime le compte, et presque rien d'autre. Ses inscriptions, paiements, rôles,
+inscriptions aux compétitions et la mention *créé par* sur tout ce qu'il a touché restent dans la base
+de données, désignant encore quelqu'un qui n'existe plus, et apparaissent vides partout où ils sont
+listés.
+
+**Données des comptes supprimés** (superutilisateurs, dans *Gestion des utilisateurs* et sur le
+tableau de bord quand il y a quelque chose à faire) les retrouve tous et propose, type par type, ce
+qui est sans risque :
+
+- **Effacer la référence** — l'enregistrement reste et ne désigne simplement plus personne : chaque
+  *créé par* et *modifié par*, les nageurs et bénévoles des compétitions (qui gardent leur nom), les
+  rapports de rétroaction.
+- **Supprimer** — ce qui n'avait de sens que pour la personne : connexions liées, liens vers les
+  services de temps, inscriptions aux activités du club, décisions du détecteur de doublons.
+- **Supprimer celles qui sont inachevées** — les inscriptions de saison jamais payées ni terminées.
+  Toute autre inscription est conservée.
+- **Conservé** — paiements, commandes, inscriptions payées, rôles occupés, prix, biens du club,
+  inscriptions auprès des organismes et l'historique des modifications sont listés et jamais
+  modifiés. Ce sont les dossiers du club ; s'il faut en changer un, faites-le depuis son propre écran.
+
+Tout est coché au départ ; décochez une ligne pour la laisser. Chaque ligne compte les
+enregistrements et les comptes supprimés qu'ils désignent, et rien ne change tant que vous n'avez
+pas appuyé sur le bouton.
+
 ## Voir le site comme quelqu'un d'autre
 
 *Administration → Gestion des utilisateurs → Usurpation d'identité.* **Superutilisateurs seulement.**

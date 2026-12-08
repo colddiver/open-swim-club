@@ -1021,6 +1021,12 @@ msgstr "Impossible d'enregistrer le fichier téléversé."
 msgid "Could not update the meet. Please try again."
 msgstr "Impossible de mettre à jour la compétition. Veuillez réessayer."
 
+msgid "This meet was changed somewhere else after you opened it here, so your changes were not saved. It is shown again as it is now; make them again."
+msgstr "Cette compétition a été modifiée ailleurs après son ouverture ici ; vos modifications n’ont donc pas été enregistrées. Elle est de nouveau affichée telle qu’elle est maintenant ; refaites-les."
+
+msgid "This meet was changed somewhere else after you opened it here, so it is shown again as it is now."
+msgstr "Cette compétition a été modifiée ailleurs après son ouverture ici ; elle est donc de nouveau affichée telle qu’elle est maintenant."
+
 #: src/Controller/Admin/Meet/MeetsController.php:1653
 msgid "The meet has been updated successfully."
 msgstr "La compétition a été mise à jour avec succès."
@@ -32661,3 +32667,169 @@ msgid "Meet entry, {0} event"
 msgid_plural "Meet entry, {0} events"
 msgstr[0] "Inscription à la compétition, {0} épreuve"
 msgstr[1] "Inscription à la compétition, {0} épreuves"
+
+msgid "Tick the accounts to delete first."
+msgstr "Cochez d’abord les comptes à supprimer."
+
+msgid "Deleted {0} account."
+msgid_plural "Deleted {0} accounts."
+msgstr[0] "{0} compte supprimé."
+msgstr[1] "{0} comptes supprimés."
+
+msgid "One unfinished registration went with them."
+msgid_plural "{0} unfinished registrations went with them."
+msgstr[0] "Une inscription inachevée a été supprimée avec eux."
+msgstr[1] "{0} inscriptions inachevées ont été supprimées avec eux."
+
+msgid "One ticked account was left alone: it no longer qualifies."
+msgid_plural "{0} ticked accounts were left alone: they no longer qualify."
+msgstr[0] "Un compte coché a été laissé en place : il ne remplit plus les conditions."
+msgstr[1] "{0} comptes cochés ont été laissés en place : ils ne remplissent plus les conditions."
+
+msgid "One account could not be deleted. The error log says why."
+msgid_plural "{0} accounts could not be deleted. The error log says why."
+msgstr[0] "Un compte n’a pas pu être supprimé. Le journal des erreurs en donne la raison."
+msgstr[1] "{0} comptes n’ont pas pu être supprimés. Le journal des erreurs en donne la raison."
+
+msgid "Delete abandoned sign-ups"
+msgstr "Supprimer les inscriptions abandonnées"
+
+msgid "Never confirmed their address"
+msgstr "N’ont jamais confirmé leur adresse"
+
+msgid "These accounts have never been switched on and have never signed in. Nobody can have used them."
+msgstr "Ces comptes n’ont jamais été activés et ne se sont jamais connectés. Personne n’a pu s’en servir."
+
+msgid "Confirmed their address, never finished their profile"
+msgstr "Ont confirmé leur adresse, sans jamais terminer leur profil"
+
+msgid "Bots confirm addresses too, but a real person can be among these. Untick anybody you recognise."
+msgstr "Les robots confirment aussi des adresses, mais une vraie personne peut se trouver parmi ces comptes. Décochez toute personne que vous reconnaissez."
+
+msgid "Registered at least this many days ago"
+msgstr "Inscrits depuis au moins ce nombre de jours"
+
+msgid "A confirmation link lasts a week, so nothing younger than {0} days is listed. Deleting cannot be undone. An unfinished season registration the account started itself is deleted with it; an account holding anything else is listed without a tick box and must be deleted from its own record."
+msgstr "Un lien de confirmation est valable une semaine : aucun compte de moins de {0} jours n’est donc listé. La suppression est définitive. Une inscription de saison inachevée que le compte a lui-même commencée est supprimée avec lui ; un compte qui détient quoi que ce soit d’autre est listé sans case à cocher et doit être supprimé depuis sa propre fiche."
+
+msgid "How to recognise a bot"
+msgstr "Comment reconnaître un robot"
+
+msgid "None."
+msgstr "Aucun."
+
+msgid "Last signed in"
+msgstr "Dernière connexion"
+
+msgid "Also deleted / kept because"
+msgstr "Supprimé aussi / conservé parce que"
+
+msgid "Delete the ticked accounts"
+msgstr "Supprimer les comptes cochés"
+
+msgid "Permanently delete the ticked accounts ({0})? This cannot be undone."
+msgstr "Supprimer définitivement les comptes cochés ({0}) ? C’est irréversible."
+
+msgid "One unfinished registration"
+msgid_plural "{0} unfinished registrations"
+msgstr[0] "Une inscription inachevée"
+msgstr[1] "{0} inscriptions inachevées"
+
+msgid "Tick what to clean up first."
+msgstr "Cochez d’abord ce qu’il faut nettoyer."
+
+msgid "These could not be cleaned up, and the error log says why: {0}"
+msgstr "Ceux-ci n’ont pas pu être nettoyés ; le journal des erreurs en donne la raison : {0}"
+
+msgid "Cleaned up {0} record."
+msgid_plural "Cleaned up {0} records."
+msgstr[0] "{0} enregistrement nettoyé."
+msgstr[1] "{0} enregistrements nettoyés."
+
+msgid "Clean up accounts"
+msgstr "Nettoyer les comptes"
+
+msgid "Review and delete"
+msgstr "Vérifier et supprimer"
+
+msgid "Review and clean up"
+msgstr "Vérifier et nettoyer"
+
+msgid "One sign-up older than a month never became a member."
+msgid_plural "{0} sign-ups older than a month never became members."
+msgstr[0] "{0} inscription de plus d’un mois n’est jamais devenue un membre."
+msgstr[1] "{0} inscriptions de plus d’un mois ne sont jamais devenues des membres."
+
+msgid "One record still names a deleted account."
+msgid_plural "{0} records still name deleted accounts."
+msgstr[0] "{0} enregistrement désigne encore un compte supprimé."
+msgstr[1] "{0} enregistrements désignent encore des comptes supprimés."
+
+msgid "Records of deleted accounts"
+msgstr "Données des comptes supprimés"
+
+msgid "Clear the reference"
+msgstr "Effacer la référence"
+
+msgid "The record stays; it no longer names anybody."
+msgstr "L’enregistrement reste ; il ne désigne plus personne."
+
+msgid "Only meant something for the person."
+msgstr "N’avait de sens que pour la personne."
+
+msgid "Delete the unfinished ones"
+msgstr "Supprimer celles qui sont inachevées"
+
+msgid "Registrations never paid or completed go; any other is kept."
+msgstr "Les inscriptions jamais payées ni terminées sont supprimées ; les autres sont conservées."
+
+msgid "Money, history or a club record: change it from its own screen if it needs changing."
+msgstr "Argent, historique ou dossier du club : modifiez-le depuis son propre écran s’il faut le modifier."
+
+msgid "who created it"
+msgstr "qui l’a créé"
+
+msgid "who last changed it"
+msgstr "qui l’a modifié en dernier"
+
+msgid "who sent it"
+msgstr "qui l’a envoyé"
+
+msgid "who changed it"
+msgstr "qui l’a modifié"
+
+msgid "who fulfilled it"
+msgstr "qui l’a traité"
+
+msgid "Deleting an account leaves the records it touched pointing at somebody who no longer exists. Each line below is one kind of record that does. Nothing changes until you tick it and press the button, and what is money or history is listed but never touched."
+msgstr "Supprimer un compte laisse les enregistrements qu’il a touchés pointer vers quelqu’un qui n’existe plus. Chaque ligne ci-dessous est un type d’enregistrement dans ce cas. Rien ne change tant que vous ne l’avez pas coché et n’avez pas appuyé sur le bouton, et ce qui relève de l’argent ou de l’historique est listé, mais jamais modifié."
+
+msgid "Nothing in the database names a deleted account."
+msgstr "Rien dans la base de données ne désigne un compte supprimé."
+
+msgid "Can be cleaned up"
+msgstr "Peut être nettoyé"
+
+msgid "Clean up"
+msgstr "Nettoyer"
+
+msgid "Deleted accounts"
+msgstr "Comptes supprimés"
+
+msgid "What happens"
+msgstr "Ce qui se passe"
+
+msgid "Clean up {0}"
+msgstr "Nettoyer {0}"
+
+msgid "Clean up the ticked records"
+msgstr "Nettoyer les enregistrements cochés"
+
+msgid "Clean up the ticked records? This cannot be undone."
+msgstr "Nettoyer les enregistrements cochés ? C’est irréversible."
+
+msgid "Abandoned sign-ups"
+msgstr "Inscriptions abandonnées"
+
+msgid "Number of records"
+msgstr "Nombre d’enregistrements"

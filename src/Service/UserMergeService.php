@@ -126,6 +126,36 @@ class UserMergeService
     }
 
     /**
+     * {@see self::contentSummary()} for many users at once: one grouped query per table rather
+     * than one per table per user, for the screens that weigh hundreds of accounts together.
+     *
+     * @param list<string> $userIds
+     * @return array<string, array<string,int>> user id => table name => rows (only users holding any)
+     */
+    public function contentSummaries(array $userIds): array
+    {
+        $out = [];
+        if (!$userIds) {
+            return $out;
+        }
+        foreach (self::CONTENT_TABLES as $table => $alias) {
+            $model = $this->fetchTable($alias);
+            $userCol = $model->aliasField('user_id');
+            $query = $model->unhydratedFind();
+            $rows = $query
+                ->select(['uid' => $userCol, 'n' => $query->func()->count('*')])
+                ->where([$userCol . ' IN' => $userIds])
+                ->groupBy([$userCol])
+                ->all();
+            foreach ($rows as $row) {
+                $out[(string)$row['uid']][$table] = (int)$row['n'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Merge $loserId into $survivorId: repoint all related content, apply the
      * chosen field values to the survivor, then delete the loser.
      *

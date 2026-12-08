@@ -2275,7 +2275,7 @@ class UsersController extends AppController
      *
      * @return array<string,string>
      */
-    private function contentLabels(): array
+    protected function contentLabels(): array
     {
         return [
             'season_memberships'                => __('Memberships'),

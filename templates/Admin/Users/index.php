@@ -61,6 +61,9 @@ $fields = [
     <div class="d-flex gap-2">
         <?= $this->Html->link('<i class="bi bi-search"></i> ' . __('Find duplicates'), ['action' => 'duplicates'], ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
         <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Merge Duplicates'), '/admin/users/merge', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+        <?php if ($this->request->getAttribute('identity')?->get('is_superuser')): ?>
+        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete abandoned sign-ups'), ['action' => 'pruneSignups'], ['class' => 'btn btn-outline-danger', 'escape' => false]) ?>
+        <?php endif; ?>
         <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New User'), '/admin/users/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
     </div>
 </div>

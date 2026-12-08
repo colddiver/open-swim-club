@@ -88,6 +88,31 @@ compte — pour ceux-là, rien.
 **N'activez jamais Peut se connecter pour quelqu'un que vous ne connaissez pas.** Ce serait offrir à
 un robot un compte qui fonctionne sur le site du club.
 
+## Faire le ménage d'un coup
+
+Un superutilisateur peut supprimer les anciens ensemble : **Supprimer les inscriptions
+abandonnées**, au-dessus de la liste des utilisateurs, dans *Gestion des utilisateurs* sous
+**Inscriptions abandonnées**, et sur le tableau de bord quand il y en a. La page liste toutes les personnes inscrites
+depuis au moins 30 jours (changez le nombre pour remonter plus loin ; une semaine au minimum, la
+durée de validité d'un lien de confirmation), dans les deux groupes des cartes :
+
+- **N'ont jamais confirmé leur adresse** — cochés d'emblée. Personne ne s'est jamais connecté à
+  ces comptes.
+- **Ont confirmé leur adresse, sans jamais terminer leur profil** — laissés décochés, car une vraie
+  personne peut s'y trouver. Parcourez la liste et cochez les inconnus, ou utilisez **Tout
+  sélectionner** et décochez les personnes que vous reconnaissez.
+
+Un compte qui a commencé une inscription de saison et l'a abandonnée avant de payer perd cette
+inscription inachevée avec lui ; rien ne reste derrière sans propriétaire. Un compte qui détient
+quoi que ce soit d'autre — un paiement, une commande, une inscription à une compétition, une
+inscription préparée pour lui par le club — est listé sans case à cocher, avec ce qu'il détient ;
+s'il s'agit vraiment d'un inconnu, supprimez-le depuis sa propre fiche, qui montre ce que cela
+coûte. Les administrateurs et les superutilisateurs n'y figurent jamais.
+
+La suppression est définitive, et chacune apparaît dans l'**Historique des modifications**. Vider
+l'arriéré une fois, c'est ce qui rend les cartes utiles ensuite : tout ce qui arrive est nouveau, et
+vous voyez si les protections décrites plus haut tiennent les robots à l'écart.
+
 ## Ce qui se fait tout seul
 
 - **Les deux cartes remontent sur 30 jours.** Les comptes plus anciens restent dans la liste des
@@ -98,6 +123,6 @@ un robot un compte qui fonctionne sur le site du club.
   s'est connecté une seule fois ; un ancien membre désactivé ne risque donc rien.
 - **Les comptes confirmés puis abandonnés ne sont jamais supprimés automatiquement.** Une vraie
   personne peut s'y trouver — c'est déjà arrivé. Un superutilisateur les supprime à la main, une fois
-  sûr de son fait.
+  sûr de son fait, un par un ou avec **Supprimer les inscriptions abandonnées**.
 
 Voir aussi *Les comptes et qui peut faire quoi*.

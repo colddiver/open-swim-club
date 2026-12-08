@@ -500,6 +500,19 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                              user is a production support tool, so it is not behind debug; the
                              role-override half of the page is. */ ?>
                     <?php if ($isSuperuser ?? false): ?>
+                    <?php /* Account clean-up: both pages delete, so both are a superuser's. */ ?>
+                    <li class="nav-item<?= $isActiveAction('Users', 'pruneSignups') ?>">
+                        <a href="<?= $this->Url->build('/admin/users/prune-signups') ?>" class="nav-link<?= $isActiveAction('Users', 'pruneSignups') ?>" role="menuitem">
+                            <i class="nav-icon bi bi-person-x" aria-hidden="true"></i>
+                            <p><?= __('Abandoned sign-ups') ?></p>
+                        </a>
+                    </li>
+                    <li class="nav-item<?= $isActiveAction('Users', 'orphans') ?>">
+                        <a href="<?= $this->Url->build('/admin/users/orphans') ?>" class="nav-link<?= $isActiveAction('Users', 'orphans') ?>" role="menuitem">
+                            <i class="nav-icon bi bi-eraser" aria-hidden="true"></i>
+                            <p><?= __('Records of deleted accounts') ?></p>
+                        </a>
+                    </li>
                     <li class="nav-item<?= $isActive('Impersonate') ?>">
                         <a href="<?= $this->Url->build('/admin/impersonate') ?>" class="nav-link<?= $isActive('Impersonate') ?>" role="menuitem">
                             <i class="nav-icon bi bi-person-fill-gear" aria-hidden="true"></i>

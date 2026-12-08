@@ -77,6 +77,30 @@ remove one sooner with **Delete**, which first shows what the account holds — 
 **Never switch Can sign in on for somebody you do not know.** That hands a bot a working account
 on the club's site.
 
+## Clearing out many at once
+
+A superuser can delete the old ones together: **Delete abandoned sign-ups**, above the users list,
+in *User Management* as **Abandoned sign-ups**, and on the dashboard when there are some.
+It lists everybody who registered at least 30 days ago (change the number to look further back;
+a week is the least, since that is how long a confirmation link lasts) in the two groups of the
+cards:
+
+- **Never confirmed their address** — ticked to begin with. Nobody has ever signed in to these.
+- **Confirmed their address, never finished their profile** — left unticked, because a real
+  person can be among them. Read down the list, tick the strangers, or use **Select all** and
+  untick the people you recognise.
+
+An account that started a season registration and abandoned it before paying loses the
+unfinished registration along with it, so nothing is left behind that belongs to nobody. An
+account that holds anything else — a payment, an order, a meet entry, a registration the club
+set up for them — is listed without a tick box, with what it holds; if it really is a stranger,
+delete it from its own record, which shows what that costs. Administrators and superusers are
+never listed.
+
+Deleting cannot be undone, and each deletion is in **Change History**. Clearing out the backlog
+once is what makes the cards worth reading afterwards: what arrives from then on is new, and you
+can see whether the defences above are keeping bots out.
+
 ## What happens on its own
 
 - **Both cards look back 30 days.** Older accounts are still on the users list; they are no longer
@@ -86,6 +110,7 @@ on the club's site.
   them). It never touches an account that was ever switched on or ever signed in, so a former
   member who was deactivated is safe.
 - **Accounts that confirmed and stopped are never deleted automatically.** A real person can be
-  among them — it has happened. A superuser deletes those by hand, once you are sure.
+  among them — it has happened. A superuser deletes those by hand, once you are sure, one at a
+  time or with **Delete abandoned sign-ups**.
 
 See also *Accounts and who can do what*.

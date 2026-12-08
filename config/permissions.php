@@ -481,14 +481,15 @@ return [
         // ═════════════════════════════════════════════════════════════════════
         // Destructive actions — SUPERUSERS ONLY (temporary safeguard until proper
         // cascading + data protections exist). Matches any admin `delete` (and the
-        // account `merge`, which permanently deletes a user) for any role, and must
-        // come BEFORE the admin allow rule below: a non-superuser is denied here
+        // account `merge`, `pruneSignups` and `orphans`, which permanently delete users
+        // or their data) for any role, and must come BEFORE the admin allow rule
+        // below: a non-superuser is denied here
         // (first match wins) instead of falling through and being allowed.
         // ═════════════════════════════════════════════════════════════════════
         [
             'prefix'     => $isAdminPrefix,
             'controller' => '*',
-            'action'     => ['delete', 'merge'],
+            'action'     => ['delete', 'merge', 'pruneSignups', 'orphans'],
             'role'       => '*',
             'allowed'    => $isSuperuser,
         ],

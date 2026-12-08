@@ -129,6 +129,28 @@ attached to the newer account — registrations, payments, times — is re-point
 Take a backup first if the pair is at all unclear; this is the one action on this screen that cannot
 be undone, which is why it needs a superuser.
 
+## After an account is deleted
+
+Deleting an account removes the account and very little else. Its registrations, payments, roles,
+meet entries and the *created by* line on everything it touched stay in the database, still naming
+somebody who no longer exists, and show up blank wherever they are listed.
+
+**Records of deleted accounts** (superusers, in *User Management* and on the dashboard when there is
+something to do) finds them all and offers, kind by kind, what is safe:
+
+- **Clear the reference** — the record stays and simply names nobody: every *created by* and
+  *changed by*, meet swimmers and volunteers (who keep their own names), feedback reports.
+- **Delete** — things that only meant something for the person: linked logins, swim-service links,
+  club-event sign-ups, duplicate-finder rulings.
+- **Delete the unfinished ones** — season registrations never paid or completed. Any other
+  registration is kept.
+- **Kept** — payments, orders, paid registrations, roles held, awards, club assets, governing-body
+  registrations and the change history are listed and never touched. They are the club's records;
+  if one needs changing, change it from its own screen.
+
+Everything is ticked to begin with; untick a line to leave it. Each line counts the records and the
+deleted accounts they name, and nothing changes until you press the button.
+
 ## Seeing the site as somebody else
 
 *Admin → User Management → Impersonation.* **Superusers only.**

@@ -82,6 +82,26 @@ class MeetEventsImportTest extends AppTestCase
         $this->assertSame('age_on_start_date', $meet->get('age_rule'), 'the meet’s own details are a person’s choice (MeetDetailsFromFile)');
     }
 
+    /**
+     * The sessions it makes are in the file's course. They were not: the session entity did not
+     * accept `swim_course_id`, so every one was saved in the column's default, short course.
+     */
+    public function testTheSessionsItMakesAreInTheFilesCourse(): void
+    {
+        $longCourse = str_replace(';11/14/2026;11/15/2026;12/31/2026;SO;', ';11/14/2026;11/15/2026;12/31/2026;LO;', MeetEventsFileTest::EV3);
+        $this->assertNotSame(MeetEventsFileTest::EV3, $longCourse, 'the fixture should have changed course');
+        (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($longCourse, 'x.ev3'));
+
+        $courses = TableRegistry::getTableLocator()->get('MeetSessions')->find()
+            ->where(['MeetSessions.meet_id' => self::MEET])
+            ->all()
+            ->extract('swim_course_id')
+            ->toList();
+        $long = (int)TableRegistry::getTableLocator()->get('SwimCourses')->find()
+            ->where(['distance' => 50])->firstOrFail()->get('id');
+        $this->assertSame([$long, $long], $courses);
+    }
+
     public function testReadingItAgainChangesNothing(): void
     {
         $this->import();

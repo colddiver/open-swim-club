@@ -1002,8 +1002,9 @@ class MeetsController extends AppController
     /**
      * Re-uses the 8-step wizard UI to edit an existing meet.
      *
-     * Step 1 (GET) always reloads from the database so the user sees current
-     * values and any earlier in-progress edits are discarded.
+     * The meet is copied into the session the first time the editor opens it, and the steps edit
+     * that copy until it is saved (which discards it). A copy the meet has moved on from -- see
+     * _meetFingerprint() -- is replaced on the next page, and refused if it is posted.
      * Submitting step 8 with _wizard_action='save' calls _updateMeetWizard.
      */
     public function editWizard(int $meetId, int $step = 1): ?\Cake\Http\Response
@@ -1019,9 +1020,37 @@ class MeetsController extends AppController
         $wizardFormat = 'v5-facility';
         $needsReload  = empty($wizardData)
             || ($wizardData['_format'] ?? '') !== $wizardFormat;
+
+        // The copy is the meet as it was when the editor opened it, and saving rebuilds every
+        // session and event from it. If the meet has changed since -- its events read from the
+        // host's file, or another administrator's edit -- saving that copy would put the meet back
+        // as it was and delete what was added: a meet package read nineteen events into a meet,
+        // and the next save of the editor, opened earlier, left it with none. So a copy that no
+        // longer matches the meet is replaced, and never saved.
+        $fingerprint = $this->_meetFingerprint($meetId);
+        $stale = !$needsReload && ($wizardData['_fingerprint'] ?? null) !== $fingerprint;
+        if ($stale) {
+            $wizardData = $this->_loadMeetIntoWizard($meetId);
+            $wizardData['_format'] = $wizardFormat;
+            $wizardData['_fingerprint'] = $fingerprint;
+            $cakeSession->write($sessionKey, $wizardData);
+            if ($this->request->is(['post', 'put'])) {
+                $this->Flash->error(__(
+                    // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                    'This meet was changed somewhere else after you opened it here, so your changes were not saved. It is shown again as it is now; make them again.',
+                ));
+
+                return $this->redirect($wizardBase . '/1');
+            }
+            $this->Flash->warning(__(
+                'This meet was changed somewhere else after you opened it here, so it is shown again as it is now.',
+            ));
+        }
+
         if ($this->request->is('get') && $needsReload) {
             $wizardData              = $this->_loadMeetIntoWizard($meetId);
             $wizardData['_format']   = $wizardFormat;
+            $wizardData['_fingerprint'] = $fingerprint;
             $cakeSession->write($sessionKey, $wizardData);
         }
 
@@ -1518,6 +1547,36 @@ class MeetsController extends AppController
                 $itemsTable->delete($itemEntity);
             }
         }
+    }
+
+    /**
+     * What the meet is now, as one string: the meet's own stamp, and every session and event with
+     * theirs. The edit wizard keeps the one it opened with, and a copy whose fingerprint no longer
+     * matches is out of date (see editWizard()).
+     *
+     * Ids as well as stamps, so an event added or deleted shows even within the same second.
+     */
+    private function _meetFingerprint(int $meetId): string
+    {
+        $meet = $this->fetchTable('Meets')->find()
+            ->select(['Meets.id', 'Meets.modified'])
+            ->where(['Meets.id' => $meetId])
+            ->firstOrFail();
+        $sessions = $this->fetchTable('MeetSessions')->unhydratedFind()
+            ->select(['MeetSessions.id', 'MeetSessions.modified'])
+            ->where(['MeetSessions.meet_id' => $meetId])
+            ->orderBy(['MeetSessions.id' => 'ASC'])
+            ->all()
+            ->toList();
+        $sessionIds = array_column($sessions, 'id');
+        $events = $sessionIds === [] ? [] : $this->fetchTable('MeetSessionEvents')->unhydratedFind()
+            ->select(['MeetSessionEvents.id', 'MeetSessionEvents.modified'])
+            ->where(['MeetSessionEvents.meet_session_id IN' => $sessionIds])
+            ->orderBy(['MeetSessionEvents.id' => 'ASC'])
+            ->all()
+            ->toList();
+
+        return sha1((string)json_encode([$meet->get('modified'), $sessions, $events]));
     }
 
     private function _loadMeetIntoWizard(int $meetId): array

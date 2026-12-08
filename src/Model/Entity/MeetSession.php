@@ -57,6 +57,9 @@ class MeetSession extends Entity
      */
     protected array $_accessible = [
         'meet_id' => true,
+        // Missing until December 2026, so every session the wizard or a meet package made was
+        // saved in the column's default course, whatever the form or the file said.
+        'swim_course_id' => true,
         '_translations' => true,
         'name'          => true,
         'date' => true,
