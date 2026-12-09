@@ -4,11 +4,31 @@
  * @var \App\Model\Entity\Meet $meet
  */
 $this->assign('title', hd($meet->name ?? ''));
+
+$eventCount = 0;
+foreach ($meet->meet_sessions ?? [] as $ms) {
+    $eventCount += count($ms->meet_session_events ?? []);
+}
+$feeTypeLabels = [
+    'base'        => __('Base (per swimmer)'),
+    'per_event'   => __('Per Individual Event'),
+    'per_relay'   => __('Per Relay Event'),
+    'per_session' => __('Per Session'),
+    'per_combo'   => __('Per Combo Entry'),
+    'late'        => __('Late Registration'),
+    'deck_entry'  => __('Deck Entry'),
+    'spectator'   => __('Spectator'),
+];
+$ageRuleLabels = [
+    'age_on_dec31'         => __('Age on December 31st of the meet year (default)'),
+    'age_on_start_date'    => __('Age on the meet start date'),
+    'age_on_specific_date' => __('Age on a specific date'),
+];
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
     <div class="d-flex gap-2">
-        <?php if (!$meet->is_externally_hosted || $meet->has_club_registration): ?>
+        <?php if (!$meet->is_externally_hosted): ?>
         <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Manage Meet'), '/admin/meet/meets/manage/' . $meet->id, ['class' => 'btn btn-info text-white', 'escape' => false]) ?>
         <?php endif; ?>
         <?php // The public page refuses anything unpublished, so linking to it
@@ -22,10 +42,25 @@ $this->assign('title', hd($meet->name ?? ''));
             <i class="bi bi-eye-slash"></i> <?= __('Not published') ?>
         </button>
         <?php endif; ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/meet/meets/edit/' . $meet->id, ['class' => 'btn btn-outline-primary', 'escape' => false]) ?>
         <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Edit with Wizard'), '/admin/meet/meets/edit-wizard/' . $meet->id . '/1', ['class' => 'btn btn-primary', 'escape' => false]) ?>
         <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/meet/meets/delete/' . $meet->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this meet?')]) ?>
     </div>
 </div>
+
+<?php if (!$meet->is_published && $eventCount > 0): ?>
+<?php // An unpublished meet is listed on the home page as tentative, details to follow. Once the
+      // host's program is in, it no longer is: offered, not done, since publishing opens it to members. ?>
+<div class="alert alert-warning d-flex align-items-center gap-3">
+    <i class="bi bi-hourglass-split fs-4"></i>
+    <div><?= __('This meet is still tentative: it is not published, so the home page lists it with details to follow. Its events are in now.') ?></div>
+    <?= $this->Form->postLink('<i class="bi bi-megaphone"></i> ' . __('Publish it'), '/admin/meet/meets/publish/' . $meet->id, [
+        'class'   => 'btn btn-warning ms-auto text-nowrap',
+        'escape'  => false,
+        'confirm' => __('Publish this meet? It gets its public page, and members can see it and register.'),
+    ]) ?>
+</div>
+<?php endif; ?>
 
 <div class="row g-3">
     <div class="col-md-6">
@@ -69,6 +104,40 @@ $this->assign('title', hd($meet->name ?? ''));
                             <span class="font-monospace ms-1"><?= h($x->external_id) ?></span>
                         </span>
                         <?php endforeach; ?>
+                    </dd>
+                    <?php endif; ?>
+                    <dt class="col-sm-5"><?= __('Hosting') ?></dt>
+                    <dd class="col-sm-7">
+                        <?= h(match (true) {
+                            !$meet->is_externally_hosted => __('Our club hosts it'),
+                            (bool)$meet->has_club_registration => __('Another club hosts it; the club sends the entries'),
+                            default => __('Another club hosts it; each swimmer enters with the host'),
+                        }) ?>
+                    </dd>
+                    <?php if (!empty($meet->place) && empty($meet->place->location)): ?>
+                    <dt class="col-sm-5"><?= __('Place') ?></dt>
+                    <dd class="col-sm-7"><?= $this->Html->link(hd($meet->place->name ?? ''), '/admin/places/view/' . $meet->place->id, ['escape' => false]) ?></dd>
+                    <?php endif; ?>
+                    <dt class="col-sm-5"><?= __('Age Calculation') ?></dt>
+                    <dd class="col-sm-7">
+                        <?= h($ageRuleLabels[$meet->age_rule] ?? (string)$meet->age_rule) ?>
+                        <?php if ($meet->age_rule === 'age_on_specific_date' && $meet->age_rule_date): ?>
+                        : <?= h($meet->age_rule_date->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
+                        <?php endif; ?>
+                    </dd>
+                    <?php if ($meet->manager_name || $meet->manager_email): ?>
+                    <dt class="col-sm-5"><?= __('Meet Manager') ?></dt>
+                    <dd class="col-sm-7">
+                        <?= h($meet->manager_name ?? '') ?>
+                        <?php if ($meet->manager_email): ?>
+                        <a href="mailto:<?= h($meet->manager_email) ?>" class="ms-1"><?= h($meet->manager_email) ?></a>
+                        <?php endif; ?>
+                    </dd>
+                    <?php endif; ?>
+                    <?php if ($meet->url): ?>
+                    <dt class="col-sm-5"><?= __('Meet information') ?></dt>
+                    <dd class="col-sm-7 text-break">
+                        <a href="<?= h($meet->url) ?>" target="_blank" rel="noopener noreferrer"><?= h($meet->url) ?><i class="bi bi-box-arrow-up-right ms-1"></i></a>
                     </dd>
                     <?php endif; ?>
                     <dt class="col-sm-5"><?= __('Published') ?></dt>
@@ -122,20 +191,120 @@ $this->assign('title', hd($meet->name ?? ''));
     </div>
     <?php endif; ?>
 
-    <?php if (!$meet->is_externally_hosted): ?>
+    <?php
+    // What the meet charges, as set up. What the club adds to it, and what was paid, are the
+    // meet manager's and Entry Files' to show.
+    $hasFees = $meet->per_meet_sanction_fee !== null || $meet->per_swimmer_fee !== null
+        || !empty($meet->meet_fees);
+    ?>
+    <?php if ($hasFees): ?>
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-header fw-semibold"><?= __('Fees') ?></div>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-sm-6"><?= __('Place Hourly Cost') ?></dt>
-                    <dd class="col-sm-6"><?= $meet->place_hourly_cost !== null ? $this->Number->currency($meet->place_hourly_cost) : '—' ?></dd>
+                    <?php foreach ($meet->meet_fees ?? [] as $fee): ?>
+                    <dt class="col-sm-6"><?= h($fee->label ?: ($feeTypeLabels[$fee->fee_type] ?? $fee->fee_type)) ?></dt>
+                    <dd class="col-sm-6"><?= $this->Number->currency($fee->amount) ?></dd>
+                    <?php endforeach; ?>
+                    <?php if ($meet->per_meet_sanction_fee !== null): ?>
                     <dt class="col-sm-6"><?= __('Per-Meet Sanction Fee') ?></dt>
-                    <dd class="col-sm-6"><?= $meet->per_meet_sanction_fee !== null ? $this->Number->currency($meet->per_meet_sanction_fee) : '—' ?></dd>
+                    <dd class="col-sm-6"><?= $this->Number->currency($meet->per_meet_sanction_fee) ?></dd>
+                    <?php endif; ?>
+                    <?php if ($meet->per_swimmer_fee !== null): ?>
                     <dt class="col-sm-6"><?= __('Per-Swimmer Fee') ?></dt>
-                    <dd class="col-sm-6"><?= $meet->per_swimmer_fee !== null ? $this->Number->currency($meet->per_swimmer_fee) : '—' ?></dd>
+                    <dd class="col-sm-6"><?= $this->Number->currency($meet->per_swimmer_fee) ?></dd>
+                    <?php endif; ?>
                 </dl>
             </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($entered !== null): ?>
+    <?php /* A meet another club hosts and the club enters: everything to do with its entries is here,
+             not in the meet manager. Members register themselves online once the meet is published;
+             the club enters the others itself; Entry Files makes the file the host receives. */ ?>
+    <div class="col-12">
+        <?php
+        $deadline = $meet->registration_deadline;
+        if (!$meet->is_published) {
+            $online = __('Members cannot register online until the meet is published.');
+        } elseif ($deadline !== null && $deadline->isPast()) {
+            $online = __('Online registration closed on {0}.', $deadline->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]));
+        } elseif ($deadline !== null) {
+            $online = __('Members can register online until {0}.', $deadline->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]));
+        } else {
+            $online = __('Members can register online. The meet has no registration deadline: set one with Edit.');
+        }
+        $entryFiles = ['prefix' => 'Admin/Meet', 'controller' => 'EntryFiles'];
+        $headerActions = $this->Html->link(
+            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter swimmers')),
+            $entryFiles + ['action' => 'entries', $meet->id],
+            ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false],
+        ) . $this->Html->link(
+            '<i class="bi bi-file-earmark-arrow-down me-1" aria-hidden="true"></i>' . h(__('Entry file')),
+            $entryFiles + ['action' => 'index', $meet->id],
+            ['class' => 'btn btn-sm btn-primary', 'escape' => false],
+        );
+        ?>
+        <p class="mb-2"><i class="bi bi-globe me-1 text-muted" aria-hidden="true"></i><?= h($online) ?></p>
+        <?php if ($owing['count'] > 0): ?>
+        <div class="alert alert-warning py-2">
+            <?= __n(
+                '{0} swimmer the club entered has not paid yet ({1} in all).',
+                '{0} swimmers the club entered have not paid yet ({1} in all).',
+                $owing['count'],
+                $owing['count'],
+                $this->Number->currency($owing['total']),
+            ) ?>
+        </div>
+        <?php endif; ?>
+        <?= $this->element('meet_entries/entered', compact('meet', 'entered', 'payments', 'emailIsOn', 'headerActions')) ?>
+        <div class="small mt-2 d-flex flex-wrap gap-3">
+            <?= $this->Html->link('<i class="bi bi-person-lines-fill me-1" aria-hidden="true"></i>' . h(__('Online registrations, with those not completed')), '/admin/meet/meets/registrations/' . $meet->id, ['escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-people-fill me-1" aria-hidden="true"></i>' . h(__('Relays')), '/admin/meet/meets/relay-management/' . $meet->id, ['escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-cash-stack me-1" aria-hidden="true"></i>' . h(__('Finances')), '/admin/meet/meets/finances/' . $meet->id, ['escape' => false]) ?>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($meet->is_externally_hosted): ?>
+    <?php /* Who is going and how they get there, as members say on the meet's public page. */ ?>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('Who’s coming') ?></div>
+            <?php
+            $going = array_values(array_filter($participants, fn($p) => $meet->has_club_registration || $p->is_attending));
+            ?>
+            <?php if ($going): ?>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col"><?= __('Member') ?></th>
+                            <th scope="col"><?= __('Needs a ride') ?></th>
+                            <th scope="col"><?= __('Offers a ride') ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($going as $p): ?>
+                        <tr>
+                            <td><?= $p->user ? $this->Html->link(h(trim($p->user->first_name . ' ' . $p->user->last_name)), '/admin/users/view/' . $p->user_id, ['escape' => false]) : '—' ?></td>
+                            <td><?= $p->is_needing_transportation ? '<i class="bi bi-check-lg text-success"></i>' : '' ?></td>
+                            <td><?= $p->is_providing_transportation ? '<i class="bi bi-check-lg text-success"></i>' : '' ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php else: ?>
+            <div class="card-body small text-muted">
+                <?= $meet->has_club_registration
+                    ? __('Nobody has asked for or offered a ride yet.')
+                    : __('Nobody has said they are going yet. Members say so on the meet’s public page.') ?>
+            </div>
+            <?php endif; ?>
         </div>
     </div>
     <?php endif; ?>
@@ -163,33 +332,47 @@ $this->assign('title', hd($meet->name ?? ''));
         ]) ?>
     </div>
 
-    <?php if (!empty($meet->store_group_orders)): ?>
+    <?php if ($eventCount > 0): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold d-flex align-items-center">
-                <?= __('Store Group Orders') ?>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Group Order'), '/admin/store/group-orders/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]) ?>
-            </div>
+            <div class="card-header fw-semibold"><?= __('The program: {0} events', $eventCount) ?></div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th><?= __('Deadline') ?></th>
-                            <th><?= __('Status') ?></th>
-                            <th><?= __('Created') ?></th>
-                            <th></th>
+                            <th><?= __('Event #') ?></th>
+                            <th><?= __('Swim Event') ?></th>
+                            <th><?= __('Ages') ?></th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($meet->store_group_orders as $go): ?>
-                        <tr>
-                            <td><?= h($go->deadline?->format('Y-m-d H:i') ?? '—') ?></td>
-                            <td><?= h($go->store_order_status?->name ?? '—') ?></td>
-                            <td><?= h($go->created?->format('Y-m-d') ?? '—') ?></td>
-                            <td class="text-end">
-                                <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/store/group-orders/view/' . $go->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
-                            </td>
+                        <?php foreach ($meet->meet_sessions as $i => $ms): ?>
+                        <?php if (empty($ms->meet_session_events)) continue; ?>
+                        <tr class="table-secondary">
+                            <th colspan="3" class="fw-semibold">
+                                <?= h(hd($ms->name ?? '') ?: __('Session {0}', $i + 1)) ?>
+                                <?php if ($ms->date): ?>
+                                <span class="fw-normal text-muted ms-2"><?= h($ms->date->i18nFormat(\IntlDateFormatter::MEDIUM)) ?><?= $ms->start_time ? ', ' . h($ms->start_time->i18nFormat(\IntlDateFormatter::SHORT)) : '' ?></span>
+                                <?php endif; ?>
+                            </th>
                         </tr>
+                        <?php foreach ($ms->meet_session_events as $mse): ?>
+                        <tr>
+                            <td><?= h($mse->event_code ?? '—') ?></td>
+                            <td><?= h($mse->swim_event?->label ?? '—') ?></td>
+                            <?php
+                            // A host writes "no limit" as 0 and 99 or more (109 in a masters file).
+                            $ageMin = (int)$mse->age_min > 0 ? (int)$mse->age_min : null;
+                            $ageMax = $mse->age_max !== null && (int)$mse->age_max < 99 ? (int)$mse->age_max : null;
+                            ?>
+                            <td><?= h(match (true) {
+                                $ageMin === null && $ageMax === null => __('Open'),
+                                $ageMax === null => __('{0} and over', $ageMin),
+                                $ageMin === null => __('{0} and under', $ageMax),
+                                default => $ageMin . '–' . $ageMax,
+                            }) ?></td>
+                        </tr>
+                        <?php endforeach; ?>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
@@ -197,6 +380,7 @@ $this->assign('title', hd($meet->name ?? ''));
         </div>
     </div>
     <?php endif; ?>
+
 </div>
 
 <?php /* ── Club results ─────────────────────────────────────────────────────
@@ -224,6 +408,9 @@ $fmtTime = function ($cs): string {
         <span class="badge text-bg-secondary ms-auto">
             <?= __n('{0} swimmer', '{0} swimmers', count($resultSwimmers), count($resultSwimmers)) ?>
         </span>
+        <?php endif; ?>
+        <?php if ($meet->is_externally_hosted): ?>
+        <?= $this->Html->link('<i class="bi bi-cloud-arrow-down me-1"></i>' . h(__('Import Results')), '/admin/swim/meet-import/' . $meet->id, ['class' => 'btn btn-sm btn-outline-primary ' . (empty($resultSwimmers) ? 'ms-auto' : 'ms-2'), 'escape' => false]) ?>
         <?php endif; ?>
     </div>
 

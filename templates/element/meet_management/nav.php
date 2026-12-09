@@ -30,6 +30,14 @@ $tabs   = [
     'import'           => ['icon' => 'bi-cloud-arrow-down',  'label' => __('Import Results'),
                            'url' => 'meet-import', 'base' => '/admin/swim'],
 ];
+// A meet another club hosts has no meet manager: its page is where it is run, and these are the
+// pages it reaches from there. The club's own entries only when the club enters it.
+if ($meet->is_externally_hosted) {
+    $keep = $meet->has_club_registration
+        ? ['entry_files', 'registrations', 'relay_management', 'finances', 'times', 'import']
+        : ['finances', 'times', 'import'];
+    $tabs = array_intersect_key($tabs, array_flip($keep));
+}
 ?>
 <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
     <div>

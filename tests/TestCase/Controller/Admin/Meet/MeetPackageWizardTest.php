@@ -146,6 +146,62 @@ class MeetPackageWizardTest extends AppTestCase
         $this->assertSame([], glob(TMP . 'meet_events' . DS . $read['token']) ?: [], 'the file is gone once used');
     }
 
+    /**
+     * Swimmers who enter with the host themselves still swim the host's program: the file's events
+     * are the meet's, as step 1 says they will be, and saving the meet again keeps them.
+     */
+    #[WithoutErrorHandler]
+    public function testAMeetEachSwimmerEntersGetsTheEventsToo(): void
+    {
+        $this->post('/admin/meet/meets/wizard-read-package', ['meet_package' => self::upload(self::zip(), 'Meet Events.zip')]);
+        $this->keepSession();
+        $read = json_decode((string)$this->_response->getBody(), true);
+
+        $step1 = ['_translations' => ['en' => ['name' => self::NAME]], '_events_token' => $read['token']];
+        foreach ($read['fields'] as $name => $value) {
+            if (!str_starts_with($name, '_translations')) {
+                $step1[$name] = str_replace('T', ' ', $value);
+            }
+        }
+        $step1 = ['has_club_registration' => '0'] + $step1;
+        $step1 += ['place_type_id' => '1', 'place_id' => '', 'registration_change_deadline' => '', 'manager_name' => '', 'manager_email' => ''];
+        // Step 1 is the only step of such a meet: its button creates it.
+        $this->post('/admin/meet/meets/wizard/1', $step1 + ['_wizard_action' => 'create']);
+        $this->keepSession();
+
+        $meet = TableRegistry::getTableLocator()->get('Meets')->find()
+            ->innerJoin(['t' => 'content_translations'], ['t.model' => 'Meets', 't.foreign_key = Meets.id', 't.field' => 'name', 't.content' => self::NAME])
+            ->firstOrFail();
+        $id = (int)$meet->get('id');
+        $this->assertSame([1, 0], [(int)$meet->get('is_externally_hosted'), (int)$meet->get('has_club_registration')]);
+        $this->assertRedirectContains('/admin/meet/meets/view/' . $id, 'no entry file to compare for a meet the club does not enter');
+        $this->assertSame([2, 3], $this->sessionsAndEvents($id));
+        $this->assertSame([], glob(TMP . 'meet_events' . DS . $read['token']) ?: [], 'the file is gone once used');
+
+        $this->get('/admin/meet/meets/view/' . $id);
+        $this->assertResponseOk();
+        $this->assertResponseContains('The program: 3 events');
+
+        // The editor has no session steps for this meet, so nothing to rebuild the sessions from.
+        $this->get('/admin/meet/meets/edit-wizard/' . $id . '/1');
+        $this->keepSession();
+        unset($step1['_events_token']);
+        $this->post('/admin/meet/meets/edit-wizard/' . $id . '/1', $step1 + ['_wizard_action' => 'save']);
+        $this->assertRedirectContains('/admin/meet/meets/view/' . $id);
+        $this->assertSame([2, 3], $this->sessionsAndEvents($id), 'saving the meet again keeps its program');
+    }
+
+    /** @return array{0: int, 1: int} */
+    private function sessionsAndEvents(int $meetId): array
+    {
+        $sessions = TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => $meetId])->all()->extract('id')->toList();
+
+        return [
+            count($sessions),
+            $sessions ? TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()->where(['meet_session_id IN' => $sessions])->count() : 0,
+        ];
+    }
+
     #[WithoutErrorHandler]
     public function testAMeetThatExistsChangesOnlyWhereTicked(): void
     {
@@ -258,6 +314,88 @@ class MeetPackageWizardTest extends AppTestCase
             'registration_deadline' => '2026-10-24 23:59:00', 'is_published' => 0, 'age_rule' => 'age_on_start_date',
         ]);
         $c->insert('content_translations', ['model' => 'Meets', 'foreign_key' => self::MEET, 'field' => 'name', 'locale' => 'en', 'content' => self::NAME]);
+    }
+
+    /**
+     * A meet another club hosts is run from its own page: who the club entered, who owes it, and
+     * the way to enter more and make the file. The meet manager sends it back there.
+     */
+    #[WithoutErrorHandler]
+    public function testAMeetAnotherClubHostsIsRunFromItsPage(): void
+    {
+        $this->enterMarina(['payment' => 'request', 'amount' => '']);
+
+        $this->get('/admin/meet/meets/view/' . self::MEET);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Entered so far');
+        $this->assertResponseContains('Marina Testeuse');
+        $this->assertResponseContains('/admin/meet/entry-files/entries/' . self::MEET);
+        $this->assertResponseContains('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseContains('has not paid yet');
+        $this->assertResponseContains('Members cannot register online until the meet is published.');
+        $this->assertResponseContains('Who’s coming');
+        $this->assertResponseNotContains('/admin/meet/meets/manage/' . self::MEET);
+
+        $this->get('/admin/meet/meets/manage/' . self::MEET);
+        $this->assertRedirectContains('/admin/meet/meets/view/' . self::MEET);
+
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('/admin/meet/meets/manage/' . self::MEET, 'no way into a manager it does not have');
+    }
+
+    /** With the host's events in, an unpublished meet is offered publication, and taking it publishes it. */
+    #[WithoutErrorHandler]
+    public function testAMeetWithItsEventsIsNoLongerTentative(): void
+    {
+        $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
+        $this->get('/admin/meet/meets/view/' . self::MEET);
+        $this->assertResponseNotContains('This meet is still tentative', 'no events yet: it may well be tentative');
+
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+        $this->keepSession();
+        $this->get('/admin/meet/meets/view/' . self::MEET);
+        $this->assertResponseContains('This meet is still tentative');
+        $this->assertResponseContains('The program: 3 events');
+
+        $this->post('/admin/meet/meets/publish/' . self::MEET);
+        $this->assertRedirectContains('/admin/meet/meets/view/' . self::MEET);
+        $this->assertTrue((bool)TableRegistry::getTableLocator()->get('Meets')->get(self::MEET)->get('is_published'));
+    }
+
+    /** The quick editor shows the record as it is, and saving it changes only what was changed. */
+    #[WithoutErrorHandler]
+    public function testTheQuickEditorKeepsWhatItWasNotAskedToChange(): void
+    {
+        $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
+        $this->get('/admin/meet/meets/edit/' . self::MEET);
+        $this->assertResponseOk();
+        $this->assertResponseContains('value="2026-11-14T08:00:00"', 'a date the picker can read, not the locale’s');
+        $this->assertResponseContains('value="2026-10-24T23:59:00"');
+
+        // The form as the browser posts it back, one field changed.
+        $this->post('/admin/meet/meets/edit/' . self::MEET, [
+            '_translations' => ['en' => ['name' => self::NAME, 'description' => '', 'url' => '']],
+            'start_datetime' => '2026-11-14T08:00:00', 'end_datetime' => '2026-11-15T17:00:00',
+            'registration_deadline' => '2026-10-24T23:59:00', 'registration_change_deadline' => '',
+            'is_externally_hosted' => '1', 'has_club_registration' => '1',
+            'place_type_id' => '1', 'place_id' => '', 'swim_course_id' => '2',
+            'age_rule' => 'age_on_start_date', 'age_rule_date' => '',
+            'manager_name' => 'Jo Host', 'manager_email' => 'jo@example.invalid',
+            'per_meet_sanction_fee' => '', 'per_swimmer_fee' => '', 'is_published' => '0',
+            'financials_locked_at' => '2026-01-01 00:00:00',
+        ]);
+        $this->assertRedirectContains('/admin/meet/meets/view/' . self::MEET);
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
+        $this->assertSame('Jo Host', $meet->get('manager_name'));
+        $this->assertSame('2026-11-14 08:00', $meet->get('start_datetime')->format('Y-m-d H:i'));
+        $this->assertSame('2026-10-24 23:59', $meet->get('registration_deadline')->format('Y-m-d H:i'));
+        $this->assertSame([2, 'age_on_start_date'], [$meet->get('swim_course_id'), $meet->get('age_rule')]);
+        $this->assertNull($meet->get('financials_locked_at'), 'only the record’s own fields are taken');
+
+        $this->get('/admin/meet/meets/view/' . self::MEET);
+        $this->assertResponseContains('jo@example.invalid');
+        $this->assertResponseContains('Another club hosts it; the club sends the entries');
     }
 
     #[WithoutErrorHandler]

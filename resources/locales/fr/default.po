@@ -32833,3 +32833,102 @@ msgstr "Inscriptions abandonnées"
 
 msgid "Number of records"
 msgstr "Nombre d’enregistrements"
+
+msgid "The program: {0} events"
+msgstr "Le programme : {0} épreuves"
+
+msgid "Ages"
+msgstr "Âges"
+
+msgid "{0} and over"
+msgstr "{0} ans et plus"
+
+msgid "{0} and under"
+msgstr "{0} ans et moins"
+
+msgid "The meet is published: it is no longer tentative."
+msgstr "La compétition est publiée : elle n’est plus provisoire."
+
+msgid "The meet could not be published. Please try again."
+msgstr "La compétition n’a pas pu être publiée. Veuillez réessayer."
+
+msgid "Use the wizard instead"
+msgstr "Utiliser plutôt l’assistant"
+
+msgid "Edit Meet"
+msgstr "Modifier la compétition"
+
+msgid "The meet’s own details. Its sessions, events, registration rules, fees by type, volunteering and store products are in the wizard."
+msgstr "Les renseignements propres à la compétition. Ses sessions, épreuves, règles d’inscription, frais par type, bénévolat et produits de la boutique sont dans l’assistant."
+
+msgid "This meet is still tentative: it is not published, so the home page lists it with details to follow. Its events are in now."
+msgstr "Cette compétition est encore provisoire : elle n’est pas publiée, alors la page d’accueil l’affiche avec « Détails à venir ». Ses épreuves sont maintenant entrées."
+
+msgid "Publish it"
+msgstr "La publier"
+
+msgid "Publish this meet? It gets its public page, and members can see it and register."
+msgstr "Publier cette compétition ? Elle aura sa page publique, et les membres pourront la voir et s’y inscrire."
+
+msgid "Our club hosts it"
+msgstr "Notre club l’organise"
+
+msgid "Another club hosts it; the club sends the entries"
+msgstr "Un autre club l’organise; le club envoie les inscriptions"
+
+msgid "Another club hosts it; each swimmer enters with the host"
+msgstr "Un autre club l’organise; chaque nageur s’inscrit auprès de l’hôte"
+
+msgid "Hosting and registration"
+msgstr "Organisation et inscriptions"
+
+msgid "Who hosts it"
+msgstr "Qui l’organise"
+
+msgid "Another club hosts it"
+msgstr "Un autre club l’organise"
+
+msgid "Who sends the entries, when another club hosts it"
+msgstr "Qui envoie les inscriptions, quand un autre club l’organise"
+
+msgid "Each swimmer, with the host"
+msgstr "Chaque nageur, auprès de l’hôte"
+
+msgid "The club, for its swimmers"
+msgstr "Le club, pour ses nageurs"
+
+msgid "Until it is published, the home page lists the meet as tentative, with details to follow."
+msgstr "Tant qu’elle n’est pas publiée, la page d’accueil affiche la compétition comme provisoire, avec « Détails à venir »."
+
+msgid "With the host’s events in, the meet need no longer be tentative: until it is published, the home page lists it with details to follow."
+msgstr "Avec les épreuves de l’hôte, la compétition n’a plus à être provisoire : tant qu’elle n’est pas publiée, la page d’accueil l’affiche avec « Détails à venir »."
+
+msgid "Members cannot register online until the meet is published."
+msgstr "Les membres ne peuvent pas s’inscrire en ligne tant que la compétition n’est pas publiée."
+
+msgid "Online registration closed on {0}."
+msgstr "L’inscription en ligne a pris fin le {0}."
+
+msgid "Members can register online until {0}."
+msgstr "Les membres peuvent s’inscrire en ligne jusqu’au {0}."
+
+msgid "Members can register online. The meet has no registration deadline: set one with Edit."
+msgstr "Les membres peuvent s’inscrire en ligne. La compétition n’a pas de date limite d’inscription : fixez-en une avec Modifier."
+
+msgid "Online registrations, with those not completed"
+msgstr "Inscriptions en ligne, y compris celles non terminées"
+
+msgid "Who’s coming"
+msgstr "Qui vient"
+
+msgid "Needs a ride"
+msgstr "Cherche un transport"
+
+msgid "Offers a ride"
+msgstr "Offre un transport"
+
+msgid "Nobody has asked for or offered a ride yet."
+msgstr "Personne n’a encore demandé ni offert de transport."
+
+msgid "Nobody has said they are going yet. Members say so on the meet’s public page."
+msgstr "Personne n’a encore dit y aller. Les membres l’indiquent sur la page publique de la compétition."

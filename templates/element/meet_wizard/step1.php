@@ -508,7 +508,9 @@ var HOST_PKG_TEXT  = {
     rulesEdit:<?= json_encode(__('After you save, Entry Files offers anything else the file says differently, such as its limits and fees.')) ?>,
     attached: <?= json_encode(__('The meet document {0} is attached.')) ?>,
     ignored:  <?= json_encode(__('Left out of the package: {0}')) ?>,
-    failed:   <?= json_encode(__('The package could not be read: {0}')) ?>
+    failed:   <?= json_encode(__('The package could not be read: {0}')) ?>,
+    tentative:<?= json_encode(__('With the host’s events in, the meet need no longer be tentative: until it is published, the home page lists it with details to follow.')) ?>,
+    publish:  <?= json_encode(__('Publish it')) ?>
 };
 
 function hostPkgFromFile() {
@@ -582,11 +584,34 @@ function hostPkgRead(file) {
         }
         if ((data.ignored || []).length) notes.push(hostPkgFormat(HOST_PKG_TEXT.ignored, data.ignored.join(', ')));
         hostPkgNotes(notes);
+        if (data.token) hostPkgOfferPublish();
         syncWizardProgress();
     })
     .catch(function (err) {
         hostPkgStatus('bi-exclamation-triangle text-danger', hostPkgFormat(HOST_PKG_TEXT.failed, String(err && err.message)));
     });
+}
+
+/** A meet whose events are known is no longer tentative: offer to tick "publish", not tick it. */
+function hostPkgOfferPublish() {
+    var box = document.getElementById('is-published');
+    if (!box || box.checked) return;
+    var ul = document.getElementById('host-package-notes');
+    var li = document.createElement('li');
+    li.appendChild(document.createTextNode(HOST_PKG_TEXT.tentative + ' '));
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-link btn-sm p-0 align-baseline';
+    btn.textContent = HOST_PKG_TEXT.publish;
+    btn.addEventListener('click', function () {
+        box.checked = true;
+        box.dispatchEvent(new Event('change', {bubbles: true}));
+        li.remove();
+        ul.classList.toggle('d-none', ul.children.length === 0);
+    });
+    li.appendChild(btn);
+    ul.appendChild(li);
+    ul.classList.remove('d-none');
 }
 
 /**

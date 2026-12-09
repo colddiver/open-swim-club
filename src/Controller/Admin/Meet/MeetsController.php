@@ -9,11 +9,14 @@ use App\Model\Entity\Meet;
 use App\Model\Table\MeetsTable;
 use App\Service\Cms\VisualBlocks;
 use App\Service\GoverningBodyName;
+use App\Service\MeetEntries\AdminEntries;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetEventsImport;
 use App\Service\MeetEntries\MeetMatches;
 use App\Service\MeetEntries\MeetPackage;
 use App\Service\MeetEntries\PendingEventsFiles;
+use App\Service\MeetFinanceService;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
@@ -183,8 +186,17 @@ class MeetsController extends AppController
     public function view($id = null)
     {
         $meet = $this->Meets->find('translations')->where(['Meets.id' => $id])->contain([
-            'MeetSessions',
-            'StoreGroupOrders' => ['StoreOrderStatuses'],
+            // With their events: the meet's program, as the host's file or the wizard made it.
+            'MeetSessions' => [
+                'MeetSessionEvents' => fn($q) => $q
+                    ->contain(['SwimEvents' => ['SwimEventDefinitions' => ['SwimStrokes'], 'SwimGenders']])
+                    ->orderBy([
+                        'MeetSessionEvents.display_order' => 'ASC',
+                        'MeetSessionEvents.event_number' => 'ASC',
+                        'MeetSessionEvents.id' => 'ASC',
+                    ]),
+            ],
+            'MeetFees',
             'Places' => ['Locations'],
             'SwimCourses',
             'PlaceTypes',
@@ -202,6 +214,36 @@ class MeetsController extends AppController
 
         $this->set(compact('meet', 'externalIds'));
         $this->set($this->_meetResults((int)$meet->id));
+        $this->set($this->hostedElsewhere($meet));
+    }
+
+    /**
+     * What an externally hosted meet needs on its own page, so that nobody has to go through the
+     * meet manager for it: who the club has entered and who owes it, for a meet the club enters;
+     * and who is going and who needs or offers a ride, for any of them.
+     *
+     * @return array<string, mixed>
+     */
+    private function hostedElsewhere(EntityInterface $meet): array
+    {
+        if (!$meet->get('is_externally_hosted')) {
+            return ['entered' => null, 'owing' => null, 'participants' => []];
+        }
+        assert($meet instanceof Meet);
+        $clubEnters = (bool)$meet->get('has_club_registration');
+        $payments = new ClubEntryPayments();
+
+        return [
+            'entered' => $clubEnters ? (new AdminEntries($meet))->entered() : null,
+            'owing' => $clubEnters ? $payments->owing((int)$meet->get('id')) : null,
+            'payments' => $payments,
+            'emailIsOn' => $payments->emailIsOn(),
+            'participants' => $this->fetchTable('MeetParticipants')->find()
+                ->where(['MeetParticipants.meet_id' => $meet->get('id')])
+                ->contain(['Users'])
+                ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
+                ->all()->toList(),
+        ];
     }
 
     /**
@@ -277,27 +319,105 @@ class MeetsController extends AppController
         ];
     }
 
-    public function add()
+    /**
+     * The fields of the meet record the quick editor and the add form take; the rest of a meet is the
+     * wizard's.
+     */
+    private const RECORD_FIELDS = [
+        '_translations', 'start_datetime', 'end_datetime', 'registration_deadline',
+        'registration_change_deadline', 'is_externally_hosted', 'has_club_registration',
+        'place_type_id', 'place_id', 'swim_course_id', 'age_rule', 'age_rule_date',
+        'manager_name', 'manager_email', 'per_meet_sanction_fee', 'per_swimmer_fee', 'is_published',
+    ];
+
+    /**
+     * A meet typed in by hand, without the wizard: its record alone.
+     *
+     * @return \Cake\Http\Response|null
+     */
+    public function add(): ?Response
     {
         $meet = $this->Meets->newEmptyEntity();
         if ($this->request->is('post')) {
-            $meet = $this->Meets->patchEntity($meet, $this->request->getData());
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $meet->created_by = $userId;
-            $meet->modified_by = $userId;
+            $meet = $this->Meets->patchEntity($meet, $this->request->getData(), ['fields' => self::RECORD_FIELDS]);
+            $userId = $this->request->getAttribute('identity')->id ?? null;
+            $meet->set('created_by', $userId);
+            $meet->set('modified_by', $userId);
             if ($this->Meets->save($meet)) {
+                (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
                 $this->Flash->success(__('The form has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect(['action' => 'view', $meet->get('id')]);
             }
             $this->Flash->error(__('The form could not be saved because error(s) were found.'));
         }
-        $courses = $this->fetchTable('SwimCourses')->find('translations')->find('list', keyField: 'id', valueField: 'name')->toArray();
-        $this->set(compact('meet', 'courses'));
+        $this->setRecordOptions();
+        $this->set(compact('meet'));
+
+        return null;
     }
 
-    public function edit($id = null): \Cake\Http\Response
+    /**
+     * The quick editor: the meet record's own fields, in one page. Sessions, events, rules, fees by
+     * type, volunteering and the store stay with the wizard.
+     *
+     * @param string|null $id Meet id.
+     * @return \Cake\Http\Response|null
+     */
+    public function edit(?string $id = null): ?Response
     {
-        return $this->redirect(['action' => 'editWizard', $id, 1]);
+        $meet = $this->Meets->find('translations')->where(['Meets.id' => $id])->firstOrFail();
+        if ($this->request->is(['patch', 'post', 'put'])) {
+            $meet = $this->Meets->patchEntity($meet, $this->request->getData(), ['fields' => self::RECORD_FIELDS]);
+            $userId = $this->request->getAttribute('identity')->id ?? null;
+            $meet->set('modified_by', $userId);
+            if ($this->Meets->save($meet)) {
+                (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
+                $this->Flash->success(__('The form has been saved.'));
+
+                return $this->redirect(['action' => 'view', $meet->get('id')]);
+            }
+            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+        }
+        $this->setRecordOptions();
+        $this->set(compact('meet'));
+
+        return null;
+    }
+
+    /**
+     * Publish a meet: it stops being tentative ("details to follow") on the home page, gets its
+     * public page, and opens to the members. Offered once the host's events are in.
+     *
+     * POST /admin/meet/meets/publish/{id}
+     *
+     * @param string|null $id Meet id.
+     */
+    public function publish(?string $id = null): Response
+    {
+        $this->request->allowMethod(['post']);
+        $meet = $this->Meets->get($id);
+        $meet->set('is_published', true);
+        $meet->set('modified_by', $this->request->getAttribute('identity')->id ?? null);
+        if ($this->Meets->save($meet)) {
+            $this->Flash->success(__('The meet is published: it is no longer tentative.'));
+        } else {
+            $this->Flash->error(__('The meet could not be published. Please try again.'));
+        }
+
+        return $this->redirect(['action' => 'view', $meet->get('id')]);
+    }
+
+    /** The lists the meet record's form chooses from. */
+    private function setRecordOptions(): void
+    {
+        $this->set('courses', $this->fetchTable('SwimCourses')->find('translations')
+            ->find('list', keyField: 'id', valueField: 'name')->toArray());
+        $this->set('placeTypes', $this->fetchTable('PlaceTypes')
+            ->find('list', keyField: 'id', valueField: 'name')->toArray());
+        $this->set('places', $this->fetchTable('Places')->find('translations')
+            ->find('list', keyField: 'id', valueField: 'name')
+            ->orderBy(['Places_name_translation.content' => 'ASC'])->toArray());
     }
 
     public function delete($id = null)
@@ -674,7 +794,7 @@ class MeetsController extends AppController
         // The sanction fee is a real cost the club owes the moment the meet is
         // set up, so it is filed as an expense rather than left for a treasurer
         // to remember. Upserted, so re-running the wizard corrects it.
-        (new \App\Service\MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
+        (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
 
         // --- Step 2: Create Sessions ---
         // Pre-group pauses and event_notes from step3 by session index
@@ -1266,7 +1386,10 @@ class MeetsController extends AppController
     }
 
     /**
-     * The step 1 data's events file, if the wizard read one and the meet is entered through the club.
+     * The step 1 data's events file, if the wizard read one and another club hosts the meet.
+     *
+     * Whether the club enters its swimmers or each swimmer enters with the host, the host's file is
+     * the meet's program, so its sessions and events are the meet's either way.
      *
      * @param array<string, mixed> $wizardData
      * @return array{meet: array<string, mixed>, events: list<array<string, mixed>>, format: string}|null
@@ -1274,10 +1397,9 @@ class MeetsController extends AppController
     private function wizardEventsFile(array $wizardData): ?array
     {
         $s1 = $wizardData['step1'] ?? [];
-        $clubEntered = (string)($s1['is_externally_hosted'] ?? '0') === '1'
-            && (string)($s1['has_club_registration'] ?? '0') === '1';
+        $hostedElsewhere = (string)($s1['is_externally_hosted'] ?? '0') === '1';
         $token = (string)($s1['_events_token'] ?? '');
-        if (!$clubEntered || $token === '') {
+        if (!$hostedElsewhere || $token === '') {
             return null;
         }
 
@@ -1317,7 +1439,12 @@ class MeetsController extends AppController
             $this->Flash->warning($warning);
         }
 
-        if ($details->differences($this->fetchTable('Meets')->get($meet->id), $details->proposal($file)) === []) {
+        // Entry Files is where the club sends its entries; a meet each swimmer enters themselves has
+        // none, and the file's limits and fees are the host's business with each swimmer.
+        if (
+            !$meet->has_club_registration
+            || $details->differences($this->fetchTable('Meets')->get($meet->id), $details->proposal($file)) === []
+        ) {
             $pending->forget($token);
 
             return null;
@@ -1910,6 +2037,7 @@ class MeetsController extends AppController
         // Guard: facility_type_id is required; redirect to step 1 if missing.
         if (empty($s1['place_type_id'])) {
             $this->Flash->warning(__('Please select a meet type (Pool or Open Water) before saving.'));
+
             return $this->redirect('/admin/meet/meets/edit-wizard/' . $meetId . '/1');
         }
 
@@ -1944,7 +2072,7 @@ class MeetsController extends AppController
             return $this->redirect('/admin/meet/meets/edit-wizard/' . $meetId . '/1');
         }
 
-        (new \App\Service\MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
+        (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
 
         // Compute locks: skip destructive operations when data would be lost.
         $locks = $this->_computeLocks($meetId);
@@ -1975,6 +2103,9 @@ class MeetsController extends AppController
             return $agesByEvent[($a['event_number'] ?: '') . ':' . $swimEventId] ?? [null, null, null];
         };
         if (!$locks['sessions']) {
+            // A meet each swimmer enters with its host has no session steps to rebuild its sessions
+            // from: they are the host's file's (eventsFromWizardFile()), and are kept.
+            if ($needsSessionSteps) {
             // 1. Role requirements (no ORM cascade from sessions)
             $existingSessionIds = $sessionsTable->find()
                 ->select(['id'])
@@ -1991,6 +2122,7 @@ class MeetsController extends AppController
             foreach ($existingSessions as $s) {
                 $sessionsTable->delete($s);
             }
+            } // end $needsSessionSteps
 
             // 3. Fees
             $feesTable->deleteAll(['meet_id' => $meetId]);
@@ -2314,12 +2446,16 @@ class MeetsController extends AppController
     /**
      * Management hub: overview with registration and store stats.
      */
-    public function manage(int $id): void
+    public function manage(int $id): ?Response
     {
         $meet = $this->Meets->find('translations')
             ->where(['Meets.id' => $id])
             ->contain(['MeetSessions', 'PlaceTypes'])
             ->firstOrFail();
+        // A meet another club hosts is run from its own page, which has what the manager would.
+        if ($meet->get('is_externally_hosted')) {
+            return $this->redirect(['action' => 'view', $id]);
+        }
 
         $regTable = $this->fetchTable('MeetSwimmerRegistrations');
 
@@ -2377,6 +2513,8 @@ class MeetsController extends AppController
             'genderTotals',
         ));
         $this->set('title', __('Manage: {0}', hd($meet->name ?? '')));
+
+        return null;
     }
 
     /**
@@ -2523,7 +2661,7 @@ class MeetsController extends AppController
             ->contain(['PlaceTypes'])
             ->firstOrFail();
 
-        $finance = new \App\Service\MeetFinanceService();
+        $finance = new MeetFinanceService();
         $summary = $finance->summary($meet);
 
         $expenses = $this->fetchTable('ClubExpenses')->find('translations')
