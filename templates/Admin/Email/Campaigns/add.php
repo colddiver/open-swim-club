@@ -5,6 +5,9 @@
  * @var \App\Model\Entity\Season[] $seasons
  * @var array<int, string> $meets Meet id => name and date, newest first, for the picker.
  * @var string[] $configuredLocales
+ * @var int|null $currentSeasonId The season the recipient filter starts on.
+ * @var array<string, string> $recipientGroups Group key => label.
+ * @var list<string> $defaultGroups The groups ticked to begin with.
  */
 $this->assign('title', __('Send Group Email'));
 $csrfToken = $this->request->getAttribute('csrfToken');
@@ -129,27 +132,26 @@ foreach ($seasons as $s) {
             <div class="card-header fw-semibold"><i class="bi bi-people me-1"></i><?= __('Recipients') ?></div>
             <div class="card-body">
 
-                <div class="mb-3">
-                    <label class="form-label fw-semibold"><?= __('Group') ?> <span class="text-danger">*</span></label>
-                    <select name="recipient_group" id="recipient-group" class="form-select" required>
-                        <option value=""><?= __('— Select a group —') ?></option>
-                        <option value="season_members"><?= __('Season Members') ?></option>
-                        <option value="meet_swimmers"><?= __('Meet Swimmers') ?></option>
-                        <option value="meet_volunteers"><?= __('Meet Volunteers') ?></option>
-                        <option value="club_executives"><?= __('Club Executives') ?></option>
-                        <option value="committee_members"><?= __('Committee Members') ?></option>
-                    </select>
+                <div id="recipient-groups">
+                    <?= $this->Form->control('recipient_groups', [
+                        'type'     => 'select',
+                        'multiple' => 'checkbox',
+                        'options'  => $recipientGroups,
+                        'default'  => $defaultGroups,
+                        'label'    => __('Groups'),
+                    ]) ?>
+                    <div class="form-text mb-3 mt-n2"><?= __('Tick as many as you like. Someone in more than one group gets the email once.') ?></div>
                 </div>
 
                 <!-- Season sub-filter -->
-                <div id="filter-season" class="mb-3 d-none">
-                    <label class="form-label"><?= __('Season') ?></label>
-                    <select name="recipient_filter[season_id]" class="form-select">
-                        <option value=""><?= __('— All seasons —') ?></option>
-                        <?php foreach ($seasons as $s): ?>
-                        <option value="<?= $s->id ?>"><?= h($s->name) ?></option>
-                        <?php endforeach; ?>
-                    </select>
+                <div id="filter-season">
+                    <?= $this->Form->control('recipient_filter.season_id', [
+                        'label'   => __('Season'),
+                        'options' => $seasonOptions,
+                        'empty'   => __('— All seasons —'),
+                        'default' => $currentSeasonId,
+                        'escape'  => false,
+                    ]) ?>
                 </div>
 
                 <!-- Meet sub-filter -->
@@ -293,7 +295,7 @@ foreach ($seasons as $s) {
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p><?= __('You are about to send an email to all recipients in the selected group. This cannot be undone.') ?></p>
+                <p><?= __('You are about to send an email to everyone in the selected groups. This cannot be undone.') ?></p>
                 <p id="confirm-count-line" class="fw-semibold text-primary"></p>
                 <p class="text-muted small"><?= __('All recipients will be BCC\'d. They will not see each other\'s email addresses.') ?></p>
             </div>
@@ -313,7 +315,9 @@ foreach ($seasons as $s) {
 <script>
 (function () {
     var templateSel  = document.getElementById('campaign-template');
-    var groupSel     = document.getElementById('recipient-group');
+    var groupBoxes   = document.querySelectorAll('[name="recipient_groups[]"]');
+    var seasonGroups = <?= json_encode(\App\Service\Email\RecipientGroups::SEASON_GROUPS) ?>;
+    var meetGroups   = <?= json_encode(\App\Service\Email\RecipientGroups::MEET_GROUPS) ?>;
     var filterSeason = document.getElementById('filter-season');
     var filterMeet   = document.getElementById('filter-meet');
     var filterStatus = document.getElementById('filter-swimmer-status');
@@ -346,12 +350,23 @@ foreach ($seasons as $s) {
 
     // ── Group sub-filters ────────────────────────────────────────────────────
 
-    groupSel.addEventListener('change', function () {
-        var v = groupSel.value;
-        filterSeason.classList.toggle('d-none', !['season_members','club_executives','committee_members'].includes(v));
-        filterMeet.classList.toggle('d-none',   !['meet_swimmers','meet_volunteers'].includes(v));
-        filterStatus.classList.toggle('d-none', v !== 'meet_swimmers');
-    });
+    function chosenGroups() {
+        return Array.prototype.filter.call(groupBoxes, function (b) { return b.checked; })
+            .map(function (b) { return b.value; });
+    }
+
+    function syncGroupFilters() {
+        var groups = chosenGroups();
+        var any = function (list) { return groups.some(function (g) { return list.includes(g); }); };
+        filterSeason.classList.toggle('d-none', !any(seasonGroups));
+        filterMeet.classList.toggle('d-none',   !any(meetGroups));
+        filterStatus.classList.toggle('d-none', !groups.includes('meet_swimmers'));
+        lastCount = null;
+        countResult.textContent = '';
+    }
+
+    groupBoxes.forEach(function (b) { b.addEventListener('change', syncGroupFilters); });
+    syncGroupFilters();
 
     // ── Template change: show/hide period panel, pre-fill subjects and bodies ─
 
@@ -386,7 +401,7 @@ foreach ($seasons as $s) {
     // ── Preview recipient count ───────────────────────────────────────────────
 
     document.getElementById('btn-preview-count').addEventListener('click', function () {
-        var group  = groupSel.value;
+        var groups = chosenGroups();
         var filter = {};
         var seasonSel = document.querySelector('[name="recipient_filter[season_id]"]');
         var meetSel   = document.querySelector('[name="recipient_filter[meet_id]"]');
@@ -395,7 +410,7 @@ foreach ($seasons as $s) {
         if (meetSel)   filter.meet_id   = meetSel.value;
         if (statusSel) filter.status    = statusSel.value;
 
-        if (!group) { countResult.textContent = '<?= addslashes(__('Please select a group first.')) ?>'; return; }
+        if (!groups.length) { countResult.textContent = <?= json_encode(__('Please tick at least one group first.')) ?>; return; }
 
         countResult.textContent = '<?= addslashes(__('Loading…')) ?>';
         fetch('<?= $this->Url->build(['action' => 'recipientCount']) ?>', {
@@ -404,12 +419,15 @@ foreach ($seasons as $s) {
                 'Content-Type': 'application/x-www-form-urlencoded',
                 'X-CSRF-Token': document.querySelector('[name="_csrfToken"]').value
             },
-            body: new URLSearchParams({
-                'recipient_group': group,
-                'recipient_filter[season_id]': filter.season_id ?? '',
-                'recipient_filter[meet_id]':   filter.meet_id   ?? '',
-                'recipient_filter[status]':    filter.status    ?? '',
-            })
+            body: (function () {
+                var p = new URLSearchParams({
+                    'recipient_filter[season_id]': filter.season_id ?? '',
+                    'recipient_filter[meet_id]':   filter.meet_id   ?? '',
+                    'recipient_filter[status]':    filter.status    ?? '',
+                });
+                groups.forEach(function (g) { p.append('recipient_groups[]', g); });
+                return p;
+            }())
         })
         .then(function (r) { return r.json(); })
         .then(function (data) {
@@ -548,6 +566,11 @@ foreach ($seasons as $s) {
 
     function doSendTest(body, btn) {
         var resultDiv  = document.getElementById('test-send-result');
+        if (!chosenGroups().length) {
+            e.preventDefault();
+            countResult.textContent = <?= json_encode(__('Please tick at least one group first.')) ?>;
+            return;
+        }
         var imageProblem = embeddedImageProblem();
         showBodyImageError(imageProblem);
         if (imageProblem) {
@@ -614,6 +637,11 @@ foreach ($seasons as $s) {
     });
 
     document.getElementById('confirmSendModal').addEventListener('show.bs.modal', function (e) {
+        if (!chosenGroups().length) {
+            e.preventDefault();
+            countResult.textContent = <?= json_encode(__('Please tick at least one group first.')) ?>;
+            return;
+        }
         var imageProblem = embeddedImageProblem();
         showBodyImageError(imageProblem);
         if (imageProblem) {

@@ -765,8 +765,8 @@ msgid "Please select a valid email template."
 msgstr "Veuillez sélectionner un modèle de courriel valide."
 
 #: src/Controller/Admin/Email/CampaignsController.php:265
-msgid "No recipients found for the selected group and filters."
-msgstr "Aucun destinataire trouvé pour le groupe et les filtres sélectionnés."
+msgid "No recipients found for the selected groups and filters."
+msgstr "Aucun destinataire trouvé pour les groupes et les filtres sélectionnés."
 
 #: src/Controller/Admin/Email/CampaignsController.php:334
 msgid "Email sent to {0} recipients."
@@ -32932,3 +32932,12 @@ msgstr "Personne n’a encore demandé ni offert de transport."
 
 msgid "Nobody has said they are going yet. Members say so on the meet’s public page."
 msgstr "Personne n’a encore dit y aller. Les membres l’indiquent sur la page publique de la compétition."
+
+msgid "Tick as many as you like. Someone in more than one group gets the email once."
+msgstr "Cochez-en autant que vous voulez. Une personne qui fait partie de plusieurs groupes ne reçoit le courriel qu’une fois."
+
+msgid "You are about to send an email to everyone in the selected groups. This cannot be undone."
+msgstr "Vous êtes sur le point d’envoyer un courriel à tous les membres des groupes sélectionnés. Cette action est irréversible."
+
+msgid "Please tick at least one group first."
+msgstr "Veuillez d’abord cocher au moins un groupe."

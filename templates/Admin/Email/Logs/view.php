@@ -5,14 +5,6 @@
  */
 $this->assign('title', __('Email Log — {0}', h($log->subject)));
 
-$groupLabels = [
-    'season_members'   => __('Season Members'),
-    'meet_swimmers'    => __('Meet Swimmers'),
-    'meet_volunteers'  => __('Meet Volunteers'),
-    'club_executives'  => __('Club Executives'),
-    'committee_members'=> __('Committee Members'),
-    'individual'       => __('Individual'),
-];
 $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, true) : [];
 ?>
 
@@ -44,7 +36,7 @@ $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, 
                     <dd class="col-sm-7"><?= h($log->sent_to_count) ?></dd>
 
                     <dt class="col-sm-5"><?= __('Group') ?></dt>
-                    <dd class="col-sm-7"><?= h($groupLabels[$log->recipient_group] ?? $log->recipient_group ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(\App\Service\Email\RecipientGroups::describe($log->recipient_group)) ?></dd>
 
                     <?php if (!empty($recipientFilter)): ?>
                     <dt class="col-sm-5"><?= __('Filters') ?></dt>

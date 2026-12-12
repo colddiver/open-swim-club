@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Email;
 
 use App\Controller\AppController;
+use App\Service\Email\RecipientGroups;
 
 class LogsController extends AppController
 {
@@ -13,10 +14,14 @@ class LogsController extends AppController
             ->contain(['EmailTemplates', 'SentBy'])
             ->orderBy(['EmailLogs.sent_at' => 'DESC']);
 
-        // Filter by group
+        // Filter by group. A send can name several, stored comma-joined, so match it as one of a set.
         $groupFilter = $this->request->getQuery('group');
         if (!empty($groupFilter)) {
-            $query->where(['EmailLogs.recipient_group' => $groupFilter]);
+            $query->where(fn($exp, $q) => $exp->gt(
+                $q->func()->FIND_IN_SET([(string)$groupFilter, 'EmailLogs.recipient_group' => 'identifier']),
+                0,
+                'integer',
+            ));
         }
 
         // Filter by date range
@@ -31,14 +36,7 @@ class LogsController extends AppController
 
         $logs = $this->paginate($query, ['limit' => 25]);
 
-        $groups = [
-            'season_members'   => __('Season Members'),
-            'meet_swimmers'    => __('Meet Swimmers'),
-            'meet_volunteers'  => __('Meet Volunteers'),
-            'club_executives'  => __('Club Executives'),
-            'committee_members'=> __('Committee Members'),
-            'individual'       => __('Individual'),
-        ];
+        $groups = RecipientGroups::labels() + ['individual' => __('Individual')];
 
         $this->set(compact('logs', 'groups', 'groupFilter', 'dateFrom', 'dateTo'));
     }

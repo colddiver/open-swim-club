@@ -70,7 +70,7 @@ $statusBadge = function (string $status): string {
             <tr>
                 <td class="text-nowrap"><?= h($log->sent_at?->format('Y-m-d H:i')) ?></td>
                 <td><?= h($log->subject) ?></td>
-                <td><?= h($groups[$log->recipient_group] ?? $log->recipient_group ?? '—') ?></td>
+                <td><?= h(\App\Service\Email\RecipientGroups::describe($log->recipient_group)) ?></td>
                 <td class="text-center"><?= h($log->sent_to_count) ?></td>
                 <td class="text-center"><?= $statusBadge($log->status) ?></td>
                 <td class="text-nowrap">

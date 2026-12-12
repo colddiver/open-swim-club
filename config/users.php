@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\StaffAwareCookieAuthenticator;
 use App\Auth\TwoFactorRequirement;
 
 return [
@@ -45,8 +46,15 @@ return [
     // which does link to the document it names.
     'Users.Tos.required' => false,
 
-    // The remember-me cookie lives a month and signs somebody in by itself; the plugin marks it
-    // HttpOnly and nothing else. Same production-only Secure as the session cookie in app.php.
+    // The remember-me cookie lives a month and signs somebody in by itself, past the 60-minute idle
+    // sign-out. So it is opt-in -- the plugin ticks the box by default, and most people never
+    // untick it -- and never for an account that reaches the admin area: see
+    // App\Auth\StaffAwareCookieAuthenticator, which also refuses such a cookie issued earlier.
+    'Users.RememberMe.checked' => false,
+    'Auth.Authenticators.Cookie.className' => StaffAwareCookieAuthenticator::class,
+
+    // The plugin marks the cookie HttpOnly and nothing else. Same production-only Secure as the
+    // session cookie in app.php.
     'Users.RememberMe.Cookie.Config.secure' => env('APP_ENV') === 'prod',
     'Users.RememberMe.Cookie.Config.samesite' => 'Lax',
     'Auth.Authenticators.Cookie.cookie.secure' => env('APP_ENV') === 'prod',

@@ -3421,12 +3421,6 @@ parameters:
 			path: src/Controller/UsersController.php
 
 		-
-			message: '#^Access to an undefined property App\\Model\\Entity\\User\:\:\$is_profile_complete\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/UsersController.php
-
-		-
 			message: '#^Access to an undefined property App\\Model\\Entity\\User\:\:\$needs_info_confirmation\.$#'
 			identifier: property.notFound
 			count: 2

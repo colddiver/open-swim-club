@@ -38,9 +38,11 @@
     <rect class="hf-bar" x="396" y="26" width="236" height="8"/>
     <text class="hf-t hf-t-b" x="412" y="26">{{Recipients}}</text>
 
-    <text class="hf-t-mut" x="412" y="56">{{Group}}</text>
-    <rect class="hf-field" x="412" y="62" width="204" height="26" rx="4"/>
-    <text class="hf-t-sm" x="424" y="80">{{Season Members}}</text>
+    <text class="hf-t-mut" x="412" y="56">{{Groups}}</text>
+    <rect class="hf-field" x="424" y="64" width="10" height="10" rx="2"/>
+    <text class="hf-t-sm" x="440" y="73">{{Season Members}}</text>
+    <rect class="hf-field" x="424" y="80" width="10" height="10" rx="2"/>
+    <text class="hf-t-sm" x="440" y="89">{{Coaches}}</text>
     <circle class="hf-call" cx="412" cy="62" r="13"/>
     <text class="hf-call-t" x="412" y="67" text-anchor="middle">3</text>
 

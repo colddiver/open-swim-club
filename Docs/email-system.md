@@ -191,7 +191,7 @@ Navigate to **Admin → Email → Send Email** (or click **Send Campaign** from 
 1. **Select a template** — the subject and default body are pre-filled from the template. Both can be edited before sending.
 2. **Subject Override** — leave blank to use the template subject, or type a new one. For bilingual sends, convention is `EN subject | Sujet FR`.
 3. **Message Body** — one Quill editor per configured site language. Content is written here and injected into `{{body}}` in the template shell. If editing bilingual content, write both languages in their respective editors.
-4. **Select a recipient group** — see [Recipient Groups](#recipient-groups).
+4. **Tick one or more recipient groups** — see [Recipient Groups](#recipient-groups). *Season Members* and *Coaches* start ticked, with the season filter on the current season.
 5. **Preview Recipient Count** — click the button to confirm how many addresses will be in the BCC list before sending.
 6. **Send Email** — opens a confirmation modal showing the recipient count. Confirm to send.
 
@@ -199,13 +199,14 @@ Navigate to **Admin → Email → Send Email** (or click **Send Campaign** from 
 
 | Group | Source of email addresses |
 |---|---|
-| **Season Members** | All users with a membership record for the selected season |
+| **Season Members** | All users with a membership record for the selected season (a season is required) |
+| **Coaches** | All `club_coaches` for the selected season (or every season if none is chosen) |
 | **Meet Swimmers** | All swimmer registration records for the selected meet (optionally filtered by registration status: Confirmed / Pending / Cancelled) |
 | **Meet Volunteers** | All volunteer sign-ups for the selected meet |
 | **Club Executives** | All executive board members for the selected season |
 | **Committee Members** | All committee members for the selected season |
 
-Duplicate addresses within a group are automatically deduplicated — each address appears in the BCC list only once regardless of how many records it appears in.
+Any number of groups can be combined in one send. Addresses are deduplicated across all of them (case-insensitively) — each address appears in the BCC list only once regardless of how many groups or records it appears in. The season filter applies to every season-based group chosen, the meet filter to every meet-based one.
 
 Large recipient lists are automatically split into batches of up to 490 BCC recipients per SMTP transaction to stay within common email provider limits.
 
@@ -316,10 +317,9 @@ Unrecognised tokens (no match in the map) are left as-is in the output (`{{unkno
 
 ### Adding a New Recipient Group
 
-1. Add a new `case` to `_resolveRecipients()` in `CampaignsController` with a query that returns `[['email' => '...', 'name' => '...'], ...]`.
-2. Add the group key and label to the `<select>` in `templates/Admin/Email/Campaigns/add.php`.
-3. Add the group label to the `$groups` array in `LogsController::index()` and `view.php`.
-4. If the group needs a specific sub-filter (e.g. a committee selector), add the HTML in the compose form alongside `filter-season` / `filter-meet` and wire it in the JavaScript `groupSel` change handler.
+1. Add the key and label to `RecipientGroups::labels()` (`src/Service/Email/RecipientGroups.php`); the compose form's checkboxes and the email log both read it.
+2. Add a `case` to `RecipientGroups::people()` returning rows with `email`, `first_name`, `last_name`.
+3. If it filters by season or meet, add its key to `SEASON_GROUPS` or `MEET_GROUPS`, which show the matching filter in the form. A new kind of sub-filter needs its HTML beside `filter-season` / `filter-meet` and a line in `syncGroupFilters()`.
 
 ### Database Schema
 
@@ -348,7 +348,7 @@ Translations for `subject` and `default_body` are stored in the shared `content_
 | `id` | INT UNSIGNED | Primary key |
 | `email_template_id` | INT UNSIGNED | FK to `email_templates`; NULL for ad-hoc sends |
 | `template_slug` | VARCHAR(100) | Snapshot of slug at send time |
-| `recipient_group` | VARCHAR(50) | Group key used for this send |
+| `recipient_group` | VARCHAR(255) | Group keys used for this send, comma-joined (`season_members,coaches`) |
 | `recipient_filter` | TEXT (JSON) | Filter parameters (season_id, meet_id, status, etc.) |
 | `subject` | VARCHAR(300) | Exact subject line sent |
 | `body_html_sent` | LONGTEXT | Exact full HTML email delivered |

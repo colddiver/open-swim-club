@@ -34,10 +34,12 @@ lettre ; le dire dans un groupe de messagerie, non.
    ce moment — elle appartient aux modèles d'infolettre et à rien d'autre.
 2. **Période.** Choisissez une date de début et une date de fin. C'est la seule chose qui décide de
    ce qui sera repris.
-3. **Destinataires.** Choisissez un groupe — *Membres de la saison*, *Nageurs d'une compétition*,
-   *Bénévoles d'une compétition*, *Membres du comité* — et affinez avec les filtres qui
-   apparaissent. **Aperçu du nombre de destinataires** vous dit combien de personnes cela représente
-   avant tout envoi.
+3. **Destinataires.** Cochez un ou plusieurs groupes — *Membres de la saison*, *Entraîneurs*,
+   *Nageurs d'une compétition*, *Bénévoles d'une compétition*, *Exécutifs du club*, *Membres du
+   comité* — et affinez avec les filtres qui apparaissent. L'écran s'ouvre avec *Membres de la
+   saison* et *Entraîneurs* de la saison en cours cochés, le public habituel du club. Une personne
+   qui fait partie de deux groupes ne reçoit le courriel qu'une fois. **Aperçu du nombre de
+   destinataires** vous dit combien de personnes cela représente avant tout envoi.
 4. **Envoyez-vous un essai** d'abord. Toujours. Il s'affiche exactement tel qu'il sera envoyé, avec
    l'objet préfixé de `[TEST]`.
 5. Envoyez.
@@ -82,7 +84,10 @@ qui n'est pas une infolettre et la zone de période n'apparaît tout simplement 
 
 Ce sont les groupes de destinataires qui sont utiles :
 
-- **Membres de la saison** — tous les inscrits d'une saison, éventuellement d'une seule.
+- **Membres de la saison** — tous les inscrits de la saison choisie. Un entraîneur qui ne nage pas
+  n'est pas membre : c'est pourquoi *Entraîneurs* est coché à côté dès le départ.
+- **Entraîneurs** — le personnel d'entraînement de la saison, tel qu'il est défini dans l'assistant
+  de saison.
 - **Nageurs** et **bénévoles d'une compétition** — pour une compétition donnée, avec un filtre
   facultatif selon que leur engagement est confirmé, en attente ou annulé. C'est ainsi qu'on joint
   exactement les personnes qui vont à la compétition de samedi. Trouvez la compétition en tapant une

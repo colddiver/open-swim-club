@@ -235,8 +235,19 @@
 
     // ── Wiring ──────────────────────────────────────────────────────────────────
 
+    // Activity first asks whether the time already ran out. A tab whose timers were suspended --
+    // the computer asleep, a window behind another -- can see a mouse move before its next tick,
+    // and counting that move as activity would restart a clock that had expired hours ago.
+    function onActivity() {
+        if (!holding && now() - readLastActivity() >= TIMEOUT_MS) {
+            window.location.href = logoutUrl;
+            return;
+        }
+        markActivity(false);
+    }
+
     ['click', 'keydown', 'scroll', 'touchstart', 'mousemove'].forEach(function (evt) {
-        window.addEventListener(evt, function () { markActivity(false); }, { passive: true });
+        window.addEventListener(evt, onActivity, { passive: true });
     });
 
     window.addEventListener('storage', function (e) {

@@ -63,6 +63,10 @@ use CakeDC\Users\Model\Entity\User as CakeDCUsersUser;
  * @property \App\Model\Entity\SeasonMembership[] $season_memberships
  * @property \App\Model\Entity\Payment[] $payments
  * @property \App\Model\Entity\StoreOrder[] $store_orders
+ * @property-read bool $is_executive Elected executive of the current, registration or latest season.
+ * @property-read bool $is_coach
+ * @property-read bool $is_valid_member
+ * @property-read bool $is_profile_complete
  */
 class User extends CakeDCUsersUser
 {

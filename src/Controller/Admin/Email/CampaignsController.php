@@ -6,6 +6,7 @@ namespace App\Controller\Admin\Email;
 use App\Controller\AppController;
 use App\Model\Entity\EmailTemplate;
 use App\Service\Email\EmailHtml;
+use App\Service\Email\RecipientGroups;
 use Cake\Core\Configure;
 use Cake\Http\Response;
 use Cake\I18n\Date;
@@ -33,7 +34,13 @@ class CampaignsController extends AppController
             ->all();
 
         // Season and meet selectors for the recipient sub-filters
-        $seasons = $this->fetchTable('Seasons')->find()->orderBy(['start_date' => 'DESC'])->all();
+        $seasonsTable = $this->fetchTable('Seasons');
+        $seasons = $seasonsTable->find()->orderBy(['start_date' => 'DESC'])->all();
+        // The season the recipient filter starts on: the one in progress, else the newest.
+        $currentSeasonId = $seasonsTable->find('currentSeason')->first()?->get('id')
+            ?? $seasons->first()?->get('id');
+        $recipientGroups = RecipientGroups::labels();
+        $defaultGroups   = RecipientGroups::DEFAULT_GROUPS;
         // Meets go to a searchable picker, not a <select>: one a year per event adds up past the
         // 50 options a dropdown should hold (FB-0045). The date tells this year's from last year's.
         $meets = [];
@@ -49,7 +56,7 @@ class CampaignsController extends AppController
             return $this->_handleSend($templates);
         }
 
-        $this->set(compact('templates', 'seasons', 'meets'));
+        $this->set(compact('templates', 'seasons', 'meets', 'currentSeasonId', 'recipientGroups', 'defaultGroups'));
 
         return null;
     }
@@ -237,14 +244,14 @@ class CampaignsController extends AppController
     }
 
     /**
-     * AJAX endpoint — returns recipient count for the current group + filter.
+     * AJAX endpoint — returns recipient count for the chosen groups + filter.
      */
     public function recipientCount(): void
     {
         $this->request->allowMethod('post');
-        $group    = $this->request->getData('recipient_group');
+        $groups   = $this->_requestedGroups($this->request->getData());
         $filter   = (array)$this->request->getData('recipient_filter');
-        $count    = count($this->_resolveRecipients($group, $filter));
+        $count    = count((new RecipientGroups())->resolve($groups, $filter));
         $this->response = $this->response->withType('json');
         $this->response = $this->response->withStringBody(json_encode(['count' => $count]));
         $this->disableAutoRender();
@@ -260,7 +267,7 @@ class CampaignsController extends AppController
     {
         $data             = $this->request->getData();
         $templateId       = (int)($data['email_template_id'] ?? 0);
-        $recipientGroup   = $data['recipient_group'] ?? '';
+        $recipientGroups  = $this->_requestedGroups($data);
         $recipientFilter  = (array)($data['recipient_filter'] ?? []);
         // subject_override is now submitted as subject_override[locale]; join non-empty values with " | "
         $subjectOverrides = is_array($data['subject_override'] ?? null) ? $data['subject_override'] : [];
@@ -294,10 +301,10 @@ class CampaignsController extends AppController
             return $this->redirect(['action' => 'add']);
         }
 
-        $recipients = $this->_resolveRecipients($recipientGroup, $recipientFilter);
+        $recipients = (new RecipientGroups())->resolve($recipientGroups, $recipientFilter);
 
         if (empty($recipients)) {
-            $this->Flash->error(__('No recipients found for the selected group and filters.'));
+            $this->Flash->error(__('No recipients found for the selected groups and filters.'));
 
             return $this->redirect(['action' => 'add']);
         }
@@ -352,7 +359,7 @@ class CampaignsController extends AppController
         $this->_logSend([
             'email_template_id'  => $template->id,
             'template_slug'      => $template->slug,
-            'recipient_group'    => $recipientGroup,
+            'recipient_group'    => implode(',', $recipientGroups),
             'recipient_filter'   => json_encode($recipientFilter),
             'subject'            => $resolvedSubject,
             'body_html_sent'     => $bodyContent,
@@ -377,99 +384,15 @@ class CampaignsController extends AppController
     }
 
     /**
-     * Resolve recipient list based on group + filter.
-     * Returns [['email' => '...', 'name' => '...'], ...]
+     * The groups a request asks for: `recipient_groups[]` from the form, or the single
+     * `recipient_group` an older client sends.
+     *
+     * @param array<string, mixed> $data Request data.
+     * @return list<string>
      */
-    private function _resolveRecipients(string $group, array $filter): array
+    private function _requestedGroups(array $data): array
     {
-        $list = [];
-
-        try {
-            switch ($group) {
-                case 'season_members':
-                    $q = $this->fetchTable('SeasonMemberships')->find()
-                        ->contain(['Users'])
-                        ->where(['SeasonMemberships.season_id' => $filter['season_id'] ?? 0]);
-                    foreach ($q->all() as $m) {
-                        if (!empty($m->user->email)) {
-                            $list[$m->user->email] = [
-                                'email' => $m->user->email,
-                                'name'  => trim(($m->user->first_name ?? '') . ' ' . ($m->user->last_name ?? '')),
-                            ];
-                        }
-                    }
-                    break;
-
-                case 'meet_swimmers':
-                    $conditions = ['MeetSwimmers.meet_id' => $filter['meet_id'] ?? 0];
-                    if (!empty($filter['status'])) {
-                        $conditions['MeetSwimmerRegistrations.registration_status'] = $filter['status'];
-                    }
-                    $q = $this->fetchTable('MeetSwimmerRegistrations')->find()
-                        ->contain(['MeetSwimmers'])
-                        ->where($conditions);
-                    foreach ($q->all() as $r) {
-                        if (!empty($r->meet_swimmer->email)) {
-                            $list[$r->meet_swimmer->email] = [
-                                'email' => $r->meet_swimmer->email,
-                                'name'  => trim(($r->meet_swimmer->first_name ?? '') . ' ' . ($r->meet_swimmer->last_name ?? '')),
-                            ];
-                        }
-                    }
-                    break;
-
-                case 'meet_volunteers':
-                    $q = $this->fetchTable('MeetVolunteers')->find()
-                        ->where(['MeetVolunteers.meet_id' => $filter['meet_id'] ?? 0]);
-                    foreach ($q->all() as $v) {
-                        if (!empty($v->email)) {
-                            $list[$v->email] = [
-                                'email' => $v->email,
-                                'name'  => trim(($v->first_name ?? '') . ' ' . ($v->last_name ?? '')),
-                            ];
-                        }
-                    }
-                    break;
-
-                case 'club_executives':
-                    $seasonId = $filter['season_id'] ?? null;
-                    $q = $this->fetchTable('ClubExecutives')->find()
-                        ->contain(['Users']);
-                    if ($seasonId) {
-                        $q->where(['ClubExecutives.season_id' => $seasonId]);
-                    }
-                    foreach ($q->all() as $e) {
-                        if (!empty($e->user->email)) {
-                            $list[$e->user->email] = [
-                                'email' => $e->user->email,
-                                'name'  => trim(($e->user->first_name ?? '') . ' ' . ($e->user->last_name ?? '')),
-                            ];
-                        }
-                    }
-                    break;
-
-                case 'committee_members':
-                    $seasonId = $filter['season_id'] ?? null;
-                    $q = $this->fetchTable('ClubCommitteeMembers')->find()
-                        ->contain(['Users']);
-                    if ($seasonId) {
-                        $q->where(['ClubCommitteeMembers.season_id' => $seasonId]);
-                    }
-                    foreach ($q->all() as $cm) {
-                        if (!empty($cm->user->email)) {
-                            $list[$cm->user->email] = [
-                                'email' => $cm->user->email,
-                                'name'  => trim(($cm->user->first_name ?? '') . ' ' . ($cm->user->last_name ?? '')),
-                            ];
-                        }
-                    }
-                    break;
-            }
-        } catch (\Throwable $e) {
-            // Silently return empty — caller will display appropriate error
-        }
-
-        return array_values($list); // deduplicated by email key, re-indexed
+        return RecipientGroups::normalise($data['recipient_groups'] ?? $data['recipient_group'] ?? []);
     }
 
     // ── Newsletter period token renderers ──────────────────────────────────────

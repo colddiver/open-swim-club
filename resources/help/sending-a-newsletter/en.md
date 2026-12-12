@@ -31,8 +31,10 @@ in the season manager is what puts it in the letter; telling people in a WhatsAp
    do — it belongs to newsletter templates and to nothing else.
 2. **Newsletter period.** Pick a start and end date. This is the only thing that decides what gets
    pulled in.
-3. **Recipients.** Choose a group — *Season Members*, *Meet Swimmers*, *Meet Volunteers*, *Club
-   Executives*, *Committee Members* — and narrow it with the filters that appear. **Preview
+3. **Recipients.** Tick one or more groups — *Season Members*, *Coaches*, *Meet Swimmers*, *Meet
+   Volunteers*, *Club Executives*, *Committee Members* — and narrow them with the filters that
+   appear. The screen starts with *Season Members* and *Coaches* of the current season ticked,
+   which is the club's usual audience. Someone in two groups gets the email once. **Preview
    Recipient Count** tells you how many people that actually is before you send anything.
 4. **Send a test** to yourself first. Always. It renders exactly as it will be sent, with the
    subject prefixed `[TEST]`.
@@ -76,7 +78,9 @@ and the period box simply does not appear.
 
 The recipient groups are the useful part:
 
-- **Season Members** — everyone registered for a season, optionally one season.
+- **Season Members** — everyone registered for the chosen season. A coach who does not also
+  swim is not a member, which is why *Coaches* is ticked beside it to begin with.
+- **Coaches** — the season's coaching staff, as set up in the season wizard.
 - **Meet Swimmers** and **Meet Volunteers** — for one meet, optionally filtered by whether their
   registration is confirmed, pending or cancelled. This is how you reach exactly the people going to
   Saturday's meet. Find the meet by typing part of its name or its date; each one is listed with its
