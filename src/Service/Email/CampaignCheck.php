@@ -46,6 +46,11 @@ final class CampaignCheck
     /** At most this many practices are offered for one change: a longer list is a closure to handle by hand. */
     private const MAX_PRACTICES = 40;
 
+    /**
+     * What the last call that failed answered, for the scan to report.
+     */
+    private ?string $lastError = null;
+
     public function __construct(private readonly ?AiClient $client = null)
     {
     }
@@ -102,7 +107,9 @@ final class CampaignCheck
     {
         try {
             $read = (new CampaignEventExtraction($client))->read($email, $sent, $this->club($sent), $userId);
-        } catch (AiUnavailableException | AiRefusedException) {
+        } catch (AiUnavailableException | AiRefusedException $e) {
+            $this->lastError = mb_substr((string)($e->getPrevious()?->getMessage() ?: $e->getMessage()), 0, 300);
+
             return null;
         }
         $suggestions = $this->fetchTable('AiSuggestions');
@@ -134,11 +141,13 @@ final class CampaignCheck
      * with no finding yet. Each is read once; what it announced, or that it announced nothing, is
      * recorded against its log. The send day is the day "tomorrow" is read against.
      *
-     * @return array{read: int, found: int, failed: int, left: int} `left` is how many more wait
+     * @return array{read: int, found: int, failed: int, left: int, error: string|null} `left` is how
+     *   many more wait; `error` what the last failed call answered
      */
     public function scan(Date $since, int $limit, ?string $userId = null): array
     {
-        $out = ['read' => 0, 'found' => 0, 'failed' => 0, 'left' => 0];
+        $out = ['read' => 0, 'found' => 0, 'failed' => 0, 'left' => 0, 'error' => null];
+        $this->lastError = null;
         $client = $this->client ?? AiClient::fromSettings();
         if (!$client->isEnabled('extraction')) {
             return $out;
@@ -150,6 +159,7 @@ final class CampaignCheck
             $rows = $this->findings($client, self::emailOf($log), $sent, $userId, $log->id);
             if ($rows === null) {
                 $out['failed']++;
+                $out['error'] = $this->lastError;
                 continue;
             }
             $out['read']++;

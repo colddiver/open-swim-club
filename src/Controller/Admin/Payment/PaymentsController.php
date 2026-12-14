@@ -48,6 +48,8 @@ class PaymentsController extends AppController
         $payments = $this->paginate(
             $this->Payments->find('inbound')
                 ->contain(['PaymentTypes', 'Users', 'PaymentItems'])
+                // A test meet's payments are not the club's money (TestMeets).
+                ->where(['Payments.is_test' => false])
                 ->orderBy(['Payments.created' => 'DESC'])
         );
         $this->set(compact('payments'));

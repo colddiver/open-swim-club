@@ -22,7 +22,7 @@ use Cake\Http\Response;
 class AiTranslationsController extends AppController
 {
     /**
-     * Translate the fields a form sends, from the reference language into one other.
+     * Translate the fields a form sends, from one of the site's languages into another.
      *
      * POST JSON {from, to, source, fields: {name: {text, type, maxlength}}}
      * → {ok: true, translations: {name: text}} or {ok: false, error}.
@@ -81,8 +81,8 @@ class AiTranslationsController extends AppController
         $locales = (array)Configure::read('App.configuredLocales', ['en']);
         $from = (string)$this->request->getData('from');
         $to = (string)$this->request->getData('to');
-        // From the reference language only, into one of the others (section 4).
-        if ($from !== (string)($locales[0] ?? '') || $to === $from || !in_array($to, $locales, true)) {
+        // Between any two of the site's languages: a person may write in either (section 4).
+        if (!in_array($from, $locales, true) || $to === $from || !in_array($to, $locales, true)) {
             return $this->error(__('These languages cannot be translated here.'), 422);
         }
         // Where the request came from, for the run log: the form's path, nothing more.
@@ -129,7 +129,7 @@ class AiTranslationsController extends AppController
             return $message;
         }
         if ($e->getMessage() === 'Nothing to translate.') {
-            return __('There is nothing to translate: the fields in the reference language are empty.');
+            return __('There is nothing to translate yet: write the text in one language first.');
         }
 
         // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence

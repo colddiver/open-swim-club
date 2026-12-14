@@ -41,6 +41,12 @@ $isLeaderOrAdmin = fn($user, $role) => in_array($role, ['admin', 'superuser'], t
 $isAdminOrExecutive = fn($user, $role) => in_array($role, ['admin', 'superuser'], true)
     || (is_object($user) && !empty($user->is_executive));
 
+// The AI assistant: superusers, coaches and the club's executives, and nobody else. Not the
+// admin role on its own: the owner decided who may use it, and the role alone is not on the
+// list. Mirrored by App\Service\Ai\Assistant\Assistant::mayUse() for the header button.
+$mayUseAssistant = fn($user, $role) => $role === 'superuser'
+    || (is_object($user) && (!empty($user->is_superuser) || $user->is_coach || $user->is_executive));
+
 // Request targets the Admin prefix or any of its sub-prefixes (Admin/Club, Admin/Season, …).
 $isAdminPrefix = fn($user, $role, $request) => str_starts_with(
     (string)($request->getAttribute('params')['prefix'] ?? ''), 'Admin'
@@ -476,6 +482,18 @@ return [
             'action'     => ['delete'],
             'role'       => $isAdminOrExecutive,
             'allowed'    => true,
+        ],
+
+        // The assistant (Docs/ai-assistance.md, section 9): superusers, coaches and executives
+        // ($mayUseAssistant). Before the admin rule below, which would let the admin role in, and
+        // coaches are not in the admin panel. Each tool also checks the rule of the screen it
+        // reads, so a coach sees a coach's share.
+        [
+            'prefix'     => 'Admin',
+            'controller' => 'AiAssistant',
+            'action'     => '*',
+            'role'       => '*',
+            'allowed'    => $mayUseAssistant,
         ],
 
         // ═════════════════════════════════════════════════════════════════════

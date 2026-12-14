@@ -15,7 +15,8 @@ use ZipArchive;
  * with the meet's PDF beside them; as a bare `.ev3` or `.hyv`; or as one of those renamed
  * `.ev3.txt` by a browser that did not know the type. open() takes any of them and returns the
  * events file (the `.ev3` if there is one) and the meet's document, if any, and the names of what
- * it left alone.
+ * it left alone; and under `files`, every events file and document in it, for a zip that holds one
+ * of each per day of a meet (an `.ev3` and a `.hyv` of the same name are the same events).
  *
  * Nothing is extracted to disk. The zip is opened from one temporary copy, deleted before
  * returning, and each file read out of it is read into memory with a size cap -- so neither a
@@ -44,6 +45,7 @@ final class MeetPackage
      *     events: array{name: string, bytes: string}|null,
      *     document: array{name: string, extension: string, bytes: string}|null,
      *     ignored: list<string>,
+     *     files: list<array{kind: string, name: string, bytes: string}>,
      * }
      * @throws \RuntimeException When there is nothing in it this can use.
      */
@@ -51,7 +53,7 @@ final class MeetPackage
     {
         $name = self::withoutTxt(basename(str_replace('\\', '/', $fileName)));
         $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-        $out = ['events' => null, 'document' => null, 'ignored' => []];
+        $out = ['events' => null, 'document' => null, 'ignored' => [], 'files' => []];
 
         if (isset(self::DOCUMENT_SIGNATURES[$extension])) {
             $document = self::document($name, $bytes);
@@ -59,6 +61,7 @@ final class MeetPackage
                 throw new RuntimeException(__('That file is not the kind its name says it is.'));
             }
             $out['document'] = $document;
+            $out['files'][] = ['kind' => 'document', 'name' => $document['name'], 'bytes' => $document['bytes']];
 
             return $out;
         }
@@ -71,12 +74,13 @@ final class MeetPackage
         // A bare events file, whatever it is called: reading it is the test.
         MeetEventsFile::read($bytes, $name);
         $out['events'] = ['name' => $name, 'bytes' => $bytes];
+        $out['files'][] = ['kind' => 'events', 'name' => $name, 'bytes' => $bytes];
 
         return $out;
     }
 
     /**
-     * @return array{events: array{name: string, bytes: string}|null, document: array{name: string, extension: string, bytes: string}|null, ignored: list<string>}
+     * @return array{events: array{name: string, bytes: string}|null, document: array{name: string, extension: string, bytes: string}|null, ignored: list<string>, files: list<array{kind: string, name: string, bytes: string}>}
      */
     private static function fromZip(string $bytes): array
     {
@@ -85,7 +89,7 @@ final class MeetPackage
             throw new RuntimeException(__('The zip could not be opened.'));
         }
         $events = [];
-        $document = null;
+        $documents = [];
         $ignored = [];
         try {
             file_put_contents($tmp, $bytes);
@@ -100,18 +104,21 @@ final class MeetPackage
                 }
                 $name = self::withoutTxt(basename($entry));
                 $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                if (in_array($extension, ['ev3', 'hyv'], true) && !isset($events[$extension])) {
+                if (in_array($extension, ['ev3', 'hyv'], true)) {
                     $content = $zip->getFromIndex($i, self::EVENTS_BYTES + 1);
                     if (is_string($content) && strlen($content) <= self::EVENTS_BYTES) {
-                        $events[$extension] = ['name' => $name, 'bytes' => $content];
+                        $events[strtolower(pathinfo($name, PATHINFO_FILENAME))][$extension] = [
+                            'name' => $name, 'bytes' => $content,
+                        ];
                         continue;
                     }
-                } elseif ($document === null && isset(self::DOCUMENT_SIGNATURES[$extension])) {
+                } elseif (isset(self::DOCUMENT_SIGNATURES[$extension])) {
                     $content = $zip->getFromIndex($i, self::DOCUMENT_BYTES + 1);
                     $document = is_string($content) && strlen($content) <= self::DOCUMENT_BYTES
                         ? self::document($name, $content)
                         : null;
                     if ($document !== null) {
+                        $documents[] = $document;
                         continue;
                     }
                 }
@@ -124,18 +131,24 @@ final class MeetPackage
             }
         }
 
-        $chosen = $events['ev3'] ?? $events['hyv'] ?? null;
-        if (isset($events['ev3'], $events['hyv'])) {
-            // The same events in the older layout; not "left alone" in any sense that matters.
-            $chosen = $events['ev3'];
-        } elseif ($chosen === null && $document === null) {
+        // An .ev3 and a .hyv of one name are the same events in two layouts: the .ev3 has more.
+        $files = [];
+        foreach ($events as $layouts) {
+            $chosen = $layouts['ev3'] ?? $layouts['hyv'];
+            MeetEventsFile::read($chosen['bytes'], $chosen['name']);
+            $files[] = ['kind' => 'events', 'name' => $chosen['name'], 'bytes' => $chosen['bytes']];
+        }
+        if ($files === [] && $documents === []) {
             throw new RuntimeException(__('That zip has no meet events file (.ev3 or .hyv) in it.'));
         }
-        if ($chosen !== null) {
-            MeetEventsFile::read($chosen['bytes'], $chosen['name']);
+        foreach ($documents as $document) {
+            $files[] = ['kind' => 'document', 'name' => $document['name'], 'bytes' => $document['bytes']];
         }
+        $first = array_values(array_filter($files, fn(array $f): bool => $f['kind'] === 'events'))[0] ?? null;
+        $chosen = $first !== null ? ['name' => $first['name'], 'bytes' => $first['bytes']] : null;
+        $document = $documents[0] ?? null;
 
-        return ['events' => $chosen, 'document' => $document, 'ignored' => $ignored];
+        return ['events' => $chosen, 'document' => $document, 'ignored' => $ignored, 'files' => $files];
     }
 
     /**

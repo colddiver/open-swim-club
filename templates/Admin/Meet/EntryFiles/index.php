@@ -12,6 +12,8 @@
  * @var string $contactName
  * @var string $contactPhone
  * @var list<array{field: string, label: string, current: string, proposed: string}> $differences
+ * @var list<\App\Model\Entity\MeetFile> $meetFiles
+ * @var list<\App\Model\Entity\MeetFile> $pastFiles
  */
 use App\Service\GoverningBodyName;
 use App\Service\MeetEntries\ClubEntryExport;
@@ -67,27 +69,16 @@ $noIdCount = count(array_filter($plan['dropped'], fn($d) => in_array(ClubEntryEx
     <?= $this->Html->link(__('How entry files work'), ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'action' => 'view', 'meet-entry-files']) ?>
 </p>
 
-<div class="card mb-3">
-    <div class="card-header fw-semibold"><?= __('The host’s events') ?></div>
+<div class="card mb-3" id="host-files">
+    <div class="card-header fw-semibold"><?= __('The host’s files') ?></div>
     <div class="card-body">
         <p class="small mb-2">
-            <?= __('Choose the meet package as you downloaded it: the zip, or the file ending in .ev3 or .hyv (some browsers add .txt). Reading it gives this meet the host’s events under the host’s numbers, which the entry file has to quote. It adds and corrects events; it never removes one. Where the file says something else about the meet itself, you choose what to change.') ?>
+            <?= __('The events file and the meet package, as you downloaded them; the host often publishes them separately, and a meet over several days can have one of each per day. Each events file gives this meet the host’s events under the host’s numbers, which the entry file has to quote: reading one adds and corrects events, it never removes one. A file already uploaded is refused; a new version of one is kept beside it until you say whether it replaces it.') ?>
         </p>
         <?= $this->Form->create(null, ['url' => ['action' => 'importEvents', $meet->id], 'type' => 'file']) ?>
-        <div class="row g-2 align-items-end">
-            <div class="col-sm-8">
-                <?= $this->Form->control('events_file', [
-                    'type' => 'file',
-                    'label' => __('Meet package'),
-                    'accept' => '.zip,.ev3,.hyv,.txt',
-                    'required' => true,
-                ]) ?>
-            </div>
-            <div class="col-sm-4">
-                <?= $this->Form->button(__('Read the events'), ['class' => 'btn btn-outline-primary mb-3']) ?>
-            </div>
-        </div>
+        <?= $this->element('meet_files/dropzone', ['id' => 'entry-files-drop']) ?>
         <?= $this->Form->end() ?>
+        <?= $this->element('meet_files/list', ['meetId' => (int)$meet->id, 'meetFiles' => $meetFiles, 'pastFiles' => $pastFiles]) ?>
     </div>
 </div>
 

@@ -53,7 +53,8 @@ class MeetFinanceService
             ])
             ->first();
 
-        $amount = (float)($meet->per_meet_sanction_fee ?? 0);
+        // A test meet owes nobody anything: no expense is kept for it.
+        $amount = !empty($meet->is_test) ? 0.0 : (float)($meet->per_meet_sanction_fee ?? 0);
 
         if ($amount <= 0) {
             if ($existing !== null) {

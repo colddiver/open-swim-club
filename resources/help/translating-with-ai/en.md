@@ -8,13 +8,19 @@ wrote, correct it, and press the form's own Save.
 > **Who can do this:** anyone who can open the form. The buttons appear only when a superuser has
 > connected a model for translation (see [AI assistance](/help/ai-assistance)).
 
+## Write in the language you prefer
+
+Translation works in every direction. Write a form in French and have the English filled in, or the
+other way round: each field is translated from a language in which it has text, the one you are
+using the site in first.
+
 ## Filling in the empty fields
 
-Above the first field with languages, press **Translate empty fields from English** (or from
-whichever language the club lists first).
+Above the first field with languages, press **Translate empty fields**.
 
-- Every field that has text in English and nothing in French is translated and filled.
-- **A field that already has French is left alone**, even if it is out of date. Nothing you typed is
+- Every empty field whose row has text in another language is translated and filled: French from
+  English, English from French, whichever side you wrote.
+- **A field that already has text is left alone**, even if it is out of date. Nothing you typed is
   ever overwritten by this button.
 - Web addresses are never translated.
 
@@ -24,16 +30,17 @@ change the field; a field you are happy with as it is can simply be saved.
 
 ## Translating one field again
 
-Each French field has its own **Translate** button beside its label. It translates that field from
-English even when it already has text, after asking you to confirm, so you can start over on a
-field whose translation you do not like.
+Every field has its own **Translate** button beside its label. It translates that field from the
+other language even when it already has text, after asking you to confirm, so you can start over on
+a field whose translation you do not like. Its tooltip names the language it translates from.
 
-## Keeping French in step with English
+## Keeping the languages in step
 
-When you edit an English field whose French is already filled in, the French field offers
-**Update French to match this change**. It sends the English before and after your edit together
-with the current French, and changes only what your edit changed: the rest of the French wording,
-which someone chose, stays as it was. Read the result as you would any other.
+When you edit a field whose other language is already filled in, that other field offers, for
+example, **Update French to match this change**, or **Update English to match this change** when
+you edited the French. It sends your text before and after the edit together with the current
+translation, and changes only what your edit changed: the rest of the wording, which someone
+chose, stays as it was. Read the result as you would any other.
 
 ## Before you save
 

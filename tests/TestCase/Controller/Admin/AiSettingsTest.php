@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller\Admin;
 
 use App\Lib\EncryptedSetting;
+use App\Service\Ai\AiClient;
+use App\Service\Ai\AiRequest;
 use App\Service\Ai\AiSettings;
+use App\Service\Ai\AiUnavailableException;
 use App\Service\Ai\Provider\FixtureProvider;
 use App\Service\Help\HelpTopics;
 use App\Test\TestCase\AppTestCase;
@@ -73,7 +76,7 @@ class AiSettingsTest extends AppTestCase
         $this->assertStringStartsWith('enc:', $stored['ai_connection_1_key']);
         $this->assertSame('sk-ant-first-key', EncryptedSetting::decrypt($stored['ai_connection_1_key']));
         $this->assertSame(
-            ['connection' => 1, 'model' => 'claude-sonnet-5-5', 'timeout' => null, 'max_tokens' => null, 'max_input_chars' => 2000],
+            ['enabled' => true, 'connection' => 1, 'model' => 'claude-sonnet-5-5', 'timeout' => null, 'max_tokens' => null, 'max_input_chars' => 2000],
             json_decode($stored['ai_category_translation'], true),
         );
         $this->assertSame('0', $stored[AiSettings::MEMBER_DATA]);
@@ -107,6 +110,64 @@ class AiSettingsTest extends AppTestCase
 
         $this->post('/admin/ai/test/2');
         $this->assertFlashMessageContains('Connection 2 is not set up');
+    }
+
+    /**
+     * The switches: one for all of AI, one per task. Off stops the task as surely as having no
+     * connection, and keeps the connection and settings for when it is switched back on.
+     */
+    #[WithoutErrorHandler]
+    public function testSwitchesTurnFeaturesOffAndKeepTheirSettings(): void
+    {
+        $this->signIn(self::SUPER);
+        $form = $this->form(['key' => 'sk-ant-kept']);
+        $form['categories']['extraction'] = ['enabled' => '1', 'connection' => '1'];
+        $this->post('/admin/ai', $form);
+        $this->assertTrue(AiSettings::load()->isEnabled('translation'));
+        $this->assertTrue(AiSettings::load()->isEnabled('extraction'));
+
+        // One task off: only that one stops; its connection and model are kept.
+        $form['categories']['translation']['enabled'] = '0';
+        $this->post('/admin/ai', $form);
+        $settings = AiSettings::load();
+        $this->assertFalse($settings->isEnabled('translation'));
+        $this->assertTrue($settings->isEnabled('extraction'));
+        $this->assertSame(1, $settings->category('translation')['connection']);
+        $this->assertSame('claude-sonnet-5-5', $settings->category('translation')['model']);
+        $this->assertFalse(HelpTopics::applies('ai:translation'));
+        try {
+            (new AiClient($settings))->run(new AiRequest('t', 'translation', 'Hello'));
+            $this->fail('a task switched off does not run');
+        } catch (AiUnavailableException) {
+        }
+
+        // Everything off: no task runs, the help forgets AI, and nothing is lost.
+        $form['categories']['translation']['enabled'] = '1';
+        $form['ai_enabled'] = '0';
+        $this->post('/admin/ai', $form);
+        $settings = AiSettings::load();
+        $this->assertFalse($settings->isSwitchedOn());
+        $this->assertFalse($settings->anyEnabled());
+        $this->assertFalse(HelpTopics::applies('ai'));
+        $this->get('/admin/ai');
+        $this->assertResponseContains('AI is switched off: no task runs, whatever is set below.');
+        $this->assertSame('sk-ant-kept', EncryptedSetting::decrypt($this->stored()['ai_connection_1_key']));
+
+        $form['ai_enabled'] = '1';
+        $this->post('/admin/ai', $form);
+        $this->assertTrue(AiSettings::load()->isEnabled('translation'));
+        $this->assertTrue(AiSettings::load()->isEnabled('extraction'));
+    }
+
+    public function testSettingsSavedBeforeTheSwitchesAreOn(): void
+    {
+        $this->setting('ai_connection_1_type', 'fixture');
+        $this->setting(AiSettings::categoryKey('translation'), '{"connection": 1}');
+
+        $settings = AiSettings::load();
+        $this->assertTrue($settings->isSwitchedOn());
+        $this->assertTrue($settings->category('translation')['enabled']);
+        $this->assertTrue($settings->isEnabled('translation'));
     }
 
     public function testHelpThatRequiresAiShowsOnlyWhenItIsOn(): void
@@ -143,10 +204,11 @@ class AiSettingsTest extends AppTestCase
                 2 => ['type' => '', 'endpoint' => '', 'key' => '', 'model' => ''],
             ],
             'categories' => [
-                'translation' => ['connection' => '1', 'model' => 'claude-sonnet-5-5', 'max_input_chars' => '2000'],
-                'extraction' => ['connection' => ''],
+                'translation' => ['enabled' => '1', 'connection' => '1', 'model' => 'claude-sonnet-5-5', 'max_input_chars' => '2000'],
+                'extraction' => ['enabled' => '0', 'connection' => ''],
             ],
             'send_member_data' => '0',
+            'ai_enabled' => '1',
         ];
     }
 

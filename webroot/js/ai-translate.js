@@ -5,12 +5,16 @@
  * configuration in #ai-translate-config. It fills fields on the page and nothing else: the form's
  * own Save stores them, so validation, the audit trail and the person's review all still apply.
  *
- *   - "Translate empty fields from English", once per form above its first translation row:
- *     every field whose reference text is filled and whose translation is empty, one request per
- *     target language. Text already there is never overwritten.
- *   - "Translate" beside each translated field: that field, after a confirmation if it has text.
- *   - Editing a reference field whose translation is filled offers "Update French to match this
- *     change", which sends the old and new source and the current translation.
+ * Translation goes every way: a person who writes in French gets the English filled as readily as
+ * the other way round. A field is translated from a language whose text is there, the language
+ * the person works in first (config.preferred), then the reference language.
+ *
+ *   - "Translate empty fields", once per form above its first translation row: every empty field
+ *     whose row has text in another language, one request per language pair. Text already there
+ *     is never overwritten.
+ *   - "Translate" beside each field: that field, after a confirmation if it has text.
+ *   - Editing a field whose other languages are filled offers, in each of them, "Update English
+ *     to match this change", which sends the old and new source and the current translation.
  *   - Every filled field is marked until someone edits it, and the form says so above its Save.
  */
 (function () {
@@ -161,15 +165,16 @@
     }
 
     /**
-     * Translate `pairs` ({field, source, target}) into one language; resolves to the number filled.
+     * Translate `pairs` ({field, source, target}) from one language into another; resolves to the
+     * number filled.
      */
-    function translate(pairs, locale) {
+    function translate(pairs, from, to) {
         var fields = {};
         pairs.forEach(function (p) {
             var d = describe(p.target);
             fields[p.field] = { text: valueOf(p.source), type: d.type, maxlength: d.maxlength };
         });
-        return post(config.fillUrl, { from: reference, to: locale, fields: fields }).then(function (d) {
+        return post(config.fillUrl, { from: from, to: to, fields: fields }).then(function (d) {
             var filled = 0;
             pairs.forEach(function (p) {
                 var text = d.translations[p.field];
@@ -177,6 +182,7 @@
                     setValue(p.target, text);
                     mark(p.target);
                     baseline.set(p.source, valueOf(p.source));
+                    baseline.set(p.target, valueOf(p.target));
                     filled++;
                 }
             });
@@ -184,38 +190,54 @@
         });
     }
 
+    /**
+     * The language a field of `locale` is translated from: one whose text is there, the language
+     * the person works in first, then the reference language, then any other. Null when none has text.
+     */
+    function sourceFor(row, locale) {
+        var order = [config.preferred, reference].concat(Object.keys(row));
+        for (var i = 0; i < order.length; i++) {
+            var l = order[i];
+            if (l && l !== locale && row[l] && !isEmpty(valueOf(row[l]))) {
+                return l;
+            }
+        }
+        return null;
+    }
+
+    /** The language named on a field's button before anything is typed: the other one, or the preferred. */
+    function likelySource(row, locale) {
+        var found = sourceFor(row, locale);
+        if (found) {
+            return found;
+        }
+        var others = Object.keys(row).filter(function (l) { return l !== locale; });
+        if (others.indexOf(config.preferred) !== -1) {
+            return config.preferred;
+        }
+        return others.indexOf(reference) !== -1 ? reference : others[0];
+    }
+
     // ── One form ─────────────────────────────────────────────────────────────
 
-    // The reference text each translation was last brought in line with, per reference field.
+    // The text each field was last brought in line with, per field and language.
     var baseline = new Map();
 
     function setUp(form) {
-        // field name → { source: element, targets: { locale: element } }
+        // field name → { locale: element }
         var rows = {};
         form.querySelectorAll('[data-ai-row] [data-ai-field]').forEach(function (el) {
             if (el.dataset.aiType === 'url') {
                 return;
             }
             var name = el.dataset.aiField;
-            rows[name] = rows[name] || { source: null, targets: {} };
-            if (el.dataset.aiLocale === reference) {
-                rows[name].source = el;
-            } else {
-                rows[name].targets[el.dataset.aiLocale] = el;
-            }
+            rows[name] = rows[name] || {};
+            rows[name][el.dataset.aiLocale] = el;
         });
-        var names = Object.keys(rows).filter(function (n) { return rows[n].source; });
+        var names = Object.keys(rows).filter(function (n) { return Object.keys(rows[n]).length > 1; });
         if (!names.length) {
             return;
         }
-        var locales = [];
-        names.forEach(function (n) {
-            Object.keys(rows[n].targets).forEach(function (l) {
-                if (locales.indexOf(l) === -1) {
-                    locales.push(l);
-                }
-            });
-        });
 
         // The form's button, above its first translation row.
         var bar = document.createElement('div');
@@ -224,7 +246,8 @@
         button.type = 'button';
         button.className = 'btn btn-outline-primary btn-sm';
         button.innerHTML = '<i class="bi bi-stars me-1" aria-hidden="true"></i>';
-        button.appendChild(document.createTextNode(format(t.formButton, language(reference))));
+        button.appendChild(document.createTextNode(t.formButton));
+        button.title = t.formButtonTitle;
         var status = document.createElement('span');
         status.className = 'small text-body-secondary';
         status.setAttribute('role', 'status');
@@ -239,25 +262,27 @@
         first.parentNode.insertBefore(bar, first);
 
         button.addEventListener('click', function () {
-            var work = [];
+            // "from>to" → pairs, so each language pair is one request.
+            var groups = {};
             var anySource = false;
-            locales.forEach(function (locale) {
-                var pairs = [];
-                names.forEach(function (n) {
-                    var target = rows[n].targets[locale];
-                    if (!target) {
+            names.forEach(function (n) {
+                Object.keys(rows[n]).forEach(function (locale) {
+                    var from = sourceFor(rows[n], locale);
+                    if (!from) {
                         return;
                     }
-                    if (!isEmpty(valueOf(rows[n].source))) {
-                        anySource = true;
-                        if (isEmpty(valueOf(target))) {
-                            pairs.push({ field: n, source: rows[n].source, target: target });
-                        }
+                    anySource = true;
+                    if (!isEmpty(valueOf(rows[n][locale]))) {
+                        return;
                     }
+                    var key = from + '>' + locale;
+                    groups[key] = groups[key] || [];
+                    groups[key].push({ field: n, source: rows[n][from], target: rows[n][locale] });
                 });
-                if (pairs.length) {
-                    work.push(function () { return translate(pairs, locale); });
-                }
+            });
+            var work = Object.keys(groups).map(function (key) {
+                var pair = key.split('>');
+                return function () { return translate(groups[key], pair[0], pair[1]); };
             });
             if (!work.length) {
                 status.className = 'small text-body-secondary';
@@ -268,7 +293,7 @@
             status.className = 'small text-body-secondary';
             status.textContent = t.working;
             var total = 0;
-            // One language after another, so a failure stops before the next request.
+            // One language pair after another, so a failure stops before the next request.
             work.reduce(function (chain, step) {
                 return chain.then(step).then(function (n) { total += n; });
             }, Promise.resolve()).then(function () {
@@ -291,62 +316,75 @@
 
         names.forEach(function (n) {
             var row = rows[n];
-            baseline.set(row.source, valueOf(row.source));
+            Object.keys(row).forEach(function (locale) {
+                var target = row[locale];
+                baseline.set(target, valueOf(target));
 
-            Object.keys(row.targets).forEach(function (locale) {
-                var target = row.targets[locale];
                 var one = form.querySelector('[data-ai-translate-one="' + target.id + '"]');
-                if (!one) {
-                    return;
-                }
-                one.querySelector('span').textContent = t.fieldButton;
-                one.title = format(t.fieldTitle, language(reference));
-                one.hidden = false;
-                one.addEventListener('click', function () {
-                    if (isEmpty(valueOf(row.source))) {
-                        window.alert(t.nothingToTranslate);
-                        return;
-                    }
-                    if (!isEmpty(valueOf(target))
-                        && !window.confirm(format(t.confirmReplace, language(locale), language(reference)))) {
-                        return;
-                    }
-                    one.disabled = true;
-                    translate([{ field: n, source: row.source, target: target }], locale).catch(function (e) {
-                        window.alert(e.message);
-                    }).then(function () {
-                        one.disabled = false;
+                if (one) {
+                    one.querySelector('span').textContent = t.fieldButton;
+                    var name = function () {
+                        one.title = format(t.fieldTitle, language(likelySource(row, locale)));
+                    };
+                    name();
+                    one.addEventListener('mouseenter', name);
+                    one.addEventListener('focus', name);
+                    one.hidden = false;
+                    one.addEventListener('click', function () {
+                        var from = sourceFor(row, locale);
+                        if (!from) {
+                            window.alert(t.nothingToTranslateField);
+                            return;
+                        }
+                        if (!isEmpty(valueOf(target))
+                            && !window.confirm(format(t.confirmReplace, language(locale), language(from)))) {
+                            return;
+                        }
+                        one.disabled = true;
+                        translate([{ field: n, source: row[from], target: target }], from, locale).catch(function (e) {
+                            window.alert(e.message);
+                        }).then(function () {
+                            one.disabled = false;
+                        });
                     });
-                });
-            });
+                }
 
-            // Section 4.2: an edit of the reference text offers to carry it into each translation.
-            column(row.source).addEventListener('focusout', function () {
-                window.setTimeout(function () { offerUpdates(row); }, 0);
+                // Section 4.2: an edit in any language offers to carry it into the others.
+                column(target).addEventListener('focusout', function () {
+                    window.setTimeout(function () { offerUpdates(row, locale); }, 0);
+                });
             });
         });
     }
 
-    function offerUpdates(row) {
-        var before = baseline.get(row.source);
-        var now = valueOf(row.source);
-        Object.keys(row.targets).forEach(function (locale) {
-            var target = row.targets[locale];
+    function offerUpdates(row, changed) {
+        var source = row[changed];
+        var before = baseline.get(source);
+        var now = valueOf(source);
+        Object.keys(row).forEach(function (locale) {
+            if (locale === changed) {
+                return;
+            }
+            var target = row[locale];
             var col = column(target);
             var offer = col.querySelector('.ai-translate-update');
             var stale = before !== now && !isEmpty(before) && !isEmpty(now) && !isEmpty(valueOf(target));
             if (!stale) {
-                if (offer) {
+                if (offer && offer.dataset.from === changed) {
                     offer.remove();
                 }
                 return;
             }
-            if (offer) {
+            if (offer && offer.dataset.from === changed) {
                 return;
+            }
+            if (offer) {
+                offer.remove();
             }
             offer = document.createElement('button');
             offer.type = 'button';
             offer.className = 'btn btn-outline-primary btn-sm mt-2 ai-translate-update';
+            offer.dataset.from = changed;
             offer.innerHTML = '<i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>';
             offer.appendChild(document.createTextNode(format(t.update, language(locale))));
             col.appendChild(offer);
@@ -354,11 +392,11 @@
                 var d = describe(target);
                 offer.disabled = true;
                 post(config.updateUrl, {
-                    from: reference,
+                    from: changed,
                     to: locale,
                     field: {
-                        old: baseline.get(row.source),
-                        new: valueOf(row.source),
+                        old: baseline.get(source),
+                        new: valueOf(source),
                         current: valueOf(target),
                         type: d.type,
                         maxlength: d.maxlength
@@ -366,13 +404,15 @@
                 }).then(function (r) {
                     setValue(target, r.translation);
                     mark(target);
+                    baseline.set(target, valueOf(target));
                     offer.remove();
-                    // Every translation of this field is in step only when none still offers.
-                    var others = Object.keys(row.targets).some(function (l) {
-                        return column(row.targets[l]).querySelector('.ai-translate-update');
+                    // This language's edit is carried everywhere only when no column still offers it.
+                    var others = Object.keys(row).some(function (l) {
+                        var o = column(row[l]).querySelector('.ai-translate-update');
+                        return o && o.dataset.from === changed;
                     });
                     if (!others) {
-                        baseline.set(row.source, valueOf(row.source));
+                        baseline.set(source, valueOf(source));
                     }
                 }, function (e) {
                     offer.disabled = false;

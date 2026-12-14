@@ -7,15 +7,20 @@ use App\Controller\AppController;
 use App\Lib\Sdif\SdifReader;
 use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
+use App\Model\Entity\MeetFile;
+use App\Model\Table\MeetFilesTable;
+use App\Service\Ai\AiSettings;
 use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\HostedEntriesImport;
 use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetEventsImport;
+use App\Service\MeetEntries\MeetFiles;
 use App\Service\MeetEntries\MeetMatches;
 use App\Service\MeetEntries\MeetPackage;
 use App\Service\MeetEntries\PendingEventsFiles;
+use App\Service\MeetEntries\TestMeets;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
@@ -63,8 +68,11 @@ class EntryFilesController extends AppController
             $pending->endComparison($meetId);
         }
 
+        $files = new MeetFiles();
         $this->set([
             'meet' => $meet,
+            'meetFiles' => $files->current($meetId),
+            'pastFiles' => $files->history($meetId),
             'differences' => $differences,
             'plan' => $export->plan(),
             'owing' => (new ClubEntryPayments())->owing($meetId),
@@ -128,47 +136,65 @@ class EntryFilesController extends AppController
     }
 
     /**
-     * The host's meet package (the zip, a bare .ev3 or .hyv, `.txt` or not): its events read into
-     * this meet's sessions and events, and the rest of what it says about the meet kept for the page
-     * to compare, field by field.
+     * The host's files, as many as were chosen at once: events files, documents, zips holding
+     * either. Each events file is read into the meet; each is kept with the meet (MeetFiles), unless
+     * the meet already had it. A file that looks like a new version of one the meet has is kept
+     * beside it, for the person to say whether it replaces it, on the list of files.
      */
     public function importEvents(int $meetId): ?Response
     {
         $this->request->allowMethod(['post']);
         $meet = $this->fetchTable('Meets')->get($meetId);
         assert($meet instanceof Meet);
-        $upload = $this->request->getData('events_file');
-        if (!$upload instanceof UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK) {
-            $this->Flash->error(__('Choose the meet events file from the meet package first.'));
+        $uploads = $this->uploads('files');
+        if ($uploads === []) {
+            $this->Flash->error(__('Choose the host’s files first: the events file, the meet package, or both.'));
 
             return $this->redirect(['action' => 'index', $meetId]);
         }
-
-        $pending = new PendingEventsFiles($this->request->getSession());
-        try {
-            [$token, $file] = $this->readPackage($upload, $pending);
-        } catch (RuntimeException $e) {
-            $this->Flash->error($e->getMessage());
-
-            return $this->redirect(['action' => 'index', $meetId]);
-        }
-        $proposal = (new MeetDetailsFromFile())->proposal($file);
-        if (!MeetMatches::datesFit($meet, $proposal)) {
-            $pending->forget($token);
-            $this->Flash->error($this->otherDates($meet, $proposal));
-
-            return $this->redirect(['action' => 'index', $meetId]);
-        }
-
-        $summary = MeetEventsImport::summary($file, (new MeetEventsImport($meet))->apply($file));
-        $this->Flash->success($summary['done']);
-        foreach ($summary['warnings'] as $warning) {
-            $this->Flash->warning($warning);
-        }
-        $pending->endComparison($meetId);
-        $pending->compareLater($meetId, $token);
+        $this->receive($meet, $uploads);
 
         return $this->redirect(['action' => 'index', $meetId]);
+    }
+
+    /** A newer file takes the older one's place; the older copy is deleted. */
+    public function replaceFile(int $meetId, int $fileId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $files = new MeetFiles();
+        $file = $files->find($meetId, $fileId) ?? throw new NotFoundException();
+        $older = $file->suggests_replacing_id !== null ? $files->find($meetId, $file->suggests_replacing_id) : null;
+        $files->replace($file);
+        if ($older !== null) {
+            $this->Flash->success(__('{0} replaces {1}, which is deleted.', $file->name, $older->name));
+        }
+
+        return $this->redirect($this->back($meetId));
+    }
+
+    /** The newer file is another file, not a new version: both stay. */
+    public function keepBothFiles(int $meetId, int $fileId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $files = new MeetFiles();
+        $files->keepBoth($files->find($meetId, $fileId) ?? throw new NotFoundException());
+        $this->Flash->success(__('Both files are kept.'));
+
+        return $this->redirect($this->back($meetId));
+    }
+
+    /** A file is no longer the meet's: deleted, and remembered so it is not taken again. */
+    public function removeFile(int $meetId, int $fileId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $files = new MeetFiles();
+        $file = $files->find($meetId, $fileId) ?? throw new NotFoundException();
+        $files->remove($file);
+        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+        $kept = __('{0} is deleted. The events it brought stay: remove one on the meet’s events if it should go.', $file->name);
+        $this->Flash->success($file->kind === MeetFilesTable::EVENTS ? $kept : __('{0} is deleted.', $file->name));
+
+        return $this->redirect($this->back($meetId));
     }
 
     /** Make the meet what the host's file says, in the fields ticked. */
@@ -411,19 +437,34 @@ class EntryFilesController extends AppController
         if (!$this->request->is('post')) {
             return null;
         }
-        $upload = $this->request->getData('meet_package');
         $pending = new PendingEventsFiles($this->request->getSession());
-        try {
-            [$token, , $package] = $this->readPackage($upload, $pending);
-        } catch (RuntimeException $e) {
-            $this->Flash->error($e->getMessage());
+        [$items, $ignored] = $this->openUploads($this->uploads('files'));
+        $events = array_values(array_filter($items, fn(array $i): bool => $i['kind'] === MeetFilesTable::EVENTS));
+        if ($events === []) {
+            $this->Flash->error($items === []
+                ? __('Choose the host’s files first: the events file, the meet package, or both.')
+                : __('Choose the events file (.ev3 or .hyv) as well: the meet is found, or made, from it.'));
 
             return $this->redirect(['action' => 'start']);
         }
-        $document = $package['document'];
+        $held = [];
+        $token = null;
+        foreach ($items as $item) {
+            $put = $pending->put($item['name'], $item['bytes']);
+            $held[] = ['kind' => $item['kind'], 'token' => $put];
+            if ($token === null && $item['kind'] === MeetFilesTable::EVENTS) {
+                $token = $put;
+            }
+        }
+        if ($pending->read($token) === null) {
+            $this->Flash->error(__('{0}: no event in it could be read.', $events[0]['name']));
+
+            return $this->redirect(['action' => 'start']);
+        }
         $this->request->getSession()->write(self::START_KEY . '.' . $token, [
-            'document' => $document !== null ? $pending->put($document['name'], $document['bytes']) : null,
-            'ignored' => $package['ignored'],
+            'files' => $held,
+            'ignored' => $ignored,
+            'test' => $this->request->getData('kind') === 'test',
         ]);
 
         return $this->redirect(['action' => 'match', $token]);
@@ -446,10 +487,18 @@ class EntryFilesController extends AppController
         }
         $details = new MeetDetailsFromFile();
         $proposal = $details->proposal($file);
-        $candidates = (new MeetMatches())->candidates($proposal, $file);
+        // A test meet is always a new one: the real meet, if it is here, is never touched.
+        $isTest = (bool)($held['test'] ?? false);
+        $candidates = $isTest ? [] : (new MeetMatches())->candidates($proposal, $file);
 
-        if (!$this->request->is('post')) {
-            $documentName = $pending->bytes($held['document'] ?? null)['name'] ?? null;
+        if (!$isTest && !$this->request->is('post')) {
+            $names = [];
+            foreach ((array)($held['files'] ?? []) as $f) {
+                if ($f['token'] !== $token) {
+                    $names[] = (string)($pending->bytes($f['token'])['name'] ?? '');
+                }
+            }
+            $documentName = $names !== [] ? implode(', ', $names) : null;
             $this->set([
                 'token' => $token,
                 'proposal' => $proposal,
@@ -465,9 +514,13 @@ class EntryFilesController extends AppController
             return null;
         }
 
-        $choice = (string)$this->request->getData('meet');
+        $choice = $isTest ? 'new' : (string)$this->request->getData('meet');
         $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
-        if ($choice === 'new') {
+        if ($isTest) {
+            $meet = $details->create($proposal, $locales, true, true);
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $this->Flash->success(__('The test meet {0} is made from the host’s file. Only the club’s executives see it and can register for it, and its payments go to the card processor’s sandbox.', $meet->name));
+        } elseif ($choice === 'new') {
             $meet = $details->create($proposal, $locales, (bool)$this->request->getData('publish'));
             $this->Flash->success(__('The meet {0} is made from the host’s file.', $meet->name));
         } else {
@@ -484,65 +537,185 @@ class EntryFilesController extends AppController
             }
         }
 
-        $this->attachDocument($meet, $pending, $held['document'] ?? null);
         $session->delete(self::START_KEY . '.' . $token);
-        $summary = MeetEventsImport::summary($file, (new MeetEventsImport($meet))->apply($file));
-        $this->Flash->success($summary['done']);
-        foreach ($summary['warnings'] as $warning) {
-            $this->Flash->warning($warning);
+        $items = [];
+        foreach ((array)($held['files'] ?? []) as $f) {
+            $bytes = $pending->bytes($f['token']);
+            if ($f['token'] !== $token) {
+                $pending->forget($f['token']);
+            }
+            if ($bytes !== null) {
+                $items[] = ['kind' => $f['kind'], 'name' => $bytes['name'], 'bytes' => $bytes['bytes']];
+            }
         }
-        $pending->endComparison((int)$meet->id);
-        if ($details->differences($this->fetchTable('Meets')->get($meet->id), $proposal) === []) {
-            $pending->forget($token);
-        } else {
-            $pending->compareLater((int)$meet->id, $token);
-        }
+        $pending->forget($token);
+        $this->receiveItems($meet, $items);
 
         return $this->redirect(['action' => 'index', $meet->id]);
     }
 
     /**
-     * The package uploaded, opened, and its events file kept: [token, file, package].
+     * The files posted under a name, one or many, that arrived whole.
      *
-     * @return array{
-     *     0: string,
-     *     1: array{meet: array<string, mixed>, events: list<array<string, mixed>>, format: string},
-     *     2: array{document: array{name: string, extension: string, bytes: string}|null, ignored: list<string>},
-     * }
-     * @throws \RuntimeException With a message for the person, when there is nothing to use.
+     * @return list<\Psr\Http\Message\UploadedFileInterface>
      */
-    private function readPackage(mixed $upload, PendingEventsFiles $pending): array
+    private function uploads(string $field): array
     {
-        if (!$upload instanceof UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK) {
-            throw new RuntimeException(__('Choose the meet events file from the meet package first.'));
-        }
-        $package = MeetPackage::open((string)$upload->getStream(), (string)$upload->getClientFilename());
-        if ($package['events'] === null) {
-            throw new RuntimeException(__('That has no meet events file (.ev3 or .hyv) in it.'));
-        }
-        $token = $pending->put($package['events']['name'], $package['events']['bytes']);
-        $file = $pending->read($token) ?? throw new RuntimeException(__('No event in that file could be read.'));
+        $posted = $this->request->getData($field) ?? [];
+        $posted = is_array($posted) ? $posted : [$posted];
 
-        return [$token, $file, $package];
+        return array_values(array_filter(
+            $posted,
+            fn($u): bool => $u instanceof UploadedFileInterface && $u->getError() === UPLOAD_ERR_OK,
+        ));
     }
 
-    /** The package's document, as the meet's own, unless the meet has one already. */
-    private function attachDocument(Meet $meet, PendingEventsFiles $pending, ?string $token): void
+    /**
+     * Take the host's files for a meet: read each events file into it, keep every file with it,
+     * and say what happened to each.
+     *
+     * @param list<\Psr\Http\Message\UploadedFileInterface> $uploads
+     * @return int How many files were new to the meet.
+     */
+    private function receive(Meet $meet, array $uploads): int
     {
-        $document = $pending->bytes($token);
-        $pending->forget($token);
-        if ($document === null || (string)$meet->get('meet_package_file') !== '') {
-            return;
+        return $this->receiveItems($meet, $this->openUploads($uploads)[0]);
+    }
+
+    /**
+     * What each upload holds that is the meet's (MeetPackage::open), every file of every zip; a
+     * file that cannot be used is named in a message.
+     *
+     * @param list<\Psr\Http\Message\UploadedFileInterface> $uploads
+     * @return array{0: list<array{kind: string, name: string, bytes: string}>, 1: list<string>} The files, and what was left aside.
+     */
+    private function openUploads(array $uploads): array
+    {
+        $items = [];
+        $ignored = [];
+        foreach ($uploads as $upload) {
+            $name = (string)$upload->getClientFilename();
+            try {
+                $package = MeetPackage::open((string)$upload->getStream(), $name);
+            } catch (RuntimeException $e) {
+                $this->Flash->error(__('{0}: {1}', $name, $e->getMessage()));
+                continue;
+            }
+            array_push($items, ...$package['files']);
+            array_push($ignored, ...$package['ignored']);
         }
-        $extension = strtolower(pathinfo($document['name'], PATHINFO_EXTENSION));
-        $stored = MeetPackage::storeDocument($document['name'], $extension, $document['bytes']);
-        if ($stored === null) {
-            return;
+        if ($ignored !== []) {
+            $names = implode(', ', $ignored);
+            $this->Flash->info(__('Left aside, as neither an events file nor a document: {0}', $names));
         }
-        $meet->set('meet_package_dir', $stored[0]);
-        $meet->set('meet_package_file', $stored[1]);
-        $this->fetchTable('Meets')->saveOrFail($meet);
-        $this->Flash->info(__('The meet document {0} is attached.', $stored[1]));
+
+        return [$items, $ignored];
+    }
+
+    /**
+     * Read each events file into the meet and keep every file with it, saying what became of each.
+     *
+     * @param list<array{kind: string, name: string, bytes: string}> $items
+     * @return int How many files were new to the meet.
+     */
+    private function receiveItems(Meet $meet, array $items): int
+    {
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $files = new MeetFiles();
+        $kept = 0;
+        $compare = null;
+        foreach ($items as $item) {
+            $token = null;
+            $read = null;
+            if ($item['kind'] === MeetFilesTable::EVENTS) {
+                $token = $pending->put($item['name'], $item['bytes']);
+                $read = $pending->read($token);
+                if ($read === null) {
+                    $this->Flash->error(__('{0}: no event in it could be read.', $item['name']));
+                    $pending->forget($token);
+                    continue;
+                }
+                $proposal = (new MeetDetailsFromFile())->proposal($read);
+                if (!MeetMatches::datesFit($meet, $proposal)) {
+                    $pending->forget($token);
+                    $this->Flash->error($this->otherDates($meet, $proposal));
+                    continue;
+                }
+            }
+            $result = $files->add((int)$meet->id, $item['kind'], $item['name'], $item['bytes']);
+            if ($result['duplicate'] !== null) {
+                if ($token !== null) {
+                    $pending->forget($token);
+                }
+                $this->Flash->warning($this->alreadyHad($item['name'], $result['duplicate']));
+                continue;
+            }
+            $kept++;
+            if ($read !== null) {
+                $summary = MeetEventsImport::summary($read, (new MeetEventsImport($meet))->apply($read));
+                $this->Flash->success(__('{0}: {1}', $item['name'], $summary['done']));
+                foreach ($summary['warnings'] as $warning) {
+                    $this->Flash->warning($warning);
+                }
+                if ($compare !== null) {
+                    $pending->forget($compare);
+                }
+                $compare = $token;
+            } else {
+                $this->Flash->success(__('{0} is kept with the meet.', $item['name']));
+            }
+            if ($result['suggests'] !== null) {
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->warning(__('{0} looks like a new version of {1}. Say whether it replaces it in the list of the host’s files: both are kept until you do.', $item['name'], $result['suggests']->name));
+            }
+        }
+        if ($compare !== null) {
+            $pending->endComparison((int)$meet->id);
+            $pending->compareLater((int)$meet->id, $compare);
+        }
+        $hint = $kept > 0 ? $this->readItInTheEditor($meet) : '';
+        if ($hint !== '') {
+            $this->Flash->info($hint);
+        }
+
+        return $kept;
+    }
+
+    /** Why a file was not taken: the meet had it already, under this name, since this date. */
+    private function alreadyHad(string $name, MeetFile $earlier): string
+    {
+        $when = $earlier->created?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::SHORT]) ?? '';
+
+        return match ($earlier->status) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            MeetFilesTable::CURRENT => __('{0} is not taken: it is the same file as {1}, uploaded {2}.', $name, $earlier->name, $when),
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            MeetFilesTable::REPLACED => __('{0} is not taken: it is the same file as {1}, uploaded {2} and since replaced by a newer version.', $name, $earlier->name, $when),
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            default => __('{0} is not taken: it is the same file as {1}, uploaded {2} and since deleted.', $name, $earlier->name, $when),
+        };
+    }
+
+    /** Back to the page that sent the request (the meet's editor or Entry Files), or Entry Files. */
+    private function back(int $meetId): string
+    {
+        $referer = $this->referer(['action' => 'index', $meetId], true);
+
+        return str_starts_with($referer, '/admin/') ? $referer : '/admin/meet/entry-files/' . $meetId;
+    }
+
+    /** Where the meet's document is read by a model, in a sentence, when one is connected. */
+    private function readItInTheEditor(Meet $meet): string
+    {
+        $documents = (new MeetFiles())->current((int)$meet->id, MeetFilesTable::DOCUMENT);
+        if ($documents === [] || !AiSettings::load()->isEnabled('extraction')) {
+            return '';
+        }
+
+        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+        $hint = __('To have its details read from the meet document, open the meet’s editor and choose “Read the meet document with AI” on its first step.');
+
+        return $hint;
     }
 
     /**
@@ -647,6 +820,26 @@ class EntryFilesController extends AppController
         ));
 
         return $this->redirect(['action' => 'index', $meetId]);
+    }
+
+    /**
+     * End a test meet: it is deleted with everything attached to it (TestMeets::end()). A real
+     * meet is refused, whatever is posted.
+     */
+    public function endTest(int $meetId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $meet = $this->fetchTable('Meets')->get($meetId);
+        assert($meet instanceof Meet);
+        if (!$meet->is_test) {
+            $this->Flash->error(__('That meet is not a test meet, so it is not ended this way.'));
+
+            return $this->redirect(['action' => 'index', $meetId]);
+        }
+        (new TestMeets())->end($meet);
+        $this->Flash->success(__('The test is over: the test meet and everything attached to it are deleted.'));
+
+        return $this->redirect(['action' => 'start']);
     }
 
     /** The entry file, for the club to send to whoever collects the meet's entries. */

@@ -16,11 +16,13 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
 
 ## Participer à une compétition organisée par un autre club
 
-1. **Partez de la trousse de compétition de l'hôte.** À la première étape de *Nouvelle
-   compétition*, choisissez la trousse sous **Partir de la trousse de compétition de l'hôte**, telle
-   que vous l'avez téléchargée : le zip, ou le fichier se terminant par `.ev3` ou `.hyv` (certains
-   navigateurs ajoutent `.txt`; laissez-le). Seuls le fichier d'épreuves et le document de la
-   compétition (un PDF dans le zip) sont utilisés; rien d'autre de la trousse n'est conservé.
+1. **Partez des fichiers de l'hôte.** À la première étape de *Nouvelle compétition*, déposez les
+   fichiers de l'hôte sur **Partir des fichiers de l'hôte**, tels que vous les avez téléchargés et
+   tous à la fois : le fichier d'épreuves (se terminant par `.ev3` ou `.hyv`; certains navigateurs
+   ajoutent `.txt`, laissez-le), la trousse de compétition (PDF ou Word), ou le zip qui les
+   contient. Les hôtes publient souvent le fichier d'épreuves et la trousse séparément, et une
+   compétition de plusieurs jours peut en avoir un de chaque par jour. Seuls les fichiers d'épreuves
+   et les documents sont utilisés; rien d'autre d'un zip n'est conservé.
    L'assistant remplit ce que le fichier indique : le nom, les dates, la piscine et le bassin, la
    règle d'âge, la date limite et les frais par nageur de l'hôte, et indique que la compétition est
    organisée par un autre club, avec inscription par le club. Un champ que vous aviez déjà rempli
@@ -34,8 +36,9 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    repousse sa date limite ne refait pas toujours le fichier. Fixez la date limite du club, plus
    tôt, pour avoir le temps d'envoyer les inscriptions.
 
-   Une compétition qui existe déjà reçoit la trousse dans sa page **Fichiers d’inscriptions** (ou à
-   la première étape de son assistant de modification). La relire après une modification de l'hôte
+   Une compétition qui existe déjà reçoit les fichiers de l'hôte dans **Les fichiers de l'hôte**, sur
+   sa page **Fichiers d’inscriptions** (ou à la première étape de son assistant de modification),
+   plusieurs à la fois. Relire un fichier d'épreuves après une modification de l'hôte
    ajoute et corrige des épreuves, sans jamais en retirer. Là où le fichier dit autre chose de la
    compétition elle-même, la page présente les différences côte à côte, avec une case à cocher pour
    chacune; rien ne change avant que vous choisissiez. La date limite et les frais sont décochés au
@@ -43,6 +46,17 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    sont pas celles de la compétition (un jour d'écart est toléré) est refusé, puisqu'il s'agit
    sans doute d'une autre compétition; si l'hôte a déplacé la compétition, changez d'abord ses
    dates.
+
+   **La compétition garde chaque fichier reçu**, listé sous la zone de dépôt avec qui l'a téléversé
+   et quand. Un fichier identique, octet pour octet, à un fichier déjà reçu est refusé, quel que soit
+   son nom, même après avoir été remplacé ou supprimé. Quand l'hôte publie un fichier corrigé,
+   téléversez-le : un fichier qui ressemble à une nouvelle version d'un fichier de la compétition
+   (le même nom une fois mises de côté des marques comme *v2*, *final*, *(1)* ou une date, ou
+   surtout les mêmes épreuves, ou presque le même texte) est conservé à côté, et la liste demande
+   **Le remplace-t-il?** **Le remplacer** supprime l'ancien fichier; **Garder les deux** convient à
+   un fichier qui n'est pas une nouvelle version, comme celui du lendemain. Rien n'est remplacé avant
+   que vous le disiez. Supprimer un fichier d'épreuves ne supprime pas les épreuves qu'il a
+   apportées.
 
    **Groupes d'âge.** Bien des compétitions divisent une épreuve en groupes d'âge sous un même
    numéro, chacun avec une lettre : `1A` est le 25 papillon des filles de 8 ans et moins, `1B` le
@@ -103,6 +117,38 @@ un. Cochez **La publier** pour que les membres s'y inscrivent depuis sa page, ou
 vous-même avec **Inscrire des nageurs**. Dans les deux cas,
 vous arrivez à la page Fichiers d’inscriptions de la compétition, prête à produire le fichier
 d'inscriptions une fois les nageurs inscrits.
+
+## Tout essayer d'abord : une compétition test
+
+Avant qu'une vraie compétition en dépende, toute la démarche peut être essayée sur une **compétition
+test** : créée à partir d'une vraie trousse de compétition, avec des inscriptions en ligne et à la
+main, des paiements par carte et à la main, et le fichier d'inscriptions, sans que l'argent bouge
+et sans que rien n'atteigne les membres.
+
+Sur *Inscrire à une compétition depuis sa trousse*, choisissez **Une compétition test**, puis la
+trousse. Une nouvelle compétition est créée à partir du fichier, nommée **TEST –** suivi du nom de
+la compétition ; la vraie compétition, si elle est déjà ici, n'est pas touchée.
+
+- **Qui la voit.** Les membres de l'exécutif la trouvent sur leur page d'accueil, et eux seuls
+  peuvent s'y inscrire, membres ou non. Les administrateurs l'ouvrent depuis les écrans
+  d'administration. Elle n'apparaît ni sur la page des compétitions, ni dans les bannières, ni
+  ailleurs où les membres ou le public la verraient.
+- **Le paiement par carte** passe par le bac à sable du processeur de paiement. Il faut les deux
+  clés de test dans *Paramètres du site → Paiements (Stripe)* : la clé de paiement test (`sk_test_…`) et la
+  clé publiable de paiement test (`pk_test_…`). Sans elles, une compétition test refuse les
+  paiements par carte ; elle n'utilise jamais les clés réelles. Payez avec la carte de test
+  `4242 4242 4242 4242`, n'importe quelle date future et n'importe quel CVC.
+- **Les courriels** partent comme d'habitude, avec **[TEST]** devant l'objet.
+- **L'argent.** Ses paiements, par carte ou à la main, sont enregistrés comme les vrais, pour que
+  l'essai soit réel, et laissés hors des finances de la saison, de la liste des paiements et des
+  vérifications du processeur.
+- **Le fichier d'inscriptions** s'appelle `TEST-…sd3`. Ne le téléversez pas auprès de l'organisme
+  dirigeant.
+- **Ses dates** sont celles de la trousse. Si la date limite d'inscription est passée, modifiez-la
+  dans *Modifier* de la compétition pour essayer l'inscription.
+
+Une fois l'essai fini, appuyez sur **Terminer l’essai** sur la page de la compétition : elle est
+supprimée avec ses nageurs, ses inscriptions, ses paiements et tout ce qui s'y rattache.
 
 ## Percevoir auprès des nageurs inscrits par le club
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Model\Entity\Payment;
+use App\Service\MeetEntries\TestMeets;
 use Cake\I18n\DateTime;
 use Cake\I18n\Number;
 use Cake\Log\Log;
@@ -97,6 +98,12 @@ class PaymentLedgerService
             'refunded_payment_id'      => $opts['refundedPaymentId'] ?? null,
             'payment_refund_reason_id' => $opts['refundReasonId'] ?? null,
         ]);
+        // Money for a test meet is recorded like any other, so the test is real, and marked so that
+        // every figure leaves it out. A refund is marked as the payment it gives back.
+        $payment->set('is_test', TestMeets::paymentIsTest(
+            (array)($opts['items'] ?? []),
+            isset($opts['refundedPaymentId']) ? (string)$opts['refundedPaymentId'] : null,
+        ), ['guard' => false]);
         // WhoDidIt cannot resolve an identity outside a request, so set audit
         // columns explicitly.
         $payment->set('created_by', $actorId, ['guard' => false]);

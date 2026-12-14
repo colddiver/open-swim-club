@@ -89,7 +89,8 @@ $groups = [
         'stripe_publishable_key' => ['label' => __('Stripe Publishable Key'),  'help' => __('Starts with pk_live_ or pk_test_. Embedded in the payment form JavaScript — safe to expose publicly.'), 'type' => 'api-key'],
         'stripe_secret_key'      => ['label' => __('Stripe Secret Key'),       'help' => __('Starts with sk_live_ or sk_test_.'), 'type' => 'encrypted'],
         'stripe_webhook_secret'  => ['label' => __('Stripe Webhook Secret'),   'help' => __('Starts with whsec_. Found in your Stripe Dashboard under Developers → Webhooks → your endpoint.'), 'type' => 'encrypted'],
-        'stripe_test_secret_key' => ['label' => __('Test-payment key (test mode)'), 'help' => __('Optional. A test-mode secret key (sk_test_…) from the same Stripe account. The site uses it to make a test payment at every restart and when asked, and refunds it at once; no money moves. It is never used for members\' payments.'), 'type' => 'encrypted'],
+        'stripe_test_secret_key' => ['label' => __('Test-payment key (test mode)'), 'help' => __('Optional. A test-mode secret key (sk_test_…) from the same Stripe account. The site uses it to make a test payment at every restart and when asked, and refunds it at once, and test meets take their payments with it; no money moves. It is never used for a real meet or any other member payment.'), 'type' => 'encrypted'],
+        \App\Service\SandboxStripe::PUBLISHABLE_SETTING => ['label' => __('Test-payment publishable key (test mode)'), 'help' => __('Optional. The test-mode publishable key (pk_test_…) that goes with the test-payment key. With both, a test meet takes payment by the provider\'s test card, so the whole entry workflow can be tried and no money moves.'), 'type' => 'api-key'],
     ],
     __('Email (SMTP)') => [
         '_note' => '<div class="alert alert-info small mb-3">

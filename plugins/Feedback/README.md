@@ -397,6 +397,11 @@ SystemReport::file(
 
 Open Swim Club's payment code is the one caller: `App\Service\PaymentProblems`, from `PaymentsController`.
 
+To read them back, `Feedback\Service\OpenReports::ofClass('payment')` gives the count of a class's
+open reports and the most recent twenty (title, status, occurrences, last seen, triage URL). Who may
+know is the caller's decision; `Access::canTriage()` is the plugin's answer. Open Swim Club's
+assistant reads it so a person who triages can ask whether any payment problems are waiting.
+
 Others: `denyPaths`, `brokenLinkCap`, `captureConnection`, `screenshots`, `maxScreenshotBytes`,
 `examples`, `catalogues`, `appVersion`, `submissionsPerHour`, `selfTest`, and `appName` /
 `telegram` — see *Telegram* below.

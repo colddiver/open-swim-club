@@ -116,7 +116,11 @@ class PaymentItemsTable extends Table
                     ? $named
                     : $query->func()->coalesce([$named, $query->func()->min($byDate)]),
             ])
-            ->innerJoin(['p' => 'payments'], ['p.id' => $query->identifier('PaymentItems.payment_id')])
+            // A test meet's payment belongs to no season, so every season figure leaves it out.
+            ->innerJoin(['p' => 'payments'], [
+                'p.id' => $query->identifier('PaymentItems.payment_id'),
+                'p.is_test' => false,
+            ], ['p.is_test' => 'boolean'])
             ->leftJoin(['sm' => 'season_memberships'], [
                 'PaymentItems.model' => 'SeasonMemberships',
                 'sm.id' => $query->identifier('PaymentItems.foreign_key'),

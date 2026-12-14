@@ -184,6 +184,9 @@ $this->assign('title', __('Home'));
                             <?php else: ?>
                             <?= h($upMeet->name) ?>
                             <?php endif; ?>
+                            <?php if (!empty($upMeet->is_test)): ?>
+                            <span class="badge text-bg-warning ms-1"><?= __('Test meet') ?></span>
+                            <?php endif; ?>
                         </span>
                         <span class="text-muted ms-2 text-nowrap">
                             <?php if (!empty($upMeet->start_datetime)): ?>

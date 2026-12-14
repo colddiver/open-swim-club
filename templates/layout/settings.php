@@ -83,6 +83,14 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                 </li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-center">
+                <?php if (!empty($assistantPanel)): ?>
+                <li class="nav-item">
+                    <button type="button" class="nav-link btn btn-link" data-bs-toggle="offcanvas" data-bs-target="#ai-assistant-panel"
+                            aria-controls="ai-assistant-panel" title="<?= h(__('Assistant')) ?>">
+                        <i class="bi bi-stars" aria-hidden="true"></i><span class="d-none d-md-inline ms-1"><?= __('Assistant') ?></span>
+                    </button>
+                </li>
+                <?php endif; ?>
                 <li class="nav-item">
                     <?= $this->element('language_switch', ['class' => 'nav-link small pe-0']) ?>
                 </li>
@@ -581,6 +589,7 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
 
 <script src="<?= $this->Url->build('/js/osc-pickers.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-pickers.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-pickers.js') : 0 ?>"></script>
 <?= $this->element('session_timeout_script') ?>
+<?= $this->element('ai_assistant/panel') ?>
 <?= $this->fetch('script') ?>
 </body>
 </html>

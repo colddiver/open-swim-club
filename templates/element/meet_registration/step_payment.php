@@ -11,11 +11,13 @@
  * @var string $wizardBase
  * @var int    $meetId
  * @var string $csrfToken
+ * @var string|null $sandboxPublishableKey set for a test meet
  */
 
 use Cake\Core\Configure;
 
-$stripePublishableKey = Configure::read('Stripe.publishableKey', '');
+// A test meet's card form is on the processor's sandbox (MeetsController::register()).
+$stripePublishableKey = $sandboxPublishableKey ?? Configure::read('Stripe.publishableKey', '');
 $isStripeTestMode     = str_starts_with($stripePublishableKey, 'pk_test_');
 $totalAmount = (float)($wizardData['total_amount'] ?? 0);
 $returnUrl   = $this->Url->build("/meets/payment-return/{$meetId}", ['fullBase' => true]);
@@ -72,7 +74,9 @@ $email       = $wizardData['email'] ?? '';
 
 <?php if (empty($stripePublishableKey)): ?>
 <div class="alert alert-warning">
-    <?= __('Payment processing is not configured. Please contact the organiser.') ?>
+    <?= isset($sandboxPublishableKey)
+        ? __('This test meet takes card payments on the card processor’s sandbox, and its test keys are not set: add the test-payment key and the test-payment publishable key in Site Settings → Payments (Stripe).')
+        : __('Payment processing is not configured. Please contact the organiser.') ?>
 </div>
 <?php endif; ?>
 

@@ -48,17 +48,21 @@ the dates, the registration and change deadlines, the meet manager's name and em
 rule. The age rule is worth a thought: age on December 31st is the usual default, but a meet that
 seeds on age at the start date will put swimmers in different age groups.
 
-For a meet somebody else hosts, start with the box at the top, **Start from the host's meet
-package**: choose the package as you downloaded it (the zip, or the `.ev3`, with or without the
-`.txt` a browser adds). The wizard fills in what the host's file says, marks the fields it filled,
+For a meet somebody else hosts, start with the box at the top, **Start from the host's files**:
+drop the host's files on it as you downloaded them, several at once (the events file, `.ev3` with
+or without the `.txt` a browser adds; the meet package, PDF or Word; or the zip they came in). The
+wizard fills in what the first events file says, marks the fields it filled,
 and offers the file's value under any field that already said something else. The host's limits on
 events per swimmer become rules on the Registration Rules step, and the Sessions and Events steps
-are skipped: both are made from the file when the meet is saved. A PDF in the zip is attached as the
-meet's document. Check the deadline: the file has the host's, as it was when the file was made, and
+are skipped: both are made from the file when the meet is saved, and from each further events file
+(another day's, say). Every document is kept with the meet; the newest is the meet's document. The
+files taken are listed under the box, each with a button to take it back. Choosing the same file
+twice is refused. Check the deadline: the file has the host's, as it was when the file was made, and
 the club needs its own, earlier one.
 
-In the edit wizard the same box is **Compare with the host's meet package**: it changes nothing by
-itself, offers the file's value wherever the meet differs, and saves new or corrected events with
+In the edit wizard the same box is **The host's files**, with the meet's files listed under it, as
+on Entry Files: a file the meet was given before is refused, and a new version of one is kept beside
+it until you choose **Replace it** or **Keep both**. An events file changes nothing by itself: it offers the file's value wherever the meet differs, and saves new or corrected events with
 the meet. Anything else the file says differently, such as its limits and fees, is listed on Entry
 Files after you save.
 
@@ -91,6 +95,11 @@ have nothing else.
 - **A scanned document** (a PDF with no text) is read as pictures of its first pages, which needs
   a model that reads images; the words are then from the model's transcription. Only PDF and
   `.docx` are read, not `.doc` or `.xls`.
+
+- **A meet that already exists** is read the same way in its editor: on step 1, **Read the meet
+  document with AI** reads the document the meet has, or the one you just uploaded, and offers its
+  values under each field and its proposals on the later steps. A package read on Entry Files
+  keeps its document with the meet for this.
 
 **What is sent to the model:** the text of the document (or the pictures of a scan's pages). Meet
 documents are public; nothing about your members is sent.

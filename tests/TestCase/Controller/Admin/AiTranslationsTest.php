@@ -75,7 +75,7 @@ class AiTranslationsTest extends AppTestCase
         $this->assertResponseOk();
         $this->assertResponseContains('id="ai-translate-config"');
         $this->assertResponseContains('data-ai-translate-one="term-fr"');
-        $this->assertResponseNotContains('data-ai-translate-one="term-en"', 'nothing to translate into the reference language');
+        $this->assertResponseContains('data-ai-translate-one="term-en"', 'a French writer fills the English from it');
         $this->assertResponseContains('/js/ai-translate.js');
     }
 
@@ -115,13 +115,28 @@ class AiTranslationsTest extends AppTestCase
     }
 
     #[WithoutErrorHandler]
-    public function testOnlyFromTheReferenceLanguage(): void
+    public function testFromFrenchIntoEnglishToo(): void
     {
         $this->connect();
+        FixtureProvider::queue(TranslateFields::FILL, json_encode(['translations' => ['term' => 'Meet']]));
         $this->signIn(self::ADMIN);
 
         $this->postJson('/admin/ai-translations/fill', ['from' => 'fr', 'to' => 'en', 'fields' => ['term' => ['text' => 'Compétition', 'type' => 'text']]]);
 
+        $this->assertResponseOk();
+        $this->assertSame(['ok' => true, 'translations' => ['term' => 'Meet']], $this->json());
+        $this->assertStringContainsString('French', (string)json_encode(FixtureProvider::$received));
+    }
+
+    #[WithoutErrorHandler]
+    public function testOnlyBetweenTheSitesLanguages(): void
+    {
+        $this->connect();
+        $this->signIn(self::ADMIN);
+
+        $this->postJson('/admin/ai-translations/fill', ['from' => 'de', 'to' => 'en', 'fields' => ['term' => ['text' => 'Wettkampf', 'type' => 'text']]]);
+        $this->assertResponseCode(422);
+        $this->postJson('/admin/ai-translations/fill', ['from' => 'fr', 'to' => 'fr', 'fields' => ['term' => ['text' => 'Compétition', 'type' => 'text']]]);
         $this->assertResponseCode(422);
         $this->assertSame([], FixtureProvider::$received);
     }

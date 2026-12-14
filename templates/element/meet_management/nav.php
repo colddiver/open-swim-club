@@ -55,6 +55,7 @@ if ($meet->is_externally_hosted) {
         </small>
     </div>
 </div>
+<?= $this->element('meet_management/test_meet_notice', ['meet' => $meet]) ?>
 
 <ul class="nav nav-tabs mb-4 flex-nowrap overflow-auto">
 <?php foreach ($tabs as $key => $tab):

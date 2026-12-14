@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\ContactFormGuard;
+use App\Service\MeetEntries\TestMeets;
 use App\Service\RequestThrottle;
 use Cake\Core\Configure;
 use Cake\Http\Exception\ForbiddenException;
@@ -171,9 +172,14 @@ class PagesController extends AppController
             // deciding whether to train for one needs the date now, not in
             // February. They are marked tentative and do not link anywhere,
             // because a draft has no public page to link to.
-            $upcomingMeets = $this->fetchTable('Meets')->find('translations')
+            $meetsQuery = $this->fetchTable('Meets')->find('translations')
                 ->contain(['Places', 'SwimCourses'])
-                ->where(['Meets.start_datetime >=' => date('Y-m-d H:i:s')])
+                ->where(['Meets.start_datetime >=' => date('Y-m-d H:i:s')]);
+            // A test meet is listed for the executives who register for it, and nobody else.
+            if (!TestMeets::onHomePage($this->request->getAttribute('identity'))) {
+                $meetsQuery->where(['Meets.is_test' => false]);
+            }
+            $upcomingMeets = $meetsQuery
                 ->orderByAsc('Meets.start_datetime')
                 ->limit(10)
                 ->all();

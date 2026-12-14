@@ -57,6 +57,7 @@ class AiController extends AppController
                 $row = (array)$this->request->getData("categories.{$category}");
                 $connection = (int)($row['connection'] ?? 0);
                 $values[AiSettings::categoryKey($category)] = (string)json_encode([
+                    'enabled' => !empty($row['enabled']),
                     'connection' => $connection >= 1 && $connection <= AiSettings::MAX_CONNECTIONS ? $connection : null,
                     'model' => trim((string)($row['model'] ?? '')),
                     'timeout' => (int)($row['timeout'] ?? 0) ?: null,
@@ -65,6 +66,7 @@ class AiController extends AppController
                 ]);
             }
             $values[AiSettings::MEMBER_DATA] = $this->request->getData('send_member_data') ? '1' : '0';
+            $values[AiSettings::SWITCH] = $this->request->getData('ai_enabled') ? '1' : '0';
 
             $saved = true;
             foreach ($values as $key => $value) {

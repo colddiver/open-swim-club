@@ -35,6 +35,125 @@ use Locale;
 class SeasonFinanceService
 {
     /**
+     * The season's books as the Finances tab shows them: what came in, what went out, and what
+     * is still expected. Shared by that tab and the assistant (season_finances), so the two can
+     * never disagree.
+     *
+     * @return array<string, mixed> Keyed as the tab's view variables
+     */
+    public function summary(int $seasonId): array
+    {
+        $locator = TableRegistry::getTableLocator();
+        $sum = function (string $alias) use ($locator, $seasonId): float {
+            $table = $locator->get($alias);
+            $query = $table->unhydratedFind('forOwner', model: 'Seasons', foreignKey: $seasonId);
+            $row = $query->select(['s' => $query->func()->sum($table->aliasField('amount'))])->first();
+
+            return (float)($row['s'] ?? 0);
+        };
+        $expenseTotal  = $sum('ClubExpenses');
+        $revenueManual = $sum('ClubRevenues');
+
+        // What the club expects to collect across the season. Driven by the price on each
+        // membership, which is what a rebate restates -- comp somebody and the season stops
+        // expecting their fee.
+        $memberships = $locator->get('SeasonMemberships')->unhydratedFind();
+        $row = $memberships
+            ->select(['s' => $memberships->func()->sum('SeasonMemberships.total_cost')])
+            ->where(['SeasonMemberships.season_id' => $seasonId, 'SeasonMemberships.is_cancelled' => false])
+            ->first();
+        $projectedMemberships = (float)($row['s'] ?? 0);
+
+        // What the club charged is not what the club kept. Two things stand
+        // between the two: money handed back, and the card processor's cut.
+        $processorFees = $this->processorFees($seasonId);
+        $refundsTotal  = $this->refunds($seasonId);
+        // Owed to the governing body per swimmer, counted rather than entered.
+        $govCosts      = $this->governingBodyCosts($seasonId);
+        // Coaching and pool time the club can see coming but has not been
+        // invoiced for; kept apart from the expenses it has actually recorded.
+        $projected     = $this->projectedCosts($seasonId);
+        // Fees the governing body will charge for everybody not filed yet.
+        $projectedGov  = $this->projectedGoverningBodyCosts($seasonId);
+        // Meets falling inside the season bring their own books with them.
+        $meetTotals    = $this->meetTotals($seasonId);
+        // Restocking the store is a cost of the season it falls in.
+        $storeCosts    = $this->storeCosts($seasonId);
+
+        /*
+         * Revenue comes from the ledger: money in, less money back out, per source.
+         *
+         * It used to be inferred -- the price of every membership flagged paid, plus money the
+         * store took in -- and then a separate refunds total was subtracted from the result. Two
+         * adjustments for one event. Refunding a member in full removed the whole membership price
+         * from revenue *and* subtracted the refund, so the season lost twice what it handed back,
+         * and a partial refund was worse still: the price leaving revenue had nothing to do with
+         * the amount returned, so $50 given back cost the books $780.
+         *
+         * Nothing is subtracted after this. The subtraction already happened, once, where the
+         * money moved.
+         */
+        $fromLedger         = $this->netReceived($seasonId);
+        $revenueMemberships = $fromLedger['memberships'];
+        $revenueStore       = $fromLedger['store'];
+
+        // Memberships the club calls paid but holds no payment for. While revenue was counted from
+        // the paid flag this could not show up, because the flag was the revenue.
+        $paidUnrecorded = $this->paidButUnrecorded($seasonId);
+
+        // Before anything was handed back, for a screen that shows the subtraction rather than
+        // only its result.
+        $revenueGross     = round($revenueManual + $fromLedger['received'] + $meetTotals['revenues'], 2);
+        $refundsCounted   = round($fromLedger['refunded'], 2);
+        $revenueActual    = round($revenueGross - $refundsCounted, 2);
+        $revenueProjected = round(
+            $revenueManual + $projectedMemberships + $revenueStore + $meetTotals['revenues'],
+            2,
+        );
+
+        // Fees are counted once, as an expense. The revenue figures stay gross of
+        // them so the surplus cannot subtract the same money twice; `netReceived`
+        // is the same arithmetic seen from the bank's side, for reading only.
+        $feeTotal         = $processorFees['total'];
+        $govTotal         = $govCosts['total'];
+        $expenseWithFees  = round(
+            $expenseTotal + $feeTotal + $govTotal + $meetTotals['expenses'] + $storeCosts['expenses'],
+            2,
+        );
+        $netReceived      = round($revenueActual - $feeTotal, 2);
+        $surplusActual    = round($revenueActual - $expenseWithFees, 2);
+        $surplusProjected = round(
+            $revenueProjected - $expenseWithFees - $projected['total'] - $projectedGov['total'],
+            2,
+        );
+
+        return compact(
+            'expenseTotal',
+            'revenueManual',
+            'revenueMemberships',
+            'revenueStore',
+            'revenueActual',
+            'revenueProjected',
+            'revenueGross',
+            'refundsCounted',
+            'refundsTotal',
+            'surplusActual',
+            'surplusProjected',
+            'processorFees',
+            'feeTotal',
+            'expenseWithFees',
+            'netReceived',
+            'govCosts',
+            'govTotal',
+            'meetTotals',
+            'storeCosts',
+            'projected',
+            'projectedGov',
+            'paidUnrecorded',
+        );
+    }
+
+    /**
      * Processor fees attributable to a season, broken down by what they were
      * charged on.
      *
@@ -523,7 +642,10 @@ class SeasonFinanceService
             ])
             ->innerJoin(['m' => 'meets'], ['m.id' => $query->identifier('ms.meet_id')])
             ->innerJoin(['s' => 'seasons'], $this->meetInSeason($query, 'm'))
-            ->where(['s.id' => $seasonId, 'm.per_swimmer_fee IS NOT' => null], ['s.id' => 'integer'])
+            ->where(
+                ['s.id' => $seasonId, 'm.per_swimmer_fee IS NOT' => null, 'm.is_test' => false],
+                ['s.id' => 'integer', 'm.is_test' => 'boolean'],
+            )
             ->where(fn(QueryExpression $exp) => $exp->notEq(
                 $query->func()->coalesce(['MeetSwimmerRegistrations.registration_status' => 'identifier', '']),
                 'cancelled',
@@ -632,7 +754,7 @@ class SeasonFinanceService
                     'm.id' => $query->identifier($tableName . '.foreign_key'),
                 ])
                 ->innerJoin(['s' => 'seasons'], $this->meetInSeason($query, 'm'))
-                ->where(['s.id' => $seasonId], ['s.id' => 'integer'])
+                ->where(['s.id' => $seasonId, 'm.is_test' => false], ['s.id' => 'integer', 'm.is_test' => 'boolean'])
                 ->first() ?? [];
 
             return round((float)($row['total'] ?? 0), 2);
@@ -998,7 +1120,7 @@ class SeasonFinanceService
         // Meets are translated, so they are joined by table name rather than queried as a Table.
         return $query
             ->innerJoin(['m' => 'meets'], $this->meetInSeason($query, 'm', 'Seasons'))
-            ->where(['Seasons.id' => $seasonId])
+            ->where(['Seasons.id' => $seasonId, 'm.is_test' => false], ['m.is_test' => 'boolean'])
             ->count();
     }
 

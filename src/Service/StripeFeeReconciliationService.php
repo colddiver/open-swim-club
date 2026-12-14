@@ -59,6 +59,8 @@ class StripeFeeReconciliationService
         $query    = $payments->find()
             ->where([
                 'Payments.provider' => 'stripe',
+                // A test meet's payments are the sandbox's: the live account knows nothing of them.
+                'Payments.is_test' => false,
                 'Payments.direction' => 'inbound',
                 'Payments.status' => 'succeeded',
                 'Payments.provider_transaction_id !=' => '',

@@ -347,7 +347,7 @@ final class CampaignEventExtraction
                             'cost' => ['type' => ['number', 'null']],
                             'cost_quote' => $nullable,
                             'practice_group' => $nullable,
-                            'change' => ['type' => ['string', 'null'], 'enum' => ['cancel', 'time', null]],
+                            'change' => ['enum' => ['cancel', 'time', null]],
                             'versions' => [
                                 'type' => 'object',
                                 'properties' => array_fill_keys($locales, $version),

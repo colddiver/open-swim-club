@@ -10,6 +10,7 @@
  * @var float $amount
  * @var string $intentUrl
  * @var string $returnUrl
+ * @var string|null $publishableKey the sandbox key, for a test meet
  */
 $this->assign('title', $title ?? '');
 $meetName = hd($meet->name ?? '');
@@ -53,6 +54,7 @@ $name = trim($swimmer->get('first_name') . ' ' . $swimmer->get('last_name'));
         'subtotal' => $amount,
         'paymentIntentUrl' => $intentUrl,
         'returnUrl' => $returnUrl,
+        'publishableKey' => $publishableKey ?? null,
         'backUrl' => '/',
     ]) ?>
     <?php endif; ?>

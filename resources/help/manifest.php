@@ -142,6 +142,14 @@ return [
         'position' => 61,
         'requires' => 'ai:translation',
     ],
+    // Only once a model is connected for the assistant: until then there is no panel.
+    'ai-assistant' => [
+        'audience' => 'coach',
+        'icon' => 'bi-chat-dots',
+        'section' => 'Running the club',
+        'position' => 61,
+        'requires' => 'ai:assistant',
+    ],
     'backups-and-tools' => [
         'audience' => 'executive',
         'icon' => 'bi-shield-check',

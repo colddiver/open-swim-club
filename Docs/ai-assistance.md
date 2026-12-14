@@ -91,8 +91,15 @@ beside it.
 | `ai_connection_{1..3}_endpoint` | Base URL; empty means the vendor's default |
 | `ai_connection_{1..3}_model` | Default model |
 | `ai_connection_{1..3}_key` | API key. **Encrypted**: added to `SettingsController::ENCRYPTED_SETTING_KEYS`; blank on save keeps the stored value; never shown back |
-| `ai_category_{name}` | JSON: connection number, model override, timeout, input and output caps |
+| `ai_enabled` | The main switch. `0` turns every AI feature off; absent (settings saved before it existed) is on |
+| `ai_category_{name}` | JSON: `enabled` (the task's switch; absent is on), connection number, model override, timeout, input and output caps |
 | `ai_send_member_data` | Off by default. See §3 |
+
+**Switches.** A superuser turns AI off for everyone with the main switch, or one kind of task with
+its own. Off keeps the connection, model and limits, so on restores them. `AiSettings::isEnabled()`
+is the single answer (main switch, task switch, a working connection), and `AiClient::run()` asks it,
+so a task switched off fails as *unavailable* exactly as one with no connection: its button, the
+help passages that `require` it and the assistant's panel all go with it.
 
 There is no environment fallback: like the Stripe and SMTP credentials, the keys are entered on the
 screen. Deployment files therefore do not change. A **Test** button per connection sends a
@@ -104,6 +111,8 @@ one-line request and reports the model that answered, as *Test email* and the St
 - Translation and writing aids: whoever can open the form they sit on (admins, and coaches for
   workouts). The endpoint checks the same `permissions.php` rule as the screen it serves.
 - Meet and season setup: the roles that may run those wizards.
+- The assistant (§9): superusers, coaches and executives only, not the admin role on its own
+  (`$mayUseAssistant`, `Assistant::mayUse()`).
 - Calls per user are throttled with the existing `RequestThrottle`, so a stuck button or a script
   cannot loop.
 - **Spending is capped at the provider, not here.** Budgets and spending limits are set on the API
@@ -137,19 +146,21 @@ the task class, testable, and not of whatever happens to be on the page.
 
 The app is bilingual throughout: 53 tables keep their texts in `content_translations`, the interface
 has some 7,000 strings in `resources/locales/fr/default.po`, and there are 37 help topics in both
-languages. The reference language is the first configured locale; translation goes from it to the
-others.
+languages. Translation goes between any two of them: a field is translated from a language in
+which it has text, the one the person is using the site in first, then the first configured locale.
 
 ### 4.1 Translate a record
 
 `templates/element/translation-row.php` renders every translated field on 87 forms. It gains:
 
 - **A form-level button**, rendered once per form ahead of the first translation row: *Translate
-  empty fields from English*. It collects every `_translations[en][field]` with text whose
-  counterpart in the target language is empty, posts them in one request to `/admin/ai-translations/fill`,
-  and fills the empty fields. It never overwrites text already there.
-- **A per-field button** beside each non-reference label, which translates that field even when it
-  has text, after a confirmation.
+  empty fields*. Each empty field whose row has text in another language is translated from it
+  (the person's interface language first, then the reference language), one request to
+  `/admin/ai-translations/fill` per language pair, and the empty fields are filled. It never
+  overwrites text already there. *(As first built it went from the reference language only, so a
+  French writer had to type the English first; December 2026.)*
+- **A per-field button** beside every label, which translates that field from the other language
+  even when it has text, after a confirmation.
 - Filled fields carry a visible *Machine translation: review before saving* marker until edited,
   and the form shows one notice above Save while any remain: *Some fields were translated by AI.
   Read them before you save.* Saving is the form's own Save.
@@ -167,10 +178,11 @@ source of four words or more: a name or a code rightly comes back unchanged).
 
 ### 4.2 Keep translations in step
 
-On page load the form remembers the reference-language values. When one is edited and its
-translation is not empty, the field offers *Update French to match this change*: it sends the old
-and new English and the current French, and the model changes only what the edit changed, so
-deliberate French wording survives. With no French yet, this falls back to §4.1.
+On page load the form remembers every field's value. When one is edited and the same field in
+another language is not empty, that field offers *Update French to match this change* (or English,
+when the French was edited): it sends the old and new text and the current translation, and the
+model changes only what the edit changed, so deliberate wording survives. With no translation yet,
+this falls back to §4.1.
 
 ### 4.3 Glossary
 
@@ -472,7 +484,10 @@ fees, entry limits, age-up date, venue and contacts. Some small meets have only 
 - A per-day limit becomes per-session rules when each day has one session (a meet rule at a
   one-day meet); otherwise it is named, not proposed. A per-swimmer fee goes to step 1's base fee;
   per-meet and other fees are named for the person, as step 7 has no type for them.
-- The edit wizard does not read the document yet.
+- The edit wizard reads the document too (`meet_id` with the request: the meet's own document
+  counts as the page's, and the reading is kept in `MeetWizardEdit.<id>`), from a *Read the meet
+  document with AI* button on step 1. A package read on Entry Files keeps its document with the
+  meet, a package that is only a document included, and says where it is read.
 
 ---
 
@@ -615,9 +630,80 @@ several turns ("set up the spring season like last spring, but…").
 - **Bounded.** Tool calls, model calls and seconds per turn; tokens per conversation. Every limit
   reached is said, never silent.
 - Conversations are kept (`ai_conversations`, `ai_messages`) so they can resume and be audited, and
-  are deleted after a retention period.
+  are deleted 90 days after their last message.
 
-The details of this phase are specified when phases 1–5 have shown which tools are worth having.
+It ships in three steps, each its own pull request, for **superusers, coaches and the club's executives** only
+(`$mayUseAssistant` in `config/permissions.php`, `Assistant::mayUse()`); the admin role on its own
+does not qualify. The button is in the admin header and in the club site's top bar, where coaches
+work; for someone without the admin panel the conversation pages open in the club site's layout.
+
+**6a: the panel and the help.** A button in the header opens a side panel; its *Earlier
+conversations* page (`Admin/AiAssistantController`) lists the person's own conversations, which they can reopen, go on
+with, or delete. Answers come only from the help topics, through two tools in
+`src/Service/Ai/Assistant/HelpTools.php`: `search_help` scores the topics the reader may open
+(`HelpTopics::forReader()`) on the question's words and returns the best few with an excerpt;
+`read_help` returns one topic's Markdown, refusing one the reader may not open. The system prompt
+says to answer in the reader's language, link each topic used, and say when the help does not cover
+something.
+
+- **The loop** (`Assistant::ask()`): ask the model with the tools; run the calls it makes; send the
+  results back; until it answers in words. Per question: 6 model calls, 12 tool calls, 150 seconds;
+  per conversation, 400,000 tokens. A limit reached becomes a note under the answer. Every call the
+  model makes is answered, even one not run, so the conversation can always go on.
+- **Append-only.** The provider-neutral messages (`AiRequest::$messages`: user, assistant with its
+  calls and the provider's own blocks, tool results) are stored as they were sent and sent again
+  unchanged, so the model's reasoning stays valid across turns. A conversation that outgrows the
+  category's input limit is not trimmed: the person is told to start a new one.
+- **Providers.** `AnthropicProvider` sends tools and replays its own content blocks (thinking
+  included); `OpenAiCompatibleProvider` uses function calling. A model that does not support tools
+  fails the first question with the provider's own error.
+- **Answers are a model's text.** They are rendered from Markdown with the help topics' converter
+  (`HelpTopics::safeHtml()`: author HTML stripped, unsafe links dropped).
+- **Retention.** `Assistant::prune()` deletes conversations untouched for 90 days whenever a new one
+  starts; their messages go with them by foreign key.
+
+**6b: club data, read-only.** Ten tools in `src/Service/Ai/Assistant/Data/`, each reading as one
+screen shows it, through the code that screen uses:
+
+| Tool | Screen it mirrors | Reads through |
+|---|---|---|
+| `list_seasons` | *Seasons* | `SeasonsTable` (`currentSeason`, `currentRegistrationSeason`) |
+| `season_finances` | Season manager › Finances | `SeasonFinanceService::summary()`, moved there from the controller so the two cannot disagree |
+| `attendance_vs_packages` | Season manager › Attendance | `SwimmerStats`, as the tab |
+| `practice_attendance` | The coaching dashboard | Attendance and guest rows per practice, counts only |
+| `list_meets` | *Meets* | `MeetFinanceService::liveRegistrationCount()` |
+| `meet_finances` | Meet › Finances | `MeetFinanceService::summary()` |
+| `entry_payments_owing` | Meet › Entry files | `ClubEntryPayments::owing()` |
+| `stalled_registrations` | The card on *Users* | `UsersTable::findStalledProfile()` |
+| `payment_problems` | Feedback triage | `Feedback\Service\OpenReports::ofClass('payment')`, the plugin's new public read service |
+| `upcoming_events` | Club events | `ClubEventsTable`, with sign-up counts |
+
+- **The screen's rule.** `ScreenAccess::allows()` asks the application's own Rbac, with the rules
+  of `config/permissions.php`, whether the person could open the screen's URL (a superuser as the
+  superuser policy lets them in). A tool is offered to the model only when it holds
+  (`Tool::available()`), and checks again when run; `payment_problems` uses the Feedback plugin's
+  triage rule instead. A coach is offered the help and `practice_attendance`, nothing else.
+- **Member data.** Counts and totals by default. Three tools can name members
+  (`entry_payments_owing`, `stalled_registrations`, `attendance_vs_packages`) and do only with
+  `ai_send_member_data` on; otherwise their answer says names are off, so the model does not ask.
+- **Each answer carries its screen's address**, which the model is told to link.
+
+**6c: opening prefilled screens.** Three tools in `src/Service/Ai/Assistant/Prepare/` answer with a
+link to a screen made ready; the person checks it and presses its button. The assistant never
+saves, sends, deletes, refunds or publishes.
+
+| Tool | Opens | Filled with |
+|---|---|---|
+| `prepare_season` | The new-season page (`Seasons::start`) | Template season, dates, description; the page's own flow then runs §7.1 (the model applies the description, each change is shown, `SeasonWizardValidator` checks) |
+| `draft_email` | The group email composer (`Campaigns::add`) | Subject and message per configured language, the message written in Markdown and rendered with the help's sanitising converter; the send check (§5.3) runs as for any email |
+| `open_meet_wizard` | The new-meet wizard, step 1 | Nothing: the conversation carries no files, so it sends the person to the drop zone (§6) |
+
+- **No new storage.** A prepared screen is the tool call's own input, already kept in
+  `ai_messages`. The link names the conversation and the call (`?assistant_draft=<conversation>.<call>`);
+  `Drafts::find()` reads the input back only for the conversation's owner and only for that tool,
+  and the screen validates it again (`SeasonFromDescription::prefill()`, `EmailDraft::prefill()`).
+  It lasts as long as the conversation.
+- Offered like the data tools, only to those who can open the screen.
 
 ---
 
@@ -655,7 +741,8 @@ describe. `audit_help` fails the gate on a topic missing a language.
 | `ai_glossary_terms` | translated `term`, `notes`, `created`, `modified` | Translate behaviour, EAV like every other table |
 | `ai_suggestions` | `task`, `subject_source`, `subject_id` (an email log, or a season), `kind` (`club_event`, `meet`, `practice_change`; `holiday`, `notice`), `payload` (JSON: the activity found, with quotes; or the closure's dates), `status` (`proposed`, `created`, `linked`, `dismissed`, `nothing_found`, `applied`), `reason`, `club_event_id`, `ai_run_id`, `decided_by`, `decided_at`, `created` | A finding and what a person did with it (§5.4, §7.3); `decided_at` and `created` are instants |
 | `email_log_club_events` | `email_log_id`, `club_event_id`, `created` | Which events a campaign announced |
-| `ai_conversations`, `ai_messages` | Phase 6 | Specified with it |
+| `ai_conversations` | `user_id`, `title` (the first question), `tokens`, `created`, `modified` | Only its owner reads it; deleted 90 days after `modified` (§9) |
+| `ai_messages` | `ai_conversation_id`, `role` (`user`, `assistant`, `tool`), `content` (JSON: the neutral message as sent), `ai_run_id`, `created` | Append-only; cascades with its conversation |
 
 Table and entity annotations are generated as usual; the reference data gets a starter glossary and
 no runs.
@@ -790,6 +877,9 @@ read about buttons they will never see.
    to the times the email gives, each by the person's click.
 7. **A missing event needs a decision before *Send*** (§5.3): create it, link it to a candidate, or
    dismiss it with a reason. Dismissing is always one click away, so sending is never blocked.
+
+8. **The assistant is for superusers, coaches and executives only** (2026-12-14), in three steps:
+   help (6a), club data read-only (6b), prefilled screens (6c). Conversations are kept 90 days (§9).
 
 ### Open
 

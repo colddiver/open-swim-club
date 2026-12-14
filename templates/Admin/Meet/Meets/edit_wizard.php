@@ -100,11 +100,14 @@ $skipExternalIndivual = [2, 3, 4, 6, 8];
         <?= __('Step {0}: {1}', $step, h($stepTitles[$step])) ?>
     </div>
     <div class="card-body">
+        <?php if (!empty($documentProposals)): ?>
+        <?= $this->element('meet_wizard/document_proposals', ['proposals' => $documentProposals, 'step' => $step]) ?>
+        <?php endif; ?>
         <?= $this->element("meet_wizard/step{$step}", compact(
             'wizardData', 'swimCourses', 'places', 'placesWithLanes', 'swimEvents',
             'swimStrokes', 'swimGenders',
             'storeProducts', 'meetRoles', 'step', 'totalSteps', 'activeSteps', 'wizardBase',
-            'isEditWizard', 'meetId'
+            'isEditWizard', 'meetId', 'meetFiles'
         )) ?>
     </div>
 </div>

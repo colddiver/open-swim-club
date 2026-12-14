@@ -32,6 +32,7 @@ use App\Service\RegistrationHistory;
 use App\Service\RequestThrottle;
 use App\Service\Season\PracticeChanges;
 use App\Service\Season\SeasonClosures;
+use App\Service\SeasonFinanceService;
 use App\Service\SeasonWarnings;
 use App\Service\StalledRegistrations;
 use App\Service\UnconfirmedAccounts;
@@ -1262,72 +1263,8 @@ class SeasonManagerController extends AppController
             ->orderBy(['ClubRevenues.date' => 'DESC'])
             ->all();
 
-        $expenseTotal = array_sum(array_map(fn($e) => (float)$e->amount, $expenses->toArray()));
-
-        $revenueManual = array_sum(array_map(fn($r) => (float)$r->amount, $revenues->toArray()));
-
-        // What the club expects to collect across the season. Driven by the price on each
-        // membership, which is what a rebate restates -- comp somebody and the season stops
-        // expecting their fee.
-        $projectedMemberships = (float)($this->SeasonMemberships->find()
-            ->select(fn($q) => ['s' => $q->func()->sum('SeasonMemberships.total_cost')])
-            ->where(['SeasonMemberships.season_id' => $id, 'SeasonMemberships.is_cancelled' => false])->first()?->s ?? 0);
-
-        // What the club charged is not what the club kept. Two things stand
-        // between the two, and neither was on this screen before: money handed
-        // back, and the card processor's cut.
-        $finance       = new \App\Service\SeasonFinanceService();
-        $processorFees = $finance->processorFees($id);
-        $refundsTotal  = $finance->refunds($id);
-        // Owed to the governing body per swimmer, counted rather than entered.
-        $govCosts      = $finance->governingBodyCosts($id);
-        // Coaching and pool time the club can see coming but has not been
-        // invoiced for; kept apart from the expenses it has actually recorded.
-        $projected     = $finance->projectedCosts($id);
-        // Fees the governing body will charge for everybody not filed yet.
-        $projectedGov  = $finance->projectedGoverningBodyCosts($id);
-        // Meets falling inside the season bring their own books with them.
-        $meetTotals    = $finance->meetTotals($id);
-        // Restocking the store is a cost of the season it falls in.
-        $storeCosts    = $finance->storeCosts($id);
-
-        /*
-         * Revenue comes from the ledger: money in, less money back out, per source.
-         *
-         * It used to be inferred -- the price of every membership flagged paid, plus money the
-         * store took in -- and then a separate refunds total was subtracted from the result. Two
-         * adjustments for one event. Refunding a member in full removed the whole membership price
-         * from revenue *and* subtracted the refund, so the season lost twice what it handed back,
-         * and a partial refund was worse still: the price leaving revenue had nothing to do with
-         * the amount returned, so $50 given back cost the books $780.
-         *
-         * Nothing is subtracted after this. The subtraction already happened, once, where the
-         * money moved.
-         */
-        $fromLedger         = $finance->netReceived($id);
-        $revenueMemberships = $fromLedger['memberships'];
-        $revenueStore       = $fromLedger['store'];
-
-        // Memberships the club calls paid but holds no payment for. While revenue was counted from
-        // the paid flag this could not show up, because the flag was the revenue.
-        $paidUnrecorded = $finance->paidButUnrecorded($id);
-
-        // Before anything was handed back, for a screen that shows the subtraction rather than
-        // only its result.
-        $revenueGross     = round($revenueManual + $fromLedger['received'] + $meetTotals['revenues'], 2);
-        $refundsCounted   = round($fromLedger['refunded'], 2);
-        $revenueActual    = round($revenueGross - $refundsCounted, 2);
-        $revenueProjected = round($revenueManual + $projectedMemberships + $revenueStore + $meetTotals['revenues'], 2);
-
-        // Fees are counted once, as an expense. The revenue figures stay gross of
-        // them so the surplus cannot subtract the same money twice; `netReceived`
-        // is the same arithmetic seen from the bank's side, for reading only.
-        $feeTotal          = $processorFees['total'];
-        $govTotal          = $govCosts['total'];
-        $expenseWithFees   = round($expenseTotal + $feeTotal + $govTotal + $meetTotals['expenses'] + $storeCosts['expenses'], 2);
-        $netReceived       = round($revenueActual - $feeTotal, 2);
-        $surplusActual     = round($revenueActual - $expenseWithFees, 2);
-        $surplusProjected  = round($revenueProjected - $expenseWithFees - $projected['total'] - $projectedGov['total'], 2);
+        // The figures, shared with the assistant so the two can never disagree.
+        $this->set((new SeasonFinanceService())->summary($id));
 
         $expenseTypes = $this->fetchTable('ClubExpenseTypes')
             ->find('list', keyField: 'id', valueField: 'name')->toArray();
@@ -1336,17 +1273,13 @@ class SeasonManagerController extends AppController
 
         $lockState = $this->Seasons->financialLockState($season);
 
-        $this->set('paidUnrecorded', $paidUnrecorded);
-        $this->set('refundsCounted', $refundsCounted);
         $this->set(compact(
             'lockState',
-            'season', 'expenses', 'revenues',
-            'expenseTotal', 'revenueManual', 'revenueMemberships',
-            'revenueActual', 'revenueProjected', 'revenueGross',
-            'surplusActual', 'surplusProjected',
-            'expenseTypes', 'revenueTypes',
-            'processorFees', 'feeTotal', 'expenseWithFees', 'refundsTotal', 'netReceived', 'govCosts', 'govTotal', 'meetTotals', 'storeCosts',
-            'revenueStore', 'projected', 'projectedGov'
+            'season',
+            'expenses',
+            'revenues',
+            'expenseTypes',
+            'revenueTypes',
         ));
     }
 

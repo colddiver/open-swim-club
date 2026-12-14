@@ -27,8 +27,8 @@ press the button yourself. Once you save, the text is yours, as if you had typed
    encrypted and never shown again; to change it, paste a new one.
 4. **Press Test** on the connection. It sends one line and says which model answered, or what the
    provider said was wrong.
-5. **Choose a connection for each kind of task** under *Tasks*. A task left *Off* offers no AI
-   help at all.
+5. **Choose a connection for each kind of task** under *Tasks*, and switch on the ones the club
+   wants. A task switched off, or left without a connection, offers no AI help at all.
 
 There are three connections so that different tasks can use different models: a fast, inexpensive
 one for translation, a stronger one for reading documents, or a model the club runs itself where
@@ -80,5 +80,10 @@ nothing is saved until a person has read it.
 
 ## Turning it off
 
-Set every task to *Off*, or remove the keys. The screens go back to how they were, and nothing
-that was saved changes.
+Only a superuser can. At the top of the AI assistance settings, switch off **AI features are on**
+and save: every AI button and the assistant disappear for everyone, and nothing more is sent to a
+provider. To stop one kind of task only, switch it off in its row under *Tasks*.
+
+Switching off keeps the connections, keys, models and limits, so switching back on puts everything
+as it was. The screens go back to how they were without AI, and nothing that was saved changes.
+To end it for good, remove the keys as well.

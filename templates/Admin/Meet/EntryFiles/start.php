@@ -17,25 +17,27 @@ $this->assign('title', $title ?? '');
             <?= __('In a hurry, the club often enters swimmers before they have paid. Once the entry file is submitted, the club owes the host for each of them whether they pay or not. Entry Files shows who still owes before you download the file.') ?>
         </div>
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('The host’s meet package') ?></div>
+            <div class="card-header fw-semibold"><?= __('The host’s files') ?></div>
             <div class="card-body">
                 <p class="small mb-2">
-                    <?= __('As you downloaded it: the zip, or the file ending in .ev3 or .hyv (some browsers add .txt). Only the events file and the meet’s document are kept from it.') ?>
+                    <?= __('As you downloaded them, all at once: the events file (.ev3 or .hyv; some browsers add .txt), the meet package, or the zip they came in. The meet is found, or made, from the events file.') ?>
                 </p>
                 <?= $this->Form->create(null, ['url' => ['action' => 'start'], 'type' => 'file']) ?>
-                <div class="row g-2 align-items-end">
-                    <div class="col-sm-8">
-                        <?= $this->Form->control('meet_package', [
-                            'type' => 'file',
-                            'label' => __('Meet package'),
-                            'accept' => '.zip,.ev3,.hyv,.txt',
-                            'required' => true,
-                        ]) ?>
-                    </div>
-                    <div class="col-sm-4">
-                        <?= $this->Form->button(__('Read the package'), ['class' => 'btn btn-primary mb-3']) ?>
-                    </div>
-                </div>
+                <?= $this->Form->control('kind', [
+                    'type' => 'radio',
+                    'label' => __('What is this meet for?'),
+                    'default' => 'real',
+                    'escape' => false,
+                    'options' => [
+                        'real' => h(__('A real meet')) . '<span class="d-block small text-muted">'
+                            . h(__('The club enters its swimmers, and the entry file goes to the governing body.')) . '</span>',
+                        'test' => h(__('A test meet')) . '<span class="d-block small text-muted">'
+                            . h(__('To try the whole workflow before a real meet depends on it: a new meet named TEST, which only the club’s executives see on the home page and can register for, paid by the card processor’s test card. End the test from the meet’s page and it is deleted with everything attached to it.'))
+                            . '</span>',
+                    ],
+                ]) ?>
+                <?= $this->element('meet_files/dropzone', ['id' => 'start-drop', 'submit' => false]) ?>
+                <?= $this->Form->button(__('Read the package'), ['class' => 'btn btn-primary']) ?>
                 <?= $this->Form->end() ?>
             </div>
         </div>

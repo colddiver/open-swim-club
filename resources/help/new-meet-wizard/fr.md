@@ -55,18 +55,24 @@ courriel du responsable, et la règle d'âge. Cette dernière mérite réflexion
 est le choix habituel, mais une compétition qui répartit selon l'âge à la date de début placera les
 nageurs dans d'autres catégories.
 
-Pour une compétition organisée par un autre club, commencez par la case du haut, **Partir de la
-trousse de compétition de l'hôte** : choisissez la trousse telle que vous l'avez téléchargée (le
-zip, ou le `.ev3`, avec ou sans le `.txt` qu'ajoute un navigateur). L'assistant remplit ce que le
-fichier de l'hôte indique, marque les champs qu'il a remplis et propose la valeur du fichier sous
+Pour une compétition organisée par un autre club, commencez par la case du haut, **Partir des
+fichiers de l'hôte** : déposez-y les fichiers de l'hôte tels que vous les avez téléchargés,
+plusieurs à la fois (le fichier d'épreuves, `.ev3` avec ou sans le `.txt` qu'ajoute un navigateur;
+la trousse de compétition, PDF ou Word; ou le zip qui les contient). L'assistant remplit ce que le
+premier fichier d'épreuves indique, marque les champs qu'il a remplis et propose la valeur du fichier sous
 tout champ qui indiquait déjà autre chose. Les limites de l'hôte sur le nombre d'épreuves par nageur
 deviennent des règles à l'étape Règles d'inscription, et les étapes Sessions et Épreuves sont
-sautées : les deux sont créées à partir du fichier à l'enregistrement. Un PDF dans le zip est joint
-comme document de la compétition. Vérifiez la date limite : le fichier donne celle de l'hôte, au
+sautées : les deux sont créées à partir du fichier à l'enregistrement, et de chaque autre fichier
+d'épreuves (celui d'un autre jour, par exemple). Chaque document est conservé avec la compétition; le
+plus récent est son document. Les fichiers reçus sont listés sous la case, chacun avec un bouton
+pour le retirer. Choisir deux fois le même fichier est refusé. Vérifiez la date limite : le fichier donne celle de l'hôte, au
 moment où il a été produit, et le club a besoin de la sienne, plus tôt.
 
-Dans l'assistant de modification, la même case s'intitule **Comparer avec la trousse de compétition
-de l'hôte** : elle ne change rien d'elle-même, propose la valeur du fichier partout où la
+Dans l'assistant de modification, la même case s'intitule **Les fichiers de l'hôte**, avec les
+fichiers de la compétition listés dessous, comme dans Fichiers d’inscriptions : un fichier déjà
+reçu est refusé, et une nouvelle version d'un fichier est conservée à côté jusqu'à ce que vous
+choisissiez **Le remplacer** ou **Garder les deux**. Un fichier d'épreuves ne change rien de
+lui-même : il propose la valeur du fichier partout où la
 compétition diffère, et enregistre les épreuves nouvelles ou corrigées avec la compétition. Tout le
 reste que le fichier indique autrement, comme ses limites et ses frais, est présenté dans Fichiers
 d’inscriptions après l'enregistrement.
@@ -105,6 +111,12 @@ d'autre.
 - **Un document numérisé** (un PDF sans texte) est lu comme des images de ses premières pages, ce
   qui demande un modèle qui lit les images; les mots viennent alors de la transcription du modèle.
   Seuls les PDF et les `.docx` sont lus, pas les `.doc` ni les `.xls`.
+
+- **Une compétition qui existe déjà** est lue de la même façon dans son éditeur : à l'étape 1,
+  **Lire le document de la compétition avec l'IA** lit le document qu'a la compétition, ou celui que
+  vous venez de téléverser, et propose ses valeurs sous chaque champ et ses propositions aux étapes
+  suivantes. Une trousse lue dans Fichiers d'inscriptions garde son document avec la compétition
+  pour cela.
 
 **Ce qui est envoyé au modèle :** le texte du document (ou les images des pages d'un document
 numérisé). Les documents de compétition sont publics; rien sur vos membres n'est envoyé.

@@ -25,6 +25,7 @@ $ageRuleLabels = [
     'age_on_specific_date' => __('Age on a specific date'),
 ];
 ?>
+<?= $this->element('meet_management/test_meet_notice', ['meet' => $meet]) ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
     <div class="d-flex gap-2">

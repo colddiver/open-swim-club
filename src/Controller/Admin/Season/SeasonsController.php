@@ -6,8 +6,11 @@ namespace App\Controller\Admin\Season;
 use App\Controller\AppController;
 use App\Model\Table\SeasonsTable;
 use App\Service\Ai\AiClient;
+use App\Service\Ai\AiRefusedException;
 use App\Service\Ai\AiSettings;
 use App\Service\Ai\AiUnavailableException;
+use App\Service\Ai\Assistant\Drafts;
+use App\Service\Ai\Assistant\Prepare\SeasonFromDescription;
 use App\Service\Ai\DocumentInput;
 use App\Service\Ai\Task\PoolScheduleExtraction;
 use App\Service\Ai\Task\SeasonDescription;
@@ -336,7 +339,23 @@ class SeasonsController extends AppController
             ->combine('id', fn($s) => $s->name . ' (' . ($s->start_date?->format('Y-m-d') ?? '?') . ')')
             ->toArray();
 
-        $this->set(compact('seasons'));
+        // Prepared by the assistant (prepare_season): the page filled in, for the person to check.
+        $prepared = [];
+        $ref = (string)$this->request->getQuery(Drafts::PARAM);
+        if ($ref !== '') {
+            $userId = (string)$this->request->getAttribute('identity')?->get('id');
+            $input = (new Drafts())->find($userId, $ref, 'prepare_season');
+            $prefill = $input !== null ? SeasonFromDescription::prefill($input) : null;
+            if (!is_array($prefill)) {
+                $this->Flash->warning(__('The assistant’s draft could not be found. Ask for it again.'));
+            } else {
+                $prepared = $prefill;
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->info(__('Filled in by the assistant. Check the template, the dates and the description, then continue: each change is shown before the wizard opens.'));
+            }
+        }
+
+        $this->set(compact('seasons', 'prepared'));
         $this->set('describes', $this->describes());
         $this->set('title', __('New Season'));
 
@@ -458,10 +477,12 @@ class SeasonsController extends AppController
                 $locales,
                 $userId,
             );
-        } catch (AiUnavailableException $e) {
-            Log::warning('Season description not read: ' . $e->getMessage());
+        } catch (AiUnavailableException | AiRefusedException $e) {
+            Log::warning('Season description not read: ' . AiClient::describe($e));
+            $why = mb_substr((string)($e->getPrevious()?->getMessage() ?: $e->getMessage()), 0, 300);
             // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
-            $this->Flash->warning(__('The model did not read the description, so the season is the template as it was. Make the changes in the wizard, or start again later.'));
+            $this->Flash->warning(__('The model did not read the description, so the season is the template as it was. Make the changes in the wizard, or start again later.')
+                . ' ' . __('It said: {0} (AI assistance › Run log has every call.)', $why));
 
             return $this->redirect('/admin/season/seasons/wizard/1');
         }

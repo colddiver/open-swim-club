@@ -705,6 +705,12 @@ class StripeService
             unset($data[StripeProbe::SETTING_KEY]);
         }
 
+        $sandboxPublishable = $value(SandboxStripe::PUBLISHABLE_SETTING);
+        if ($sandboxPublishable !== '' && !str_starts_with($sandboxPublishable, 'pk_test_')) {
+            $refused[] = __('The test-payment publishable key was not saved: it must start with pk_test_.');
+            unset($data[SandboxStripe::PUBLISHABLE_SETTING]);
+        }
+
         if ($expectedMode === 'live') {
             $messages = [
                 'stripe_secret_key' => __(

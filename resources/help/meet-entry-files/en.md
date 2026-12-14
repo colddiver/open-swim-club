@@ -13,10 +13,12 @@ hosts, so no other software is needed.
 
 ## Entering a meet somebody else hosts
 
-1. **Start the meet from the host's meet package.** On the first step of *New Meet*, choose the
-   package under **Start from the host's meet package**, as you downloaded it: the zip, or the file
-   ending in `.ev3` or `.hyv` (some browsers add `.txt`; leave it). Only the events file and the
-   meet's document (a PDF in the zip) are used; nothing else in the package is kept. The wizard fills
+1. **Start the meet from the host's files.** On the first step of *New Meet*, drop the host's files
+   on **Start from the host's files**, as you downloaded them and all at once: the events file
+   (ending in `.ev3` or `.hyv`; some browsers add `.txt`, leave it), the meet package (PDF or Word),
+   or the zip they came in. Hosts often publish the events file and the package as separate
+   downloads, and a meet over several days can have one of each per day. Only events files and
+   documents are used; nothing else in a zip is kept. The wizard fills
    in what the file says: the name, dates, pool and course, the age rule, the host's deadline and
    fee per swimmer, and marks the meet as one somebody else hosts, entered through the club. A field
    you had already filled in is not overwritten; the file's value is offered under it instead. The
@@ -29,13 +31,22 @@ hosts, so no other software is needed.
    extends its deadline does not always make the file again. Set the club's own, earlier deadline,
    so there is time to send the entries.
 
-   A meet that already exists takes the package on its **Entry Files** page (or on the first step
-   of its edit wizard). Reading it again after the host changes it adds and corrects events, and
+   A meet that already exists takes the host's files in **The host's files** on its **Entry Files**
+   page (or on the first step of its edit wizard), several at once. Reading an events file again after the host changes it adds and corrects events, and
    never removes one. Where the file says something else about the meet itself, the page lists the
    differences side by side, with a box to tick for each; nothing changes until you choose. The
    deadline and the fees start unticked, since the club's are often not the host's. A file whose
    dates are not the meet's (a day either side is allowed) is refused, since it is most likely
    another meet's; if the host moved the meet, change its dates first.
+
+   **The meet keeps every file it is given**, listed under the drop zone with who uploaded it and
+   when. A file the meet was given before, byte for byte, is refused, whatever its name, even once
+   it has been replaced or deleted. When the host publishes a corrected file, upload it: a file that
+   looks like a new version of one the meet has (the same name once marks such as *v2*, *final*,
+   *(1)* or a date are set aside, or mostly the same events, or nearly the same text) is kept beside
+   it, and the list asks **Does it replace it?** **Replace it** deletes the older file; **Keep both**
+   is for a file that is not a new version, such as the next day's. Nothing is replaced until you
+   say so. Deleting an events file does not delete the events it brought.
 
    **Age groups.** Many meets split an event into age groups under one number, each with a letter:
    `1A` is the 25 fly for girls 8 and under, `1B` the same for boys, `1C` girls 9–10. Each is an
@@ -85,6 +96,33 @@ somebody else's meet the club enters, with the file's dates, pool, course, age r
 and limits, its events, and the meet's document if the package had one. Tick **Publish it** for
 members to register on its page, or enter them yourself with **Enter swimmers**. Either way you land on the meet's Entry Files page, ready to
 download the entry file once swimmers are registered.
+
+## Trying it all first: a test meet
+
+Before a real meet depends on it, the whole workflow can be tried on a **test meet**: made from a
+real meet package, registered for online, entered by hand, paid by card and by hand, and exported
+as an entry file, with no money moving and nothing reaching the members.
+
+On *Enter a meet from its package*, choose **A test meet**, then the package. A new meet is made
+from the file, named **TEST –** and the meet's name; the real meet, if it is already here, is not
+touched.
+
+- **Who sees it.** The club's executives find it on their home page, and only they can register for
+  it, members or not. Administrators open it from the admin screens. It is not on the meets page,
+  in banners, or anywhere else members or the public see.
+- **Paying by card** goes to the card processor's sandbox. It needs both test keys in *Site
+  Settings → Payments (Stripe)*: the test-payment key (`sk_test_…`) and the test-payment publishable key
+  (`pk_test_…`). Without them a test meet refuses card payments; it never uses the live keys. Pay
+  with the test card `4242 4242 4242 4242`, any future date and any CVC.
+- **Emails** go as usual, with **[TEST]** before the subject.
+- **Money.** Its payments, by card or by hand, are recorded as real ones are, so the test is real,
+  and left out of the season's finances, the payments list and the processor checks.
+- **The entry file** is named `TEST-…sd3`. Do not upload it to the governing body.
+- **Its dates** are the package's. If the registration deadline has passed, change it in the meet's
+  *Edit* to try registering.
+
+When you are done, press **End the test** on the meet's page: the meet is deleted with its swimmers,
+entries, payments and everything else attached to it.
 
 ## Collecting from swimmers the club entered
 

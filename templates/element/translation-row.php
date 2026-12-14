@@ -13,8 +13,8 @@
  * @var int|null  $maxlength   Max characters (default: null = unlimited)
  * @var string[]  $configuredLocales  Available from AppController (e.g. ['en','fr'])
  *
- * When AI translation is connected (Docs/ai-assistance.md, section 4.1), each field in a language
- * other than the first gets a Translate button, and webroot/js/ai-translate.js adds the form's
+ * When AI translation is connected (Docs/ai-assistance.md, section 4.1), each field gets a
+ * Translate button, from whichever language has text, and webroot/js/ai-translate.js adds the form's
  * *Translate empty fields* button above the first row. Every input carries `data-ai-field`,
  * `data-ai-locale` and `data-ai-type` either way; they cost nothing with AI off.
  */
@@ -52,9 +52,12 @@ $aiAttrs = fn(string $locale): string => sprintf(
         'helpUrl' => $this->Url->build('/help/translating-with-ai'),
         'csrf' => (string)$this->getRequest()->getAttribute('csrfToken'),
         'reference' => $locales[0],
+        // The language the person works in, which a field is translated from when it has text.
+        'preferred' => substr(\Cake\I18n\I18n::getLocale(), 0, 2),
         'languages' => array_combine($locales, array_map($languageName, $locales)),
         'strings' => [
-            'formButton' => __('Translate empty fields from {0}'),
+            'formButton' => __('Translate empty fields'),
+            'formButtonTitle' => __('Each empty field is translated from a language in which it has text, the one you work in first.'),
             'howItWorks' => __('How this works'),
             'fieldButton' => __('Translate'),
             'fieldTitle' => __('Translate this field from {0}'),
@@ -63,7 +66,8 @@ $aiAttrs = fn(string $locale): string => sprintf(
             'filledOne' => __('1 field filled. Review it before saving.'),
             'filledMany' => __('{0} fields filled. Review them before saving.'),
             'nothingEmpty' => __('Every field already has a translation. To replace one, use the Translate button beside it.'),
-            'nothingToTranslate' => __('There is nothing to translate: the fields in the reference language are empty.'),
+            'nothingToTranslate' => __('There is nothing to translate yet: write the text in one language first.'),
+            'nothingToTranslateField' => __('There is nothing to translate yet: write this field in another language first.'),
             'marker' => __('Machine translation: review before saving'),
             'notice' => __('Some fields were translated by AI. Read them before you save.'),
             'update' => __('Update {0} to match this change'),
@@ -85,7 +89,7 @@ endif; ?>
             <label for="<?= $inputId ?>" class="form-label fw-semibold">
                 <?= h($label) ?><?= $langBadge ?><?= $requiredStar ?>
             </label>
-            <?php if ($aiTranslatable && $locale !== $locales[0]): ?>
+            <?php if ($aiTranslatable): ?>
             <button type="button" class="btn btn-link btn-sm py-0 ms-auto" data-ai-translate-one="<?= $inputId ?>" hidden>
                 <i class="bi bi-translate me-1" aria-hidden="true"></i><span></span>
             </button>

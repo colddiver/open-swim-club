@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Controller\Admin\Meet;
 
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\MeetFiles;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
 use Cake\Datasource\ConnectionManager;
@@ -191,6 +192,65 @@ class MeetPackageWizardTest extends AppTestCase
         $this->assertSame([2, 3], $this->sessionsAndEvents($id), 'saving the meet again keeps its program');
     }
 
+    /**
+     * The host's files arrive separately, one per day: every one is kept with the meet, and each
+     * further events file brings its day's events when the meet is saved.
+     */
+    #[WithoutErrorHandler]
+    public function testANewMeetTakesEveryFileOfTheHost(): void
+    {
+        $this->post('/admin/meet/meets/wizard-read-package', ['meet_package' => self::upload(self::zip(true), 'Meet Events.zip')]);
+        $this->keepSession();
+        $first = json_decode((string)$this->_response->getBody(), true);
+        $this->assertCount(1, $first['docs']);
+        $this->assertCount(2, $first['hashes'], 'the .hyv beside the .ev3 is the same events, not another file');
+
+        $dayTwo = explode("\r\n", self::ev3())[0] . "\r\n"
+            . "4;4;F;1;I;F;0;109;100;B;0;;;N;0;;;;;;;3;4;2;09:00AM;S;6;5;2;0*>\r\n";
+        $this->post('/admin/meet/meets/wizard-read-package', [
+            'meet_package' => self::upload($dayTwo, 'Day 2.ev3'),
+            'seen' => implode(',', $first['hashes']),
+        ]);
+        $this->keepSession();
+        $second = json_decode((string)$this->_response->getBody(), true);
+        $this->assertCount(1, $second['events']);
+
+        $this->post('/admin/meet/meets/wizard-read-package', [
+            'meet_package' => self::upload($dayTwo, 'Day 2 (1).ev3'),
+            'seen' => implode(',', array_merge($first['hashes'], $second['hashes'])),
+        ]);
+        $this->keepSession();
+        $again = json_decode((string)$this->_response->getBody(), true);
+        $this->assertSame([], $again['events']);
+        $this->assertStringContainsString('a file already chosen here', $again['duplicates'][0]);
+
+        $step1 = [
+            '_translations' => ['en' => ['name' => self::NAME]],
+            '_events_token' => $first['token'],
+            '_events_more' => $second['events'][0]['token'],
+            '_pkg_dir' => $first['dir'],
+            '_pkg_file' => $first['file'],
+            'has_club_registration' => '0',
+        ];
+        foreach ($first['fields'] as $name => $value) {
+            if (!str_starts_with($name, '_translations')) {
+                $step1[$name] = str_replace('T', ' ', $value);
+            }
+        }
+        $step1 += ['place_type_id' => '1', 'place_id' => '', 'registration_change_deadline' => '', 'manager_name' => '', 'manager_email' => ''];
+        $this->post('/admin/meet/meets/wizard/1', $step1 + ['_wizard_action' => 'create']);
+        $this->keepSession();
+
+        $id = (int)TableRegistry::getTableLocator()->get('Meets')->find()
+            ->innerJoin(['t' => 'content_translations'], ['t.model' => 'Meets', 't.foreign_key = Meets.id', 't.field' => 'name', 't.content' => self::NAME])
+            ->firstOrFail()->get('id');
+        $files = (new MeetFiles())->current($id);
+        $this->assertSame(['Meet Events.ev3', 'Day 2.ev3', 'Meet Package.pdf'], array_map(fn($f) => $f->name, $files));
+        $this->assertSame([], array_filter(array_map(fn($f) => $f->suggests_replacing_id, $files)), 'another day is not a new version');
+        $this->assertSame(4, $this->sessionsAndEvents($id)[1], 'day 2’s event is added to day 1’s three');
+        $this->assertSame($first['dir'], TableRegistry::getTableLocator()->get('Meets')->get($id)->get('meet_package_dir'));
+    }
+
     /** @return array{0: int, 1: int} */
     private function sessionsAndEvents(int $meetId): array
     {
@@ -213,10 +273,10 @@ class MeetPackageWizardTest extends AppTestCase
         ]);
         $c->insert('content_translations', ['model' => 'Meets', 'foreign_key' => self::MEET, 'field' => 'name', 'locale' => 'en', 'content' => self::NAME]);
 
-        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3.txt')]);
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['files' => [self::upload(self::ev3(), 'Meet Events.ev3.txt')]]);
         $this->keepSession();
         $this->assertRedirectContains('/admin/meet/entry-files/index/' . self::MEET);
-        $this->assertFlashMessage('Read 3 events from the host’s file: 3 added, 0 updated, 0 already right.');
+        $this->assertFlashMessage('Meet Events.ev3: Read 3 events from the host’s file: 3 added, 0 updated, 0 already right.');
         $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
         $this->assertSame([2, 'age_on_start_date'], [$meet->get('swim_course_id'), $meet->get('age_rule')], 'reading the events changes no detail of the meet');
 
@@ -239,7 +299,7 @@ class MeetPackageWizardTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testInAHurryAMeetIsMadeFromThePackageAlone(): void
     {
-        $this->post('/admin/meet/entry-files/start', ['meet_package' => self::upload(self::zip(true), 'Meet Events.zip')]);
+        $this->post('/admin/meet/entry-files/start', ['files' => [self::upload(self::zip(true), 'Meet Events.zip')]]);
         $this->keepSession();
         $this->assertRedirectContains('/admin/meet/entry-files/match/');
         $token = basename((string)$this->_response->getHeaderLine('Location'));
@@ -277,7 +337,7 @@ class MeetPackageWizardTest extends AppTestCase
     {
         $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
 
-        $this->post('/admin/meet/entry-files/start', ['meet_package' => self::upload(self::ev3(), 'Meet Events.ev3.txt')]);
+        $this->post('/admin/meet/entry-files/start', ['files' => [self::upload(self::ev3(), 'Meet Events.ev3.txt')]]);
         $this->keepSession();
         $token = basename((string)$this->_response->getHeaderLine('Location'));
         $this->get('/admin/meet/entry-files/match/' . $token);
@@ -295,11 +355,54 @@ class MeetPackageWizardTest extends AppTestCase
     }
 
     #[WithoutErrorHandler]
+    public function testTheHostsFilesArriveTogetherAndOnlyOnce(): void
+    {
+        $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
+        $url = '/admin/meet/entry-files/import-events/' . self::MEET;
+        $pdf = "%PDF-1.4\n% one\n%%EOF\n";
+        $this->post($url, ['files' => [
+            self::upload(self::ev3(), 'Meet Events.ev3'),
+            self::upload($pdf, 'Meet Package.pdf'),
+        ]]);
+        $this->keepSession();
+        $this->assertFlashMessageAt(0, 'Meet Events.ev3: Read 3 events from the host’s file: 3 added, 0 updated, 0 already right.');
+        $this->assertFlashMessageAt(1, 'Meet Package.pdf is kept with the meet.');
+        $files = new MeetFiles();
+        $this->assertSame(['Meet Events.ev3', 'Meet Package.pdf'], array_map(fn($f) => $f->name, $files->current(self::MEET)));
+        $this->assertNotEmpty(TableRegistry::getTableLocator()->get('Meets')->get(self::MEET)->meet_package_file);
+
+        $this->post($url, ['files' => [self::upload(self::ev3(), 'Meet Events (1).ev3')]]);
+        $this->keepSession();
+        $this->assertFlashMessageContains('is not taken: it is the same file as Meet Events.ev3');
+
+        $this->post($url, ['files' => [self::upload("%PDF-1.4\n% two\n%%EOF\n", 'Meet Package v2.pdf')]]);
+        $this->keepSession();
+        $this->assertFlashMessageContains('Meet Package v2.pdf looks like a new version of Meet Package.pdf');
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->keepSession();
+        $this->assertResponseContains('Does it replace it?');
+
+        $newer = array_values(array_filter($files->current(self::MEET), fn($f) => $f->name === 'Meet Package v2.pdf'))[0];
+        $this->post('/admin/meet/entry-files/replace-file/' . self::MEET . '/' . $newer->id);
+        $this->keepSession();
+        $this->assertSame(['Meet Events.ev3', 'Meet Package v2.pdf'], array_map(fn($f) => $f->name, $files->current(self::MEET)));
+
+        // The editor's drop zone refuses what the meet already has, before anything is stored.
+        $this->post('/admin/meet/meets/wizard-read-package', [
+            'meet_package' => self::upload($pdf, 'Meet Package.pdf'),
+            'meet_id' => self::MEET,
+        ]);
+        $body = json_decode((string)$this->_response->getBody(), true);
+        $this->assertSame([], $body['docs']);
+        $this->assertStringContainsString('the meet was given it before, as Meet Package.pdf', $body['duplicates'][0]);
+    }
+
+    #[WithoutErrorHandler]
     public function testAFileForOtherDatesIsNotReadIntoAMeet(): void
     {
         $this->insertMeet('2026-12-19 08:00:00', '2026-12-20 17:00:00');
 
-        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['files' => [self::upload(self::ev3(), 'Meet Events.ev3')]]);
         $this->assertRedirectContains('/admin/meet/entry-files/index/' . self::MEET);
         $this->assertFlashMessageContains('so nothing was read into it');
         $this->assertSame(0, TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => self::MEET])->count());
@@ -352,7 +455,7 @@ class MeetPackageWizardTest extends AppTestCase
         $this->get('/admin/meet/meets/view/' . self::MEET);
         $this->assertResponseNotContains('This meet is still tentative', 'no events yet: it may well be tentative');
 
-        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['files' => [self::upload(self::ev3(), 'Meet Events.ev3')]]);
         $this->keepSession();
         $this->get('/admin/meet/meets/view/' . self::MEET);
         $this->assertResponseContains('This meet is still tentative');
@@ -402,7 +505,7 @@ class MeetPackageWizardTest extends AppTestCase
     public function testTheClubEntersAMemberEventByEvent(): void
     {
         $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
-        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+        $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['files' => [self::upload(self::ev3(), 'Meet Events.ev3')]]);
         $this->keepSession();
         $this->insertMember();
         $events = TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()
@@ -540,7 +643,7 @@ class MeetPackageWizardTest extends AppTestCase
     {
         if (!TableRegistry::getTableLocator()->get('Meets')->exists(['Meets.id' => self::MEET])) {
             $this->insertMeet('2026-11-14 08:00:00', '2026-11-15 17:00:00');
-            $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['events_file' => self::upload(self::ev3(), 'Meet Events.ev3')]);
+            $this->post('/admin/meet/entry-files/import-events/' . self::MEET, ['files' => [self::upload(self::ev3(), 'Meet Events.ev3')]]);
             $this->keepSession();
             $this->insertMember();
             $c = ConnectionManager::get('test');
@@ -645,6 +748,11 @@ class MeetPackageWizardTest extends AppTestCase
         }
         foreach (['meet_rule_groups', 'meet_fees'] as $table) {
             $c->deleteQuery($table)->where(['meet_id IN' => $meetIds])->execute();
+        }
+        // The host's files, and their copies on disk: deleted one by one, so each takes its folder.
+        $files = TableRegistry::getTableLocator()->get('MeetFiles');
+        foreach ($files->find()->where(['meet_id IN' => $meetIds])->all() as $file) {
+            $files->delete($file);
         }
         $swimmerIds = array_column($c->selectQuery('id', 'meet_swimmers')->where(['meet_id IN' => $meetIds])->execute()->fetchAll('num'), 0);
         if ($swimmerIds) {

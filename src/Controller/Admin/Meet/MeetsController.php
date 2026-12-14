@@ -6,6 +6,7 @@ namespace App\Controller\Admin\Meet;
 use App\Controller\AppController;
 use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
+use App\Model\Table\MeetFilesTable;
 use App\Model\Table\MeetsTable;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiUnavailableException;
@@ -18,6 +19,7 @@ use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetDocumentProposals;
 use App\Service\MeetEntries\MeetDocumentText;
 use App\Service\MeetEntries\MeetEventsImport;
+use App\Service\MeetEntries\MeetFiles;
 use App\Service\MeetEntries\MeetMatches;
 use App\Service\MeetEntries\MeetPackage;
 use App\Service\MeetEntries\PendingEventsFiles;
@@ -616,20 +618,7 @@ class MeetsController extends AppController
             ->orderBy(['SwimGenders.id' => 'ASC'])
             ->all();
 
-        $documentProposals = null;
-        if (
-            $this->documentReading($wizardData) !== null
-            && in_array($step, MeetDocumentProposals::STEPS, true)
-            && !isset($wizardData['ai']['done'][$step])
-        ) {
-            $panel = (new MeetDocumentProposals($wizardData['ai']['reading']))->panel($step, $wizardData);
-            if ($panel['items'] !== [] || $panel['warnings'] !== []) {
-                $documentProposals = $panel + [
-                    'document' => (string)($wizardData['ai']['document'] ?? ''),
-                    'scanned' => !empty($wizardData['ai']['scanned']),
-                ];
-            }
-        }
+        $documentProposals = $this->documentProposals($wizardData, $step);
 
         $this->set(compact(
             'step',
@@ -1100,6 +1089,8 @@ class MeetsController extends AppController
         $this->request->getSession()->delete('MeetWizard');
         $this->Flash->success(__('The meet has been created successfully.'));
 
+        $this->filesFromWizard((int)$meetId, $data);
+
         return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
     }
 
@@ -1232,6 +1223,17 @@ class MeetsController extends AppController
             unset($postData['meet_package_file']);
 
             $wizardData["step{$step}"] = $postData;
+            if (in_array($action, ['ai_apply', 'ai_dismiss'], true)) {
+                // As in the new-meet wizard: the document's proposals merged beside what is there,
+                // or put away, and the step shown again to be reviewed and saved.
+                if ($action === 'ai_apply' && $this->documentReading($wizardData) !== null) {
+                    $wizardData = (new MeetDocumentProposals($wizardData['ai']['reading']))->apply($step, $wizardData);
+                }
+                $wizardData['ai']['done'][$step] = $action;
+                $cakeSession->write($sessionKey, $wizardData);
+
+                return $this->redirect($wizardBase . '/' . $step);
+            }
             $cakeSession->write($sessionKey, $wizardData);
 
             // Recompute after possibly changing step1 hosting-type radios.
@@ -1321,13 +1323,30 @@ class MeetsController extends AppController
         // Compute locks fresh (never stale from session)
         $locks = $this->_computeLocks($meetId);
         $wizardData['_locks'] = $locks;
+        $documentProposals = $this->documentProposals($wizardData, $step);
+        $meetFiles = $step === 1 ? (new MeetFiles())->current($meetId) : [];
 
         $this->set(compact(
-            'step', 'totalSteps', 'activeSteps', 'wizardData', 'wizardBase',
-            'swimCourses', 'placeTypes', 'places', 'placesWithLanes', 'swimEvents',
-            'swimStrokes', 'swimGenders',
-            'storeProducts', 'meetRoles',
-            'editMeet', 'meetId', 'isEditWizard', 'locks'
+            'step',
+            'totalSteps',
+            'activeSteps',
+            'wizardData',
+            'wizardBase',
+            'swimCourses',
+            'placeTypes',
+            'places',
+            'placesWithLanes',
+            'swimEvents',
+            'swimStrokes',
+            'swimGenders',
+            'storeProducts',
+            'meetRoles',
+            'editMeet',
+            'meetId',
+            'meetFiles',
+            'isEditWizard',
+            'locks',
+            'documentProposals',
         ));
 
         $this->viewBuilder()->setTemplate('edit_wizard');
@@ -1365,29 +1384,89 @@ class MeetsController extends AppController
 
         $body = [
             'fields' => [], 'summary' => null, 'token' => null, 'dir' => null, 'file' => null,
-            'ignored' => $package['ignored'],
+            'ignored' => $package['ignored'], 'docs' => [], 'events' => [], 'duplicates' => [], 'hashes' => [],
         ];
-        $document = $package['document'];
-        if ($document !== null) {
-            $stored = $this->storePackageDocument($document['name'], $document['extension'], $document['bytes']);
-            if ($stored !== null) {
-                [$body['dir'], $body['file']] = $stored;
+        // An identical file is refused: one this page has already taken (`seen`, the fingerprints it
+        // holds), or, in the meet's editor, one the meet was ever given.
+        $seen = array_filter(explode(',', (string)$this->request->getData('seen')));
+        $meetId = (int)$this->request->getData('meet_id');
+        $files = new MeetFiles();
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
+        foreach ($package['files'] as $item) {
+            $sha = hash('sha256', $item['bytes']);
+            $earlier = $meetId > 0 ? $files->duplicateOf($meetId, $sha) : null;
+            if (in_array($sha, $seen, true) || $earlier !== null) {
+                $body['duplicates'][] = $earlier !== null
+                    ? __('{0} is not taken: the meet was given it before, as {1}.', $item['name'], $earlier->name)
+                    : __('{0} is not taken: it is a file already chosen here.', $item['name']);
+                continue;
             }
-        }
-        if ($package['events'] !== null) {
-            $pending = new PendingEventsFiles($this->request->getSession());
-            $token = $pending->put($package['events']['name'], $package['events']['bytes']);
+            $seen[] = $sha;
+            $body['hashes'][] = $sha;
+            if ($item['kind'] === MeetFilesTable::DOCUMENT) {
+                $extension = strtolower(pathinfo($item['name'], PATHINFO_EXTENSION));
+                $stored = $this->storePackageDocument($item['name'], $extension, $item['bytes']);
+                if ($stored !== null) {
+                    $body['docs'][] = [
+                        'dir' => $stored[0], 'file' => $stored[1], 'name' => $item['name'], 'sha256' => $sha,
+                    ];
+                }
+                continue;
+            }
+            $token = $pending->put($item['name'], $item['bytes']);
             $file = $pending->read($token);
-            if ($file !== null) {
-                $proposal = (new MeetDetailsFromFile())->proposal($file);
-                $body['token'] = $token;
-                $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
-                $body['fields'] = MeetDetailsFromFile::wizardFields($proposal, $locales);
-                $body['summary'] = $this->packageSummary($proposal);
+            if ($file === null) {
+                $pending->forget($token);
+                continue;
             }
+            $proposal = (new MeetDetailsFromFile())->proposal($file);
+            $body['events'][] = [
+                'token' => $token,
+                'name' => $item['name'],
+                'sha256' => $sha,
+                'fields' => MeetDetailsFromFile::wizardFields($proposal, $locales),
+                'summary' => $this->packageSummary($proposal),
+            ];
+        }
+        // The first of each, as the page has always read them.
+        if ($body['docs'] !== []) {
+            ['dir' => $body['dir'], 'file' => $body['file']] = $body['docs'][0];
+        }
+        if ($body['events'] !== []) {
+            $first = $body['events'][0];
+            $body['token'] = $first['token'];
+            $body['fields'] = $first['fields'];
+            $body['summary'] = $first['summary'];
         }
 
         return $json($body);
+    }
+
+    /**
+     * The meet document's proposals for a step, for the panel above it; null when there are none.
+     *
+     * @param array<string, mixed> $wizardData
+     * @return array<string, mixed>|null
+     */
+    private function documentProposals(array $wizardData, int $step): ?array
+    {
+        if (
+            $this->documentReading($wizardData) === null
+            || !in_array($step, MeetDocumentProposals::STEPS, true)
+            || isset($wizardData['ai']['done'][$step])
+        ) {
+            return null;
+        }
+        $panel = (new MeetDocumentProposals($wizardData['ai']['reading']))->panel($step, $wizardData);
+        if ($panel['items'] === [] && $panel['warnings'] === []) {
+            return null;
+        }
+
+        return $panel + [
+            'document' => (string)($wizardData['ai']['document'] ?? ''),
+            'scanned' => !empty($wizardData['ai']['scanned']),
+        ];
     }
 
     /**
@@ -1430,10 +1509,19 @@ class MeetsController extends AppController
         if (!$client->isEnabled('extraction')) {
             return $json(['ai' => 'off']);
         }
+        // From the edit wizard, the meet's own document counts as this page's, and the reading is
+        // kept with that meet's copy of the wizard.
+        $meetId = (int)$this->request->getData('meet_id');
+        $currentDir = null;
+        $sessionKey = 'MeetWizard';
+        if ($meetId > 0) {
+            $currentDir = (string)$this->fetchTable('Meets')->get($meetId)->get('meet_package_dir');
+            $sessionKey = 'MeetWizardEdit.' . $meetId;
+        }
         [$file, $dir] = $this->packageFromWizard([
             '_pkg_dir' => (string)$this->request->getData('dir'),
             '_pkg_file' => (string)$this->request->getData('file'),
-        ]);
+        ], $currentDir);
         if ($file === null || $dir === null) {
             return $json(['ai' => 'unavailable', 'error' => __('That document is not one this page uploaded.')]);
         }
@@ -1472,7 +1560,7 @@ class MeetsController extends AppController
         }
 
         $session = $this->request->getSession();
-        $wizardData = (array)($session->read('MeetWizard') ?? []);
+        $wizardData = (array)($session->read($sessionKey) ?? []);
         $wizardData['ai'] = [
             'document' => $file,
             'dir' => $dir,
@@ -1480,7 +1568,7 @@ class MeetsController extends AppController
             'reading' => $reading,
             'done' => [],
         ];
-        $session->write('MeetWizard', $wizardData);
+        $session->write($sessionKey, $wizardData);
 
         $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
         $step1 = (new MeetDocumentProposals($reading))->step1($locales);
@@ -1627,6 +1715,10 @@ class MeetsController extends AppController
         $uploaded = (array)$session->read('MeetPackageUploads');
         $uploaded[] = $uuid;
         $session->write('MeetPackageUploads', array_slice($uploaded, -20));
+        // The name it was uploaded under, for the meet's list of files (MeetFiles::adopt()).
+        $names = array_slice((array)$session->read('MeetPackageNames'), -20, null, true);
+        $names[$uuid] = $original;
+        $session->write('MeetPackageNames', $names);
 
         return $stored;
     }
@@ -1729,22 +1821,96 @@ class MeetsController extends AppController
     {
         $dir = (string)($s1['_pkg_dir'] ?? '');
         $file = (string)($s1['_pkg_file'] ?? '');
+
+        return $this->wizardDocument($dir, $file, $currentDir) ? [$file, $dir] : [null, null];
+    }
+
+    /**
+     * Whether a document the page names is one it may: uploaded in this session (or the meet's
+     * own folder), and on disk where documents live.
+     */
+    private function wizardDocument(string $dir, string $file, ?string $currentDir = null): bool
+    {
         if ($dir === '' || $file === '') {
-            return [null, null];
+            return false;
         }
         $ours = $dir === $currentDir
             || in_array($dir, (array)$this->request->getSession()->read('MeetPackageUploads'), true);
-        if (
-            !$ours
-            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $dir) !== 1
-            || $file !== basename($file)
-            || !isset(self::PACKAGE_SIGNATURES[strtolower(pathinfo($file, PATHINFO_EXTENSION))])
-            || !is_file(WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS . $dir . DS . $file)
-        ) {
-            return [null, null];
+
+        return $ours
+            && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $dir) === 1
+            && $file === basename($file)
+            && isset(self::PACKAGE_SIGNATURES[strtolower(pathinfo($file, PATHINFO_EXTENSION))])
+            && is_file(WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS . $dir . DS . $file);
+    }
+
+    /**
+     * After a wizard has saved the meet: every host's file step 1 took, kept with the meet
+     * (MeetFiles). Its documents; its events files, the first of which eventsFromWizardFile()
+     * reads in as before, and each further one (another day's, say) read in here.
+     *
+     * @param array<string, mixed> $wizardData
+     */
+    private function filesFromWizard(int $meetId, array $wizardData): void
+    {
+        $s1 = (array)($wizardData['step1'] ?? []);
+        $files = new MeetFiles();
+        $outcomes = [];
+        $documents = [[(string)($s1['_pkg_dir'] ?? ''), (string)($s1['_pkg_file'] ?? '')]];
+        foreach (array_filter(explode('|', (string)($s1['_extra_docs'] ?? ''))) as $pair) {
+            $documents[] = explode('/', $pair, 2) + [1 => ''];
+        }
+        $meet = $this->fetchTable('Meets')->get($meetId);
+        assert($meet instanceof Meet);
+        $names = (array)$this->request->getSession()->read('MeetPackageNames');
+        foreach ($documents as [$dir, $file]) {
+            if ($this->wizardDocument($dir, $file, $meet->meet_package_dir)) {
+                $name = (string)($names[$dir] ?? $file);
+                $outcomes[] = [$name, $files->adopt($meetId, $dir, $file, $name)];
+            }
         }
 
-        return [$file, $dir];
+        $hostedElsewhere = (string)($s1['is_externally_hosted'] ?? '0') === '1';
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $main = (string)($s1['_events_token'] ?? '');
+        $more = array_values(array_filter(explode(',', (string)($s1['_events_more'] ?? ''))));
+        foreach ($hostedElsewhere ? array_merge([$main], $more) : [] as $token) {
+            $bytes = $pending->bytes($token);
+            if ($bytes === null) {
+                continue;
+            }
+            $isMain = $token === $main;
+            $read = null;
+            if (!$isMain) {
+                $read = $pending->read($token);
+                $pending->forget($token);
+                if ($read === null || !MeetMatches::datesFit($meet, (new MeetDetailsFromFile())->proposal($read))) {
+                    // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                    $this->Flash->warning(__('{0} is for other dates than this meet’s, so its events were not read in.', $bytes['name']));
+                    continue;
+                }
+            }
+            $outcome = $files->add($meetId, MeetFilesTable::EVENTS, $bytes['name'], $bytes['bytes']);
+            $outcomes[] = [$bytes['name'], $outcome];
+            if ($read !== null && $outcome['file'] !== null) {
+                $summary = MeetEventsImport::summary($read, (new MeetEventsImport($meet))->apply($read));
+                $this->Flash->success(__('{0}: {1}', $bytes['name'], $summary['done']));
+                foreach ($summary['warnings'] as $warning) {
+                    $this->Flash->warning($warning);
+                }
+            }
+        }
+        $files->syncDocument($meetId);
+
+        foreach ($outcomes as [$name, $outcome]) {
+            if ($outcome['duplicate'] !== null) {
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->warning(__('{0} is not taken: the meet was given it before, as {1}.', $name, $outcome['duplicate']->name));
+            } elseif ($outcome['suggests'] !== null) {
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->warning(__('{0} looks like a new version of {1}. Say whether it replaces it in the meet’s files, on Entry Files or the first step of the meet’s editor: both are kept until you do.', $name, $outcome['suggests']->name));
+            }
+        }
     }
 
     /**
@@ -2515,6 +2681,8 @@ class MeetsController extends AppController
 
         $this->request->getSession()->delete($sessionKey);
         $this->Flash->success(__('The meet has been updated successfully.'));
+
+        $this->filesFromWizard((int)$meetId, $data);
 
         return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
     }

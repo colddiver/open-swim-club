@@ -10,14 +10,20 @@ bouton Enregistrer du formulaire.
 > que si un superutilisateur a branché un modèle pour la traduction (voir
 > [Assistance IA](/help/ai-assistance)).
 
+## Écrire dans la langue de votre choix
+
+La traduction fonctionne dans les deux sens. Rédigez un formulaire en français et faites remplir
+l'anglais, ou l'inverse : chaque champ est traduit à partir d'une langue dans laquelle il a du
+texte, d'abord celle dans laquelle vous utilisez le site.
+
 ## Remplir les champs vides
 
-Au-dessus du premier champ en plusieurs langues, appuyez sur **Traduire les champs vides à partir
-du texte en anglais** (ou dans la langue que le club place en premier).
+Au-dessus du premier champ en plusieurs langues, appuyez sur **Traduire les champs vides**.
 
-- Chaque champ qui a du texte en anglais et rien en français est traduit et rempli.
-- **Un champ qui contient déjà du français n'est pas touché**, même s'il n'est plus à jour. Ce
-  bouton n'écrase jamais ce que vous avez tapé.
+- Chaque champ vide dont la ligne a du texte dans une autre langue est traduit et rempli : le
+  français à partir de l'anglais, l'anglais à partir du français, selon le côté où vous avez écrit.
+- **Un champ qui contient déjà du texte n'est pas touché**, même s'il n'est plus à jour. Ce bouton
+  n'écrase jamais ce que vous avez tapé.
 - Les adresses web ne sont jamais traduites.
 
 Chaque champ rempli porte la mention *Traduction automatique : à relire avant d'enregistrer*, et le
@@ -27,16 +33,18 @@ convient tel quel peut simplement être enregistré.
 
 ## Traduire de nouveau un champ
 
-Chaque champ en français a son propre bouton **Traduire** à côté de son libellé. Il traduit ce champ
-à partir de l'anglais même s'il contient déjà du texte, après vous avoir demandé de confirmer : vous
-pouvez ainsi repartir de zéro sur une traduction qui ne vous plaît pas.
+Chaque champ a son propre bouton **Traduire** à côté de son libellé. Il traduit ce champ à partir de
+l'autre langue même s'il contient déjà du texte, après vous avoir demandé de confirmer : vous
+pouvez ainsi repartir de zéro sur une traduction qui ne vous plaît pas. Son infobulle indique la
+langue à partir de laquelle il traduit.
 
-## Garder le français à jour avec l'anglais
+## Garder les langues à jour l'une avec l'autre
 
-Lorsque vous modifiez un champ en anglais dont le français est déjà rempli, le champ en français
-propose **Mettre à jour le texte en français selon cette modification**. Il envoie l'anglais avant et après votre modification avec le
-français actuel, et ne change que ce que votre modification a changé : le reste du texte français,
-que quelqu'un a choisi, reste tel quel. Relisez le résultat comme n'importe quelle traduction.
+Lorsque vous modifiez un champ dont l'autre langue est déjà remplie, l'autre champ propose par
+exemple **Mettre à jour le texte en anglais selon cette modification**, ou en français si vous avez
+modifié l'anglais. Il envoie votre texte avant et après la modification avec la traduction
+actuelle, et ne change que ce que votre modification a changé : le reste du texte, que quelqu'un a
+choisi, reste tel quel. Relisez le résultat comme n'importe quelle traduction.
 
 ## Avant d'enregistrer
 

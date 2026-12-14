@@ -7,6 +7,8 @@ use App\Service\Cms\MenuTree;
 use App\Service\Cms\SiteTokens;
 use App\Controller\Admin\ImpersonateController;
 use App\Lib\EncryptedSetting;
+use App\Service\Ai\AiSettings;
+use App\Service\Ai\Assistant\Assistant;
 use App\Service\AuditTrail;
 use App\Service\RefundService;
 use App\Service\RequestThrottle;
@@ -244,6 +246,15 @@ class AppController extends Controller
                     ->where(fn(QueryExpression $exp) => $exp->or([
                         'CmsWidgets.store_group_order_id IS' => null,
                         $exp->notExists($closedOrder),
+                    ]))
+                    // A banner for a test meet is shown to nobody (TestMeets).
+                    ->where(fn(QueryExpression $exp) => $exp->or([
+                        'CmsWidgets.meet_id IS' => null,
+                        $exp->notExists($this->fetchTable('Meets')->subquery()
+                            ->select(['one' => 1])
+                            ->where(fn(QueryExpression $e) => $e
+                                ->equalFields('Meets.id', 'CmsWidgets.meet_id')
+                                ->eq('Meets.is_test', true, 'boolean'))),
                     ]))
                     ->orderBy(['sort_order' => 'ASC'])
                     ->all();
@@ -1057,6 +1068,10 @@ class AppController extends Controller
         $this->set('adminSetupIssues', str_starts_with($prefix, 'Admin')
             ? \App\Service\AdminSetupChecks::all()
             : []);
+        // The assistant's panel, in either layout: superusers, executives and coaches, with a model
+        // connected for it. Who may use it is Assistant::mayUse(), as in config/permissions.php.
+        $this->set('assistantPanel', Assistant::mayUse($identity)
+            && AiSettings::load()->isEnabled('assistant'));
     }
 
     /**

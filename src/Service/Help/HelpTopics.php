@@ -174,6 +174,26 @@ class HelpTopics
         );
     }
 
+    /**
+     * A topic's Markdown in the best available language, without the passages that do not apply,
+     * or null: what the assistant reads (App\Service\Ai\Assistant\HelpTools).
+     */
+    public static function markdown(string $slug, string $locale): ?string
+    {
+        $source = self::source($slug, $locale);
+
+        return $source !== null ? self::withoutPassagesOff($source['markdown']) : null;
+    }
+
+    /**
+     * Markdown to HTML as a topic is rendered, author HTML stripped and unsafe links dropped: for
+     * the assistant's answers, which are a model's text.
+     */
+    public static function safeHtml(string $markdown): string
+    {
+        return self::toHtml($markdown);
+    }
+
     /** Is this a slug the manifest knows about? */
     public static function exists(string $slug): bool
     {

@@ -19,6 +19,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\MeetRuleGroupsTable&\Cake\ORM\Association\HasMany $MeetRuleGroups
  * @property \App\Model\Table\MeetSwimmersTable&\Cake\ORM\Association\HasMany $MeetSwimmers
  * @property \App\Model\Table\SwimTimeEntriesTable&\Cake\ORM\Association\HasMany $SwimTimeEntries
+ * @property \App\Model\Table\MeetFilesTable&\Cake\ORM\Association\HasMany $MeetFiles
  * @property \App\Model\Table\MeetExternalIdsTable&\Cake\ORM\Association\HasMany $MeetExternalIds
  * @property \App\Model\Table\MeetVolunteersTable&\Cake\ORM\Association\HasMany $MeetVolunteers
  * @property \App\Model\Table\MeetParticipantsTable&\Cake\ORM\Association\HasMany $MeetParticipants
@@ -129,6 +130,13 @@ class MeetsTable extends Table
             'foreignKey' => 'meet_id',
         ]);
 
+        // The host's files: deleted with the meet, each taking its folder (MeetFilesTable::afterDelete).
+        $this->hasMany('MeetFiles', [
+            'foreignKey'       => 'meet_id',
+            'dependent'        => true,
+            'cascadeCallbacks' => true,
+        ]);
+
         $this->hasMany('MeetVolunteers', [
             'foreignKey'       => 'meet_id',
             'dependent'        => true,
@@ -233,6 +241,10 @@ class MeetsTable extends Table
         $validator
             ->boolean('is_published')
             ->allowEmptyString('is_published');
+
+        $validator
+            ->boolean('is_test')
+            ->allowEmptyString('is_test');
 
         $validator
             ->scalar('meet_package_file')

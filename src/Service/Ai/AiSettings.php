@@ -21,7 +21,8 @@ use Throwable;
  * | `ai_connection_{n}_endpoint`     | base URL; empty is the vendor's default             |
  * | `ai_connection_{n}_model`        | default model                                       |
  * | `ai_connection_{n}_key`          | API key, encrypted                                  |
- * | `ai_category_{name}`             | JSON: connection, model, timeout, max_tokens, max_input_chars |
+ * | `ai_enabled`                     | `0` switches every AI feature off; absent is on      |
+ * | `ai_category_{name}`             | JSON: enabled, connection, model, timeout, max_tokens, max_input_chars |
  * | `ai_send_member_data`            | `1` lets member data be sent (the assistant only)   |
  * | `ai_connection_{n}_reads_images` | the type, endpoint and model whose image test passed |
  */
@@ -30,6 +31,12 @@ final class AiSettings
     public const MAX_CONNECTIONS = 3;
     public const CATEGORIES = ['translation', 'extraction', 'drafting', 'assistant'];
     public const MEMBER_DATA = 'ai_send_member_data';
+
+    /**
+     * The superuser's switch for all of it. Off keeps the connections and the tasks' settings, so
+     * switching it back on restores things as they were.
+     */
+    public const SWITCH = 'ai_enabled';
 
     /**
      * Per category: timeout in seconds, output tokens, input characters.
@@ -111,9 +118,10 @@ final class AiSettings
     }
 
     /**
-     * A category's settings: the connection number (null is off), a model override and the limits.
+     * A category's settings: its switch, the connection number (null is none), a model override and
+     * the limits. A category saved before the switch existed is on.
      *
-     * @return array{connection: int|null, model: string|null, timeout: int, max_tokens: int, max_input_chars: int}
+     * @return array{enabled: bool, connection: int|null, model: string|null, timeout: int, max_tokens: int, max_input_chars: int}
      */
     public function category(string $category): array
     {
@@ -131,15 +139,26 @@ final class AiSettings
         }
         $model = trim((string)($row['model'] ?? ''));
 
-        return ['connection' => $connection, 'model' => $model !== '' ? $model : null] + $limits;
+        return [
+            'enabled' => ($row['enabled'] ?? true) !== false,
+            'connection' => $connection,
+            'model' => $model !== '' ? $model : null,
+        ] + $limits;
     }
 
-    /** Whether a category has a working connection. */
+    /** Whether AI is switched on at all (the screen's main switch). */
+    public function isSwitchedOn(): bool
+    {
+        return (string)($this->stored[self::SWITCH] ?? '1') !== '0';
+    }
+
+    /** Whether a category is switched on, AI as a whole too, and has a working connection. */
     public function isEnabled(string $category): bool
     {
-        $n = $this->category($category)['connection'];
+        $row = $this->category($category);
 
-        return $n !== null && $this->connection($n) !== null;
+        return $this->isSwitchedOn() && $row['enabled']
+            && $row['connection'] !== null && $this->connection($row['connection']) !== null;
     }
 
     /** Whether any category is on: the help's `'requires' => 'ai'`. */
@@ -168,7 +187,7 @@ final class AiSettings
     public function readsImages(string $category): bool
     {
         $row = $this->category($category);
-        $connection = $row['connection'] !== null ? $this->connection($row['connection']) : null;
+        $connection = $this->isEnabled($category) ? $this->connection((int)$row['connection']) : null;
         if ($connection === null) {
             return false;
         }

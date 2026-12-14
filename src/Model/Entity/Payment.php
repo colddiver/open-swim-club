@@ -27,6 +27,7 @@ namespace App\Model\Entity;
  * @property string|null $provider_transfer_status
  * @property string|null $provider_payout_account_id
  * @property string|null $status
+ * @property bool $is_test
  * @property \App\Model\Entity\PaymentType $payment_type
  * @property \App\Model\Entity\User $user
  * @property \App\Model\Entity\PaymentRefundReason $payment_refund_reason

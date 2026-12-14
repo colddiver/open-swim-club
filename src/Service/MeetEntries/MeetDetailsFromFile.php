@@ -177,7 +177,7 @@ final class MeetDetailsFromFile
         $current = $this->current($meet);
         $out = [];
         foreach (self::FIELDS as $field) {
-            $wanted = $this->wanted($field, $proposal);
+            $wanted = $this->wantedFor($meet, $field, $proposal);
             if ($wanted === null || $wanted === $current[$field]) {
                 continue;
             }
@@ -206,7 +206,7 @@ final class MeetDetailsFromFile
         $rename = null;
         $meets = $this->fetchTable('Meets');
         foreach (array_intersect(self::FIELDS, $fields) as $field) {
-            $wanted = $this->wanted($field, $proposal);
+            $wanted = $this->wantedFor($meet, $field, $proposal);
             if ($wanted === null) {
                 continue;
             }
@@ -262,11 +262,17 @@ final class MeetDetailsFromFile
      * @param array<string, mixed> $proposal proposal()
      * @param list<string> $locales The site's languages, for the name.
      */
-    public function create(array $proposal, array $locales, bool $publish): Meet
+    public function create(array $proposal, array $locales, bool $publish, bool $test = false): Meet
     {
         $meets = $this->fetchTable('Meets');
         $fields = self::wizardFields($proposal, $locales);
         $name = $proposal['name'] !== '' ? $proposal['name'] : __('Meet from the host’s file');
+        if ($test) {
+            // Published, so its pages work for the executives testing it; TestMeets keeps it from
+            // everybody else. Named so it cannot be taken for the real meet in any list.
+            $name = TestMeets::NAME_PREFIX . $name;
+            $publish = true;
+        }
         $meet = $meets->newEntity([
             'name' => $name,
             'is_externally_hosted' => true,
@@ -282,6 +288,8 @@ final class MeetDetailsFromFile
             'place_id' => $proposal['placeId'],
         ]);
         assert($meet instanceof Meet);
+        // Never mass-assigned: a form must not be able to turn a real meet into a test, or back.
+        $meet->set('is_test', $test, ['guard' => false]);
         $meets->saveOrFail($meet);
         $id = (int)$meet->id;
         $this->rename($id, $name, $locales);
@@ -402,6 +410,23 @@ final class MeetDetailsFromFile
             'max_individual' => $limits['individual'] ?? null,
             'max_relay' => $limits['relay'] ?? null,
         ];
+    }
+
+    /**
+     * What the file wants for this meet's field: a test meet keeps its TEST name, so reading the
+     * package again never makes it look like the real meet.
+     *
+     * @param array<string, mixed> $p proposal()
+     */
+    private function wantedFor(Meet $meet, string $field, array $p): ?string
+    {
+        $wanted = $this->wanted($field, $p);
+        $testName = $field === 'name' && $wanted !== null && $meet->is_test;
+        if ($testName && !str_starts_with($wanted, TestMeets::NAME_PREFIX)) {
+            return TestMeets::NAME_PREFIX . $wanted;
+        }
+
+        return $wanted;
     }
 
     /**

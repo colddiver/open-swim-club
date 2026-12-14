@@ -1345,12 +1345,6 @@ parameters:
 			path: src/Controller/Admin/Season/RevenuesController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$amount\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Season/SeasonManagerController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_executive_role_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1377,7 +1371,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$s\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 3
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-
@@ -1443,7 +1437,7 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>s" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 4
+			count: 3
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-

@@ -8,6 +8,8 @@ use App\Model\Entity\EmailTemplate;
 use App\Model\Entity\SeasonPractice;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiSettings;
+use App\Service\Ai\Assistant\Drafts;
+use App\Service\Ai\Assistant\Prepare\EmailDraft;
 use App\Service\Email\CampaignCheck;
 use App\Service\Email\CampaignEvents;
 use App\Service\Email\EmailHtml;
@@ -74,6 +76,19 @@ class CampaignsController extends AppController
             $prefill = (new CampaignEvents())->prefill($eventId, $locales);
             if ($prefill !== null) {
                 $currentSeasonId = $prefill['season_id'];
+            }
+        }
+
+        // Written by the assistant (draft_email): its words, to choose recipients for, check and send.
+        $ref = (string)$this->request->getQuery(Drafts::PARAM);
+        if ($prefill === null && $ref !== '') {
+            $userId = (string)$this->request->getAttribute('identity')?->get('id');
+            $input = (new Drafts())->find($userId, $ref, 'draft_email');
+            if ($input === null) {
+                $this->Flash->warning(__('The assistant’s draft could not be found. Ask for it again.'));
+            } else {
+                $prefill = ['from_assistant' => true] + EmailDraft::prefill($input);
+                $currentSeasonId = $prefill['season_id'] ?? $currentSeasonId;
             }
         }
 

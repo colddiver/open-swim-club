@@ -134,7 +134,7 @@ TXT;
             'meet' => $obj([
                 'name' => $s, 'name_quote' => $q,
                 'start_date' => $s, 'end_date' => $s, 'dates_quote' => $q,
-                'course' => ['type' => ['string', 'null'], 'enum' => ['25m', '50m', '25y', null]], 'course_quote' => $q,
+                'course' => ['enum' => ['25m', '50m', '25y', null]], 'course_quote' => $q,
                 'age_up_date' => $s, 'age_up_quote' => $q,
                 'entry_deadline' => $s, 'entry_deadline_quote' => $q,
                 'change_deadline' => $s, 'change_deadline_quote' => $q,

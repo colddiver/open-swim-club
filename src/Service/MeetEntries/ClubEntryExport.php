@@ -340,12 +340,24 @@ final class ClubEntryExport
         );
     }
 
-    /** A file name a person can tell apart from the next one: the meet and the day it was made. */
+    /**
+     * A file name a person can tell apart from the next one: the meet and the day it was made. A
+     * test meet's starts with TEST-, so it is never the one uploaded to the governing body.
+     */
     public function fileName(?DateTimeInterface $now = null): string
     {
-        $slug = trim((string)preg_replace('/[^A-Za-z0-9]+/', '-', (string)$this->meet->name), '-');
+        $name = (string)$this->meet->name;
+        if ($this->meet->is_test) {
+            $name = (string)preg_replace('/^' . preg_quote(trim(TestMeets::NAME_PREFIX), '/') . '\s*/u', '', $name);
+        }
+        $slug = trim((string)preg_replace('/[^A-Za-z0-9]+/', '-', $name), '-');
 
-        return sprintf('%s-entries-%s.sd3', $slug ?: 'meet', ($now ?? new DateTime())->format('Y-m-d'));
+        return sprintf(
+            '%s%s-entries-%s.sd3',
+            $this->meet->is_test ? TestMeets::FILE_PREFIX : '',
+            $slug ?: 'meet',
+            ($now ?? new DateTime())->format('Y-m-d'),
+        );
     }
 
     /**

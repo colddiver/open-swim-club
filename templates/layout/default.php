@@ -61,6 +61,13 @@ $pageTitle = trim($this->fetch('title'));
 <div class="site-topbar">
     <div class="container-fluid d-flex justify-content-end align-items-center gap-3 py-1">
 
+        <?php if (!empty($assistantPanel)): ?>
+        <button type="button" class="btn btn-sm btn-outline-light" data-bs-toggle="offcanvas" data-bs-target="#ai-assistant-panel"
+                aria-controls="ai-assistant-panel" title="<?= h(__('Assistant')) ?>">
+            <i class="bi bi-stars" aria-hidden="true"></i><span class="d-none d-md-inline ms-1"><?= __('Assistant') ?></span>
+        </button>
+        <?php endif; ?>
+
         <!-- Language toggle -->
         <?= $this->element('language_switch', ['class' => 'site-lang-selector small']) ?>
 
@@ -226,6 +233,7 @@ $pageTitle = trim($this->fetch('title'));
 <!-- Custom pickers -->
 <script src="<?= $this->Url->build('/js/osc-pickers.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-pickers.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-pickers.js') : 0 ?>"></script>
 <?= $this->element('session_timeout_script') ?>
+<?= $this->element('ai_assistant/panel') ?>
 <?= $this->fetch('script') ?>
 </body>
 </html>

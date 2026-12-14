@@ -42,7 +42,15 @@ class OpenAiCompatibleProvider implements ProviderInterface
         }
         $data = $response->getJson();
         $choice = $data['choices'][0] ?? null;
-        if (!is_array($choice) || !isset($choice['message']['content'])) {
+        $calls = [];
+        foreach ((array)($choice['message']['tool_calls'] ?? []) as $call) {
+            $calls[] = [
+                'id' => (string)($call['id'] ?? ''),
+                'name' => (string)($call['function']['name'] ?? ''),
+                'input' => (array)(json_decode((string)($call['function']['arguments'] ?? '{}'), true) ?? []),
+            ];
+        }
+        if (!is_array($choice) || (!isset($choice['message']['content']) && $calls === [])) {
             throw new RuntimeException('Unexpected response shape.');
         }
         if (($choice['finish_reason'] ?? null) === 'length') {
@@ -50,10 +58,11 @@ class OpenAiCompatibleProvider implements ProviderInterface
         }
 
         return new AiResponse(
-            (string)$choice['message']['content'],
+            (string)($choice['message']['content'] ?? ''),
             (string)($data['model'] ?? $model),
             isset($data['usage']['prompt_tokens']) ? (int)$data['usage']['prompt_tokens'] : null,
             isset($data['usage']['completion_tokens']) ? (int)$data['usage']['completion_tokens'] : null,
+            toolCalls: $calls,
         );
     }
 
@@ -88,8 +97,19 @@ class OpenAiCompatibleProvider implements ProviderInterface
             }
             $content[] = ['type' => 'text', 'text' => $request->prompt];
         }
-        $messages[] = ['role' => 'user', 'content' => $content];
+        if ($request->messages !== []) {
+            array_push($messages, ...self::conversation($request->messages));
+        } else {
+            $messages[] = ['role' => 'user', 'content' => $content];
+        }
         $body = ['model' => $model, 'messages' => $messages, 'max_tokens' => $limits['max_tokens']];
+        if ($request->tools !== []) {
+            $body['tools'] = array_map(fn(array $tool): array => ['type' => 'function', 'function' => [
+                'name' => $tool['name'],
+                'description' => $tool['description'],
+                'parameters' => $tool['schema'],
+            ]], $request->tools);
+        }
         if ($strict) {
             $body['response_format'] = [
                 'type' => 'json_schema',
@@ -107,5 +127,45 @@ class OpenAiCompatibleProvider implements ProviderInterface
             (string)json_encode($body),
             ['headers' => $headers, 'timeout' => $limits['timeout']],
         );
+    }
+
+    /**
+     * A conversation (AiRequest::$messages) as Chat Completions messages.
+     *
+     * @param list<array<string, mixed>> $messages
+     * @return list<array<string, mixed>>
+     */
+    public static function conversation(array $messages): array
+    {
+        $out = [];
+        foreach ($messages as $message) {
+            if ($message['role'] === 'user') {
+                $out[] = ['role' => 'user', 'content' => (string)$message['text']];
+            } elseif ($message['role'] === 'assistant') {
+                $turn = ['role' => 'assistant', 'content' => (string)($message['text'] ?? '')];
+                $calls = (array)($message['calls'] ?? []);
+                if ($calls !== []) {
+                    $turn['tool_calls'] = array_map(fn(array $call): array => [
+                        'id' => $call['id'],
+                        'type' => 'function',
+                        'function' => [
+                            'name' => $call['name'],
+                            'arguments' => (string)json_encode((object)$call['input'], JSON_UNESCAPED_UNICODE),
+                        ],
+                    ], $calls);
+                }
+                $out[] = $turn;
+            } elseif ($message['role'] === 'tool') {
+                foreach ((array)$message['results'] as $result) {
+                    $out[] = [
+                        'role' => 'tool',
+                        'tool_call_id' => $result['id'],
+                        'content' => (string)$result['content'],
+                    ];
+                }
+            }
+        }
+
+        return $out;
     }
 }

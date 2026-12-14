@@ -32078,8 +32078,8 @@ msgstr "{0} paiement(s) Stripe ont été enregistrés au cours de la dernière j
 msgid "Test-payment key (test mode)"
 msgstr "Clé de paiement test (mode test)"
 
-msgid "Optional. A test-mode secret key (sk_test_…) from the same Stripe account. The site uses it to make a test payment at every restart and when asked, and refunds it at once; no money moves. It is never used for members' payments."
-msgstr "Facultatif. Une clé secrète du mode test (sk_test_…) du même compte Stripe. Le site s’en sert pour faire un paiement test à chaque redémarrage et sur demande, et le rembourse aussitôt ; aucun argent ne circule. Elle ne sert jamais aux paiements des membres."
+msgid "Optional. A test-mode secret key (sk_test_…) from the same Stripe account. The site uses it to make a test payment at every restart and when asked, and refunds it at once, and test meets take their payments with it; no money moves. It is never used for a real meet or any other member payment."
+msgstr "Facultatif. Une clé secrète du mode test (sk_test_…) du même compte Stripe. Le site s’en sert pour faire un paiement test à chaque redémarrage et sur demande, et le rembourse aussitôt, et les compétitions test encaissent leurs paiements avec elle ; aucun argent ne circule. Elle ne sert jamais à une vraie compétition ni à aucun autre paiement de membre."
 
 msgid "Test key"
 msgstr "Clé de test"
@@ -33046,9 +33046,6 @@ msgstr "Obligatoire pour un service compatible OpenAI. Vide pour Anthropic, clau
 
 msgid "Tasks"
 msgstr "Tâches"
-
-msgid "Each kind of task uses one connection, or none. Leave the limits blank for the defaults shown."
-msgstr "Chaque type de tâche utilise une connexion, ou aucune. Laissez les limites vides pour les valeurs par défaut affichées."
 
 msgid "Task"
 msgstr "Tâche"
@@ -34200,3 +34197,306 @@ msgstr "La photo"
 
 msgid "Open full size"
 msgstr "Ouvrir en taille réelle"
+
+msgid "There is nothing to translate yet: write the text in one language first."
+msgstr "Il n’y a encore rien à traduire : écrivez d’abord le texte dans une langue."
+
+msgid "There is nothing to translate yet: write this field in another language first."
+msgstr "Il n’y a encore rien à traduire : écrivez d’abord ce champ dans une autre langue."
+
+msgid "It said: {0} (AI assistance › Run log has every call.)"
+msgstr "Sa réponse : {0} (Assistance IA › Journal des appels montre chaque appel.)"
+
+msgid "To have its details read from the meet document, open the meet’s editor and choose “Read the meet document with AI” on its first step."
+msgstr "Pour lire ses détails dans le document de la compétition, ouvrez l’éditeur de la compétition et choisissez « Lire le document de la compétition avec l’IA » à sa première étape."
+
+msgid "You can also describe how the new season differs, and AI changes the template to match."
+msgstr "Vous pouvez aussi décrire en quoi la nouvelle saison diffère, et l’IA adapte le modèle en conséquence."
+
+msgid "Read the meet document with AI"
+msgstr "Lire le document de la compétition avec l’IA"
+
+msgid "A document is read as soon as it is uploaded. Read it again here, or read the one this meet already has: its values are offered field by field, and later steps show what it proposes."
+msgstr "Un document est lu dès qu’il est téléversé. Relisez-le ici, ou lisez celui que la compétition a déjà : ses valeurs sont proposées champ par champ, et les étapes suivantes montrent ce qu’il propose."
+
+msgid "Translate empty fields"
+msgstr "Traduire les champs vides"
+
+msgid "Each empty field is translated from a language in which it has text, the one you work in first."
+msgstr "Chaque champ vide est traduit à partir d’une langue dans laquelle il a du texte, d’abord celle dans laquelle vous travaillez."
+msgid "The test meet {0} is made from the host’s file. Only the club’s executives see it and can register for it, and its payments go to the card processor’s sandbox."
+msgstr "La compétition test {0} est créée à partir du fichier de l’hôte. Seuls les membres de l’exécutif la voient et peuvent s’y inscrire, et ses paiements passent par le bac à sable du processeur de paiement."
+
+msgid "That meet is not a test meet, so it is not ended this way."
+msgstr "Cette compétition n’est pas une compétition test : elle ne se termine pas ainsi."
+
+msgid "The test is over: the test meet and everything attached to it are deleted."
+msgstr "L’essai est terminé : la compétition test et tout ce qui s’y rattache sont supprimés."
+
+msgid "This is a test meet. Only the club’s executives can register for it."
+msgstr "C’est une compétition test. Seuls les membres de l’exécutif du club peuvent s’y inscrire."
+
+msgid "The test-payment publishable key was not saved: it must start with pk_test_."
+msgstr "La clé publiable de paiement test n’a pas été enregistrée : elle doit commencer par pk_test_."
+
+msgid "What is this meet for?"
+msgstr "À quoi sert cette compétition ?"
+
+msgid "A real meet"
+msgstr "Une vraie compétition"
+
+msgid "The club enters its swimmers, and the entry file goes to the governing body."
+msgstr "Le club y inscrit ses nageurs, et le fichier d’inscriptions va à l’organisme dirigeant."
+
+msgid "A test meet"
+msgstr "Une compétition test"
+
+msgid "To try the whole workflow before a real meet depends on it: a new meet named TEST, which only the club’s executives see on the home page and can register for, paid by the card processor’s test card. End the test from the meet’s page and it is deleted with everything attached to it."
+msgstr "Pour essayer toute la démarche avant qu’une vraie compétition en dépende : une nouvelle compétition nommée TEST, que seuls les membres de l’exécutif voient sur la page d’accueil et à laquelle eux seuls peuvent s’inscrire, payée avec la carte de test du processeur de paiement. Terminez l’essai depuis la page de la compétition : elle est supprimée avec tout ce qui s’y rattache."
+
+msgid "Test-payment publishable key (test mode)"
+msgstr "Clé publiable de paiement test (mode test)"
+
+msgid "Optional. The test-mode publishable key (pk_test_…) that goes with the test-payment key. With both, a test meet takes payment by the provider's test card, so the whole entry workflow can be tried and no money moves."
+msgstr "Facultatif. La clé publiable du mode test (pk_test_…) qui va avec la clé de paiement test. Avec les deux, une compétition test encaisse par la carte de test du processeur, pour essayer toute la démarche d’inscription sans qu’aucun argent ne circule."
+
+msgid "This is a test meet."
+msgstr "C’est une compétition test."
+
+msgid "Only the club’s executives see it on the home page and can register for it. Its card payments go to the card processor’s sandbox (test card 4242 4242 4242 4242), its emails say [TEST], its payments are left out of every money figure, and its entry file is named TEST-. Do not upload that file to the governing body."
+msgstr "Seuls les membres de l’exécutif la voient sur la page d’accueil et peuvent s’y inscrire. Ses paiements par carte passent par le bac à sable du processeur de paiement (carte de test 4242 4242 4242 4242), ses courriels portent [TEST], ses paiements sont laissés hors de tous les chiffres financiers, et son fichier d’inscriptions s’appelle TEST-. Ne téléversez pas ce fichier auprès de l’organisme dirigeant."
+
+msgid "How test meets work"
+msgstr "Comment fonctionnent les compétitions test"
+
+msgid "End the test"
+msgstr "Terminer l’essai"
+
+msgid "End the test? The meet is deleted with its swimmers, entries, payments and everything else attached to it."
+msgstr "Terminer l’essai ? La compétition est supprimée avec ses nageurs, ses inscriptions, ses paiements et tout ce qui s’y rattache."
+
+msgid "Test meet"
+msgstr "Compétition test"
+
+msgid "This test meet takes card payments on the card processor’s sandbox, and its test keys are not set: add the test-payment key and the test-payment publishable key in Site Settings → Payments (Stripe)."
+msgstr "Cette compétition test encaisse les paiements par carte dans le bac à sable du processeur de paiement, et ses clés de test ne sont pas définies : ajoutez la clé de paiement test et la clé publiable de paiement test dans Paramètres du site → Paiements (Stripe)."
+
+msgid "Choose the host’s files first: the events file, the meet package, or both."
+msgstr "Choisissez d’abord les fichiers de l’hôte : le fichier d’épreuves, la trousse de compétition, ou les deux."
+
+msgid "{0} replaces {1}, which is deleted."
+msgstr "{0} remplace {1}, qui est supprimé."
+
+msgid "Both files are kept."
+msgstr "Les deux fichiers sont conservés."
+
+msgid "{0} is deleted. The events it brought stay: remove one on the meet’s events if it should go."
+msgstr "{0} est supprimé. Les épreuves qu’il a apportées restent : retirez-en une dans les épreuves de la compétition si elle doit partir."
+
+msgid "{0} is deleted."
+msgstr "{0} est supprimé."
+
+msgid "Choose the events file (.ev3 or .hyv) as well: the meet is found, or made, from it."
+msgstr "Choisissez aussi le fichier d’épreuves (.ev3 ou .hyv) : c’est à partir de lui que la compétition est trouvée, ou créée."
+
+msgid "{0}: no event in it could be read."
+msgstr "{0} : aucune épreuve n’a pu y être lue."
+
+msgid "Left aside, as neither an events file nor a document: {0}"
+msgstr "Mis de côté, n’étant ni un fichier d’épreuves ni un document : {0}"
+
+msgid "{0} is kept with the meet."
+msgstr "{0} est conservé avec la compétition."
+
+msgid "{0} looks like a new version of {1}. Say whether it replaces it in the list of the host’s files: both are kept until you do."
+msgstr "{0} semble être une nouvelle version de {1}. Indiquez s’il le remplace dans la liste des fichiers de l’hôte : les deux sont conservés d’ici là."
+
+msgid "{0} is not taken: it is the same file as {1}, uploaded {2}."
+msgstr "{0} n’est pas retenu : c’est le même fichier que {1}, téléversé le {2}."
+
+msgid "{0} is not taken: it is the same file as {1}, uploaded {2} and since replaced by a newer version."
+msgstr "{0} n’est pas retenu : c’est le même fichier que {1}, téléversé le {2} et remplacé depuis par une version plus récente."
+
+msgid "{0} is not taken: it is the same file as {1}, uploaded {2} and since deleted."
+msgstr "{0} n’est pas retenu : c’est le même fichier que {1}, téléversé le {2} et supprimé depuis."
+
+msgid "{0} is not taken: the meet was given it before, as {1}."
+msgstr "{0} n’est pas retenu : la compétition l’a déjà reçu, sous le nom {1}."
+
+msgid "{0} is not taken: it is a file already chosen here."
+msgstr "{0} n’est pas retenu : ce fichier a déjà été choisi ici."
+
+msgid "{0} is for other dates than this meet’s, so its events were not read in."
+msgstr "{0} porte sur d’autres dates que celles de cette compétition, ses épreuves n’ont donc pas été lues."
+
+msgid "{0} looks like a new version of {1}. Say whether it replaces it in the meet’s files, on Entry Files or the first step of the meet’s editor: both are kept until you do."
+msgstr "{0} semble être une nouvelle version de {1}. Indiquez s’il le remplace dans les fichiers de la compétition, sur la page Fichiers d’inscriptions ou à la première étape de l’éditeur de la compétition : les deux sont conservés d’ici là."
+
+msgid "The file {0} could not be stored."
+msgstr "Le fichier {0} n’a pas pu être enregistré."
+
+msgid "The host’s files"
+msgstr "Les fichiers de l’hôte"
+
+msgid "The events file and the meet package, as you downloaded them; the host often publishes them separately, and a meet over several days can have one of each per day. Each events file gives this meet the host’s events under the host’s numbers, which the entry file has to quote: reading one adds and corrects events, it never removes one. A file already uploaded is refused; a new version of one is kept beside it until you say whether it replaces it."
+msgstr "Le fichier d’épreuves et la trousse de compétition, tels que vous les avez téléchargés ; l’hôte les publie souvent séparément, et une compétition de plusieurs jours peut en avoir un de chaque par jour. Chaque fichier d’épreuves donne à cette compétition les épreuves de l’hôte sous ses numéros, que le fichier d’inscription doit citer : sa lecture ajoute et corrige des épreuves, elle n’en retire jamais. Un fichier déjà téléversé est refusé ; une nouvelle version d’un fichier est conservée à côté de lui jusqu’à ce que vous indiquiez si elle le remplace."
+
+msgid "As you downloaded them, all at once: the events file (.ev3 or .hyv; some browsers add .txt), the meet package, or the zip they came in. The meet is found, or made, from the events file."
+msgstr "Tels que vous les avez téléchargés, tous à la fois : le fichier d’épreuves (.ev3 ou .hyv ; certains navigateurs ajoutent .txt), la trousse de compétition, ou le zip qui les contient. La compétition est trouvée, ou créée, à partir du fichier d’épreuves."
+
+msgid "Choose the host’s files"
+msgstr "Choisir les fichiers de l’hôte"
+
+msgid "Drop the host’s files here, or click to choose them"
+msgstr "Déposez ici les fichiers de l’hôte, ou cliquez pour les choisir"
+
+msgid "Several at once: the events file (.ev3 or .hyv), the meet package (PDF or Word), or the zip they came in."
+msgstr "Plusieurs à la fois : le fichier d’épreuves (.ev3 ou .hyv), la trousse de compétition (PDF ou Word), ou le zip qui les contient."
+
+msgid "No file from the host yet."
+msgstr "Aucun fichier de l’hôte pour l’instant."
+
+msgid "uploaded {0}"
+msgstr "téléversé le {0}"
+
+msgid "Delete {0}? The events it brought stay with the meet."
+msgstr "Supprimer {0} ? Les épreuves qu’il a apportées restent avec la compétition."
+
+msgid "This looks like a new version of {0}. Does it replace it? A meet over several days can have a file for each day."
+msgstr "Ceci semble être une nouvelle version de {0}. Le remplace-t-il ? Une compétition de plusieurs jours peut avoir un fichier par jour."
+
+msgid "Replace it"
+msgstr "Le remplacer"
+
+msgid "Keep both"
+msgstr "Garder les deux"
+
+msgid "Earlier files ({0}): uploading one of them again is refused."
+msgstr "Fichiers antérieurs ({0}) : en téléverser un de nouveau est refusé."
+
+msgid "replaced by a newer version"
+msgstr "remplacé par une version plus récente"
+
+msgid "Start from the host’s files"
+msgstr "Partir des fichiers de l’hôte"
+
+msgid "Drop the host’s files here, several at once: the events file, the meet package, or the zip they came in. Where an events file differs from this meet, each field offers the file’s value, and new or corrected events are saved with the meet. A file the meet already has is refused."
+msgstr "Déposez ici les fichiers de l’hôte, plusieurs à la fois : le fichier d’épreuves, la trousse de compétition, ou le zip qui les contient. Là où un fichier d’épreuves diffère de cette compétition, chaque champ propose la valeur du fichier, et les épreuves nouvelles ou corrigées sont enregistrées avec la compétition. Un fichier que la compétition a déjà est refusé."
+
+msgid "Drop the host’s files here, several at once: the events file (.ev3 or .hyv), the meet package (PDF or Word), or the zip they came in. The meet’s details are filled in from them, and its events are created when you save."
+msgstr "Déposez ici les fichiers de l’hôte, plusieurs à la fois : le fichier d’épreuves (.ev3 ou .hyv), la trousse de compétition (PDF ou Word), ou le zip qui les contient. Les détails de la compétition en sont tirés, et ses épreuves sont créées à l’enregistrement."
+
+msgid "Choose the files"
+msgstr "Choisir les fichiers"
+
+msgid "The meet’s files"
+msgstr "Les fichiers de la compétition"
+
+msgid "{0} is kept with the meet when you save."
+msgstr "{0} sera conservé avec la compétition à l’enregistrement."
+
+msgid "{0}: another events file; its events are added when you save."
+msgstr "{0} : un autre fichier d’épreuves ; ses épreuves sont ajoutées à l’enregistrement."
+
+msgid "Events file"
+msgstr "Fichier d’épreuves"
+
+# The admin assistant
+
+msgid "The assistant is not connected on this site."
+msgstr "L’assistant n’est pas connecté sur ce site."
+
+msgid "Write a question first."
+msgstr "Écrivez d’abord une question."
+
+msgid "The model declined to answer that. Ask it another way."
+msgstr "Le modèle a refusé de répondre. Posez la question autrement."
+
+msgid "The assistant did not answer. Try again in a moment."
+msgstr "L’assistant n’a pas répondu. Réessayez dans un moment."
+
+msgid "The conversation is deleted."
+msgstr "La conversation est supprimée."
+
+msgid "This conversation has reached its length limit. Start a new one to ask more."
+msgstr "Cette conversation a atteint sa longueur maximale. Commencez-en une nouvelle pour poser d’autres questions."
+
+msgid "I stopped: one question may take {0} seconds, and this one took longer."
+msgstr "Je me suis arrêté : une question peut prendre {0} secondes, et celle-ci a pris plus de temps."
+
+msgid "I stopped looking things up: one question may use {0} lookups."
+msgstr "J’ai cessé de chercher : une question peut demander {0} recherches."
+
+msgid "I stopped before finishing: one question may take {0} steps. Ask again, more narrowly, to go on."
+msgstr "Je me suis arrêté avant la fin : une question peut prendre {0} étapes. Reposez-la de façon plus précise pour continuer."
+
+msgid "Ask the assistant"
+msgstr "Demander à l’assistant"
+
+msgid "No model is connected for the assistant. Choose one in AI assistance."
+msgstr "Aucun modèle n’est connecté pour l’assistant. Choisissez-en un dans Assistance IA."
+
+msgid "Earlier conversations"
+msgstr "Conversations précédentes"
+
+msgid "Delete this conversation?"
+msgstr "Supprimer cette conversation?"
+
+msgid "None yet."
+msgstr "Aucune pour l’instant."
+
+msgid "Conversations are deleted {0} days after their last question. Only you see yours."
+msgstr "Les conversations sont supprimées {0} jours après leur dernière question. Vous seul voyez les vôtres."
+
+msgid "You"
+msgstr "Vous"
+
+msgid "Looking it up…"
+msgstr "Recherche en cours…"
+
+msgid "The assistant could not be reached ({0}). Try again."
+msgstr "L’assistant n’a pas pu être joint ({0}). Réessayez."
+
+msgid "Your question"
+msgstr "Votre question"
+
+
+msgid "Ask"
+msgstr "Demander"
+
+msgid "New conversation"
+msgstr "Nouvelle conversation"
+
+
+msgid "Ask about the club, or how to do something…"
+msgstr "Posez une question sur le club, ou sur la façon de faire quelque chose…"
+
+msgid "Answers come from the help pages and the club's figures, and are written by a model: check them before you rely on them. The assistant only reads; it changes nothing."
+msgstr "Les réponses viennent des pages d’aide et des chiffres du club, et sont écrites par un modèle : vérifiez-les avant de vous y fier. L’assistant ne fait que lire; il ne modifie rien."
+
+msgid "The assistant’s draft could not be found. Ask for it again."
+msgstr "Le brouillon de l’assistant IA est introuvable. Demandez-le de nouveau."
+
+msgid "Drafted by the assistant. Choose the recipients and a template, read the wording and change what you like: nothing is sent until you send it."
+msgstr "Rédigé par l’assistant IA. Choisissez les destinataires et un modèle, relisez le texte et changez ce que vous voulez : rien n’est envoyé tant que vous ne l’envoyez pas."
+
+msgid "Filled in by the assistant. Check the template, the dates and the description, then continue: each change is shown before the wizard opens."
+msgstr "Rempli par l’assistant IA. Vérifiez la saison modèle, les dates et la description, puis continuez : chaque changement est montré avant l’ouverture de l’assistant de configuration."
+
+msgid "AI features are on"
+msgstr "Fonctions d’IA activées"
+
+msgid "Switch off to stop every AI feature at once, for everyone: its buttons and the assistant disappear, and nothing is sent to a provider. The connections and tasks below are kept for when you switch it back on."
+msgstr "Désactivez pour arrêter d’un coup toutes les fonctions d’IA, pour tout le monde : leurs boutons et l’assistant disparaissent, et rien n’est envoyé à un fournisseur. Les connexions et les tâches ci-dessous sont conservées pour le jour où vous le réactivez."
+
+msgid "AI is switched off: no task runs, whatever is set below."
+msgstr "L’IA est désactivée : aucune tâche ne s’exécute, quels que soient les réglages ci-dessous."
+
+msgid "Switch a kind of task off to hide its buttons without losing its settings. Each one uses one connection, or none. Leave the limits blank for the defaults shown."
+msgstr "Désactivez un type de tâche pour masquer ses boutons sans perdre ses réglages. Chacun utilise une connexion, ou aucune. Laissez les limites vides pour utiliser les valeurs par défaut indiquées."
+
+msgid "{0} on"
+msgstr "{0} activé"
+
+msgid "No connection"
+msgstr "Aucune connexion"

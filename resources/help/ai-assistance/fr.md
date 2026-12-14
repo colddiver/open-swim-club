@@ -31,8 +31,8 @@ texte est le vôtre, comme si vous l'aviez tapé.
    collez-en une nouvelle.
 4. **Appuyez sur Tester** pour la connexion. Une ligne est envoyée et l'écran indique quel modèle
    a répondu, ou ce que le fournisseur a signalé comme problème.
-5. **Choisissez une connexion pour chaque type de tâche** sous *Tâches*. Une tâche laissée à
-   *Désactivé* n'offre aucune aide de l'IA.
+5. **Choisissez une connexion pour chaque type de tâche** sous *Tâches*, et activez celles que le
+   club veut. Une tâche désactivée, ou sans connexion, n'offre aucune aide de l'IA.
 
 Il y a trois connexions pour que des tâches différentes puissent utiliser des modèles différents :
 un modèle rapide et peu coûteux pour la traduction, un plus puissant pour lire des documents, ou un
@@ -88,5 +88,11 @@ personne l'ait lue.
 
 ## La désactiver
 
-Mettez chaque tâche à *Désactivé*, ou retirez les clés. Les écrans redeviennent ce qu'ils étaient,
-et rien de ce qui a été enregistré ne change.
+Seul un superutilisateur le peut. En haut des réglages d'assistance IA, désactivez **Fonctions
+d'IA activées** et enregistrez : tous les boutons d'IA et l'assistant disparaissent pour tout le
+monde, et plus rien n'est envoyé à un fournisseur. Pour arrêter un seul type de tâche, désactivez-le
+dans sa ligne sous *Tâches*.
+
+La désactivation conserve les connexions, les clés, les modèles et les limites : la réactiver remet
+tout comme avant. Les écrans redeviennent ce qu'ils étaient sans IA, et rien de ce qui a été
+enregistré ne change. Pour y mettre fin pour de bon, retirez aussi les clés.

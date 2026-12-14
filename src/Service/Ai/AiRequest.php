@@ -24,6 +24,13 @@ final class AiRequest
      * @param bool $memberData The prompt holds member data: sent only when `ai_send_member_data` is on
      * @param list<array{media_type: string, data: string}> $images Pictures sent before the prompt, the
      *   data base64-encoded (a scanned page to transcribe). Only a model that reads images can answer.
+     * @param list<array<string, mixed>> $messages A conversation, sent in place of the prompt (the
+     *   assistant): `['role' => 'user', 'text' => …]`, `['role' => 'assistant', 'text' => …, 'calls' =>
+     *   [['id', 'name', 'input']], 'raw' => [provider => blocks]]` and `['role' => 'tool', 'results' =>
+     *   [['id', 'name', 'content']]]`. `raw` is the model's own answer, sent back unchanged to the
+     *   provider that gave it (its reasoning travels in it); any other provider is sent the rest.
+     * @param list<array{name: string, description: string, schema: array<string, mixed>}> $tools
+     *   What the model may call; its calls come back in AiResponse::$toolCalls.
      */
     public function __construct(
         public readonly string $task,
@@ -36,6 +43,8 @@ final class AiRequest
         public readonly ?string $userId = null,
         public readonly bool $memberData = false,
         public readonly array $images = [],
+        public readonly array $messages = [],
+        public readonly array $tools = [],
     ) {
     }
 }

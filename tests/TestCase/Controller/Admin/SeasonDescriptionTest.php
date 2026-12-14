@@ -134,6 +134,59 @@ class SeasonDescriptionTest extends AppTestCase
         $this->assertResponseContains('Moved Masters to Thursday');
     }
 
+    public function testAnAddedPracticeIsAddedAndTheRestIsKept(): void
+    {
+        $text = fn(string $en, string $fr): array => ['en' => $en, 'fr' => $fr];
+        FixtureProvider::queue(SeasonDescription::TASK, (string)json_encode([
+            'season' => ['name' => $text('Winter 2026', 'Hiver 2026'), 'description' => $text('', '')],
+            'removed_fees' => [], 'removed_schedule' => [], 'removed_packages' => [],
+            'rows' => ['fees' => [], 'packages' => [], 'schedule' => [[
+                'ref' => 'new-slot-1', 'day' => 'friday', 'start' => '19:00', 'end' => '20:30',
+                'place' => 'Test Lido Pool', 'groups' => ['Test Masters'], 'lanes' => [],
+                'pool_rental_per_hour' => 80, 'coaching_per_hour' => 0,
+            ]]],
+            'changes' => [['change' => 'Added a Friday practice', 'reason' => 'an extra practice on Friday, 7-8:30pm']],
+            'not_done' => [],
+        ]));
+
+        $this->start('Add an extra practice at the Lido pool on Friday, 7-8:30pm');
+
+        $this->assertRedirect('/admin/season/seasons/described');
+        $wizard = (array)$_SESSION['SeasonWizard'];
+        $this->assertSame([2, 5], array_keys($wizard['step3']['days']), 'Tuesday kept, Friday added');
+        $this->assertTrue($wizard['step3']['days'][5]['enabled']);
+        $friday = $wizard['step3']['days'][5]['slots'][0];
+        $this->assertSame([(string)self::PLACE, '19:00', '20:30'], [(string)$friday['place_id'], $friday['start_time'], $friday['end_time']]);
+        $this->assertSame(['220.00'], array_column($wizard['step4']['packages'], 'fee'), 'the package as it was');
+    }
+
+    public function testAnAnswerThatFailsTheCheckLeavesTheTemplateAndSaysWhy(): void
+    {
+        FixtureProvider::queue(SeasonDescription::TASK, (string)json_encode(['season' => []]));
+
+        $this->start('Masters moves to Thursday.');
+
+        $this->assertRedirect('/admin/season/seasons/wizard/1');
+        $this->assertSame([2], array_keys($_SESSION['SeasonWizard']['step3']['days']));
+        $this->assertFlashElement('flash/warning');
+        $this->assertFlashMessageContains('It said:');
+    }
+
+    public function testARefusedFormShowsAgainWithTheTemplateChosen(): void
+    {
+        $this->session(['Auth' => $this->admin()]);
+        $this->enableCsrfToken();
+        $this->post('/admin/season/seasons/start', [
+            'mode' => 'template', 'template_season_id' => (string)self::SEASON, 'start_date' => '2027-09-06',
+            'end_date' => '', 'description' => 'Add a Friday practice',
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertMatchesRegularExpression('/id="mode-template" value="template"\s*checked/', (string)$this->_response?->getBody(), 'still a template');
+        $this->assertResponseContains('value="2027-09-06"');
+        $this->assertResponseContains('Add a Friday practice');
+    }
+
     public function testDiscardPutsTheTemplateBack(): void
     {
         FixtureProvider::queue(SeasonDescription::TASK, (string)json_encode($this->answer()));
@@ -219,8 +272,11 @@ class SeasonDescriptionTest extends AppTestCase
         $text = fn(string $en, string $fr): array => ['en' => $en, 'fr' => $fr];
 
         return [
-            'season' => [
-                'season' => ['name' => $text('Winter 2026', 'Hiver 2026'), 'description' => $text('', '')],
+            'season' => ['name' => $text('Winter 2026', 'Hiver 2026'), 'description' => $text('', '')],
+            'removed_fees' => [],
+            'removed_schedule' => [],
+            'removed_packages' => [],
+            'rows' => [
                 'fees' => [[
                     'ref' => 'fee-0', 'fee_type' => 'SD_CLUB', 'amount' => 100, 'non_refundable_amount' => 0,
                     'non_refundable_after' => null, 'valid_from' => null, 'valid_until' => null,

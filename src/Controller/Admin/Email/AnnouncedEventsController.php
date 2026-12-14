@@ -94,6 +94,9 @@ class AnnouncedEventsController extends AppController
             if ($result['failed'] > 0) {
                 $retry = __('The model did not answer for {0}; they will be read next time.', $result['failed']);
                 $message .= ' ' . $retry;
+                if ($result['error'] !== null) {
+                    $message .= ' ' . __('It said: {0} (AI assistance › Run log has every call.)', $result['error']);
+                }
                 $this->Flash->warning($message);
             } else {
                 $this->Flash->success($message);

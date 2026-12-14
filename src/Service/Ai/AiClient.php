@@ -63,7 +63,10 @@ class AiClient
     public function run(AiRequest $request, ?callable $check = null): AiResponse
     {
         $category = $this->settings->category($request->category);
-        $connection = $category['connection'] !== null ? $this->settings->connection($category['connection']) : null;
+        // Switched off is the same as not set up: the caller is told AI is unavailable.
+        $connection = $this->settings->isEnabled($request->category)
+            ? $this->settings->connection((int)$category['connection'])
+            : null;
 
         return $this->call($request, $connection, $category['model'], $category, $check);
     }
@@ -170,7 +173,10 @@ class AiClient
             ]);
             throw new AiRefusedException('Member data may not leave the server.');
         }
-        $size = mb_strlen($request->prompt) + mb_strlen((string)$request->system);
+        $size = mb_strlen($request->prompt) + mb_strlen((string)$request->system)
+            + ($request->messages !== []
+                ? mb_strlen((string)json_encode($request->messages, JSON_UNESCAPED_UNICODE))
+                : 0);
         if ($size > $limits['max_input_chars']) {
             $this->record($run + [
                 'outcome' => AiRunsTable::OUTCOME_REFUSED,

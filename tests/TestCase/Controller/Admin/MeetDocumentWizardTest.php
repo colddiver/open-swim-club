@@ -26,6 +26,7 @@ class MeetDocumentWizardTest extends AppTestCase
     private const STROKES = [96271 => 'FR', 96272 => 'BK', 96273 => 'BR', 96274 => 'FL', 96275 => 'IM', 96276 => 'MR'];
     private const COURSE_25 = 96271;
     private const PLACE = 96271;
+    private const MEET = 96271;
     // swim event id => [definition id, stroke, distance, relay, gender]
     private const EVENTS = [
         96271 => [96271, 96271, 200, 0, 2], // 200 free, female
@@ -289,6 +290,33 @@ class MeetDocumentWizardTest extends AppTestCase
         $this->assertSame([], FixtureProvider::$received);
     }
 
+    public function testTheMeetsEditorReadsTheMeetsOwnDocument(): void
+    {
+        FixtureProvider::queue(MeetDocumentExtraction::TASK, (string)json_encode(MeetDocumentSample::answer()));
+        [$dir, $file] = (array)MeetPackage::storeDocument('meet.pdf', 'pdf', MeetDocumentSample::pdf());
+        $this->folders[] = $dir;
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $c->insert('meets', [
+            'id' => self::MEET, 'is_externally_hosted' => 1, 'has_club_registration' => 1,
+            'start_datetime' => '2027-02-13 08:00:00', 'end_datetime' => '2027-02-14 18:00:00',
+            'meet_package_dir' => $dir, 'meet_package_file' => $file,
+            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
+        ]);
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+        $this->signIn(['MeetWizardEdit' => [self::MEET => ['step1' => ['_pkg_dir' => $dir, '_pkg_file' => $file]]]]);
+        $this->enableCsrfToken();
+
+        // Not uploaded by this session, but the meet's own: the editor may read it.
+        $this->post('/admin/meet/meets/wizard-read-document', ['dir' => $dir, 'file' => $file, 'meet_id' => self::MEET]);
+
+        $data = json_decode((string)$this->_response->getBody(), true);
+        $this->assertSame('ok', $data['ai']);
+        $this->assertSame([2, 3, 4, 7], $data['steps']);
+        $this->assertSame($dir, $_SESSION['MeetWizardEdit'][self::MEET]['ai']['dir'], 'kept with the meet’s copy of the wizard');
+        $this->assertArrayNotHasKey('MeetWizard', $_SESSION, 'not with a new meet’s');
+    }
+
     public function testTheEventsFilesRuleIsKeptOverTheDocuments(): void
     {
         $doc = MeetDocumentExtraction::check(MeetDocumentSample::answer(), MeetDocumentSample::text());
@@ -384,6 +412,7 @@ class MeetDocumentWizardTest extends AppTestCase
         $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
         $c->execute("DELETE FROM ai_runs WHERE task IN ('" . MeetDocumentExtraction::TASK . "','" . MeetDocumentExtraction::TRANSCRIBE . "')");
         $c->execute("DELETE FROM content_translations WHERE model = 'Places' AND foreign_key = " . self::PLACE);
+        $c->execute('DELETE FROM meets WHERE id = ' . self::MEET);
         $c->execute('DELETE FROM places WHERE id = ' . self::PLACE);
         $c->execute('DELETE FROM swim_events WHERE id IN (' . implode(',', array_keys(self::EVENTS)) . ')');
         $c->execute('DELETE FROM swim_event_definitions WHERE id BETWEEN 96271 AND 96274');

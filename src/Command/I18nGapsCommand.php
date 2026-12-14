@@ -52,7 +52,7 @@ class I18nGapsCommand extends Command
                  'widget', 'widgets', 'hero', 'menu', 'images', 'image', 'sport', 'test',
                  'format', 'version', 'service', 'budget', 'article', 'articles', 'option',
                  'options', 'page', 'pages', 'style', 'styles', 'type', 'types', 'question',
-                 'questions', 'club', 'instagram', 'facebook', 'stripe', 'paypal',
+                 'questions', 'conversation', 'conversations', 'club', 'instagram', 'facebook', 'stripe', 'paypal',
                  // Place names that French spells the same.
                  'brunswick'],
     ];

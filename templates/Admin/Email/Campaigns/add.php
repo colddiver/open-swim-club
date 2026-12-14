@@ -8,8 +8,9 @@
  * @var int|null $currentSeasonId The season the recipient filter starts on.
  * @var array<string, string> $recipientGroups Group key => label.
  * @var list<string> $defaultGroups The groups ticked to begin with.
- * @var array{club_event_id: int, season_id: int, name: string, subjects: array<string, string>, bodies: array<string, string>}|null $prefill
- *   A campaign started from a club event (CampaignEvents::prefill()).
+ * @var array<string, mixed>|null $prefill
+ *   A campaign started from a club event (CampaignEvents::prefill(): club_event_id, season_id, name,
+ *   subjects, bodies), or drafted by the assistant (EmailDraft::prefill(), with from_assistant).
  */
 $this->assign('title', __('Send Group Email'));
 $csrfToken = $this->request->getAttribute('csrfToken');
@@ -36,11 +37,16 @@ foreach ($seasons as $s) {
       action="<?= $this->Url->build(['action' => 'add']) ?>"
       id="campaign-form">
     <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
-    <?php if (!empty($prefill)): ?>
+    <?php if (!empty($prefill['club_event_id'])): ?>
     <?= $this->Form->hidden('club_event_ids[]', ['value' => $prefill['club_event_id'], 'id' => 'prefill-club-event']) ?>
     <div class="alert alert-info d-flex align-items-center">
         <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
         <span><?= __('Written from the event {0}. Choose a template, check the wording, and send: the event will show that it was announced.', '<strong>' . h($prefill['name']) . '</strong>') ?></span>
+    </div>
+    <?php elseif (!empty($prefill['from_assistant'])): ?>
+    <div class="alert alert-info d-flex align-items-center">
+        <i class="bi bi-stars me-2" aria-hidden="true"></i>
+        <span><?= __('Drafted by the assistant. Choose the recipients and a template, read the wording and change what you like: nothing is sent until you send it.') ?></span>
     </div>
     <?php endif; ?>
 

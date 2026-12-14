@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Service\MeetEntries\ClubEntryPayments;
-use App\Service\StripeService;
+use App\Service\MeetEntries\TestMeets;
+use App\Service\SandboxStripe;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
@@ -59,7 +60,8 @@ class MeetPaymentsController extends AppController
 
             return;
         }
-        $stripe = new StripeService();
+        // A test meet is paid on the processor's sandbox, and refuses rather than use the live keys.
+        $stripe = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')));
         if (!$stripe->isConfigured()) {
             $this->refuse(__('Payment processing is not available.'));
 
@@ -96,7 +98,8 @@ class MeetPaymentsController extends AppController
         $ours = $intentId !== '' && $intentId === $registration->get('provider_payment_reference');
         if ($ours && !ClubEntryPayments::isPaid($registration)) {
             try {
-                $intent = (new StripeService())->retrievePaymentIntent($intentId);
+                $intent = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')))
+                    ->retrievePaymentIntent($intentId);
                 if ($intent->status === 'succeeded') {
                     (new ClubEntryPayments())->settle($registration, $intent->id, ((int)$intent->amount) / 100);
                 } else {
@@ -151,6 +154,7 @@ class MeetPaymentsController extends AppController
             'intentUrl' => Router::url(['action' => 'intent', $token]),
             'returnUrl' => Router::url(['action' => 'done', $token], true),
             'title' => __('Pay for your meet entry'),
+            'publishableKey' => $meet->is_test ? (new SandboxStripe())->publishableKey() : null,
         ]);
         $this->viewBuilder()->setTemplate('pay');
     }

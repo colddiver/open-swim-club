@@ -9,10 +9,11 @@
  * @var string $paymentIntentUrl  AJAX endpoint returning {client_secret, payment_intent_id, error}
  * @var string $returnUrl         Stripe redirect target (fullBase) — the controller's paymentReturn
  * @var string $backUrl           Where the "Back" button goes
+ * @var string|null $publishableKey  The sandbox's key, for a test meet; the club's otherwise
  */
 use Cake\Core\Configure;
 
-$stripePublishableKey = Configure::read('Stripe.publishableKey', '');
+$stripePublishableKey = $publishableKey ?? Configure::read('Stripe.publishableKey', '');
 $isStripeTestMode     = str_starts_with($stripePublishableKey, 'pk_test_');
 $csrfToken  = $this->request->getAttribute('csrfToken') ?? '';
 $identity   = $this->request->getAttribute('identity');
@@ -62,7 +63,9 @@ $backUrl    = $backUrl ?? '/store';
 </div>
 
 <?php if (empty($stripePublishableKey)): ?>
-<div class="alert alert-warning mt-3"><?= __('Payment processing is not configured. Please contact the club administrator.') ?></div>
+<div class="alert alert-warning mt-3"><?= isset($publishableKey)
+    ? __('This test meet takes card payments on the card processor’s sandbox, and its test keys are not set: add the test-payment key and the test-payment publishable key in Site Settings → Payments (Stripe).')
+    : __('Payment processing is not configured. Please contact the club administrator.') ?></div>
 <?php endif; ?>
 
 <script src="https://js.stripe.com/v3/"></script>

@@ -19,7 +19,7 @@ use Throwable;
 class FixtureProvider implements ProviderInterface
 {
     /**
-     * @var array<string, list<string|\Throwable>>
+     * @var array<string, list<\App\Service\Ai\AiResponse|\Throwable|string>>
      */
     private static array $queue = [];
 
@@ -30,8 +30,8 @@ class FixtureProvider implements ProviderInterface
      */
     public static array $received = [];
 
-    /** The next answer for a task: its text, or an exception to throw. */
-    public static function queue(string $task, string|Throwable $answer): void
+    /** The next answer for a task: its text, a whole response (tool calls), or an exception to throw. */
+    public static function queue(string $task, string|Throwable|AiResponse $answer): void
     {
         self::$queue[$task][] = $answer;
     }
@@ -57,6 +57,9 @@ class FixtureProvider implements ProviderInterface
         }
         if ($answer instanceof Throwable) {
             throw $answer;
+        }
+        if ($answer instanceof AiResponse) {
+            return $answer;
         }
 
         return new AiResponse(

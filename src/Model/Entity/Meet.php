@@ -22,6 +22,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property float|string|null $club_charge_percent
  * @property float|string|null $club_charge_fixed
  * @property bool $is_published
+ * @property bool $is_test
  * @property int|null $place_type_id
  * @property \Cake\I18n\DateTime|null $created
  * @property string|null $created_by
@@ -33,6 +34,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \Cake\I18n\Date|null $age_rule_date
  * @property string|null $meet_package_file
  * @property string|null $meet_package_dir
+ * @property \App\Model\Entity\MeetFile[] $meet_files
  * @property \Cake\I18n\DateTime|null $financials_locked_at
  * @property \Cake\I18n\DateTime|null $financials_unlocked_at
  * @property string|null $name

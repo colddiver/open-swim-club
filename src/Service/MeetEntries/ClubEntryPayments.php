@@ -261,7 +261,7 @@ final class ClubEntryPayments
         $swimmer = $this->fetchTable('MeetSwimmers')->get($registration->get('meet_swimmer_id'));
         // Written already-succeeded, so the webhook that would fill in the processor's cut finds
         // nothing to do: ask for it now, or it is lost. Null means the processor could not say.
-        $stripe = new StripeService();
+        $stripe = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')));
         $settlement = $stripe->isConfigured() ? $stripe->feeForCharge($intentId, 3) : null;
         (new PaymentLedgerService())->record([
             'userId' => $swimmer->get('user_id'),

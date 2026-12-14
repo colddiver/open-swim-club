@@ -202,6 +202,7 @@ class StripeHealth
             $count = TableRegistry::getTableLocator()->get('Payments')->find()
                 ->where([
                     'Payments.provider' => 'stripe',
+                    'Payments.is_test' => false,
                     'Payments.status' => 'succeeded',
                     'Payments.created >' => $from,
                     'Payments.created <=' => $until,

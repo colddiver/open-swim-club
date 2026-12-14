@@ -15,6 +15,8 @@ $v = fn(string $key, $default = '') => $d[$key] ?? $default;
 $isExternal        = (string)$v('is_externally_hosted', '0') === '1';
 $hasClubReg        = (string)$v('has_club_registration', '0') === '1';
 $isEditWizard      = $isEditWizard ?? false;
+// Whether a model is connected to read the meet document (Docs/ai-assistance.md, section 6).
+$docReads          = \App\Service\Ai\AiSettings::load()->isEnabled('extraction');
 $isLastStep        = !empty($activeSteps) && $step === $activeSteps[count($activeSteps) - 1];
 
 $ageRuleOptions = [
@@ -26,24 +28,26 @@ $ageRuleOptions = [
 <?= $this->Form->create(null, ['url' => $wizardBase . '/' . $step, 'method' => 'post', 'enctype' => 'multipart/form-data']) ?>
 <div class="row g-3">
 
-    <!-- The host's meet package -->
+    <!-- The host's files: events files, documents, the zips they come in -->
     <div class="col-12">
-        <div class="card bg-body-tertiary border-0" id="host-package">
+        <div class="card bg-body-tertiary border-0" id="host-package"
+             style="border:2px dashed transparent!important;transition:background .15s">
             <div class="card-body py-3">
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                     <div class="flex-grow-1">
                         <div class="fw-semibold">
                             <i class="bi bi-box-seam me-1"></i><?= $isEditWizard
-                                ? __('Compare with the host’s meet package')
-                                : __('Start from the host’s meet package') ?>
+                                ? __('The host’s files')
+                                : __('Start from the host’s files') ?>
                         </div>
                         <div class="small text-muted"><?= $isEditWizard
-                            ? __('Read the package again: where it differs from this meet, each field offers the file’s value, and new or corrected events are saved with the meet.')
-                            : __('For a meet another club hosts: the zip, .ev3 or .ev3.txt, as you downloaded it. The meet’s details are filled in from it, and its events are created when you save.') ?></div>
+                            ? __('Drop the host’s files here, several at once: the events file, the meet package, or the zip they came in. Where an events file differs from this meet, each field offers the file’s value, and new or corrected events are saved with the meet. A file the meet already has is refused.')
+                            : __('Drop the host’s files here, several at once: the events file (.ev3 or .hyv), the meet package (PDF or Word), or the zip they came in. The meet’s details are filled in from them, and its events are created when you save.') ?></div>
                     </div>
                     <label class="btn btn-outline-primary btn-sm mb-0">
-                        <i class="bi bi-upload me-1"></i><?= __('Choose the package') ?>
-                        <input type="file" id="host-package-input" class="d-none" accept=".zip,.ev3,.hyv,.txt,.pdf">
+                        <i class="bi bi-upload me-1"></i><?= __('Choose the files') ?>
+                        <input type="file" id="host-package-input" class="d-none" multiple
+                               accept=".zip,.ev3,.hyv,.txt,.pdf,.doc,.docx,.xls,.xlsx">
                     </label>
                 </div>
                 <div id="host-package-status" class="small mt-2<?= $v('_events_token') ? '' : ' d-none' ?>">
@@ -52,11 +56,29 @@ $ageRuleOptions = [
                     <?php endif; ?>
                 </div>
                 <ul id="host-package-notes" class="small mt-2 mb-0 d-none"></ul>
+                <ul id="host-files-new" class="list-unstyled small mt-2 mb-0"></ul>
+                <?php if ($docReads): ?>
+                <button type="button" class="btn btn-outline-primary btn-sm mt-2<?= $v('_pkg_file') ? '' : ' d-none' ?>" id="pkg-read-doc"
+                        onclick="docRead(document.getElementById('pkg-dir-input').value, document.getElementById('pkg-file-hidden').value, {})">
+                    <i class="bi bi-stars me-1" aria-hidden="true"></i><?= __('Read the meet document with AI') ?>
+                </button>
+                <div class="form-text"><?= __('A document is read as soon as it is uploaded. Read it again here, or read the one this meet already has: its values are offered field by field, and later steps show what it proposes.') ?></div>
+                <?php endif; ?>
                 <div id="host-document-status" class="small mt-2 d-none" role="status"></div>
                 <ul id="host-document-notes" class="small mt-2 mb-0 d-none"></ul>
+                <?php if ($isEditWizard): ?>
+                <hr class="my-2">
+                <div class="small fw-semibold text-muted mb-1"><?= __('The meet’s files') ?></div>
+                <?= $this->element('meet_files/list', ['meetId' => (int)$meetId, 'meetFiles' => $meetFiles ?? [], 'block' => 'meetFileActions']) ?>
+                <?php endif; ?>
             </div>
         </div>
         <input type="hidden" name="_events_token" id="events-token" value="<?= h($v('_events_token')) ?>">
+        <input type="hidden" name="_events_more" id="events-more" value="<?= h($v('_events_more')) ?>">
+        <input type="hidden" name="_extra_docs" id="extra-docs" value="<?= h($v('_extra_docs')) ?>">
+        <input type="hidden" name="_file_hashes" id="file-hashes" value="<?= h($v('_file_hashes')) ?>">
+        <input type="hidden" name="_pkg_dir"  id="pkg-dir-input"   value="<?= h($v('_pkg_dir')) ?>">
+        <input type="hidden" name="_pkg_file" id="pkg-file-hidden" value="<?= h($v('_pkg_file')) ?>">
     </div>
 
     <!-- Names -->
@@ -268,42 +290,6 @@ $ageRuleOptions = [
         <?php endif; ?>
     </div>
 
-    <!-- Meet Package -->
-    <div class="col-12"><hr class="my-1"><p class="fw-semibold mb-0 small text-muted"><?= __('Meet Package') ?></p></div>
-    <div class="col-md-6">
-        <p class="small text-muted mb-2"><?= __('Optional — upload the meet package (PDF or document). Drag and drop a file or click to browse.') ?></p>
-        <div id="pkg-dropzone"
-             class="border rounded p-4 text-center"
-             style="border-style:dashed!important;cursor:pointer;transition:background .15s"
-             ondragover="pkgDragOver(event)"
-             ondragleave="pkgDragLeave(event)"
-             ondrop="pkgDrop(event)"
-             onclick="document.getElementById('pkg-file-input').click()">
-            <div id="pkg-idle">
-                <i class="bi bi-file-earmark-pdf fs-3 text-muted"></i>
-                <p class="mb-0 mt-2 text-muted small"><?= __('Drop a file here, or click to select') ?></p>
-            </div>
-            <div id="pkg-progress" class="d-none">
-                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
-                <span class="small ms-2 text-muted"><?= __('Uploading…') ?></span>
-            </div>
-            <div id="pkg-done" class="d-none align-items-center justify-content-center gap-2">
-                <i class="bi bi-check-circle-fill text-success"></i>
-                <span id="pkg-done-name" class="small fw-semibold"></span>
-                <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-1"
-                        onclick="event.stopPropagation();pkgClear()"
-                        title="<?= h(__('Remove file')) ?>">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-            <div id="pkg-error" class="d-none text-danger small"></div>
-        </div>
-        <input type="file" id="pkg-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx" class="d-none"
-               onchange="pkgFileSelected(this.files[0])">
-        <input type="hidden" name="_pkg_dir"  id="pkg-dir-input"   value="<?= h($v('_pkg_dir')) ?>">
-        <input type="hidden" name="_pkg_file" id="pkg-file-hidden" value="<?= h($v('_pkg_file')) ?>">
-    </div>
-
     <!-- Descriptions -->
     <div class="col-12">
         <div class="row g-3">
@@ -413,93 +399,7 @@ function updateWizardProgress(isExternal, isClubReg) {
     if (btnCreate) btnCreate.classList.toggle('d-none', !isOnlyStep);
 }
 
-// ── Meet package file upload ──────────────────────────────────────────────────
-var PKG_UPLOAD_URL  = '<?= $this->Url->build(['controller' => 'Meets', 'action' => 'wizardUploadPackage', 'prefix' => 'Admin/Meet']) ?>';
 var PKG_CSRF_TOKEN  = '<?= h($this->request->getAttribute('csrfToken')) ?>';
-
-function pkgShowIdle() {
-    document.getElementById('pkg-idle').classList.remove('d-none');
-    document.getElementById('pkg-progress').classList.add('d-none');
-    document.getElementById('pkg-done').classList.add('d-none');
-    document.getElementById('pkg-error').classList.add('d-none');
-}
-function pkgShowProgress() {
-    document.getElementById('pkg-idle').classList.add('d-none');
-    document.getElementById('pkg-progress').classList.remove('d-none');
-    document.getElementById('pkg-done').classList.add('d-none');
-    document.getElementById('pkg-error').classList.add('d-none');
-}
-function pkgShowDone(filename) {
-    document.getElementById('pkg-idle').classList.add('d-none');
-    document.getElementById('pkg-progress').classList.add('d-none');
-    var doneEl = document.getElementById('pkg-done');
-    doneEl.classList.remove('d-none');
-    doneEl.classList.add('d-flex');
-    document.getElementById('pkg-done-name').textContent = filename;
-    document.getElementById('pkg-error').classList.add('d-none');
-}
-function pkgShowError(msg) {
-    document.getElementById('pkg-idle').classList.remove('d-none');
-    document.getElementById('pkg-progress').classList.add('d-none');
-    document.getElementById('pkg-done').classList.add('d-none');
-    var errEl = document.getElementById('pkg-error');
-    errEl.classList.remove('d-none');
-    errEl.textContent = msg;
-}
-function pkgClear() {
-    document.getElementById('pkg-dir-input').value   = '';
-    document.getElementById('pkg-file-hidden').value = '';
-    document.getElementById('pkg-file-input').value  = '';
-    pkgShowIdle();
-}
-function pkgDragOver(e) {
-    e.preventDefault();
-    document.getElementById('pkg-dropzone').style.background = 'var(--bs-light)';
-}
-function pkgDragLeave(e) {
-    document.getElementById('pkg-dropzone').style.background = '';
-}
-function pkgDrop(e) {
-    e.preventDefault();
-    document.getElementById('pkg-dropzone').style.background = '';
-    var file = e.dataTransfer.files[0];
-    if (file) pkgUpload(file);
-}
-function pkgFileSelected(file) {
-    if (file) pkgUpload(file);
-}
-function pkgUpload(file) {
-    pkgShowProgress();
-    var fd = new FormData();
-    fd.append('meet_package_file', file);
-    fd.append('_csrfToken', PKG_CSRF_TOKEN);
-    fetch(PKG_UPLOAD_URL, {
-        method: 'POST',
-        headers: {'X-Requested-With': 'XMLHttpRequest'},
-        body: fd
-    })
-    .then(function (r) {
-        // The status only: the body of a refusal is the proxy's HTML page, and it went into the
-        // message as markup.
-        if (!r.ok) { throw new Error('HTTP ' + r.status); }
-        return r.json();
-    })
-    .then(function (data) {
-        if (data.error) {
-            pkgShowError(data.error);
-        } else {
-            document.getElementById('pkg-dir-input').value   = data.dir;
-            document.getElementById('pkg-file-hidden').value = data.file;
-            pkgShowDone(data.file);
-            docRead(data.dir, data.file, {});
-        }
-    })
-    .catch(function (err) {
-        pkgShowError(String(err && err.message) === 'HTTP 413'
-            ? <?= json_encode(__('That file is larger than the upload limit. Try a smaller one.')) ?>
-            : <?= json_encode(__('The file could not be uploaded ({0}). Try again.')) ?>.replace('{0}', err && err.message ? err.message : err));
-    });
-}
 
 // ── The host's meet package ───────────────────────────────────────────────────
 var HOST_PKG_URL   = <?= json_encode($this->Url->build(['controller' => 'Meets', 'action' => 'wizardReadPackage', 'prefix' => 'Admin/Meet'])) ?>;
@@ -513,7 +413,9 @@ var HOST_PKG_TEXT  = {
     use:      <?= json_encode(__('Use it')) ?>,
     rules:    <?= json_encode(__('Added as rules on the Registration Rules step: {0}')) ?>,
     rulesEdit:<?= json_encode(__('After you save, Entry Files offers anything else the file says differently, such as its limits and fees.')) ?>,
-    attached: <?= json_encode(__('The meet document {0} is attached.')) ?>,
+    attached: <?= json_encode(__('{0} is kept with the meet when you save.')) ?>,
+    moreEvents: <?= json_encode(__('{0}: another events file; its events are added when you save.')) ?>,
+    remove:   <?= json_encode(__('Remove')) ?>,
     ignored:  <?= json_encode(__('Left out of the package: {0}')) ?>,
     failed:   <?= json_encode(__('The package could not be read: {0}')) ?>,
     tentative:<?= json_encode(__('With the host’s events in, the meet need no longer be tentative: until it is published, the home page lists it with details to follow.')) ?>,
@@ -548,55 +450,156 @@ function hostPkgNotes(lines) {
 }
 
 document.getElementById('host-package-input').addEventListener('change', function () {
-    if (this.files[0]) hostPkgRead(this.files[0]);
+    hostPkgReadAll(Array.prototype.slice.call(this.files));
     this.value = '';
 });
+(function () {
+    var zone = document.getElementById('host-package');
+    zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.style.background = 'var(--bs-secondary-bg)'; zone.style.borderColor = 'var(--bs-primary)'; });
+    zone.addEventListener('dragleave', function () { zone.style.background = ''; zone.style.borderColor = 'transparent'; });
+    zone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        zone.style.background = '';
+        zone.style.borderColor = 'transparent';
+        hostPkgReadAll(Array.prototype.slice.call(e.dataTransfer.files));
+    });
+})();
 
-function hostPkgRead(file) {
+/** A hidden list field (`sep`-separated): its items, and a way to set them. */
+function hostList(id, sep) {
+    var el = document.getElementById(id);
+    return {
+        items: function () { return el.value.split(sep).filter(Boolean); },
+        add: function (v) { var a = this.items(); a.push(v); el.value = a.join(sep); },
+        remove: function (v) { el.value = this.items().filter(function (x) { return x !== v; }).join(sep); }
+    };
+}
+var hostHashes = hostList('file-hashes', ',');
+var hostMoreEvents = hostList('events-more', ',');
+var hostExtraDocs = hostList('extra-docs', '|');
+
+/** A file taken on this page, in the list under the drop zone, with a way to take it back. */
+function hostFileListed(icon, name, onRemove) {
+    var li = document.createElement('li');
+    li.className = 'd-flex align-items-center gap-2';
+    var i = document.createElement('i');
+    i.className = 'bi ' + icon;
+    li.appendChild(i);
+    var span = document.createElement('span');
+    span.textContent = name;
+    li.appendChild(span);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-link btn-sm text-danger p-0';
+    btn.title = HOST_PKG_TEXT.remove;
+    btn.setAttribute('aria-label', HOST_PKG_TEXT.remove + ' ' + name);
+    btn.innerHTML = '<i class="bi bi-x-lg"></i>';
+    btn.addEventListener('click', function () { onRemove(); li.remove(); });
+    li.appendChild(btn);
+    document.getElementById('host-files-new').appendChild(li);
+}
+
+/** A document taken: the newest is the one read (and the meet's), the others are kept beside it. */
+function hostDocTaken(doc) {
+    var dirEl = document.getElementById('pkg-dir-input');
+    var fileEl = document.getElementById('pkg-file-hidden');
+    if (dirEl.value && fileEl.value) hostExtraDocs.add(dirEl.value + '/' + fileEl.value);
+    dirEl.value = doc.dir;
+    fileEl.value = doc.file;
+    var readDoc = document.getElementById('pkg-read-doc');
+    if (readDoc) readDoc.classList.remove('d-none');
+    hostFileListed('bi-file-earmark-text', doc.name, function () {
+        if (doc.sha256) hostHashes.remove(doc.sha256);
+        if (dirEl.value === doc.dir) {
+            var rest = hostExtraDocs.items();
+            var last = rest.pop();
+            hostExtraDocs.remove(last);
+            dirEl.value = last ? last.split('/')[0] : '';
+            fileEl.value = last ? last.split('/').slice(1).join('/') : '';
+            if (readDoc && !fileEl.value) readDoc.classList.add('d-none');
+        } else {
+            hostExtraDocs.remove(doc.dir + '/' + doc.file);
+        }
+    });
+}
+
+/** Read the files one after another, then say what became of them all. */
+function hostPkgReadAll(files) {
+    if (!files.length) return;
+    var notes = [];
+    var read = {fields: null, doc: null};
     hostPkgStatus('bi-hourglass-split', HOST_PKG_TEXT.reading);
+    files.reduce(function (chain, file) {
+        return chain.then(function () { return hostPkgRead(file, notes, read); });
+    }, Promise.resolve()).then(function () {
+        hostPkgNotes(notes);
+        if (read.fields) {
+            hostPkgStatus('bi-check-circle text-success', IS_EDIT_WIZARD ? HOST_PKG_TEXT.readEdit : HOST_PKG_TEXT.read);
+            hostPkgOfferPublish();
+        } else if (read.doc && document.getElementById('events-token').value === '') {
+            hostPkgStatus('bi-info-circle', HOST_PKG_TEXT.noEvents);
+        } else {
+            document.getElementById('host-package-status').classList.add('d-none');
+        }
+        syncWizardProgress();
+        if (read.doc) docRead(read.doc.dir, read.doc.file, read.fields || {});
+    });
+}
+
+function hostPkgRead(file, notes, read) {
     var fd = new FormData();
     fd.append('meet_package', file);
+    fd.append('seen', hostHashes.items().join(','));
+    if (IS_EDIT_WIZARD && DOC_MEET_ID) fd.append('meet_id', DOC_MEET_ID);
     fd.append('_csrfToken', PKG_CSRF_TOKEN);
-    fetch(HOST_PKG_URL, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd})
+    return fetch(HOST_PKG_URL, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd})
     .then(function (r) {
         if (!r.ok) { throw new Error('HTTP ' + r.status); }
         return r.json();
     })
     .then(function (data) {
         if (data.error) {
-            hostPkgStatus('bi-exclamation-triangle text-danger', hostPkgFormat(HOST_PKG_TEXT.failed, data.error));
-            hostPkgNotes([]);
+            notes.push(file.name + ' — ' + hostPkgFormat(HOST_PKG_TEXT.failed, data.error));
             return;
         }
-        var notes = [];
-        if (data.dir && data.file) {
-            document.getElementById('pkg-dir-input').value   = data.dir;
-            document.getElementById('pkg-file-hidden').value = data.file;
-            pkgShowDone(data.file);
-            notes.push(hostPkgFormat(HOST_PKG_TEXT.attached, data.file));
-        }
-        if (data.token) {
-            document.getElementById('events-token').value = data.token;
-            hostPkgFill(data.fields || {});
-            var s = data.summary || {};
-            notes.unshift(s.events, s.place, s.deadline);
-            if (IS_EDIT_WIZARD) {
-                notes.push(HOST_PKG_TEXT.rulesEdit);
-            } else if ((s.limits || []).length) {
-                notes.push(hostPkgFormat(HOST_PKG_TEXT.rules, s.limits.join(' ')));
+        (data.hashes || []).forEach(function (h) { hostHashes.add(h); });
+        (data.duplicates || []).forEach(function (d) { notes.push(d); });
+        (data.docs || []).forEach(function (doc) {
+            hostDocTaken(doc);
+            read.doc = doc;
+            notes.push(hostPkgFormat(HOST_PKG_TEXT.attached, doc.name));
+        });
+        (data.events || []).forEach(function (ev) {
+            var tokenEl = document.getElementById('events-token');
+            if (tokenEl.value === '') {
+                tokenEl.value = ev.token;
+                hostPkgFill(ev.fields || {});
+                read.fields = ev.fields || {};
+                var s = ev.summary || {};
+                notes.unshift(s.events, s.place, s.deadline);
+                if (IS_EDIT_WIZARD) {
+                    notes.push(HOST_PKG_TEXT.rulesEdit);
+                } else if ((s.limits || []).length) {
+                    notes.push(hostPkgFormat(HOST_PKG_TEXT.rules, s.limits.join(' ')));
+                }
+                hostFileListed('bi-list-ol', ev.name, function () {
+                    if (tokenEl.value === ev.token) tokenEl.value = '';
+                    if (ev.sha256) hostHashes.remove(ev.sha256);
+                    syncWizardProgress();
+                });
+            } else {
+                hostMoreEvents.add(ev.token);
+                notes.push(hostPkgFormat(HOST_PKG_TEXT.moreEvents, ev.name));
+                hostFileListed('bi-list-ol', ev.name, function () {
+                    hostMoreEvents.remove(ev.token);
+                    if (ev.sha256) hostHashes.remove(ev.sha256);
+                });
             }
-            hostPkgStatus('bi-check-circle text-success', IS_EDIT_WIZARD ? HOST_PKG_TEXT.readEdit : HOST_PKG_TEXT.read);
-        } else {
-            hostPkgStatus('bi-info-circle', HOST_PKG_TEXT.noEvents);
-        }
+        });
         if ((data.ignored || []).length) notes.push(hostPkgFormat(HOST_PKG_TEXT.ignored, data.ignored.join(', ')));
-        hostPkgNotes(notes);
-        if (data.token) hostPkgOfferPublish();
-        syncWizardProgress();
-        if (data.dir && data.file) docRead(data.dir, data.file, data.token ? (data.fields || {}) : {});
     })
     .catch(function (err) {
-        hostPkgStatus('bi-exclamation-triangle text-danger', hostPkgFormat(HOST_PKG_TEXT.failed, String(err && err.message)));
+        notes.push(file.name + ' — ' + hostPkgFormat(HOST_PKG_TEXT.failed, String(err && err.message)));
     });
 }
 
@@ -705,7 +708,9 @@ function hostPkgSuggest(el, display, apply, says) {
 
 // ── The meet document, read by a model (with AI connected for reading documents) ─
 var DOC_READ_URL = <?= json_encode($this->Url->build(['controller' => 'Meets', 'action' => 'wizardReadDocument', 'prefix' => 'Admin/Meet'])) ?>;
-var DOC_READS    = <?= json_encode(!$isEditWizard && \App\Service\Ai\AiSettings::load()->isEnabled('extraction')) ?>;
+var DOC_READS    = <?= json_encode($docReads) ?>;
+// In the edit wizard the meet's own document is this page's, and the reading goes with its copy.
+var DOC_MEET_ID  = <?= json_encode($isEditWizard ? (int)($meetId ?? 0) : null) ?>;
 var DOC_TEXT = {
     reading:  <?= json_encode(__('A model is reading the meet document. This can take a minute; you can go on filling in the form.')) ?>,
     read:     <?= json_encode(__('Read the meet document. Fields it filled are marked, with the words they came from; where a field already said something else, the document’s value is offered under it.')) ?>,
@@ -748,6 +753,7 @@ function docRead(dir, file, fileFields) {
     fd.append('dir', dir);
     fd.append('file', file);
     fd.append('_csrfToken', PKG_CSRF_TOKEN);
+    if (DOC_MEET_ID) fd.append('meet_id', DOC_MEET_ID);
     fetch(DOC_READ_URL, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd})
     .then(function (r) {
         if (!r.ok) { throw new Error('HTTP ' + r.status); }
@@ -913,9 +919,17 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     syncWizardProgress();
 
-    // Restore package file indicator if values are already set (edit wizard / back navigation)
-    var existingFile = document.getElementById('pkg-file-hidden').value;
-    if (existingFile) pkgShowDone(existingFile);
+    // Back on step 1 of a new meet: the documents this page took are listed again.
+    if (!IS_EDIT_WIZARD) {
+        var existingDir = document.getElementById('pkg-dir-input').value;
+        var existingFile = document.getElementById('pkg-file-hidden').value;
+        var taken = hostExtraDocs.items().map(function (p) { return {dir: p.split('/')[0], file: p.split('/').slice(1).join('/')}; });
+        document.getElementById('extra-docs').value = '';
+        document.getElementById('pkg-dir-input').value = '';
+        document.getElementById('pkg-file-hidden').value = '';
+        if (existingFile) taken.push({dir: existingDir, file: existingFile});
+        taken.forEach(function (d) { hostDocTaken({dir: d.dir, file: d.file, name: d.file}); });
+    }
 
     // Init place select: filter by current type, restore info/course on back navigation
     var initTypeRadio = document.querySelector('[name="place_type_id"]:checked');
@@ -955,6 +969,7 @@ document.getElementById('start-datetime').addEventListener('change', function ()
     <?php endif; ?>
 </div>
 <?= $this->Form->end() ?>
+<?= $this->fetch('meetFileActions') ?>
 <?= $this->element('rich-text-editor') ?>
 
 <?= $this->element('place_quick_add_modal', ['placeTypes' => $placeTypes, 'swimCourses' => $swimCourses]) ?>

@@ -6,11 +6,14 @@ namespace App\Controller;
 use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\TestMeets;
 use App\Service\MeetRuleEngineService;
 use App\Service\RequestThrottle;
-use App\Service\StripeService;
+use App\Service\SandboxStripe;
 use Cake\Core\Configure;
+use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\NotFoundException;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\Routing\Router;
@@ -52,7 +55,7 @@ class MeetsController extends AppController
 
         $query = $this->Meets->find('translations')
             ->contain(['PlaceTypes', 'SwimCourses'])
-            ->where(['Meets.is_published' => true])
+            ->where(['Meets.is_published' => true, 'Meets.is_test' => false])
             // Newest first. Ascending was harmless while nothing was published;
             // with the club's whole history public it puts 2003 on page one and
             // this season's meets on page five. The columns sort, so anyone who
@@ -76,6 +79,9 @@ class MeetsController extends AppController
         $meet = $this->Meets->find('translations')
             ->where(['Meets.id' => $meetId])
             ->firstOrFail();
+        if ($meet->get('is_test') && !TestMeets::maySee($this->request->getAttribute('identity'))) {
+            throw new NotFoundException();
+        }
 
         $entries = $this->fetchTable('SwimTimeEntries')->find()
             ->where(['SwimTimeEntries.meet_id' => $meetId, 'SwimTimeEntries.is_valid' => true])
@@ -161,6 +167,9 @@ class MeetsController extends AppController
                 ])
                 ->where(['Meets.id' => $meetId, 'Meets.is_published' => true])
                 ->firstOrFail();
+            if ($meet->get('is_test') && !TestMeets::maySee($this->request->getAttribute('identity'))) {
+                throw new RecordNotFoundException();
+            }
         } catch (\Cake\Datasource\Exception\RecordNotFoundException) {
             $this->Flash->error(__('Meet not found or not available.'));
             return $this->redirect('/meets');
@@ -175,6 +184,10 @@ class MeetsController extends AppController
         // Can the visitor click "Register" (wizard entry)?
         $canRegister = !$isExternal                          // internal: always
                     || ($isClubReg && $isPaidMember);        // external+club: paid members only
+        // A test meet: executives only, members or not.
+        if ($meet->get('is_test')) {
+            $canRegister = (!$isExternal || $isClubReg) && TestMeets::mayRegister($identity);
+        }
 
         // ── Participants (attendance + carpooling) ───────────────────────────
         $participantsTable = $this->fetchTable('MeetParticipants');
@@ -322,8 +335,21 @@ class MeetsController extends AppController
             return $this->redirect("/meets/view/{$meetId}");
         }
 
-        // External + club-managed: only paid members of the current season may register.
-        if ($isExternal && $isClubReg) {
+        // A test meet: only executives, signed in; no membership asked. Its card payments go to the
+        // processor's sandbox, so the payment step is given the sandbox's key.
+        if ($meet->get('is_test')) {
+            $identity = $this->request->getAttribute('identity');
+            if (!$identity) {
+                return $this->redirect('/login?redirect=' . urlencode("/meets/register/{$meetId}"));
+            }
+            if (!TestMeets::mayRegister($identity)) {
+                $this->Flash->error(__('This is a test meet. Only the club’s executives can register for it.'));
+
+                return $this->redirect("/meets/view/{$meetId}");
+            }
+            $this->set('sandboxPublishableKey', (new SandboxStripe())->publishableKey());
+        } elseif ($isExternal && $isClubReg) {
+            // External + club-managed: only paid members of the current season may register.
             $identity = $this->request->getAttribute('identity');
             if (!$identity) {
                 return $this->redirect('/login?redirect=' . urlencode("/meets/register/{$meetId}"));
@@ -1357,7 +1383,8 @@ class MeetsController extends AppController
             return;
         }
 
-        $stripe = new StripeService();
+        // A test meet is paid on the processor's sandbox, and refuses rather than use the live keys.
+        $stripe = TestMeets::stripe(TestMeets::meetIsTest($meetId));
         if (!$stripe->isConfigured()) {
             $this->set(['client_secret' => null, 'payment_intent_id' => null, 'error' => __('Payment processing is not available.')]);
             return;
@@ -1419,7 +1446,7 @@ class MeetsController extends AppController
             if ($reg->payment_status !== 'paid') {
                 // Verify with Stripe
                 try {
-                    $stripe = new StripeService();
+                    $stripe = TestMeets::stripe(TestMeets::registrationIsTest((string)$reg->get('id')));
                     $intent = $stripe->retrievePaymentIntent($intentId);
                     if ($intent->status === 'succeeded') {
                         $sKey       = "MeetReg_{$meetId}";
@@ -1581,7 +1608,8 @@ class MeetsController extends AppController
             // Written already-succeeded, so the webhook that fills in Stripe's cut
             // never revisits it; ask for the fee now or it is lost. Null means
             // Stripe could not say, which is not the same as costing nothing.
-            $settlement = (new \App\Service\StripeService())->feeForCharge((string)$paymentIntentId, 3);
+            $isTest     = TestMeets::meetIsTest($meetId);
+            $settlement = TestMeets::stripe($isTest)->feeForCharge((string)$paymentIntentId, 3);
 
             $payment = $paymentsTable->newEntity([
                 'payment_type_id'         => $this->fetchTable('PaymentTypes')->idForCode('stripe'),
@@ -1594,6 +1622,8 @@ class MeetsController extends AppController
                 'status'                  => 'succeeded',
                 'notes'                   => 'meet_registration:' . $registrationId,
             ], ['validate' => false]);
+            // A test meet's payment is recorded as a real one is, and left out of every figure.
+            $payment->set('is_test', $isTest, ['guard' => false]);
 
             if (!$paymentsTable->save($payment, ['validate' => false])) {
                 Log::error('[MeetReg] Failed to save payment record for registration ' . $registrationId);
@@ -1880,6 +1910,9 @@ class MeetsController extends AppController
 
         try {
             $meet = $this->Meets->get($meetId, contain: ['PlaceTypes']);
+            if ($meet->get('is_test') && !TestMeets::maySee($this->request->getAttribute('identity'))) {
+                throw new RecordNotFoundException();
+            }
         } catch (\Cake\Datasource\Exception\RecordNotFoundException $e) {
             $this->Flash->error(__('Meet not found.'));
             return $this->redirect('/meets');
@@ -2064,10 +2097,15 @@ class MeetsController extends AppController
     private function _loadPublishedMeet(int $meetId): ?object
     {
         try {
-            return $this->Meets->find('translations')
+            $meet = $this->Meets->find('translations')
                 ->contain(['PlaceTypes', 'MeetFees'])
                 ->where(['Meets.id' => $meetId, 'Meets.is_published' => true])
                 ->firstOrFail();
+            if ($meet->get('is_test') && !TestMeets::maySee($this->request->getAttribute('identity'))) {
+                throw new RecordNotFoundException();
+            }
+
+            return $meet;
         } catch (\Cake\Datasource\Exception\RecordNotFoundException) {
             $this->Flash->error(__('Meet not found or not available.'));
             return null;

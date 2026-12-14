@@ -5,7 +5,7 @@
  * @var \App\View\AppView $this
  * @var array<string, mixed> $stored site_settings
  * @var \App\Service\Ai\AiSettings $settings
- * @var array<string, array{connection: int|null, model: string|null, timeout: int, max_tokens: int, max_input_chars: int}> $categories
+ * @var array<string, array{enabled: bool, connection: int|null, model: string|null, timeout: int, max_tokens: int, max_input_chars: int}> $categories
  */
 use App\Service\Ai\AiSettings;
 
@@ -15,7 +15,7 @@ $types = [
     'anthropic' => __('Anthropic'),
     'openai' => __('OpenAI-compatible (OpenAI, OpenRouter, a model run by the club)'),
 ];
-$connectionOptions = ['' => __('Off')];
+$connectionOptions = ['' => __('No connection')];
 for ($n = 1; $n <= AiSettings::MAX_CONNECTIONS; $n++) {
     $connectionOptions[(string)$n] = __('Connection {0}', $n);
 }
@@ -47,6 +47,24 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
 </div>
 
 <?= $this->Form->create(null, ['id' => 'ai-settings']) ?>
+<div class="card mb-4<?= $settings->isSwitchedOn() ? '' : ' border-warning' ?>">
+    <div class="card-body">
+        <div class="form-check form-switch fs-5 mb-1">
+            <?= $this->Form->checkbox('ai_enabled', [
+                'class' => 'form-check-input',
+                'role' => 'switch',
+                'id' => 'ai-enabled',
+                'checked' => $settings->isSwitchedOn(),
+            ]) ?>
+            <label class="form-check-label fw-semibold" for="ai-enabled"><?= __('AI features are on') ?></label>
+        </div>
+        <div class="form-text"><?= __('Switch off to stop every AI feature at once, for everyone: its buttons and the assistant disappear, and nothing is sent to a provider. The connections and tasks below are kept for when you switch it back on.') ?></div>
+        <?php if (!$settings->isSwitchedOn()): ?>
+        <div class="alert alert-warning small mt-3 mb-0"><?= __('AI is switched off: no task runs, whatever is set below.') ?></div>
+        <?php endif; ?>
+    </div>
+</div>
+
 <h2 class="h5 mt-4"><?= __('Connections') ?></h2>
 <div class="row g-3">
 <?php for ($n = 1; $n <= AiSettings::MAX_CONNECTIONS; $n++):
@@ -114,11 +132,12 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
 </div>
 
 <h2 class="h5 mt-4"><?= __('Tasks') ?></h2>
-<p class="small text-muted"><?= __('Each kind of task uses one connection, or none. Leave the limits blank for the defaults shown.') ?></p>
+<p class="small text-muted"><?= __('Switch a kind of task off to hide its buttons without losing its settings. Each one uses one connection, or none. Leave the limits blank for the defaults shown.') ?></p>
 <div class="table-responsive">
 <table class="table align-middle">
     <thead>
         <tr>
+            <th scope="col"><?= __('On') ?></th>
             <th scope="col"><?= __('Task') ?></th>
             <th scope="col"><?= __('Connection') ?></th>
             <th scope="col"><?= __('Model for this task') ?></th>
@@ -134,7 +153,18 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
         $defaults = AiSettings::LIMITS[$category];
         $cell = ['label' => false, 'templates' => ['inputContainer' => '{{content}}']]; ?>
         <tr>
-            <th scope="row"><?= h($label) ?></th>
+            <td>
+                <div class="form-check form-switch m-0">
+                    <?= $this->Form->checkbox("categories.{$category}.enabled", [
+                        'class' => 'form-check-input',
+                        'role' => 'switch',
+                        'id' => 'ai-task-' . $category,
+                        'checked' => $row['enabled'],
+                        'aria-label' => __('{0} on', $label),
+                    ]) ?>
+                </div>
+            </td>
+            <th scope="row"><label for="ai-task-<?= h($category) ?>" class="form-label m-0"><?= h($label) ?></label></th>
             <td><?= $this->Form->control("categories.{$category}.connection", $cell + [
                 'options' => $connectionOptions,
                 'value' => (string)($row['connection'] ?? ''),
