@@ -5,6 +5,8 @@
  * @var bool  $isLoggedIn
  * @var bool  $isSuperuser
  * @var bool  $canEditWorkout
+ * @var array<string|int, mixed>|string|null $workoutUrl    Add/Edit Workout, null when not allowed.
+ * @var array<string|int, mixed>|null        $boardBuildUrl Build from the board photo, null when not offered.
  * @var array<int, \App\Model\Entity\ContentPhoto> $photos
  * @var bool  $canAddPhotos
  * @var \App\Service\PracticeAccess $access
@@ -261,20 +263,14 @@ $strokeLabels = [
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Workout') ?></span>
-                <?php if ($canEditWorkout): ?>
-                <?php if ($workout): ?>
+                <?php if ($workoutUrl !== null): ?>
                 <?= $this->Html->link(
-                    '<i class="bi bi-pencil me-1"></i>' . __('Edit Workout'),
-                    '/admin/club/workouts/edit/' . $workout->id,
-                    ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false]
+                    $workout
+                        ? '<i class="bi bi-pencil me-1"></i>' . __('Edit Workout')
+                        : '<i class="bi bi-plus-lg me-1"></i>' . __('Add Workout'),
+                    $workoutUrl,
+                    ['class' => 'btn btn-sm ms-auto ' . ($workout ? 'btn-outline-secondary' : 'btn-outline-primary'), 'escapeTitle' => false]
                 ) ?>
-                <?php else: ?>
-                <?= $this->Html->link(
-                    '<i class="bi bi-plus-lg me-1"></i>' . __('Add Workout'),
-                    '/admin/club/workouts/add',
-                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]
-                ) ?>
-                <?php endif; ?>
                 <?php endif; ?>
             </div>
             <div class="card-body">
@@ -298,6 +294,16 @@ $strokeLabels = [
                 <?php endif; ?>
                 <?php else: ?>
                 <p class="text-muted mb-0 small"><?= __('No workout associated with this practice.') ?></p>
+                <?php if ($boardBuildUrl !== null): ?>
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                    <?= $this->Html->link(
+                        '<i class="bi bi-stars me-1" aria-hidden="true"></i>' . __('Build the workout from the board photo'),
+                        $boardBuildUrl,
+                        ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]
+                    ) ?>
+                    <span class="small text-muted"><?= __('The photo is read into the workout builder; you check it and save.') ?></span>
+                </div>
+                <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

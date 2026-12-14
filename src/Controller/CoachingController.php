@@ -14,6 +14,7 @@ use App\Service\PracticeTimeComparison;
 use App\Service\RequestThrottle;
 use App\Service\Swim\SwimServiceRegistry;
 use App\Service\Swim\TimeEntryImporter;
+use App\Service\Workouts\WorkoutEditing;
 use Cake\Core\Configure;
 use Cake\Http\Response;
 use Throwable;
@@ -31,11 +32,7 @@ class CoachingController extends AppController
      */
     private function _currentCoach(\App\Model\Entity\Season $season): ?\App\Model\Entity\ClubCoach
     {
-        $userId = $this->request->getAttribute('identity')->get('id');
-        return $this->fetchTable('ClubCoaches')->find()
-            ->contain(['ClubCoachRoles'])
-            ->where(['ClubCoaches.user_id' => $userId, 'ClubCoaches.season_id' => $season->id])
-            ->first();
+        return WorkoutEditing::coachFor($season, $this->request->getAttribute('identity')->get('id'));
     }
 
     /**
@@ -61,9 +58,7 @@ class CoachingController extends AppController
      */
     private function _currentSeason(): ?\App\Model\Entity\Season
     {
-        $seasons = $this->fetchTable('Seasons');
-        return $seasons->find('currentSeason')->first()
-            ?? $seasons->find('currentRegistrationSeason')->first();
+        return WorkoutEditing::currentSeason();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -461,6 +456,11 @@ class CoachingController extends AppController
 
         $workoutsTable = $this->fetchTable('ClubWorkouts');
 
+        // Opened from the practice's own page, the coach goes back there; otherwise to the dashboard.
+        $backUrl = $this->request->getQuery('from') === 'practice'
+            ? ['controller' => 'SeasonPractices', 'action' => 'view', $practice->id]
+            : ['action' => 'index'];
+
         // Load or create the workout entity
         if ($practice->club_workout_id) {
             $workout = $workoutsTable->find('translations')->where(['ClubWorkouts.id' => $practice->club_workout_id])->firstOrFail();
@@ -484,7 +484,7 @@ class CoachingController extends AppController
                 }
                 $this->Flash->success(__('Workout saved.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($backUrl);
             }
             $this->Flash->error(__('Could not save the workout. Please check the form.'));
         }
@@ -498,8 +498,20 @@ class CoachingController extends AppController
             ? $photosTable->forOwner('SeasonPractices', (string)$practice->id)
             : [];
         $aiWorkouts = $aiSettings->isEnabled('drafting');
+        // "Build from the board photo" on the practice page names the photograph to read.
+        $chosenPhotoId = (int)$this->request->getQuery('photo');
 
-        $this->set(compact('practice', 'workout', 'workoutTypes', 'season', 'coach', 'boardPhotos', 'aiWorkouts'));
+        $this->set(compact(
+            'practice',
+            'workout',
+            'workoutTypes',
+            'season',
+            'coach',
+            'boardPhotos',
+            'aiWorkouts',
+            'backUrl',
+            'chosenPhotoId',
+        ));
         $this->set('title', __('Workout for {0}', $practice->name));
 
         return null;

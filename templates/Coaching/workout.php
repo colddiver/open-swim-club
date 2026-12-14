@@ -8,14 +8,17 @@
  * @var \App\Model\Entity\ClubCoach $coach
  * @var list<\App\Model\Entity\ContentPhoto> $boardPhotos
  * @var bool $aiWorkouts
+ * @var array<string|int, mixed> $backUrl Where Back, Cancel and Save return: the dashboard or the practice.
+ * @var int $chosenPhotoId The board photograph to preselect, 0 for none.
  */
 $this->assign('title', $title ?? __('Workout'));
 $isEdit = !$workout->isNew();
 ?>
 
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back to Dashboard'),
-        ['controller' => 'Coaching', 'action' => 'index'],
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> '
+        . (isset($backUrl['controller']) ? __('Back to the practice') : __('Back to Dashboard')),
+        $backUrl,
         ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
 </div>
 
@@ -96,7 +99,7 @@ $isEdit = !$workout->isNew();
             <i class="bi bi-check-lg"></i> <?= __('Save Workout') ?>
         </button>
         <?= $this->Html->link(__('Cancel'),
-            ['controller' => 'Coaching', 'action' => 'index'],
+            $backUrl,
             ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>

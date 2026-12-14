@@ -92,6 +92,10 @@ what was read on the board is put in the shorthand box, and the workout is held 
 with the photograph, and if a number was misread, correct it in the box and build again from the
 shorthand.
 
+You can also start from the practice's own page: when the board was photographed and the
+practice has no workout yet, it shows **Build the workout from the board photo**, which opens this
+page with that photograph already chosen. Saving then brings you back to the practice.
+
 Nothing is saved until you press **Save Workout**, so read the rows and the description first. Only
 the shorthand or the photograph is sent, never the practice's group or its swimmers.
 <!-- /requires -->

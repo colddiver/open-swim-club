@@ -24,6 +24,12 @@
             return checked ? checked.value : null;
         }
 
+        // Arrived from "Build from the board photo": the photograph is chosen, the button is next.
+        if (photo()) {
+            panel.scrollIntoView({ block: 'center' });
+            button.focus({ preventScroll: true });
+        }
+
         function say(text, kind) {
             status.textContent = text;
             status.className = 'ai-workout-status small mt-2 text-' + (kind || 'body-secondary');

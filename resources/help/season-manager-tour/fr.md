@@ -77,6 +77,11 @@ prochain bulletin; **Les garder** écarte le jour férié pour de bon. Les jours
 calendrier intégré au site, pas d'un modèle; la province est celle indiquée dans *Administration →
 Site → Paramètres du site*, sous Emplacement de base, et hors du Canada aucun n'est proposé.
 
+Un entraînement dont le tableau a été photographié mais qui n'a pas encore de séance porte la
+mention **Photo, aucune séance**, et une ligne au-dessus de l'horaire les énumère tous. Chacun
+ouvre la page de l'entraînement, où un entraîneur ajoute la séance ; si un modèle qui lit les
+images est connecté, elle y est construite à partir de la photo.
+
 <!-- requires: ai:extraction -->
 Avec un modèle connecté pour la lecture, **Lire un avis de fermeture** prend l'avis de fermeture
 d'une piscine — *la piscine est fermée du 22 décembre au 2 janvier et la fin de semaine du 13 mars* —

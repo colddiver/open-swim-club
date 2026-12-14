@@ -14,8 +14,10 @@
  * @var array  $seasonCoaches     [coach_id => name]
  * @var bool   $showSlot          Render weekday, time and place on the row.
  * @var string $returnUrl         Where delete comes back to.
+ * @var array<int, mixed> $boardWaiting Practices with a board photo and no workout, by id.
  */
 $showSlot  = $showSlot  ?? false;
+$boardWaiting = $boardWaiting ?? [];
 $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
 ?>
 <?php
@@ -51,6 +53,14 @@ $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
                     <?= h($practice->date->i18nFormat($showSlot ? 'EEE d MMM y' : \IntlDateFormatter::MEDIUM)) ?>
                     <?php if ($practice->is_cancelled): ?>
                     <span class="badge text-bg-danger ms-1"><?= __('Cancelled') ?></span>
+                    <?php endif; ?>
+                    <?php if (isset($boardWaiting[$practice->id])): ?>
+                    <?= $this->Html->link(
+                        '<i class="bi bi-camera me-1" aria-hidden="true"></i>' . __('Photo, no workout'),
+                        ['prefix' => false, 'controller' => 'SeasonPractices', 'action' => 'view', $practice->id],
+                        ['class' => 'badge text-bg-info text-decoration-none ms-1', 'escapeTitle' => false,
+                         'title' => __('The board was photographed; build the workout from it on the practice page.')]
+                    ) ?>
                     <?php endif; ?>
                     <?php if ($isIrregular): ?>
                     <span class="badge text-bg-warning ms-1"><i

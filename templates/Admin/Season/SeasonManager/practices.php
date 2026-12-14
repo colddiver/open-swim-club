@@ -9,6 +9,7 @@
  * @var array $slotCrowding      LaneCrowding::slotSummary()
  * @var array $seasonCoaches     [coach_id => name]
  * @var array $practiceGroups    [id => name]
+ * @var array<int, \App\Model\Entity\SeasonPractice> $boardWaiting Board photographed, no workout yet, by id.
  * @var array $closureProposals  SeasonClosures::proposals()
  * @var string|null $closureCalendar
  * @var bool $readsNotices
@@ -174,6 +175,27 @@ ksort($activeTimeSlots);
 
 <?= $this->element('season_manager/lane_crowding_summary', compact('slotCrowding')) ?>
 
+<?php if (!empty($boardWaiting)): ?>
+<div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2">
+    <span>
+        <i class="bi bi-camera me-1" aria-hidden="true"></i>
+        <?= __n(
+            'One practice has a photo of the board and no workout:',
+            '{0} practices have a photo of the board and no workout:',
+            count($boardWaiting),
+            count($boardWaiting)
+        ) ?>
+    </span>
+    <?php foreach ($boardWaiting as $waiting): ?>
+    <?= $this->Html->link(
+        $waiting->date->i18nFormat('EEE d MMM'),
+        ['prefix' => false, 'controller' => 'SeasonPractices', 'action' => 'view', $waiting->id],
+        ['class' => 'badge text-bg-light border text-decoration-none']
+    ) ?>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
 <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
         <a class="nav-link<?= $view === 'chronological' ? ' active' : '' ?>"
@@ -218,7 +240,7 @@ ksort($activeTimeSlots);
                 <?php endif; ?>
                 <?= $this->element('season_manager/practice_row', compact(
                     'practice', 'season', 'today', 'base',
-                    'attendanceCounts', 'laneCounts', 'seasonCoaches'
+                    'attendanceCounts', 'laneCounts', 'seasonCoaches', 'boardWaiting'
                 ) + ['showSlot' => true, 'returnUrl' => $returnUrl]) ?>
             <?php endforeach; ?>
             </tbody>
@@ -265,7 +287,7 @@ ksort($activeTimeSlots);
             <?php foreach ($slotPractices as $practice): ?>
             <?= $this->element('season_manager/practice_row', compact(
                 'practice', 'season', 'today', 'base',
-                'attendanceCounts', 'laneCounts', 'seasonCoaches'
+                'attendanceCounts', 'laneCounts', 'seasonCoaches', 'boardWaiting'
             ) + ['showSlot' => false, 'returnUrl' => $returnUrl]) ?>
             <?php endforeach; // slotPractices ?>
             <?php endforeach; // timeSlots ?>

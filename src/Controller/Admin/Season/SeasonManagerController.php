@@ -1005,6 +1005,28 @@ class SeasonManagerController extends AppController
         $laneCounts   = $crowding->countsFor($allIds);
         $slotCrowding = $crowding->slotSummary($practices, $laneCounts, Date::now());
 
+        // Practices whose board was photographed but which have no workout yet: the photo is the
+        // only record of the session until somebody turns it into one, on the practice's page.
+        $boardWaiting = [];
+        if (!empty($allIds)) {
+            $photographed = $this->fetchTable('ContentPhotos')->find()
+                ->select(['foreign_key'])
+                ->distinct(['foreign_key'])
+                ->where([
+                    'model' => 'SeasonPractices',
+                    'foreign_key IN' => array_map('strval', $allIds),
+                ])
+                ->all()
+                ->extract('foreign_key')
+                ->toList();
+            /** @var \App\Model\Entity\SeasonPractice $p */
+            foreach ($practices as $p) {
+                if (!$p->club_workout_id && !$p->is_cancelled && in_array((string)$p->id, $photographed, true)) {
+                    $boardWaiting[$p->id] = $p;
+                }
+            }
+        }
+
         // Season coaches for the assignment picker.
         $seasonCoaches = $this->ClubCoaches->find()
             ->where(['ClubCoaches.season_id' => $id])
@@ -1038,6 +1060,7 @@ class SeasonManagerController extends AppController
             'slotCrowding',
             'seasonCoaches',
             'practiceGroups',
+            'boardWaiting',
         ));
     }
 

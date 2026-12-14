@@ -34153,3 +34153,23 @@ msgstr "Utiliser plutôt l'abrégé"
 
 msgid "Build the workout"
 msgstr "Construire la séance"
+
+msgid "Back to the practice"
+msgstr "Retour à l'entraînement"
+
+msgid "Build the workout from the board photo"
+msgstr "Construire la séance à partir de la photo du tableau"
+
+msgid "The photo is read into the workout builder; you check it and save."
+msgstr "La photo est lue dans le constructeur de séance ; vous la vérifiez, puis vous enregistrez."
+
+msgid "One practice has a photo of the board and no workout:"
+msgid_plural "{0} practices have a photo of the board and no workout:"
+msgstr[0] "Un entraînement a une photo du tableau et aucune séance :"
+msgstr[1] "{0} entraînements ont une photo du tableau et aucune séance :"
+
+msgid "Photo, no workout"
+msgstr "Photo, aucune séance"
+
+msgid "The board was photographed; build the workout from it on the practice page."
+msgstr "Le tableau a été photographié ; construisez la séance à partir de la photo, sur la page de l'entraînement."

@@ -2593,18 +2593,6 @@ parameters:
 			path: src/Controller/CoachingController.php
 
 		-
-			message: '#^Method App\\Controller\\CoachingController\:\:_currentCoach\(\) should return App\\Model\\Entity\\ClubCoach\|null but returns Cake\\Datasource\\EntityInterface\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Controller/CoachingController.php
-
-		-
-			message: '#^Method App\\Controller\\CoachingController\:\:_currentSeason\(\) should return App\\Model\\Entity\\Season\|null but returns Cake\\Datasource\\EntityInterface\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Controller/CoachingController.php
-
-		-
 			message: '#^PHPDoc tag @return with type Cake\\Http\\Response\|void\|null is not subtype of native type void\.$#'
 			identifier: return.phpDocType
 			count: 1

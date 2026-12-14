@@ -96,6 +96,11 @@ Choisissez-en une et construisez : ce qui a été lu au tableau est mis dans la 
 le plan est tenu à cela. Comparez-le avec la photo et, si un chiffre a été mal lu, corrigez-le dans
 la boîte et reconstruisez à partir de l'abrégé.
 
+Vous pouvez aussi partir de la page de l'entraînement : quand le tableau a été photographié et que
+l'entraînement n'a pas encore de séance, elle affiche **Construire la séance à partir de la photo
+du tableau**, qui ouvre cette page avec la photo déjà choisie. L'enregistrement vous ramène ensuite
+à l'entraînement.
+
 Rien n'est enregistré avant que vous n'appuyiez sur **Enregistrer la séance**, alors relisez
 d'abord les lignes et la description. Seul l'abrégé ou la photo est envoyé, jamais le groupe de l'entraînement ni ses
 nageurs.

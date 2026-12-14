@@ -11,7 +11,9 @@
  * @var \App\Model\Entity\SeasonPractice $practice
  * @var list<\App\Model\Entity\ContentPhoto> $boardPhotos
  * @var bool $aiWorkouts
+ * @var int $chosenPhotoId Preselected photograph (from the practice page's button), 0 for none.
  */
+$chosenPhotoId = (int)($chosenPhotoId ?? 0);
 if (empty($aiWorkouts)) {
     return;
 }
@@ -47,7 +49,8 @@ $config = [
                 <?php foreach ($boardPhotos as $photo): ?>
                 <label class="border rounded p-1 text-center" style="cursor:pointer">
                     <input type="radio" class="form-check-input d-block mx-auto mb-1 ai-workout-photo" name="ai_workout_photo"
-                           value="<?= (int)$photo->id ?>" form="ai-workout-none">
+                           value="<?= (int)$photo->id ?>" form="ai-workout-none"
+                           <?= (int)$photo->id === $chosenPhotoId ? 'checked' : '' ?>>
                     <img src="<?= h($photo->url) ?>" alt="<?= h($photo->caption ?: __('Photograph of the board')) ?>"
                          style="height:80px;width:auto" loading="lazy">
                 </label>

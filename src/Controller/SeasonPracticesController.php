@@ -5,11 +5,13 @@ namespace App\Controller;
 
 use App\Lib\SwimTime;
 use App\Model\Entity\SwimTimeEntry;
+use App\Service\Ai\AiSettings;
 use App\Service\LaneCrowding;
 use App\Service\PhotoOwners;
 use App\Service\PracticeAccess;
 use App\Service\PracticeTimeComparison;
 use App\Service\PracticeTimeRecorder;
+use App\Service\Workouts\WorkoutEditing;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
 use Cake\I18n\Date;
@@ -164,6 +166,34 @@ class SeasonPracticesController extends AppController
         $photos = $photosTable->forOwner('SeasonPractices', $practiceId);
         $canAddPhotos = PhotoOwners::mayManage('SeasonPractices', $practiceId, $identity);
 
+        /*
+         * Where Add/Edit Workout goes. The coaching page is tied to this practice and carries
+         * *Build with AI*, so whoever may use it goes there and comes back here; the club's officers
+         * who do not coach keep the plain workout form.
+         *
+         * With a board photo and no workout yet, a reader of images is offered as the first step:
+         * the photo is the only record of the session, and the button opens the page with it chosen.
+         */
+        $workoutUrl = null;
+        $boardBuildUrl = null;
+        if ($canEditWorkout) {
+            $workoutId = $practice->get('club_workout_id');
+            if (WorkoutEditing::mayEdit($identity, $practice)) {
+                $workoutUrl = [
+                    'controller' => 'Coaching',
+                    'action' => 'workout',
+                    $practice->get('id'),
+                    '?' => ['from' => 'practice'],
+                ];
+                if (!$workoutId && $photos !== [] && AiSettings::load()->readsImages('drafting')) {
+                    $boardBuildUrl = $workoutUrl;
+                    $boardBuildUrl['?']['photo'] = $photos[0]->get('id');
+                }
+            } else {
+                $workoutUrl = $workoutId ? '/admin/club/workouts/edit/' . $workoutId : '/admin/club/workouts/add';
+            }
+        }
+
         $this->set(compact(
             'practice',
             'lanes',
@@ -177,6 +207,8 @@ class SeasonPracticesController extends AppController
             'photos',
             'canAddPhotos',
             'variationLabels',
+            'workoutUrl',
+            'boardBuildUrl',
         ));
         return null;
     }

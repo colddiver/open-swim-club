@@ -75,6 +75,11 @@ holiday aside for good. The holidays come from a calendar in the site, not from 
 province is the one under *Admin → Site → Site Settings*, under Base Location, and outside Canada
 none are proposed.
 
+A practice whose board was photographed but which has no workout yet is marked **Photo, no
+workout**, and a line above the schedule lists every one of them. Each opens the practice's page,
+where a coach adds the workout; with a model that reads pictures connected, it is built from the
+photo there.
+
 <!-- requires: ai:extraction -->
 With a model connected for reading, **Read a closure notice** takes a pool's notice of closures —
 *the pool is closed December 22 to January 2 and the weekend of March 13* — pasted or as a file.
