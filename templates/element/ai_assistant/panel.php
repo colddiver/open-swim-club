@@ -10,8 +10,12 @@
 if (empty($assistantPanel) || $this->request->getParam('controller') === 'AiAssistant') {
     return;
 }
+// No backdrop, and the page still scrolls: the panel sits beside the page, so a person can read an
+// answer, follow its link and carry on working with the conversation still open. A backdrop also
+// blacked out the whole admin panel in Edge.
 ?>
-<div class="offcanvas offcanvas-end" tabindex="-1" id="ai-assistant-panel" aria-labelledby="ai-assistant-panel-title" style="width: min(34rem, 100vw)">
+<div class="offcanvas offcanvas-end shadow-lg" tabindex="-1" id="ai-assistant-panel" aria-labelledby="ai-assistant-panel-title"
+     data-bs-backdrop="false" data-bs-scroll="true" style="width: min(34rem, 100vw)">
     <div class="offcanvas-header">
         <h2 class="offcanvas-title h5" id="ai-assistant-panel-title"><i class="bi bi-stars me-1" aria-hidden="true"></i><?= __('Assistant') ?></h2>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="<?= h(__('Close')) ?>"></button>

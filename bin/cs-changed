@@ -39,7 +39,13 @@ def changed_lines(base: str) -> dict[str, set[int]]:
                 m = re.search(r'\+(\d+)(?:,(\d+))?', line)
                 if m:
                     start, count = int(m.group(1)), int(m.group(2) or 1)
-                    touched.setdefault(path, set()).update(range(start, start + count))
+                    if count == 0:
+                        # A deletion adds no line, but it can leave one wrong: removing a `use`
+                        # leaves two blank lines, which phpcs reports on the lines either side.
+                        # Those went unchecked here and failed the public CI instead (1.14.0).
+                        touched.setdefault(path, set()).update((start, start + 1))
+                    else:
+                        touched.setdefault(path, set()).update(range(start, start + count))
 
     # A file git has never seen is not in any diff, so a brand-new class used to escape this
     # check entirely until the commit that added it -- which is exactly the file most worth

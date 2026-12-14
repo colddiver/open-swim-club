@@ -89,6 +89,13 @@ jobs:
           # rather than merely shorter.
           extensions: intl, mbstring, pdo_mysql, zip
           coverage: none
+      # The meet wizard reads PDFs with pdftotext, pdfinfo and pdftoppm (the Dockerfile's base stage
+      # installs them), and its tests read real ones. Without them the suite errors, as it did from
+      # 1.14.0 to 1.15.0. Noninteractive, and no recommends: an apt prompt here would wait forever.
+      - name: Install poppler-utils
+        run: |
+          sudo apt-get update -q
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends poppler-utils
       - run: composer install --no-interaction --no-progress
       - name: Configure
         run: cp config/app_local.example.php config/app_local.php
