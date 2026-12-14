@@ -145,7 +145,7 @@ class SeasonPracticesController extends AppController
 
         $identity      = $this->request->getAttribute('identity');
         $isLoggedIn    = $identity !== null;
-        $isSuperuser   = $isLoggedIn && ($identity->role === 'superuser' || $identity->role === 'admin');
+        $isSuperuser   = $isLoggedIn && ($identity->role === 'superuser' || (bool)$identity->get('is_superuser'));
 
         // Who this visitor is here, and whether the practice is close enough to now for
         // attendance or the stopwatch. The same object guards the endpoints below, so the
@@ -239,7 +239,7 @@ class SeasonPracticesController extends AppController
         $isMember = false;
 
         if ($uid !== null) {
-            $isLeader = in_array($identity->get('role'), ['admin', 'superuser'], true)
+            $isLeader = $identity->get('role') === 'superuser'
                 || (bool)$identity->get('is_superuser')
                 || $this->fetchTable('ClubCoaches')->exists(['user_id' => $uid])
                 || $this->fetchTable('ClubExecutives')->exists(['user_id' => $uid]);

@@ -34,12 +34,14 @@ $csrfToken = $this->request->getAttribute('csrfToken');
             <?= $this->Form->button(__('Save'), ['class' => 'btn btn-primary']) ?>
             <a href="<?= $this->Url->build(['action' => 'index']) ?>"
                class="btn btn-secondary"><?= __('Cancel') ?></a>
+            <?php if ($this->Access->can(['action' => 'delete', $entity->id])): ?>
             <form method="post" class="ms-auto d-inline"
                   action="<?= $this->Url->build(['action' => 'delete', $entity->id]) ?>"
                   onsubmit="return confirm('<?= h(addslashes(__('Delete {0}?', $entity->name))) ?>')">
                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                 <button type="submit" class="btn btn-outline-danger"><?= __('Delete') ?></button>
             </form>
+            <?php endif; ?>
         </div>
 
         <?= $this->Form->end() ?>

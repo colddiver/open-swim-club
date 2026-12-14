@@ -5,7 +5,7 @@
  */
 $user = $user ?? (isset($tableAlias) ? ${$tableAlias} : null);
 $currentUser = $this->request->getAttribute('identity');
-$isAdminOrExec = $currentUser && ($currentUser->get('group_id') == 1 || ($currentUser->get('IsExecutive') ?? false));
+$isAdminOrExec = \App\Auth\Staff::is($currentUser);
 
 $imgUrl   = $user->photo_url;
 $imgTitle = __('Photo of {0}', h(trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''))));
@@ -49,12 +49,6 @@ $imgTitle = __('Photo of {0}', h(trim(($user->first_name ?? '') . ' ' . ($user->
                         <li><?= __('Age: {0}', h($user->age ?? '')) ?></li>
                         <li><?= __('Category: {0}', h(($user->swim_gender_id ?? '') . ($user->ageGroup ?? ''))) ?></li>
                     </ul>
-
-                    <?php if ($isAdminOrExec && !empty($user->group)): ?>
-                        <p><strong><?= __('Role:') ?></strong>
-                            <?= $this->Html->link(h($user->group->name), ['escape' => false, 'controller' => 'groups', 'action' => 'view', $user->group->id]) ?>
-                        </p>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>

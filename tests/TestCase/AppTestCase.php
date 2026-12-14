@@ -5,6 +5,7 @@ namespace App\Test\TestCase;
 
 use App\Model\InstantColumns;
 use App\Service\AuditTrail;
+use Cake\Datasource\ConnectionManager;
 use Cake\TestSuite\TestCase;
 
 /**
@@ -25,10 +26,58 @@ use Cake\TestSuite\TestCase;
  */
 abstract class AppTestCase extends TestCase
 {
+    /**
+     * The season seatOnCommittee() sits people on: years ahead, so it is the latest season with a
+     * committee, and closed for registration, so it is never taken for the one open to register.
+     */
+    protected const COMMITTEE_SEASON = 99901;
+
+    private bool $committeeSeated = false;
+
     protected function setUp(): void
     {
         parent::setUp();
         InstantColumns::install();
         AuditTrail::install();
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->committeeSeated) {
+            $this->clearCommittee();
+            $this->committeeSeated = false;
+        }
+        parent::tearDown();
+    }
+
+    /**
+     * Make these accounts club executives, which is what opens the admin area to anybody who is
+     * not a superuser (config/permissions.php). Undone after the test.
+     */
+    protected function seatOnCommittee(string ...$userIds): void
+    {
+        $c = ConnectionManager::get('test');
+        if (!$this->committeeSeated) {
+            $this->clearCommittee();
+            $c->insert('seasons', [
+                'id' => self::COMMITTEE_SEASON,
+                'start_date' => date('Y-m-d', strtotime('+4000 days')),
+                'end_date' => date('Y-m-d', strtotime('+4300 days')),
+                'is_closed_for_registration' => 1,
+            ]);
+            $this->committeeSeated = true;
+        }
+        foreach ($userIds as $userId) {
+            $c->insert('club_executives', [
+                'user_id' => $userId, 'season_id' => self::COMMITTEE_SEASON, 'club_executive_role_id' => 1,
+            ]);
+        }
+    }
+
+    private function clearCommittee(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->deleteQuery('club_executives')->where(['season_id' => self::COMMITTEE_SEASON])->execute();
+        $c->deleteQuery('seasons')->where(['id' => self::COMMITTEE_SEASON])->execute();
     }
 }

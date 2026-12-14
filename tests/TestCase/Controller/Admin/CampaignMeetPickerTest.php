@@ -34,7 +34,7 @@ class CampaignMeetPickerTest extends AppTestCase
         $conn->insert('site_settings', ['setting_key' => 'fb_meet_picker', 'setting_value' => '1']);
         $conn->insert('users', [
             'id' => self::ADMIN, 'username' => 'fb-meet-admin', 'email' => 'fb-meet-admin@example.invalid',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0, 'active' => 1,
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
             'first_name' => 'Meet', 'last_name' => 'Admin',
             'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -52,6 +52,7 @@ class CampaignMeetPickerTest extends AppTestCase
                 'field' => 'name', 'content' => 'FB Picker Meet ' . $i,
             ]);
         }
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

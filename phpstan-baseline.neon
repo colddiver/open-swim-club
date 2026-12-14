@@ -589,24 +589,6 @@ parameters:
 			path: src/Controller/Admin/Email/TriggersController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/GroupsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/GroupsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/GroupsController.php
-
-		-
 			message: '#^Cannot access property \$full_name on array\|Cake\\Datasource\\EntityInterface\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -3109,20 +3091,8 @@ parameters:
 			path: src/Controller/SeasonsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/SetupController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$setting_value\.$#'
 			identifier: property.notFound
-			count: 1
-			path: src/Controller/SetupController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
 			path: src/Controller/SetupController.php
 
@@ -3579,7 +3549,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Model/Entity/User.php
 
 		-
@@ -3591,7 +3561,7 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: src/Model/Entity/User.php
 
 		-

@@ -55,7 +55,7 @@ class AbandonedSignupsTest extends AppTestCase
 
         // [id, role, active, additional_data, created, activation_date / last_login]
         $people = [
-            [self::ADMIN, 'admin', 1, null, $old, $old],
+            [self::ADMIN, 'user', 1, null, $old, $old],
             [self::BOT, 'user', 0, $owes, $old, null],
             [self::YOUNG, 'user', 0, $owes, $new, null],
             [self::RETIRED, 'user', 0, null, $old, $old],
@@ -63,13 +63,15 @@ class AbandonedSignupsTest extends AppTestCase
             [self::STALLED_PAID, 'user', 1, $owes, $old, $old],
             [self::STALLED_CLUB_DRAFT, 'user', 1, $owes, $old, $old],
             [self::STALLED_PAYMENT_LINE, 'user', 1, $owes, $old, $old],
-            [self::STALLED_ADMIN, 'admin', 1, $owes, $old, $old],
+            [self::STALLED_ADMIN, 'user', 1, $owes, $old, $old],
             [self::MEMBER, 'user', 1, '{}', $old, $old],
         ];
         foreach ($people as $i => [$id, $role, $active, $data, $created, $activated]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => 'abandoned-' . $i, 'email' => 'abandoned-' . $i . '@example.test',
-                'password' => 'x', 'role' => $role, 'is_superuser' => 0, 'active' => $active,
+                'password' => 'x', 'role' => $role, 'active' => $active,
+                // The one stalled account the role guard must keep: a superuser's.
+                'is_superuser' => $id === self::STALLED_ADMIN ? 1 : 0,
                 'additional_data' => $data, 'activation_date' => $activated, 'last_login' => $activated,
                 'created' => $created, 'modified' => $created,
             ]);

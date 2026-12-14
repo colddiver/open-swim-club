@@ -43,7 +43,7 @@ class StaffAwareCookieAuthenticatorTest extends AppTestCase
         foreach (
             [
                 self::MEMBER => ['rm-member', 'user', 0],
-                self::ADMIN => ['rm-admin', 'admin', 0],
+                self::ADMIN => ['rm-admin', 'user', 0],
                 self::SUPERUSER => ['rm-super', 'user', 1],
             ] as $id => [$username, $role, $super]
         ) {
@@ -55,6 +55,8 @@ class StaffAwareCookieAuthenticatorTest extends AppTestCase
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
             ]);
         }
+        // In the admin area without being a superuser: a committee member.
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

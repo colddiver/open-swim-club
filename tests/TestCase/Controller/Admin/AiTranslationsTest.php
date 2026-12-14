@@ -28,7 +28,7 @@ class AiTranslationsTest extends AppTestCase
         parent::setUp();
         $this->wipe();
         $c = ConnectionManager::get('test');
-        foreach ([self::ADMIN => ['tr-admin', 'admin'], self::MEMBER => ['tr-member', 'user']] as $id => [$name, $role]) {
+        foreach ([self::ADMIN => ['tr-admin', 'user'], self::MEMBER => ['tr-member', 'user']] as $id => [$name, $role]) {
             $c->insert('users', [
                 'id' => $id, 'username' => $name, 'email' => $name . '@example.test', 'password' => 'x',
                 'role' => $role, 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Tr', 'last_name' => 'Tester',
@@ -40,6 +40,7 @@ class AiTranslationsTest extends AppTestCase
         Cache::clear('rate_limit');
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

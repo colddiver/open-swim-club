@@ -101,7 +101,7 @@ class SeasonsController extends AppController
             ])
             ->first();
 
-        $isElevated = in_array($identity->get('role'), ['admin', 'superuser'], true)
+        $isElevated = $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_executive');
 
         if (!$membership && !$isElevated) {

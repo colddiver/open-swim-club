@@ -27,7 +27,7 @@ class AuditLogsControllerTest extends AppTestCase
         $conn = ConnectionManager::get('test');
 
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        foreach ([[self::ADMIN, 'admin', 'audit-admin', 'Audit', 'Admin'], [self::MEMBER, 'user', 'audit-member', 'Plain', 'Member']] as [$id, $role, $username, $first, $last]) {
+        foreach ([[self::ADMIN, 'user', 'audit-admin', 'Audit', 'Admin'], [self::MEMBER, 'user', 'audit-member', 'Plain', 'Member']] as [$id, $role, $username, $first, $last]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => $username, 'email' => $username . '@example.test',
                 'password' => 'x', 'role' => $role, 'is_superuser' => 0, 'active' => 1,
@@ -43,6 +43,7 @@ class AuditLogsControllerTest extends AppTestCase
             'user_id' => self::ADMIN, 'user_name' => 'Audit Admin', 'ip' => '203.0.113.9',
             'created' => gmdate('Y-m-d H:i:s'), // an instant: stored UTC
         ]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

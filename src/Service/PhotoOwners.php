@@ -67,7 +67,7 @@ class PhotoOwners
         }
 
         if (
-            in_array($identity->get('role'), ['admin', 'superuser'], true)
+            $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_superuser')
         ) {
             return true;

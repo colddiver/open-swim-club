@@ -6,31 +6,31 @@
  * Each rule must include 'controller' and 'action'.
  * Callables receive ($user, $role, $request) — $user is the User entity with virtual properties.
  *
- * Roles in the users.role column: 'superuser', 'admin', 'user' (default).
- * Dynamic roles via User entity virtual properties: is_coach, is_executive, is_valid_member.
+ * Who is who:
+ * - Superuser: is_superuser on the account (or role 'superuser', which CakeDC's add-superuser
+ *   command writes). CakeDC's SuperuserPolicy lets them past every rule below.
+ * - Everyone else has role 'user'. What more they may do follows from club data, through User
+ *   entity virtual properties: is_executive, is_coach, is_valid_member. There is no admin role:
+ *   it duplicated the executives' access, and unlike theirs it never ended.
  */
 
 // ── Shared callables ─────────────────────────────────────────────────────────
-
-// Any admin-level role (role column).
-$isAdmin = fn($user, $role) => in_array($role, ['admin', 'superuser'], true);
 
 // Superuser only — gates destructive delete actions (temporary safeguard until
 // proper cascading + data protections are in place).
 $isSuperuser = fn($user, $role) => $role === 'superuser'
     || (is_object($user) && !empty($user->is_superuser));
 
-// Any user who is a coach for the current season OR is an admin.
-$isCoachOrAdmin = fn($user, $role) => in_array($role, ['admin', 'superuser'], true)
+// A coach for the current season, or a superuser.
+$isCoachOrSuperuser = fn($user, $role) => $isSuperuser($user, $role)
     || (is_object($user) && $user->is_coach);
 
-// Any user in a leadership role (admin, coach, or executive).
-$isLeaderOrAdmin = fn($user, $role) => in_array($role, ['admin', 'superuser'], true)
+// Anyone in a leadership role: a coach or an executive, or a superuser.
+$isLeader = fn($user, $role) => $isSuperuser($user, $role)
     || (is_object($user) && ($user->is_coach || $user->is_executive));
 
-// An admin, or an elected executive of the club's most recent committee. Club
-// business — registrations, rebates, seasons — is run by the committee, not by
-// whoever happens to hold the admin role, so the admin area is open to them.
+// An elected executive of the club's most recent committee, or a superuser. Club business —
+// registrations, rebates, seasons — is run by the committee, so the admin area is theirs.
 //
 // is_executive is scoped to the current season, the season open for registration,
 // and the latest season anyone was an executive for (see User::_getIsExecutive).
@@ -38,14 +38,13 @@ $isLeaderOrAdmin = fn($user, $role) => in_array($role, ['admin', 'superuser'], t
 // panel the morning after a season ended, which is precisely when they need it
 // to build the next one. Past committees do not keep access — the moment the new
 // season's executives are entered, the previous ones fall out.
-$isAdminOrExecutive = fn($user, $role) => in_array($role, ['admin', 'superuser'], true)
+$isExecutive = fn($user, $role) => $isSuperuser($user, $role)
     || (is_object($user) && !empty($user->is_executive));
 
-// The AI assistant: superusers, coaches and the club's executives, and nobody else. Not the
-// admin role on its own: the owner decided who may use it, and the role alone is not on the
-// list. Mirrored by App\Service\Ai\Assistant\Assistant::mayUse() for the header button.
-$mayUseAssistant = fn($user, $role) => $role === 'superuser'
-    || (is_object($user) && (!empty($user->is_superuser) || $user->is_coach || $user->is_executive));
+// The AI assistant: superusers, coaches and the club's executives, and nobody else. Mirrored by
+// App\Service\Ai\Assistant\Assistant::mayUse() for the header button.
+$mayUseAssistant = fn($user, $role) => $isSuperuser($user, $role)
+    || (is_object($user) && ($user->is_coach || $user->is_executive));
 
 // Request targets the Admin prefix or any of its sub-prefixes (Admin/Club, Admin/Season, …).
 $isAdminPrefix = fn($user, $role, $request) => str_starts_with(
@@ -324,7 +323,7 @@ return [
             'plugin'     => 'Feedback',
             'controller' => 'Triage',
             'action'     => '*',
-            'role'       => $isAdminOrExecutive,
+            'role'       => $isExecutive,
             'allowed'    => true,
         ],
         // Issuing a credential that can close somebody's report is at least as consequential as
@@ -334,7 +333,7 @@ return [
             'plugin'     => 'Feedback',
             'controller' => 'ApiTokens',
             'action'     => '*',
-            'role'       => $isAdminOrExecutive,
+            'role'       => $isExecutive,
             'allowed'    => true,
         ],
         // The machine API. No session: it authenticates with a bearer token it checks itself,
@@ -363,7 +362,7 @@ return [
             'plugin'     => false,
             'controller' => 'Coaching',
             'action'     => '*',
-            'role'       => $isCoachOrAdmin,
+            'role'       => $isCoachOrSuperuser,
             'allowed'    => true,
         ],
 
@@ -390,7 +389,7 @@ return [
             'action'     => [
                 'toggleAttendance', 'addGuest', 'removeAttendee', 'moveAttendee',
             ],
-            'role'    => $isLeaderOrAdmin,
+            'role'    => $isLeader,
             'allowed' => true,
         ],
 
@@ -403,7 +402,7 @@ return [
         //    gated on coach-or-admin here, and each time a member could open the stopwatch and
         //    never save a time;
         //  - entering, correcting and deleting times (saveTimeEntries, updateTimeEntry,
-        //    deleteTimeEntry, presentSwimmers): leaders only. Not $isLeaderOrAdmin, because that
+        //    deleteTimeEntry, presentSwimmers): leaders only. Not $isLeader, because that
         //    reads this season's coaches and PracticeAccess any season's, and a rule here stricter
         //    than the page is a button that redirects to the home page -- see attendance above.
         [
@@ -464,7 +463,7 @@ return [
             'plugin'     => false,
             'controller' => 'Practices',
             'action'     => ['delete'],
-            'role'       => $isAdminOrExecutive,
+            'role'       => $isExecutive,
             'allowed'    => true,
         ],
         [
@@ -472,7 +471,7 @@ return [
             'plugin'     => false,
             'controller' => 'Events',
             'action'     => ['delete'],
-            'role'       => $isAdminOrExecutive,
+            'role'       => $isExecutive,
             'allowed'    => true,
         ],
         [
@@ -480,14 +479,14 @@ return [
             'plugin'     => false,
             'controller' => 'Meets',
             'action'     => ['delete'],
-            'role'       => $isAdminOrExecutive,
+            'role'       => $isExecutive,
             'allowed'    => true,
         ],
 
         // The assistant (Docs/ai-assistance.md, section 9): superusers, coaches and executives
-        // ($mayUseAssistant). Before the admin rule below, which would let the admin role in, and
-        // coaches are not in the admin panel. Each tool also checks the rule of the screen it
-        // reads, so a coach sees a coach's share.
+        // ($mayUseAssistant). Before the admin-area rule below, because coaches are not in the
+        // admin panel. Each tool also checks the rule of the screen it reads, so a coach sees a
+        // coach's share.
         [
             'prefix'     => 'Admin',
             'controller' => 'AiAssistant',
@@ -516,13 +515,13 @@ return [
         // /admin/media/upload) for coaches as well: the editor is on the coach's
         // workout page (the description swimmers read), and a picture pasted or dropped
         // into it is uploaded here. Only this action: the rest of the media library, and
-        // every other setting, stays with admins and executives below. The action's own
+        // every other setting, stays with executives below. The action's own
         // checks still apply (allowed types; an SVG only from a superuser).
         [
             'prefix'     => 'Admin',
             'controller' => 'Settings',
             'action'     => 'uploadMedia',
-            'role'       => $isCoachOrAdmin,
+            'role'       => $isCoachOrSuperuser,
             'allowed'    => true,
         ],
 
@@ -533,7 +532,7 @@ return [
             'prefix'     => $isAdminPrefix,
             'controller' => '*',
             'action'     => '*',
-            'role'       => $isAdminOrExecutive,
+            'role'       => $isExecutive,
             'allowed'    => true,
         ],
 

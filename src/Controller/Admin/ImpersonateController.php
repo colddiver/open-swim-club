@@ -276,7 +276,7 @@ class ImpersonateController extends AppController
         $member  = (bool)$this->request->getData('is_valid_member', false);
 
         $override = [
-            'role'             => in_array($role, ['superuser', 'admin', 'user'], true) ? $role : 'user',
+            'role'             => in_array($role, ['superuser', 'user'], true) ? $role : 'user',
             'is_coach'         => $coach,
             'is_executive'     => $exec,
             'is_valid_member'  => $member,

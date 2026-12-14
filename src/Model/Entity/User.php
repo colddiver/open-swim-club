@@ -34,7 +34,6 @@ use CakeDC\Users\Model\Entity\User as CakeDCUsersUser;
  * @property string|null $login_token
  * @property \Cake\I18n\DateTime|null $login_token_date
  * @property bool $token_send_requested
- * @property int $group_id
  * @property int|null $swim_gender_id
  * @property \Cake\I18n\Date|null $date_of_birth
  * @property string|null $phone
@@ -52,7 +51,6 @@ use CakeDC\Users\Model\Entity\User as CakeDCUsersUser;
  * @property int $session_epoch
  * @property \Cake\I18n\DateTime|null $last_active_at
  * @property \App\Model\Entity\SwimGender $swim_gender
- * @property \App\Model\Entity\Group $group
  * @property \App\Model\Entity\ClubPrivacyPolicy $club_privacy_policy
  * @property \App\Model\Entity\ClubAwardRecipient[] $club_award_recipients
  * @property \App\Model\Entity\ClubAsset[] $club_assets
@@ -92,7 +90,6 @@ class User extends CakeDCUsersUser
      * @var array<string, bool>
      */
     protected array $_accessible = [
-        'group_id' => true,
         'role' => true,
         'first_name' => true,
         'last_name' => true,
@@ -120,7 +117,6 @@ class User extends CakeDCUsersUser
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'group' => true,
         'club_assets' => true,
         'club_executives' => true,
         'payments' => true,
@@ -506,17 +502,6 @@ class User extends CakeDCUsersUser
             ->first();
     }
 
-    protected function _getGroupName(): string
-    {
-        $t = TableRegistry::getTableLocator()->get('Groups');
-        //get row property
-        $v = $this->get('group_id');
-        //if not empty, get fk row, return name
-        if(!empty($v))
-            return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->name ?? '';
-        else
-            return "";
-    }
     protected function _getPrivacyReleaseName(): string
     {
         $t = TableRegistry::getTableLocator()->get('PrivacyReleases');

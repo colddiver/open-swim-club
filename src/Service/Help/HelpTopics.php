@@ -118,10 +118,10 @@ class HelpTopics
             return false;
         }
 
-        // Mirrors AppController's $canAccessAdmin, which mirrors $isAdminOrExecutive in
+        // Mirrors AppController's $canAccessAdmin, which mirrors $isExecutive in
         // config/permissions.php — the rule that actually guards the admin panel.
         $isExecutive = (bool)$identity->get('is_superuser')
-            || in_array($identity->get('role'), ['admin', 'superuser'], true)
+            || $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_executive');
 
         return match ($audience) {

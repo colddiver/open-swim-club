@@ -197,7 +197,7 @@ class SetupController extends Controller
             // 1. Run all pending migrations (creates tables / applies schema changes)
             $this->_runMigrations();
 
-            // 2. Seed all reference data (genders, groups, theme blocks, tokens, etc.)
+            // 2. Seed all reference data (genders, theme blocks, tokens, etc.)
             $this->_seedDatabase($locales);
 
             // 3. Write site settings from wizard inputs
@@ -207,7 +207,7 @@ class SetupController extends Controller
             // seeded site banner and styles ({{img.logo}}) resolve out of the box.
             (new \App\Command\InstallBrandingDefaultsCommand())->install(false, $locales);
 
-            // 4. Create the admin user (groups and genders are now seeded)
+            // 4. Create the first superuser (genders are now seeded)
             $user = $this->_createAdminUser($adminData, $locales);
 
             // 5. Log the admin in immediately
@@ -316,10 +316,6 @@ class SetupController extends Controller
     {
         $usersTable = $this->fetchTable('CakeDC/Users.Users');
 
-        // Find the admin group (first group seeded = id 1 / Admin)
-        $adminGroup = $this->fetchTable('Groups')->find()->orderBy(['Groups.id' => 'ASC'])->first();
-        $groupId    = $adminGroup?->id ?? 1;
-
         $entity = $usersTable->newEntity([
             'username'    => $data['username'],
             'email'       => $data['email'],
@@ -329,11 +325,10 @@ class SetupController extends Controller
             'swim_gender_id' => $data['swim_gender_id'] ?? null,
             'date_of_birth' => !empty($data['date_of_birth']) ? $data['date_of_birth'] : null,
             'phone'       => $data['phone']        ?? null,
-            'group_id'    => $groupId,
             // Account state
             'active'           => true,
             'is_superuser'     => true,
-            'role'             => 'admin',
+            'role'             => 'user',
             'tos_date'         => DateTime::now(),
             'activation_date'  => DateTime::now(),
             // Clear any token fields so no verification step is needed

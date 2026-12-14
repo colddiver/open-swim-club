@@ -148,7 +148,7 @@
                 <p class="text-muted"><?= __('Use <strong>Styles</strong> to define club colours and fonts, <strong>Site Strings</strong> to manage translatable text tokens, and <strong>Theme Blocks</strong> to edit the banner and footer HTML. Tokens are referenced as <code>{{token.key}}</code> in theme block HTML.') ?></p>
 
                 <h5><?= __('User Management') ?></h5>
-                <p class="text-muted"><?= __('Manage member accounts and group roles. Members can self-register; use Groups to control access permissions.') ?></p>
+                <p class="text-muted"><?= __('Manage member accounts. Members can self-register. Access comes from a seat on the committee or a coaching assignment, not from a setting on the account: Roles and Permissions explains each.') ?></p>
             </div>
         </div>
     </div>

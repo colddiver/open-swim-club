@@ -42,7 +42,7 @@ final class TestMeets
             return false;
         }
 
-        return in_array((string)$identity->get('role'), ['admin', 'superuser'], true)
+        return $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_superuser');
     }
 

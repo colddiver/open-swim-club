@@ -41,7 +41,7 @@ class WidgetTokenValuesTest extends AppTestCase
         $conn = ConnectionManager::get('test');
 
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en","fr"]']);
-        foreach ([[self::ADMIN, 'admin', 'fb41-admin'], [self::MEMBER, 'user', 'fb41-member']] as [$id, $role, $username]) {
+        foreach ([[self::ADMIN, 'user', 'fb41-admin'], [self::MEMBER, 'user', 'fb41-member']] as [$id, $role, $username]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => $username, 'email' => $username . '@example.invalid',
                 'password' => 'x', 'role' => $role, 'is_superuser' => 0, 'active' => 1,
@@ -71,6 +71,7 @@ class WidgetTokenValuesTest extends AppTestCase
             'model' => 'CmsTokens', 'foreign_key' => self::TOKEN,
             'field' => 'value', 'locale' => 'en', 'content' => 'Registration is open',
         ]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

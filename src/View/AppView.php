@@ -43,6 +43,7 @@ class AppView extends View
         $this->loadHelper('List');
         $this->loadHelper('LocalDate');
         $this->loadHelper('Policy');
+        $this->loadHelper('Access');
         $this->loadHelper('Paginator');
         $this->loadHelper('CakeDC/Users.User');
         $this->loadHelper('Form', [

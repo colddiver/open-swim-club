@@ -28,7 +28,6 @@ class FeedbackApiProvenanceTest extends AppTestCase
 {
     use IntegrationTestTrait;
 
-    private const GROUP = 9971;
     private const MEMBER = '9bf00000-0000-4000-8000-0000000009b1';
     private const CHAIR = '9bf00000-0000-4000-8000-0000000009b2';
     private const MEMBER_EMAIL = 'ordinary-member@example.test';
@@ -47,10 +46,6 @@ class FeedbackApiProvenanceTest extends AppTestCase
 
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $conn->insert('groups', [
-            'id' => self::GROUP,
-            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
-        ]);
 
         // An ordinary member: no role that reaches the queue. They sit on no committee either,
         // so the virtual `is_executive` the host's rule also reads answers false on its own.
@@ -59,7 +54,7 @@ class FeedbackApiProvenanceTest extends AppTestCase
         ]);
         // And somebody who runs the club.
         $this->addUser(self::CHAIR, 'provenance-chair', self::CHAIR_EMAIL, [
-            'role' => 'admin', 'is_superuser' => 1,
+            'role' => 'user', 'is_superuser' => 1,
         ]);
 
         $this->addReport(self::REPORT_BY_MEMBER, [
@@ -92,7 +87,7 @@ class FeedbackApiProvenanceTest extends AppTestCase
     {
         ConnectionManager::get('test')->insert('users', [
             'id' => $id, 'username' => $username, 'email' => $email,
-            'password' => 'x', 'active' => 1, 'group_id' => self::GROUP,
+            'password' => 'x', 'active' => 1,
             'first_name' => 'Pro', 'last_name' => 'Venance',
             'date_of_birth' => '1980-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -116,7 +111,6 @@ class FeedbackApiProvenanceTest extends AppTestCase
         $conn->execute('DELETE FROM feedback_reports WHERE id IN (' . $ids . ')');
         $conn->execute("DELETE FROM feedback_api_tokens WHERE name LIKE 'provenance%'");
         $conn->execute("DELETE FROM users WHERE id IN ('" . self::MEMBER . "', '" . self::CHAIR . "')");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 

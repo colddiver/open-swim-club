@@ -32,7 +32,7 @@ class AiSettingsTest extends AppTestCase
         parent::setUp();
         $this->wipe();
         $c = ConnectionManager::get('test');
-        foreach ([self::SUPER => ['ai-super', 'superuser', 1], self::ADMIN => ['ai-admin', 'admin', 0]] as $id => [$name, $role, $super]) {
+        foreach ([self::SUPER => ['ai-super', 'superuser', 1], self::ADMIN => ['ai-admin', 'user', 0]] as $id => [$name, $role, $super]) {
             $c->insert('users', [
                 'id' => $id, 'username' => $name, 'email' => $name . '@example.test', 'password' => 'x',
                 'role' => $role, 'is_superuser' => $super, 'active' => 1, 'first_name' => 'Ai', 'last_name' => 'Tester',
@@ -43,6 +43,8 @@ class AiSettingsTest extends AppTestCase
         FixtureProvider::reset();
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
+        // In the admin area without being a superuser: a committee member.
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

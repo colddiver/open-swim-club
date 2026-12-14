@@ -24,7 +24,6 @@ class FeedbackApiTokensTest extends AppTestCase
     use IntegrationTestTrait;
 
     private const ADMIN = '9bf00000-0000-4000-8000-0000000000a2';
-    private const GROUP = 9993;
 
     protected function setUp(): void
     {
@@ -33,11 +32,10 @@ class FeedbackApiTokensTest extends AppTestCase
 
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
         $conn->insert('users', [
             'id' => self::ADMIN, 'username' => 'token-admin', 'email' => 'token@example.test',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 1, 'active' => 1,
-            'group_id' => self::GROUP, 'first_name' => 'To', 'last_name' => 'Ken',
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 1, 'active' => 1,
+            'first_name' => 'To', 'last_name' => 'Ken',
             'date_of_birth' => '1980-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
@@ -58,7 +56,6 @@ class FeedbackApiTokensTest extends AppTestCase
         $conn = ConnectionManager::get('test');
         $conn->execute("DELETE FROM feedback_api_tokens WHERE name IN ('triage-bot (test)', 'triage-bot', 'reader')");
         $conn->execute("DELETE FROM users WHERE id = '" . self::ADMIN . "'");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 

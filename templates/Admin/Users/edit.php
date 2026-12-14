@@ -2,9 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\User $user
- * @var array $groups
  * @var array $genders
- * @var array $roles
  */
 $this->assign('title', __('Edit User') . ': ' . hd($user->full_name ?? $user->username));
 ?>
@@ -23,8 +21,6 @@ $this->assign('title', __('Edit User') . ': ' . hd($user->full_name ?? $user->us
                     <label class="form-label" for="password"><?= __('New Password') ?> <small class="text-muted"><?= __('(leave blank to keep current)') ?></small></label>
                     <input type="password" name="password" id="password" class="form-control">
                 </div>
-                <?= $this->Form->control('group_id', ['options' => $groups, 'empty' => __('-- Select Group --'), 'label' => __('Group')]) ?>
-                <?= $this->Form->control('role', ['options' => array_combine($roles, $roles), 'empty' => __('-- Select Role --'), 'label' => __('Role')]) ?>
 
                 <?php // Self-registration leaves this off until the member confirms
                       // their address; a registrar can let them through here when

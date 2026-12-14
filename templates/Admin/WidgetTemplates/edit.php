@@ -61,7 +61,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                         </button>
                         <a href="<?= $this->Url->build(['action' => 'index']) ?>"
                            class="btn btn-secondary"><?= __('Back') ?></a>
-                        <?php if (empty($entity->is_system)): ?>
+                        <?php if (empty($entity->is_system) && $this->Access->can(['action' => 'delete', $entity->id])): ?>
                         <form method="post" class="ms-auto d-inline"
                               action="<?= $this->Url->build(['action' => 'delete', $entity->id]) ?>"
                               onsubmit="return confirm('<?= h(addslashes(__('Delete template {0}?', $entity->name))) ?>')">

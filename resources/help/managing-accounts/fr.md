@@ -2,8 +2,8 @@
 
 *Administration → Gestion des utilisateurs → Utilisateurs.*
 
-> **Qui peut le faire :** les dirigeants du club et les administrateurs. Supprimer ou fusionner un
-> compte exige un superutilisateur.
+> **Qui peut le faire :** les dirigeants du club. Supprimer ou fusionner un compte exige un
+> superutilisateur.
 
 ## Ce qu'est un compte
 
@@ -58,9 +58,9 @@ C'est le point qu'il vaut la peine de comprendre, car le modèle mental évident
 
 ![Ce qui ouvre le panneau d'administration, c'est ce que vous êtes cette saison, non un réglage.](figures/who-can-do-what.svg)
 
-Il y a un **rôle** sur le compte — la plupart des gens sont `user`, quelques-uns `admin` — et un
-indicateur de **superutilisateur** pour les une ou deux personnes autorisées aux gestes destructeurs.
-Cela, vous le fixez.
+La seule chose fixée sur le compte est l'indicateur de **superutilisateur**, pour les une ou deux
+personnes qui s'occupent du site lui-même et peuvent faire des gestes destructeurs. C'est un
+superutilisateur qui l'accorde.
 
 Tout le reste se déduit de ce que la personne *est dans le club en ce moment* :
 
@@ -80,27 +80,15 @@ la nouvelle saison sont saisis, les précédents en sortent.
 
 **Une page expose tout cela :** *Administration → Gestion des utilisateurs → Rôles et permissions*.
 Elle énumère chaque rôle, ce qu'il permet, d'où il vient et — pour les trois qui ne sont pas inscrits
-sur le compte — quel écran l'accorde et le retire. Elle montre aussi qui détient chaque rôle
+sur le compte — quel écran l'accorde et le retire. (Il y avait autrefois un rôle *admin*, et des
+*groupes* à côté. Les deux ont été retirés : le rôle admin donnait ce que donne un siège au comité,
+mais sans jamais prendre fin, et les groupes ne décidaient rien.) Elle montre aussi qui détient chaque rôle
 aujourd'hui, ce qui est la façon la plus rapide de répondre à « qui peut faire ceci ? ».
 
 La fiche de chaque personne porte la même réponse pour elle seule, sous **Permissions** : les rôles
 qu'elle détient et ce qui les lui donne. Les membres en voient une version en lecture seule sur leur
 profil, si bien que « pourquoi est-ce que je ne vois pas cela ? » trouve sa réponse sans qu'ils aient
 à demander.
-
-## Les groupes
-
-*Administration → Gestion des utilisateurs → Groupes.*
-
-Deux libellés — *Administrateur* et *Utilisateur* — et les nouveaux comptes reçoivent *Utilisateur*.
-
-**Ils ne déterminent rien.** Rien sur ce site ne consulte le groupe d'un membre : appartenir au
-groupe nommé *Administrateur* ne rend personne administrateur, et la plupart de ses membres ne le
-sont pas. Si vous voulez changer ce à quoi quelqu'un accède, le groupe n'est pas le levier — la page
-Rôles et permissions ci-dessus porte la vraie réponse.
-
-Ils sont conservés parce qu'ils sont l'endroit naturel où bâtir plus tard des rôles plus fins — un
-trésorier, un responsable de la boutique — et non parce qu'ils font quoi que ce soit aujourd'hui.
 
 ## Trouver les comptes en double
 

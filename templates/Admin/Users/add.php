@@ -2,9 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\User $user
- * @var array $groups
  * @var array $genders
- * @var array $roles
  */
 $this->assign('title', __('New User'));
 ?>
@@ -20,8 +18,6 @@ $this->assign('title', __('New User'));
                 <?= $this->Form->control('username', ['required' => true, 'maxlength' => 100]) ?>
                 <?= $this->Form->control('email', ['type' => 'email', 'required' => true]) ?>
                 <?= $this->Form->control('password', ['type' => 'password', 'required' => true]) ?>
-                <?= $this->Form->control('group_id', ['options' => $groups, 'empty' => __('-- Select Group --'), 'label' => __('Group')]) ?>
-                <?= $this->Form->control('role', ['options' => array_combine($roles, $roles), 'empty' => __('-- Select Role --'), 'label' => __('Role')]) ?>
             </div>
         </div>
     </div>

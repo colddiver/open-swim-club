@@ -67,9 +67,6 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
                     <?php if ($user->is_superuser): ?>
                         <span class="badge text-bg-danger"><?= __('Superuser') ?></span>
                     <?php endif; ?>
-                    <?php if ($user->group?->name): ?>
-                        <span class="badge text-bg-secondary"><?= hd($user->group->name) ?></span>
-                    <?php endif; ?>
                 </div>
             </div>
         </div>

@@ -30,7 +30,6 @@ class AskToConfirmDetailsTest extends AppTestCase
     private const ADMIN = '9bd00000-0000-4000-8000-000000000001';
     private const MEMBER = '9bd00000-0000-4000-8000-000000000002';
     private const OTHER = '9bd00000-0000-4000-8000-000000000003';
-    private const GROUP = 9992;
     private const SEASON = 9993;
 
     protected function setUp(): void
@@ -44,17 +43,16 @@ class AskToConfirmDetailsTest extends AppTestCase
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
         $conn->insert('site_settings', ['setting_key' => 'name', 'setting_value' => 'Ask Club']);
         $conn->insert('site_settings', ['setting_key' => 'smtp_from_email', 'setting_value' => 'club@example.test']);
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
         $conn->insert('seasons', [
             'id' => self::SEASON, 'start_date' => '2026-09-01', 'end_date' => '2027-06-30',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
 
-        foreach ([[self::ADMIN, 'admin'], [self::MEMBER, 'user'], [self::OTHER, 'user']] as $i => [$id, $role]) {
+        foreach ([[self::ADMIN, 'user'], [self::MEMBER, 'user'], [self::OTHER, 'user']] as $i => [$id, $role]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => 'ask' . $i, 'email' => 'ask' . $i . '@example.test',
                 'password' => 'x', 'role' => $role, 'is_superuser' => 0, 'active' => 1,
-                'group_id' => self::GROUP, 'first_name' => 'Ask', 'last_name' => 'Case' . $i,
+                'first_name' => 'Ask', 'last_name' => 'Case' . $i,
                 'date_of_birth' => '1990-01-01',
                 // Everybody starts confirmed, which is the state this feature takes away.
                 'info_confirmed_at' => '2026-01-01 00:00:00',
@@ -65,6 +63,7 @@ class AskToConfirmDetailsTest extends AppTestCase
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -145,7 +144,6 @@ class AskToConfirmDetailsTest extends AppTestCase
         $ids = "'" . implode("','", [self::ADMIN, self::MEMBER, self::OTHER]) . "'";
         $conn->execute("DELETE FROM users WHERE id IN ({$ids})");
         $conn->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key IN ('locales', 'name', 'smtp_from_email')");
     }
 }

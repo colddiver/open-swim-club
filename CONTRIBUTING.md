@@ -96,6 +96,14 @@ codebase.
 - **Auth:** favour CakeDC/Users defaults. Extend `UsersTable`/`UsersController` and the `users`
   schema; add no `AuthenticationMiddleware` and no service-provider interfaces on `Application`.
   Custom middleware slots in via `pluginMiddleware()` and `insertAfter(AuthenticationMiddleware…)`.
+- **Anyone who can reach `/admin` must use two-factor.** No exceptions, whatever the role or
+  however they got in. Today that is superusers and the club's current executives; there is no
+  admin role (retired in December 2026), and access otherwise follows club data. `App\Auth\Staff`
+  is the one definition of who that is: `TwoFactorRequirement` demands a code of them, the
+  remember-me cookie is refused to them, and the screens explain it from it. So a change that
+  opens the admin area to anybody new (a rule in `config/permissions.php`, a new earned role)
+  changes `Staff` in the same commit. `PermissionRulesTest` fails if the admin-prefix rule and
+  `Staff` disagree about anyone.
 - **Logging:** `Log::error($msg, ['exception' => $e])` — **never** pass a `'scope'` key. Both
   engines are configured `'scopes' => null`, which means *unscoped only*, so a scoped message is
   silently discarded. CLI writes to `logs/cli-error.log`, web to `logs/error.log`.

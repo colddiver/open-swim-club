@@ -71,19 +71,20 @@ use Cake\View\Helper;
  *   Action buttons (edit, delete, add) are automatically hidden/disabled based on the
  *   current user's identity:
  *     • Not authenticated          → all mutating buttons disabled.
- *     • Authenticated + adminPrefix → requires 'admin' or 'superadmin' role.
- *     • Authenticated + no prefix   → allowed (matches catch-all RBAC rule).
+ *     • Authenticated → each button asks config/permissions.php (AccessHelper) whether its
+ *       URL would be allowed: an unusable Delete or Add is left out, an unusable Edit greyed.
  *
  * @property \Cake\View\Helper\HtmlHelper $Html
  * @property \Cake\View\Helper\FormHelper $Form
  * @property \Cake\View\Helper\PaginatorHelper $Paginator
  * @property \Cake\View\Helper\NumberHelper $Number
  * @property \Cake\View\Helper\UrlHelper $Url
+ * @property \App\View\Helper\AccessHelper $Access
  */
 class ListHelper extends Helper
 {
     /** @var array<string> */
-    public array $helpers = ['Html', 'Form', 'Paginator', 'Number', 'Url'];
+    public array $helpers = ['Html', 'Form', 'Paginator', 'Number', 'Url', 'Access'];
 
     /** Incrementing counter for unique table IDs on pages with multiple lists. */
     private static int $_seq = 0;
@@ -304,11 +305,11 @@ class ListHelper extends Helper
             );
             $label = $addNewLabel ?? __('New {0}', $singular);
 
-            $newButtonHtml = $this->Html->link(
+            $newButtonHtml = $this->Access->can($newUrl) ? $this->Html->link(
                 '<i class="bi bi-plus-lg"></i> ' . h($label),
                 $newUrl,
                 ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false]
-            );
+            ) : '';
         }
 
         $html = '<div class="card h-100">'
@@ -516,7 +517,7 @@ class ListHelper extends Helper
                 ? str_replace('{id}', (string)$id, $actionUrls['edit'])
                 : ($urlBase ? "{$urlBase}/edit/{$id}" : ['controller' => $controller, 'action' => 'edit', $id]);
 
-            $parts[] = $perms['edit']
+            $parts[] = $perms['edit'] && $this->Access->can($url)
                 ? $this->Html->link(
                     '<i class="bi bi-pencil"></i>', $url,
                     ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]
@@ -530,14 +531,15 @@ class ListHelper extends Helper
                 ? "{$urlBase}/delete/{$id}"
                 : ['controller' => $controller, 'action' => 'delete', $id];
 
-            $parts[] = $perms['delete']
+            // Left out, not greyed, when the rules refuse it: for most people it never works.
+            $parts[] = !$this->Access->can($url) ? '' : ($perms['delete']
                 ? $this->Form->postLink(
                     '<i class="bi bi-trash"></i>', $url,
                     ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
                      'title' => __('Delete'), 'confirm' => __('Are you sure?')]
                 )
                 : '<button class="btn btn-sm btn-outline-danger" disabled title="'
-                    . h(__('Delete')) . '"><i class="bi bi-trash"></i></button>';
+                    . h(__('Delete')) . '"><i class="bi bi-trash"></i></button>');
         }
 
         return implode(' ', $parts);
@@ -626,12 +628,10 @@ class ListHelper extends Helper
     {
         $identity = $this->getView()->getRequest()->getAttribute('identity');
         $isAuth   = $identity !== null;
-        $role     = $isAuth ? ($identity->get('role') ?? 'user') : null;
-        $isAdmin  = in_array($role, ['admin', 'superadmin'], true);
-
-        // Admin-prefix routes require admin/superadmin role.
-        // Regular routes only require authentication (matches catch-all RBAC rule).
-        $can = $adminPrefix ? $isAdmin : $isAuth;
+        // Signed in is the start; each button then asks the rules about its own URL (AccessHelper).
+        // This used to require the admin role here, spelt 'superadmin' for the superuser, so
+        // executives -- who may edit everything in the admin area -- saw every Edit greyed out.
+        $can = $isAuth;
 
         return [
             'view'   => $isAuth,
@@ -646,7 +646,7 @@ class ListHelper extends Helper
      *
      * Domain-prefixed controllers live at /admin/{domain}/{controller-slug}.
      * The controller slug is the class name with the domain prefix stripped, then dasherized.
-     * Flat admin controllers (Facilities, Groups, etc.) live at /admin/{slug}.
+     * Flat admin controllers (Facilities, Places, etc.) live at /admin/{slug}.
      *
      * Domains: Club, Season, Store, Meet, Swim, Cms, Payment.
      * Payment sub-types (Paypal*) have no matching domain prefix but belong to payment/.
@@ -680,7 +680,7 @@ class ListHelper extends Helper
             return '/admin/payment/' . strtolower(Inflector::dasherize($controller));
         }
 
-        // Flat admin controllers (Facilities, Groups, Users, Settings, Widgets, Database)
+        // Flat admin controllers (Facilities, Users, Settings, Widgets, Database)
         return '/admin/' . strtolower(Inflector::dasherize($controller));
     }
 

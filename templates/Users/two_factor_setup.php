@@ -25,8 +25,7 @@ $this->assign('title', __('Set up two-factor authentication'));
                 // it was shown to every member who opted in, telling them something untrue about
                 // their own account. An administrator who lands here still gets it.
                 $identity = $this->request->getAttribute('identity');
-                $twoFaMandatory = (bool)$identity?->get('is_superuser')
-                    || in_array($identity?->get('role'), ['admin', 'superuser'], true);
+                $twoFaMandatory = \App\Auth\Staff::is($identity);
                 ?>
                 <?= $this->element('two_factor_instructions', [
                     'enrolling' => true,

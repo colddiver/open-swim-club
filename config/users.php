@@ -78,9 +78,10 @@ return [
     'OneTimePasswordAuthenticator.checker' => TwoFactorRequirement::class,
     'OneTimePasswordAuthenticator.issuer' => 'Open Swim Club',
 
+    // The only role an account can be given. Superuser is a flag on the account (is_superuser), and
+    // everything else -- coach, executive, member -- follows from club data (config/permissions.php).
+    // There was an 'admin' role; it duplicated the executives' access without ever ending.
     'Users.roles' => [
-        'admin',
         'user',
-        // Add custom roles here
     ],
 ];

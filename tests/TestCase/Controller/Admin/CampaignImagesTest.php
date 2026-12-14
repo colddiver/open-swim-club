@@ -39,7 +39,7 @@ class CampaignImagesTest extends AppTestCase
         $conn->insert('site_settings', ['setting_key' => 'full_base_url', 'setting_value' => self::BASE]);
         $conn->insert('users', [
             'id' => self::ADMIN, 'username' => 'fb-img-admin', 'email' => 'fb-img-admin@example.invalid',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0, 'active' => 1,
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
             'first_name' => 'Img', 'last_name' => 'Admin',
             'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -57,6 +57,7 @@ class CampaignImagesTest extends AppTestCase
             'id' => self::TEMPLATE, 'slug' => 'fb-img-test', 'name' => 'FB image test',
             'category' => 'group', 'body_html' => '<div class="shell">{{body}}</div>', 'is_active' => 1,
         ]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

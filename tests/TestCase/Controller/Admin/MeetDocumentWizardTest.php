@@ -59,7 +59,7 @@ class MeetDocumentWizardTest extends AppTestCase
         }
         $c->insert('users', [
             'id' => self::ADMIN, 'username' => 'md-admin', 'email' => 'md-admin@example.invalid',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0, 'active' => 1,
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
             'first_name' => 'Md', 'last_name' => 'Admin', 'date_of_birth' => '1990-01-01',
             'info_confirmed_at' => '2026-01-01 00:00:00', 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
@@ -89,6 +89,7 @@ class MeetDocumentWizardTest extends AppTestCase
         $c->insert('places', ['id' => self::PLACE]);
         $c->insert('content_translations', ['locale' => 'en', 'model' => 'Places', 'foreign_key' => self::PLACE, 'field' => 'name', 'content' => 'Lakeside Aquatic Centre']);
         $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

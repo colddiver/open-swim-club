@@ -119,7 +119,7 @@ class OngoingPractice
     private function isLeader(EntityInterface $user): bool
     {
         if (
-            in_array($user->get('role'), ['admin', 'superuser'], true)
+            $user->get('role') === 'superuser'
             || (bool)$user->get('is_superuser')
         ) {
             return true;

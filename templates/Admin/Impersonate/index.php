@@ -100,7 +100,6 @@ $this->assign('title', __('Impersonation'));
                     <?= $this->Form->label('role', __('Role')) ?>
                     <?= $this->Form->select('role', [
                         'user'      => __('user'),
-                        'admin'     => __('admin'),
                         'superuser' => __('superuser'),
                     ], [
                         'class' => 'form-select',

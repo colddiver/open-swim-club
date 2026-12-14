@@ -9,11 +9,10 @@ use App\Service\RoleDirectory;
 /**
  * Who can do what on this site, and how to change it.
  *
- * A reference rather than a form. Two of the five roles are set on an account and three are
+ * A reference rather than a form. One of the four roles is set on an account and three are
  * consequences of club data, so there is no single screen that could edit them all -- what this
  * one does instead is say, for each role, exactly where it comes from and which screen controls
- * it. That question had no answer anywhere before, and the guess people made was Groups, which
- * grant nothing at all.
+ * it.
  */
 class PermissionsController extends AppController
 {
@@ -28,7 +27,6 @@ class PermissionsController extends AppController
         }
 
         $this->set('roles', $roles);
-        $this->set('groups', $directory->groups());
         $this->set('accountKind', RoleDirectory::ACCOUNT);
     }
 }

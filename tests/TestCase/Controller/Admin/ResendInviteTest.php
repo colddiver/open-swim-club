@@ -33,7 +33,6 @@ class ResendInviteTest extends AppTestCase
     private const STRANDED = '9b970000-0000-4000-8000-000000000002';
     private const FRESH = '9b970000-0000-4000-8000-000000000003';
     private const ACTIVE = '9b970000-0000-4000-8000-000000000004';
-    private const GROUP = 9702;
     private const SEASON = 9703;
 
     protected function setUp(): void
@@ -51,12 +50,11 @@ class ResendInviteTest extends AppTestCase
             'id' => self::SEASON, 'start_date' => '2026-09-01', 'end_date' => '2027-06-30',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
 
         $day = 86400;
         $people = [
             // id, role, active, created, who they stand for
-            [self::ADMIN, 'admin', 1, date('Y-m-d H:i:s', time() - 30 * $day)],
+            [self::ADMIN, 'user', 1, date('Y-m-d H:i:s', time() - 30 * $day)],
             [self::STRANDED, 'user', 0, date('Y-m-d H:i:s', time() - 5 * $day)],
             [self::FRESH, 'user', 0, date('Y-m-d H:i:s', time() - 600)],
             [self::ACTIVE, 'user', 1, date('Y-m-d H:i:s', time() - 5 * $day)],
@@ -70,7 +68,6 @@ class ResendInviteTest extends AppTestCase
                 'role' => $role,
                 'is_superuser' => 0,
                 'active' => $active,
-                'group_id' => self::GROUP,
                 'first_name' => 'Invite',
                 'last_name' => 'Case' . $i,
                 'date_of_birth' => '1990-01-01',
@@ -79,6 +76,7 @@ class ResendInviteTest extends AppTestCase
                 'modified' => $created,
             ]);
         }
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -255,7 +253,6 @@ class ResendInviteTest extends AppTestCase
         $conn = ConnectionManager::get('test');
         $ids = "'" . implode("','", [self::ADMIN, self::STRANDED, self::FRESH, self::ACTIVE]) . "'";
         $conn->execute("DELETE FROM users WHERE id IN ({$ids})");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }

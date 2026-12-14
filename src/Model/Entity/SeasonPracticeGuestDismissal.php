@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-
 /**
  * Somebody's answer that a guest row is not the member whose name it resembles.
  *

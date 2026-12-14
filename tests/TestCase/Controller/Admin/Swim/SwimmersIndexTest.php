@@ -31,7 +31,7 @@ class SwimmersIndexTest extends AppTestCase
         $this->wipe();
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $this->user(self::ADMIN, 'swim-admin', 'Avery', 'Admin', ['role' => 'admin', 'is_superuser' => 1]);
+        $this->user(self::ADMIN, 'swim-admin', 'Avery', 'Admin', ['role' => 'user', 'is_superuser' => 1]);
         $this->user(self::NAMED, 'swim-named', 'Wren', 'Swimmer');
         $this->user(self::NAMELESS, 'swim-nameless', null, null, ['active' => 0]);
         $this->user(self::HALF_NAMED, 'swim-half', '', 'Onlysurname');

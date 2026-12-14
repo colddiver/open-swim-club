@@ -802,7 +802,6 @@ class UsersController extends AppController
 
         // Keep initial load lightweight — heavy sections are fetched via AJAX.
         $user = $this->Users->get($identity->id, contain: [
-                'Groups',
                 'Locations' => ['finder' => 'translations'],
                 'SwimGenders' => ['finder' => 'translations'],
                 'ClubPrivacyPolicies',
@@ -1675,7 +1674,6 @@ class UsersController extends AppController
                 'password' => (string)($data['password'] ?? ''),
             ], ['validate' => 'signup']);
 
-            $user->group_id               = 2;
             $user->club_privacy_policy_id = $currentRelease?->id;
 
             // What is still owed. Until this is cleared by completeProfile every
@@ -1778,7 +1776,7 @@ class UsersController extends AppController
     {
         $q = trim((string)$this->request->getQuery('q'));
 
-        $query = $this->Users->find()->contain(['Groups', 'Locations']);
+        $query = $this->Users->find()->contain(['Locations']);
         if ($q !== '') {
             // Match name / email / username. Columns are qualified with Users.*
             // because the WhoDidIt behaviour self-joins CreatedBy/ModifiedBy
@@ -1822,7 +1820,7 @@ class UsersController extends AppController
         }
 
         $user = $this->Users->get($id, contain: [
-                'Groups', 'Locations',
+                'Locations',
                 'ClubAwardRecipients', 'ClubAssets', 'ClubExecutives' => ['Seasons', 'ClubExecutiveRoles'],
                 'ClubCoaches', 'ClubCommitteeMembers', 'ClubEventParticipants',
                 'SeasonMemberships',
@@ -1838,7 +1836,7 @@ class UsersController extends AppController
     {
         $user = $this->Users->newEmptyEntity();
         if ($this->request->is('post')) {
-            $user = $this->Users->patchEntity($user, $this->request->getData());
+            $user = $this->Users->patchEntity($user, $this->request->getData(), ['fields' => self::ADD_FIELDS]);
             $userId = $this->request->getAttribute('identity')?->id ?? 0;
             $user->created_by = $userId;
             $user->modified_by = $userId;
@@ -1851,12 +1849,42 @@ class UsersController extends AppController
             $this->Flash->error(__('The form could not be saved because error(s) were found.'));
         }
 
-        $groups = $this->Users->Groups->find('translations')->orderBy(['Groups.id' => 'ASC'])->all()->combine('id', 'name');
         $genders = $this->Users->SwimGenders->listForIndividuals();
-        $roles = \Cake\Core\Configure::read('Users.roles', []);
-        $this->set(compact('user', 'groups', 'genders', 'roles'));
+        $this->set(compact('user', 'genders'));
 
         return null;
+    }
+
+    /**
+     * What the admin account forms save: the fields templates/Admin/Users/add.php and edit.php
+     * show, and nothing else. Without a list, patchEntity() took every assignable field posted, so
+     * a hand-made request could set what no form offers: a coach's payout account, the
+     * verification tokens, the two-factor secret. Superuser is never in it; edit() sets it apart.
+     */
+    protected const ADD_FIELDS = [
+        'username', 'email', 'password',
+        'first_name', 'last_name', 'swim_gender_id', 'date_of_birth', 'phone',
+        'location_id', 'address_unit', 'photo', 'remove_photo',
+    ];
+
+    /** The edit form has the add form's fields, and the switch that lets an account sign in. */
+    protected const EDIT_FIELDS = [...self::ADD_FIELDS, 'active'];
+
+    /**
+     * Whether to refuse this change because the account is a superuser's and the editor is not.
+     *
+     * A superuser's account holds the keys to the whole site, so only another superuser may change
+     * its email or password or switch it off. Otherwise any administrator or executive could take
+     * it over: change the address, reset the password, and sign in as the superuser.
+     */
+    protected function refusesSuperuserTarget(EntityInterface $user): bool
+    {
+        if (!$user->get('is_superuser') || $this->_actorIsSuperuser()) {
+            return false;
+        }
+        $this->Flash->error(__('Only a superuser can change a superuser\'s account.'));
+
+        return true;
     }
 
     /** Whether the person making this request is a superuser. */
@@ -1913,12 +1941,15 @@ class UsersController extends AppController
     public function edit(?string $id = null): ?Response
     {
         $user = $this->Users->get($id, contain: ['Locations']);
+        if ($this->refusesSuperuserTarget($user)) {
+            return $this->redirect($this->adminUrl('index'));
+        }
         if ($this->request->is(['patch', 'post', 'put'])) {
             $data = $this->request->getData();
             if (empty($data['password'])) {
                 unset($data['password']);
             }
-            $user = $this->Users->patchEntity($user, $data);
+            $user = $this->Users->patchEntity($user, $data, ['fields' => self::EDIT_FIELDS]);
             $user->modified_by = $this->request->getAttribute('identity')?->id ?? 0;
 
             // Superuser is deliberately not mass-assignable, so it is set here or
@@ -1946,11 +1977,9 @@ class UsersController extends AppController
             $this->Flash->error(__('The form could not be saved because error(s) were found.'));
         }
 
-        $groups = $this->Users->Groups->find('translations')->orderBy(['Groups.id' => 'ASC'])->all()->combine('id', 'name');
         $genders = $this->Users->SwimGenders->listForIndividuals();
-        $roles = \Cake\Core\Configure::read('Users.roles', []);
         $canGrantSuperuser = $this->_actorIsSuperuser() && !$this->_isSelf($user);
-        $this->set(compact('user', 'groups', 'genders', 'roles', 'canGrantSuperuser'));
+        $this->set(compact('user', 'genders', 'canGrantSuperuser'));
 
         return null;
     }
@@ -2018,7 +2047,7 @@ class UsersController extends AppController
         $bId = $this->request->getQuery('b');
         $q   = trim((string)$this->request->getQuery('q'));
 
-        $contain = ['Groups', 'SwimGenders', 'Locations'];
+        $contain = ['SwimGenders', 'Locations'];
         $userA = $aId ? $this->Users->get($aId, contain: $contain) : null;
         $userB = ($aId && $bId) ? $this->Users->get($bId, contain: $contain) : null;
 
@@ -2139,10 +2168,7 @@ class UsersController extends AppController
                 fn($u) => $u->date_of_birth?->format('Y-m-d')],
             'swim_gender_id'     => [__('Gender'), $raw('swim_gender_id'),
                 fn($u) => $u->swim_gender->name ?? ($u->swim_gender_id ? '#' . $u->swim_gender_id : null)],
-            'group_id'           => [__('Group'), $raw('group_id'),
-                fn($u) => $u->group->name ?? ($u->group_id ? '#' . $u->group_id : null)],
             'preferred_language' => [__('Preferred language'), $raw('preferred_language'), $raw('preferred_language')],
-            'role'               => [__('Role'), $raw('role'), $raw('role')],
             'address'            => [__('Address'),
                 fn($u) => ($u->location_id ?? '') . '|' . ($u->address_unit ?? ''),
                 fn($u) => $u->address_line],
@@ -2189,9 +2215,7 @@ class UsersController extends AppController
             'phone'              => ['phone'],
             'date_of_birth'      => ['date_of_birth'],
             'swim_gender_id'     => ['swim_gender_id'],
-            'group_id'           => ['group_id'],
             'preferred_language' => ['preferred_language'],
-            'role'               => ['role'],
             'address'            => ['location_id', 'address_unit'],
             'photo'              => ['photo', 'photo_dir'],
         ];
@@ -2233,7 +2257,7 @@ class UsersController extends AppController
         }
 
         return $this->Users->find()
-            ->contain(['Groups', 'Locations'])
+            ->contain(['Locations'])
             ->where(['Users.id !=' => $user->id, 'OR' => $or])
             ->orderBy(['Users.created' => 'DESC'])
             ->limit(25)
@@ -2251,7 +2275,7 @@ class UsersController extends AppController
     {
         $like = '%' . $q . '%';
         $query = $this->Users->find()
-            ->contain(['Groups', 'Locations'])
+            ->contain(['Locations'])
             ->where(['OR' => [
                 'Users.first_name LIKE' => $like,
                 'Users.last_name LIKE'  => $like,

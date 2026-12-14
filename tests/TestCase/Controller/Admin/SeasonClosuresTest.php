@@ -58,7 +58,7 @@ class SeasonClosuresTest extends AppTestCase
         }
         $c->insert('users', [
             'id' => self::ADMIN, 'username' => 'sc-admin', 'email' => 'sc-admin@example.invalid', 'password' => 'x',
-            'role' => 'admin', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Sc', 'last_name' => 'Admin',
+            'role' => 'user', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Sc', 'last_name' => 'Admin',
             'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
@@ -78,6 +78,7 @@ class SeasonClosuresTest extends AppTestCase
                 'date' => $date, 'start_time' => $time, 'end_time' => $time, 'lanes' => '[]',
                 'is_cancelled' => $cancelled, 'is_not_regular_datetime' => 0]);
         }
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

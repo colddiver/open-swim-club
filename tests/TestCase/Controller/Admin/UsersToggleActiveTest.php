@@ -23,7 +23,6 @@ class UsersToggleActiveTest extends AppTestCase
 
     private const ADMIN = '9b950000-0000-4000-8000-000000000001';
     private const MEMBER = '9b950000-0000-4000-8000-000000000002';
-    private const GROUP = 9502;
 
     protected function setUp(): void
     {
@@ -34,10 +33,9 @@ class UsersToggleActiveTest extends AppTestCase
 
         // Users belongsTo Groups on an INNER join, so a member with no group is not on this screen
         // at all -- the row has to have one or the list comes back empty and proves nothing.
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
 
         $people = [
-            [self::ADMIN, 'admin', 'toggle-admin', 'Toggle', 'Admin', 1],
+            [self::ADMIN, 'user', 'toggle-admin', 'Toggle', 'Admin', 1],
             [self::MEMBER, 'user', 'toggle-member', 'Dormant', 'Member', 0],
         ];
         foreach ($people as [$id, $role, $username, $first, $last, $active]) {
@@ -49,7 +47,6 @@ class UsersToggleActiveTest extends AppTestCase
                 'role' => $role,
                 'is_superuser' => 0,
                 'active' => $active,
-                'group_id' => self::GROUP,
                 'first_name' => $first,
                 'last_name' => $last,
                 'date_of_birth' => '1990-01-01',
@@ -58,6 +55,7 @@ class UsersToggleActiveTest extends AppTestCase
                 'modified' => '2026-01-01 00:00:00',
             ]);
         }
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -111,7 +109,6 @@ class UsersToggleActiveTest extends AppTestCase
     {
         $conn = ConnectionManager::get('test');
         $conn->execute("DELETE FROM users WHERE id IN ('" . self::ADMIN . "', '" . self::MEMBER . "')");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 }

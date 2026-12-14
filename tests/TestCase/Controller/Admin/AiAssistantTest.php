@@ -37,7 +37,7 @@ class AiAssistantTest extends AppTestCase
         $people = [
             self::SUPER => ['as-super', 'superuser', 1],
             self::OTHER => ['as-other', 'superuser', 1],
-            self::ADMIN => ['as-admin', 'admin', 0],
+            self::ADMIN => ['as-admin', 'user', 0],
             self::COACH => ['as-coach', 'user', 0],
             self::MEMBER => ['as-member', 'user', 0],
             self::EXEC => ['as-exec', 'user', 0],
@@ -145,12 +145,12 @@ class AiAssistantTest extends AppTestCase
     }
 
     /**
-     * Superusers, coaches and executives; nobody else, the admin role on its own included.
+     * Superusers, coaches and executives; nobody else.
      */
     #[WithoutErrorHandler]
     public function testOnlySuperusersCoachesAndExecutivesEachTheirOwn(): void
     {
-        foreach ([self::MEMBER => '/', self::ADMIN => '/admin/meet/meets'] as $refused => $page) {
+        foreach ([self::MEMBER => '/'] as $refused => $page) {
             $this->signIn($refused);
             $this->post('/admin/ai-assistant/ask', ['question' => 'Hello']);
             $this->assertRedirect('/', $refused . ' is refused');

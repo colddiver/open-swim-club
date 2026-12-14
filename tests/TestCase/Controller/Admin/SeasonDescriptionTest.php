@@ -43,7 +43,7 @@ class SeasonDescriptionTest extends AppTestCase
         foreach ($settings as $k => $v) {
             $c->insert('site_settings', ['setting_key' => $k, 'setting_value' => $v]);
         }
-        foreach ([[self::ADMIN, 'sd-admin', 'admin', 'Sd'], [self::COACH, 'sd-coach', 'user', 'Corinne']] as [$id, $name, $role, $first]) {
+        foreach ([[self::ADMIN, 'sd-admin', 'user', 'Sd'], [self::COACH, 'sd-coach', 'user', 'Corinne']] as [$id, $name, $role, $first]) {
             $c->insert('users', [
                 'id' => $id, 'username' => $name, 'email' => $name . '@example.invalid', 'password' => 'x',
                 'role' => $role, 'is_superuser' => 0, 'active' => 1, 'first_name' => $first, 'last_name' => 'Tremblay-Test',
@@ -82,6 +82,7 @@ class SeasonDescriptionTest extends AppTestCase
                     'field' => $field, 'content' => $content]);
             }
         }
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

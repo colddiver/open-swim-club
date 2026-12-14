@@ -16,7 +16,6 @@ use CakeDC\Users\Model\Table\UsersTable as CakeDCUsersTable;
  * Users Model
  *
  * @property \App\Model\Table\SwimGendersTable&\Cake\ORM\Association\BelongsTo $SwimGenders
- * @property \App\Model\Table\GroupsTable&\Cake\ORM\Association\BelongsTo $Groups
  * @property \App\Model\Table\ClubPrivacyPoliciesTable&\Cake\ORM\Association\BelongsTo $ClubPrivacyPolicies
  * @property \App\Model\Table\ClubAwardRecipientsTable&\Cake\ORM\Association\HasMany $ClubAwardRecipients
  * @property \App\Model\Table\ClubAssetsTable&\Cake\ORM\Association\HasMany $ClubAssets
@@ -103,11 +102,6 @@ class UsersTable extends CakeDCUsersTable
 
         $this->belongsTo('SwimGenders', [
             'foreignKey' => 'swim_gender_id',
-        ]);
-
-        $this->belongsTo('Groups', [
-            'foreignKey' => 'group_id',
-            'joinType' => 'INNER',
         ]);
 
         $this->belongsTo('ClubPrivacyPolicies', [
@@ -296,7 +290,6 @@ class UsersTable extends CakeDCUsersTable
     {
         $rules->add($rules->isUnique(['email']), ['errorField' => 'email']);
         $rules->add($rules->isUnique(['username']), ['errorField' => 'username']);
-        $rules->add($rules->existsIn('group_id', 'Groups'), ['errorField' => 'group_id']);
         // club_privacy_policy_id is nullable; only enforce FK when a value is provided
         $rules->add(
             function ($entity, $options) {
@@ -436,7 +429,6 @@ class UsersTable extends CakeDCUsersTable
             'last_name'  => trim($lastName),
             'username'   => $username,
             'password'   => bin2hex(random_bytes(16)),
-            'group_id'   => 2,
             'active'     => true,
             // Flag used by callers (e.g. MeetsController::requestAccess) to decide
             // between "send to login" vs "send a magic link" for a returning email.

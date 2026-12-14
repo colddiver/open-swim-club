@@ -11,7 +11,6 @@ $fields = [
     'full_name' => ['label' => __('Name'), 'hd' => true, 'link' => true],
     'email'        => ['label' => __('Email'), 'hd' => true],
     'username'     => ['label' => __('Username'), 'hd' => true],
-    'role'         => ['label' => __('Role'), 'hd' => true],
     // Self-registration leaves an account inactive until the member confirms
     // their address, so whether someone can actually sign in is worth seeing at
     // a glance — and switchable without opening the record.

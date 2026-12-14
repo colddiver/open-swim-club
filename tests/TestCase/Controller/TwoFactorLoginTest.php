@@ -31,7 +31,7 @@ class TwoFactorLoginTest extends AppTestCase
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
         $hash = (new DefaultPasswordHasher())->hash(self::PASSWORD);
-        foreach ([[self::ADMIN, 'twofa-admin', 'admin', 0], [self::MEMBER, 'twofa-member', 'user', 0]] as [$id, $u, $role, $su]) {
+        foreach ([[self::ADMIN, 'twofa-admin', 'user', 0], [self::MEMBER, 'twofa-member', 'user', 0]] as [$id, $u, $role, $su]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => $u, 'email' => $u . '@example.test', 'password' => $hash,
                 'role' => $role, 'is_superuser' => $su, 'active' => 1,
@@ -43,6 +43,8 @@ class TwoFactorLoginTest extends AppTestCase
         $this->enableCsrfToken();
         $this->enableSecurityToken();
         $this->enableRetainFlashMessages();
+        // In the admin area without being a superuser: a committee member.
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

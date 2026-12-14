@@ -61,7 +61,6 @@ class UsersController extends \App\Controller\UsersController
         }
 
         $user = $this->Users->get($id, contain: [
-            'Groups',
             'SwimGenders' => ['finder' => 'translations'],
             'Locations'   => ['finder' => 'translations'],
             'ClubPrivacyPolicies',
@@ -492,6 +491,9 @@ class UsersController extends \App\Controller\UsersController
         $this->request->allowMethod(['post']);
 
         $user   = $this->Users->get($id);
+        if ($this->refusesSuperuserTarget($user)) {
+            return $this->redirect($this->referer(['action' => 'index']));
+        }
         $active = !$user->active;
 
         $user->set('active', $active);

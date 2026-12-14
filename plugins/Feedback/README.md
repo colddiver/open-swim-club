@@ -573,7 +573,7 @@ requires it (`composer require league/commonmark`), so report bodies render as w
 |---|---|
 | Registered | `config/plugins.php` — `bootstrap` and `routes` both on |
 | Configured | `config/feedback.php`, required from `config/bootstrap.php` after `ConnectionManager::setConfig()` |
-| Permitted | `config/permissions.php` — `Reports` to any signed-in user, `Triage` to `$isAdminOrExecutive` |
+| Permitted | `config/permissions.php` — `Reports` to any signed-in user, `Triage` to `$isExecutive` |
 | Triage layout | `settings` (AdminLTE), asked for by `TriageController`; the reporting pages use the public `default` |
 | Menu | `templates/layout/settings.php`, below *System Info*, guarded on `Plugin::isLoaded('Feedback')` |
 | Button | `templates/element/feedback_trigger.php` decides where; both layouts call it |

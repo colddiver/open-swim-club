@@ -30,7 +30,7 @@ class AiDraftsTest extends AppTestCase
         parent::setUp();
         $this->wipe();
         $c = ConnectionManager::get('test');
-        foreach ([self::ADMIN => ['dr-admin', 'admin'], self::MEMBER => ['dr-member', 'user']] as $id => [$name, $role]) {
+        foreach ([self::ADMIN => ['dr-admin', 'user'], self::MEMBER => ['dr-member', 'user']] as $id => [$name, $role]) {
             $c->insert('users', [
                 'id' => $id, 'username' => $name, 'email' => $name . '@example.test', 'password' => 'x',
                 'role' => $role, 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Dr', 'last_name' => 'Tester',
@@ -41,6 +41,7 @@ class AiDraftsTest extends AppTestCase
         FixtureProvider::reset();
         Cache::clear('rate_limit');
         $this->enableCsrfToken();
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

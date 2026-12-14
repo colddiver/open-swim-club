@@ -85,6 +85,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                                     <i class="bi bi-eye-slash"></i>
                                 </button>
                             </form>
+                            <?php if ($this->Access->can(['action' => 'delete', $w->id])): ?>
                             <form method="post"
                                   action="<?= $this->Url->build(['action' => 'delete', $w->id]) ?>"
                                   class="d-inline"
@@ -95,6 +96,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
+                            <?php endif; ?>
                         </div>
                     </li>
                     <?php endforeach; ?>
@@ -160,6 +162,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                                 <i class="bi bi-eye"></i>
                             </button>
                             <?php endif; ?>
+                            <?php if ($this->Access->can(['action' => 'delete', $w->id])): ?>
                             <form method="post"
                                   action="<?= $this->Url->build(['action' => 'delete', $w->id]) ?>"
                                   class="d-inline"
@@ -170,6 +173,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
+                            <?php endif; ?>
                         </div>
                     </li>
                     <?php endforeach; ?>

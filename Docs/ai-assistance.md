@@ -111,8 +111,8 @@ one-line request and reports the model that answered, as *Test email* and the St
 - Translation and writing aids: whoever can open the form they sit on (admins, and coaches for
   workouts). The endpoint checks the same `permissions.php` rule as the screen it serves.
 - Meet and season setup: the roles that may run those wizards.
-- The assistant (§9): superusers, coaches and executives only, not the admin role on its own
-  (`$mayUseAssistant`, `Assistant::mayUse()`).
+- The assistant (§9): superusers, coaches and executives only (`$mayUseAssistant`,
+  `Assistant::mayUse()`).
 - Calls per user are throttled with the existing `RequestThrottle`, so a stuck button or a script
   cannot loop.
 - **Spending is capped at the provider, not here.** Budgets and spending limits are set on the API
@@ -633,8 +633,7 @@ several turns ("set up the spring season like last spring, but…").
   are deleted 90 days after their last message.
 
 It ships in three steps, each its own pull request, for **superusers, coaches and the club's executives** only
-(`$mayUseAssistant` in `config/permissions.php`, `Assistant::mayUse()`); the admin role on its own
-does not qualify. The button is in the admin header and in the club site's top bar, where coaches
+(`$mayUseAssistant` in `config/permissions.php`, `Assistant::mayUse()`). The button is in the admin header and in the club site's top bar, where coaches
 work; for someone without the admin panel the conversation pages open in the club site's layout.
 
 **6a: the panel and the help.** A button in the header opens a side panel; its *Earlier

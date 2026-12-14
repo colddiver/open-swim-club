@@ -1045,7 +1045,7 @@ class AppController extends Controller
         $isSuperuser = $identity && (bool)$identity->get('is_superuser');
         $this->set('isSuperuser', $isSuperuser);
 
-        // Who the admin link is shown to. Mirrors the $isAdminOrExecutive rule
+        // Who the admin link is shown to. Mirrors the $isExecutive rule
         // that actually guards the Admin prefix in config/permissions.php: club
         // business is run by the committee, so executives have had access all
         // along -- but the menu offered the way in only to superusers, so nine of
@@ -1053,7 +1053,7 @@ class AppController extends Controller
         // entitled to use.
         $this->set('canAccessAdmin', $identity && (
             $isSuperuser
-            || in_array($identity->get('role'), ['admin', 'superuser'], true)
+            || $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_executive')
         ));
 

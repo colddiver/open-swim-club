@@ -61,7 +61,7 @@ class CampaignCheckTest extends AppTestCase
         foreach ([self::ADMIN => 'admin', self::SWIMMER => 'swimmer'] as $id => $name) {
             $c->insert('users', [
                 'id' => $id, 'username' => 'cc-' . $name, 'email' => 'cc-' . $name . '@example.invalid',
-                'password' => 'x', 'role' => $id === self::ADMIN ? 'admin' : 'user', 'is_superuser' => 0,
+                'password' => 'x', 'role' => 'user', 'is_superuser' => 0,
                 'active' => 1, 'first_name' => 'Cc', 'last_name' => ucfirst($name),
                 'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -97,6 +97,7 @@ class CampaignCheckTest extends AppTestCase
             'id' => self::TEMPLATE, 'slug' => 'cc-test', 'name' => 'CC test',
             'category' => 'group', 'body_html' => '<div>{{body}}</div>', 'is_active' => 1,
         ]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

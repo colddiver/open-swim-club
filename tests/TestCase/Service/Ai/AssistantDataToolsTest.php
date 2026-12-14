@@ -48,7 +48,7 @@ class AssistantDataToolsTest extends AppTestCase
         $c = ConnectionManager::get('test');
         $people = [
             self::SUPER => ['dt-super', 'superuser', 1],
-            self::ADMIN => ['dt-admin', 'admin', 0],
+            self::ADMIN => ['dt-admin', 'user', 0],
             self::COACH => ['dt-coach', 'user', 0],
             self::MEMBER => ['dt-member', 'user', 0],
         ];
@@ -77,6 +77,8 @@ class AssistantDataToolsTest extends AppTestCase
             'start_time' => '18:00:00', 'end_time' => '19:15:00', 'is_cancelled' => 0,
         ]);
         $c->insert('season_practice_guests', ['season_practice_id' => self::PRACTICE, 'name' => 'A guest']);
+        // In the admin area without being a superuser: a committee member.
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -91,7 +93,7 @@ class AssistantDataToolsTest extends AppTestCase
         $coaching = ['controller' => 'Coaching', 'action' => 'index'];
 
         $this->assertTrue(ScreenAccess::allows($this->user(self::SUPER), $finances));
-        $this->assertTrue(ScreenAccess::allows($this->user(self::ADMIN), $finances), 'the admin role opens the admin panel');
+        $this->assertTrue(ScreenAccess::allows($this->user(self::ADMIN), $finances), 'a committee seat opens the admin panel');
         $this->assertFalse(ScreenAccess::allows($this->user(self::COACH), $finances));
         $this->assertTrue(ScreenAccess::allows($this->user(self::COACH), $coaching));
         $this->assertFalse(ScreenAccess::allows($this->user(self::MEMBER), $coaching));

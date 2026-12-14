@@ -12,6 +12,7 @@ use App\Service\Cms\TokenUsages;
 use App\Service\Cms\VisualBlocks;
 use App\Service\OrphanedUserReferences;
 use App\Service\PaymentProblems;
+use App\Service\SandboxStripe;
 use App\Service\StripeHealth;
 use App\Service\StripeProbe;
 use App\Service\StripeService;
@@ -218,15 +219,75 @@ class SettingsController extends AppController
     ];
 
     /**
+     * Settings another screen owns, by key prefix: this page neither shows nor saves them. The AI
+     * settings are superusers' (Admin/AiController); listed here under "Other Settings", any
+     * administrator could change them, and each save encrypted the stored keys a second time.
+     */
+    private const OWNED_ELSEWHERE = ['ai_'];
+
+    /**
+     * The settings the Site Settings form has a field for, whether or not they are stored yet: the
+     * keys of its groups in templates/Admin/Settings/site_settings.php
+     * (SiteSettingsSavesOnlyItsFieldsTest holds the two lists together). With the stored settings
+     * the page lists under "Other Settings", they are all the page saves: a posted key it does not
+     * show is refused, so a hand-made request cannot write a setting that has its own screen, or
+     * invent one.
+     */
+    public const FORM_KEYS = [
+        'name', 'title', 'description', 'creator', 'club_email', 'full_base_url',
+        'timezone', 'locales', 'currency',
+        'here_api_key', 'base_location_country_code', 'base_location_state',
+        'age_group_policy',
+        'swim.member_fetch_enabled',
+        'stripe_publishable_key', 'stripe_secret_key', 'stripe_webhook_secret',
+        StripeProbe::SETTING_KEY, SandboxStripe::PUBLISHABLE_SETTING,
+        'smtp_host', 'smtp_port', 'smtp_tls', 'smtp_username', 'smtp_password', 'smtp_from_email',
+        'smtp_from_name',
+    ];
+
+    /**
+     * Every key the Site Settings page shows, so every key it will save.
+     *
+     * @param list<\Cake\Datasource\EntityInterface> $settings The stored settings the page lists.
+     * @return list<string>
+     */
+    private static function editableKeys(array $settings): array
+    {
+        $stored = array_map(fn($setting) => (string)$setting->get('setting_key'), $settings);
+        $other = array_diff($stored, self::FORM_KEYS, StripeHealth::DELIVERY_KEYS);
+
+        return array_values(array_merge(self::FORM_KEYS, $other));
+    }
+
+    private static function ownedElsewhere(string $key): bool
+    {
+        foreach (self::OWNED_ELSEWHERE as $prefix) {
+            if (str_starts_with($key, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Edit site settings (name, title, description, etc.) stored in site_settings table.
      */
     public function siteSettings(): ?Response
     {
         $siteSettingsTable = $this->fetchTable('SiteSettings');
-        $settings = $siteSettingsTable->find('all')->orderBy(['setting_key' => 'ASC'])->all()->toList();
+        $settings = array_values(array_filter(
+            $siteSettingsTable->find('all')->orderBy(['setting_key' => 'ASC'])->all()->toList(),
+            fn($setting) => !self::ownedElsewhere((string)$setting->get('setting_key')),
+        ));
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $data = $this->request->getData('settings', []);
+            $editable = self::editableKeys($settings);
+            $data = array_filter(
+                (array)$this->request->getData('settings', []),
+                fn($key) => in_array((string)$key, $editable, true),
+                ARRAY_FILTER_USE_KEY,
+            );
 
             // Normalise locales: the template sends an array of checked codes;
             // if none checked, default to ['en'].

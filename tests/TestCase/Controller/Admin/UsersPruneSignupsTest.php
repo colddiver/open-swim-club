@@ -23,7 +23,6 @@ class UsersPruneSignupsTest extends AppTestCase
     private const SUPER = '9d420000-0000-4000-8000-000000000001';
     private const ADMIN = '9d420000-0000-4000-8000-000000000002';
     private const BOT = '9d420000-0000-4000-8000-000000000003';
-    private const GROUP = 9442;
 
     protected function setUp(): void
     {
@@ -32,24 +31,25 @@ class UsersPruneSignupsTest extends AppTestCase
         $this->wipe();
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
 
         $old = gmdate('Y-m-d H:i:s', time() - 60 * 86400);
         $people = [
-            [self::SUPER, 'admin', 1, 1, null, $old],
-            [self::ADMIN, 'admin', 0, 1, null, $old],
+            [self::SUPER, 'user', 1, 1, null, $old],
+            [self::ADMIN, 'user', 0, 1, null, $old],
             [self::BOT, 'user', 0, 0, '{"needs_profile":true}', null],
         ];
         foreach ($people as $i => [$id, $role, $super, $active, $data, $login]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => 'prune-screen-' . $i, 'email' => 'prune-screen-' . $i . '@example.test',
                 'password' => 'x', 'role' => $role, 'is_superuser' => $super, 'active' => $active,
-                'group_id' => self::GROUP, 'first_name' => 'Prune', 'last_name' => (string)$i,
+                'first_name' => 'Prune', 'last_name' => (string)$i,
                 'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
                 'additional_data' => $data, 'last_login' => $login, 'activation_date' => $login,
                 'created' => $old, 'modified' => $old,
             ]);
         }
+        // In the admin area without being a superuser: a committee member.
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -133,7 +133,6 @@ class UsersPruneSignupsTest extends AppTestCase
     {
         $conn = ConnectionManager::get('test');
         $conn->deleteQuery('users')->where(['id IN' => [self::SUPER, self::ADMIN, self::BOT]])->execute();
-        $conn->deleteQuery('groups')->where(['id' => self::GROUP])->execute();
         $conn->deleteQuery('site_settings')->where(['setting_key' => 'locales'])->execute();
     }
 }

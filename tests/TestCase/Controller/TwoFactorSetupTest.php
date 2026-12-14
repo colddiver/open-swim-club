@@ -21,7 +21,6 @@ class TwoFactorSetupTest extends AppTestCase
     private const MEMBER = '9b980000-0000-4000-8000-000000000001';
     private const OTHER = '9b980000-0000-4000-8000-000000000002';
     private const SUPER = '9b980000-0000-4000-8000-000000000003';
-    private const GROUP = 9802;
 
     protected function setUp(): void
     {
@@ -31,11 +30,10 @@ class TwoFactorSetupTest extends AppTestCase
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
         // Users belongsTo Groups on an INNER join, and the profile contains it: without a group the
         // record cannot be fetched at all and the page is a 404.
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
         foreach ([[self::MEMBER, 'tfa-m', 'user', 0], [self::OTHER, 'tfa-o', 'user', 0], [self::SUPER, 'tfa-s', 'user', 1]] as [$id, $u, $role, $su]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => $u, 'email' => $u . '@example.test', 'password' => 'x',
-                'role' => $role, 'is_superuser' => $su, 'active' => 1, 'group_id' => self::GROUP,
+                'role' => $role, 'is_superuser' => $su, 'active' => 1,
                 'first_name' => 'T', 'last_name' => 'F', 'date_of_birth' => '1990-01-01',
                 'info_confirmed_at' => '2026-01-01 00:00:00',
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -192,7 +190,6 @@ class TwoFactorSetupTest extends AppTestCase
     {
         $conn = ConnectionManager::get('test');
         $conn->execute("DELETE FROM users WHERE id IN ('" . self::MEMBER . "', '" . self::OTHER . "', '" . self::SUPER . "')");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 }

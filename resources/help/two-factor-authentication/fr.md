@@ -5,8 +5,8 @@ La double authentification (2FA) ajoute une étape à la connexion : après votr
 secondes. Même quelqu'un qui apprend votre mot de passe ne peut pas entrer sans le téléphone que
 vous avez en poche.
 
-> **Qui peut le faire :** tout le monde. C'est **obligatoire** pour les administrateurs et les
-> superadministrateurs, et **facultatif** pour les membres.
+> **Qui peut le faire :** tout le monde. C'est **obligatoire** pour les superadministrateurs et les
+> membres du comité exécutif du club, et **facultatif** pour les membres.
 
 ## Ce qu'il vous faut
 
@@ -22,7 +22,7 @@ l'affaire. N'importe laquelle convient ; il n'en faut qu'une.
   Un code QR s'affiche ; scannez-le avec votre application d'authentification, puis entrez le code à
   six chiffres qu'elle montre pour confirmer que les deux s'accordent. Dès lors, chaque connexion
   demande un code.
-- **Les administrateurs et les superadministrateurs** n'ont pas le choix — à la première connexion
+- **Les superadministrateurs et les membres du comité exécutif** n'ont pas le choix — à la première connexion
   après son activation, le même écran de code QR apparaît et vous le configurez là avant de
   pouvoir continuer. Les comptes qui peuvent modifier les données et l'argent du club sont ceux qui
   ont le plus besoin de cette seconde serrure.
@@ -38,11 +38,10 @@ le suivant et entrez celui-là.
 Vous ne pourrez pas produire de code, il faudra donc que quelqu'un le réinitialise pour vous — c'est
 voulu, car une réinitialisation que chacun pourrait faire lui-même en annulerait tout l'intérêt.
 
-- **Un membre** doit demander à un administrateur de réinitialiser sa double authentification. Une
-  fois réinitialisée, vous pouvez la réactiver avec un nouveau téléphone (ou la laisser désactivée —
-  elle est facultative pour vous).
-- **Un administrateur** doit demander à un superadministrateur, qui peut réinitialiser n'importe
-  quel compte depuis la fiche du membre : *Administration → Utilisateurs → le membre*, dans le
+- **Un membre ou un membre du comité exécutif** doit demander à un superadministrateur de
+  réinitialiser sa double authentification. Un membre peut ensuite la réactiver avec un nouveau
+  téléphone, ou la laisser désactivée — elle est facultative pour lui. Le superadministrateur peut
+  réinitialiser n'importe quel compte depuis la fiche du membre : *Administration → Utilisateurs → le membre*, dans le
   panneau **Compte**, où un bouton *Réinitialiser les deux facteurs* se trouve sous l'état des deux
   facteurs du membre. Le panneau indique où en est chaque membre, même s'il n'y a rien à
   réinitialiser : c'est donc aussi là qu'on vérifie si quelqu'un l'a déjà configuré.
@@ -50,11 +49,11 @@ voulu, car une réinitialisation que chacun pourrait faire lui-même en annulera
   ligne de commande du serveur par la personne qui entretient le site.
 
 Après une réinitialisation, la double authentification est simplement désactivée pour ce compte
-jusqu'à ce qu'elle soit reconfigurée — et pour un administrateur, la prochaine connexion le guide
+jusqu'à ce qu'elle soit reconfigurée — et pour un membre du comité exécutif, la prochaine connexion le guide
 pour la reconfigurer.
 
 ## La désactiver
 
-Un membre peut la désactiver depuis **votre profil → Compte**. Les administrateurs et les
-superadministrateurs ne peuvent pas la désactiver — elle est obligatoire pour ces rôles — mais ils
+Un membre peut la désactiver depuis **votre profil → Compte**. Les superadministrateurs et les
+membres du comité exécutif ne peuvent pas la désactiver — elle est obligatoire pour ces rôles — mais ils
 peuvent la réinitialiser pour passer à un nouvel appareil.

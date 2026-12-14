@@ -2,8 +2,7 @@
 
 *Admin → User Management → Users.*
 
-> **Who can do this:** club executives and administrators. Deleting or merging an account needs a
-> superuser.
+> **Who can do this:** club executives. Deleting or merging an account needs a superuser.
 
 ## What an account is
 
@@ -54,8 +53,8 @@ This is the part worth understanding, because the obvious mental model is wrong.
 
 ![What opens the admin panel is what you are this season, not a setting.](figures/who-can-do-what.svg)
 
-There is a **role** on the account — most people are `user`, a few are `admin` — and there is a
-**superuser** flag for the one or two people who may do destructive things. Those you set.
+The one thing set on the account is the **superuser** flag, for the one or two people who look
+after the site itself and may do destructive things. A superuser sets it.
 
 Everything else is worked out from what the person *is in the club right now*:
 
@@ -74,26 +73,14 @@ recorded, the previous ones fall out.
 
 **There is a page that sets all of this out:** *Admin → User Management → Roles and Permissions*. It
 lists every role, what each one allows, where it comes from, and — for the three that are not set on
-the account — which screen grants and removes it. It also shows who holds each role today, which is
+the account — which screen grants and removes it. (There used to be an *admin* role, and *groups*
+beside it. Both were retired: the admin role gave what a seat on the committee gives, but never
+ended, and the groups decided nothing.) It also shows who holds each role today, which is
 the quickest way to answer "who can do this?" about anybody.
 
 Each person's own page carries the same answer for them alone, under **Permissions**, saying which
 roles they hold and what gave them each. Members see a read-only version of it on their profile, so
 "why can I not see that?" has an answer without them asking.
-
-## Groups
-
-*Admin → User Management → Groups.*
-
-Two labels — *Admin* and *User* — and new accounts are given *User*.
-
-**They do not decide anything.** Nothing on this site reads a member's group: being in the group
-called *Admin* does not make anybody an administrator, and most of the people in it are not one. If
-you want to change what somebody can reach, the group is not the lever — the Roles and Permissions
-page above is where the real answer is.
-
-They are kept because they are the natural place to build finer-grained roles later — a treasurer, a
-store manager — rather than because they do anything today.
 
 ## Finding duplicate accounts
 

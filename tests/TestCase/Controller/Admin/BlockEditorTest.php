@@ -29,7 +29,7 @@ class BlockEditorTest extends AppTestCase
         $this->wipe();
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en","fr"]']);
-        foreach ([[self::ADMIN, 'admin', 'vbe-admin'], [self::MEMBER, 'user', 'vbe-member']] as [$id, $role, $username]) {
+        foreach ([[self::ADMIN, 'user', 'vbe-admin'], [self::MEMBER, 'user', 'vbe-member']] as [$id, $role, $username]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => $username, 'email' => $username . '@example.invalid',
                 'password' => 'x', 'role' => $role, 'is_superuser' => 0, 'active' => 1,
@@ -48,6 +48,7 @@ class BlockEditorTest extends AppTestCase
             'cms_widget_type_id' => self::TYPE, 'cms_widget_template_id' => self::TEMPLATE,
             'html_content' => null, 'is_active' => 0, 'sort_order' => 0, 'position' => 'top',
         ]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

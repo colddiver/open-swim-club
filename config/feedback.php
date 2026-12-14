@@ -73,7 +73,7 @@ Configure::write('Feedback', [
      * Who may triage — change a status, reply to a reporter, withhold a report from the board.
      *
      * The same people who may reach `/admin`, and deliberately so: this mirrors
-     * `$isAdminOrExecutive` in config/permissions.php, which is the rule that actually guards
+     * `$isExecutive` in config/permissions.php, which is the rule that actually guards
      * the admin prefix. Club business is run by the committee, so an elected executive triages
      * feedback for the same reason they build a season.
      *
@@ -86,7 +86,7 @@ Configure::write('Feedback', [
         }
 
         return (bool)$identity->get('is_superuser')
-            || in_array($identity->get('role'), ['admin', 'superuser'], true)
+            || $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_executive');
     },
 
@@ -104,7 +104,7 @@ Configure::write('Feedback', [
         }
 
         return (bool)$identity->get('is_superuser')
-            || in_array($identity->get('role'), ['admin', 'superuser'], true)
+            || $identity->get('role') === 'superuser'
             || (bool)$identity->get('is_executive')
             || (bool)$identity->get('is_coach');
     },

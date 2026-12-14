@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-
 class ClubCoachSeasonPractice extends AppEntity
 {
     protected array $_accessible = [

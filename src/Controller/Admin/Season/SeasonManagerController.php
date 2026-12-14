@@ -42,6 +42,7 @@ use Cake\Log\Log;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 use Cake\Routing\Router;
+use IntlDateFormatter;
 use RuntimeException;
 use Throwable;
 
@@ -1694,7 +1695,7 @@ class SeasonManagerController extends AppController
             ->where(['SeasonPractices.id' => $practiceId, 'SeasonPractices.season_id' => $id])
             ->firstOrFail();
 
-        $when = $practice->date?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '';
+        $when = $practice->date?->i18nFormat(IntlDateFormatter::MEDIUM) ?? '';
         $userId = $this->request->getAttribute('identity')?->get('id');
         if ((new PracticeChanges())->setCancelled($practice, !$practice->is_cancelled, $userId)) {
             $this->Flash->success($practice->is_cancelled

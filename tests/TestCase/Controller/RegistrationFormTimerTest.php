@@ -25,11 +25,6 @@ class RegistrationFormTimerTest extends AppTestCase
 
     private const USERNAME = 'timer-probe-9c71';
 
-    /** Registration puts every new account in group 2, *User*. */
-    private const GROUP = 2;
-
-    private bool $groupIsOurs = false;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -37,10 +32,6 @@ class RegistrationFormTimerTest extends AppTestCase
         Cache::clear('rate_limit');
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        if (!$conn->selectQuery('id', 'groups')->where(['id' => self::GROUP])->execute()->fetch()) {
-            $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
-            $this->groupIsOurs = true;
-        }
 
         $this->enableCsrfToken();
         $this->enableSecurityToken();
@@ -50,9 +41,6 @@ class RegistrationFormTimerTest extends AppTestCase
     protected function tearDown(): void
     {
         $this->wipe();
-        if ($this->groupIsOurs) {
-            ConnectionManager::get('test')->deleteQuery('groups')->where(['id' => self::GROUP])->execute();
-        }
         Cache::clear('rate_limit');
         parent::tearDown();
     }

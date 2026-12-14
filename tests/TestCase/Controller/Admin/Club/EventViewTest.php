@@ -37,7 +37,7 @@ class EventViewTest extends AppTestCase
         foreach ([self::ADMIN => ['Ada', 'Admin'], self::DRIVER => ['Dee', 'Zephyr'], self::RIDER => ['Rae', 'Abbott']] as $id => [$first, $last]) {
             $conn->insert('users', [
                 'id' => $id, 'username' => 'ev-' . strtolower($last), 'email' => 'ev-' . strtolower($last) . '@example.invalid',
-                'password' => 'x', 'role' => $id === self::ADMIN ? 'admin' : 'user', 'is_superuser' => 0,
+                'password' => 'x', 'role' => 'user', 'is_superuser' => 0,
                 'active' => 1, 'first_name' => $first, 'last_name' => $last,
                 'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -64,6 +64,7 @@ class EventViewTest extends AppTestCase
             ]);
         }
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

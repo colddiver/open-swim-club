@@ -65,7 +65,7 @@ class ResetTwoFactorCommandTest extends AppTestCase
     {
         ConnectionManager::get('test')->insert('users', [
             'id' => self::USER, 'username' => 'locked9981', 'email' => 'locked9981@example.test',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0, 'active' => 1,
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
             'secret' => $secret, 'secret_verified' => (int)$verified,
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);

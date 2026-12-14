@@ -140,15 +140,61 @@ foreach ($groups as $groupFields) {
 }
 $knownKeys = array_merge($knownKeys, $internalSettingKeys);
 $otherSettings = array_filter($settings, fn($s) => !in_array($s->setting_key, $knownKeys, true));
+
+// The groups on tabs, so nothing is a long scroll away. One form across every tab: Save saves
+// them all. A group missing from here still shows, on the last tab, rather than vanish.
+$tabs = [
+    'general' => ['label' => __('General'), 'icon' => 'bi-house', 'groups' => [__('Club Identity'), __('Localisation')]],
+    'swimming' => ['label' => __('Swimming'), 'icon' => 'bi-water', 'groups' => [__('Swimming'), __('Swim Times')]],
+    'payments' => ['label' => __('Payments'), 'icon' => 'bi-credit-card', 'groups' => [__('Payments (Stripe)')]],
+    'email' => ['label' => __('Email'), 'icon' => 'bi-envelope', 'groups' => [__('Email (SMTP)')]],
+    'maps' => ['label' => __('Maps'), 'icon' => 'bi-geo-alt', 'groups' => [__('Geocoding (HERE API)')]],
+];
+$placed = array_merge(...array_column($tabs, 'groups'));
+$unplaced = array_values(array_diff(array_keys($groups), $placed));
+if ($unplaced !== [] || $otherSettings) {
+    $tabs['other'] = ['label' => __('Other'), 'icon' => 'bi-three-dots', 'groups' => $unplaced];
+}
+// The AI settings are superusers' and have their own screen (Admin/AiController); the tab only
+// leads there, so this form never carries them.
+$isSuperuser = (bool)$this->request->getAttribute('identity')?->get('is_superuser');
 ?>
 
-<form method="post" action="<?= $this->Url->build(['action' => 'siteSettings']) ?>">
+<form method="post" id="site-settings-form" action="<?= $this->Url->build(['action' => 'siteSettings']) ?>">
     <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
 
 <div class="row">
     <div class="col-lg-8">
 
-        <?php foreach ($groups as $groupLabel => $fields): ?>
+        <ul class="nav nav-tabs mb-3" id="settings-tabs" role="tablist">
+            <?php $first = true; foreach ($tabs as $tabKey => $tab): ?>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link<?= $first ? ' active' : '' ?>" id="tab-<?= h($tabKey) ?>" data-bs-toggle="tab"
+                        data-bs-target="#pane-<?= h($tabKey) ?>" type="button" role="tab"
+                        aria-controls="pane-<?= h($tabKey) ?>" aria-selected="<?= $first ? 'true' : 'false' ?>">
+                    <i class="bi <?= h($tab['icon']) ?> me-1" aria-hidden="true"></i><?= h($tab['label']) ?>
+                </button>
+            </li>
+            <?php $first = false; endforeach; ?>
+            <?php if ($isSuperuser): ?>
+            <li class="nav-item ms-auto">
+                <?= $this->Html->link(
+                    '<i class="bi bi-stars me-1" aria-hidden="true"></i>' . h(__('AI assistance')) . ' <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>',
+                    ['controller' => 'Ai', 'action' => 'index'],
+                    ['class' => 'nav-link', 'escape' => false, 'title' => __('Its own page, for superusers')],
+                ) ?>
+            </li>
+            <?php endif; ?>
+        </ul>
+
+        <div class="tab-content">
+        <?php $first = true; foreach ($tabs as $tabKey => $tab): ?>
+        <div class="tab-pane fade<?= $first ? ' show active' : '' ?>" id="pane-<?= h($tabKey) ?>" role="tabpanel" aria-labelledby="tab-<?= h($tabKey) ?>" tabindex="0">
+        <?php $first = false; foreach ($tab['groups'] as $groupLabel):
+            $fields = $groups[$groupLabel] ?? null;
+            if ($fields === null) {
+                continue;
+            } ?>
         <div class="card mb-4">
             <div class="card-header">
                 <h3 class="card-title"><?= h($groupLabel) ?></h3>
@@ -398,8 +444,7 @@ $otherSettings = array_filter($settings, fn($s) => !in_array($s->setting_key, $k
             </div>
         </div>
         <?php endforeach; ?>
-
-        <?php if ($otherSettings): ?>
+        <?php if ($tabKey === 'other' && $otherSettings): ?>
         <div class="card mb-4">
             <div class="card-header">
                 <h3 class="card-title"><?= __('Other Settings') ?></h3>
@@ -459,6 +504,9 @@ $otherSettings = array_filter($settings, fn($s) => !in_array($s->setting_key, $k
             </div>
         </div>
         <?php endif; ?>
+        </div>
+        <?php endforeach; ?>
+        </div><!-- /tab-content -->
 
         <button type="submit" class="btn btn-primary"><?= __('Save Site Settings') ?></button>
         <a href="<?= $this->Url->build(['action' => 'index']) ?>" class="btn btn-secondary ms-2">
@@ -496,6 +544,33 @@ $otherSettings = array_filter($settings, fn($s) => !in_array($s->setting_key, $k
 <?= $this->fetch('settingsCheckForms') ?>
 <?= $this->element('user_autocomplete_script', ['users' => $timezoneOptions]) ?>
 <script>
+(function () {
+    // The tab in the address (#general, #payments...): reloading, or saving, comes back to it. The
+    // form posts to an address carrying the tab, and the browser keeps it through the redirect.
+    var form = document.getElementById('site-settings-form');
+    var base = form ? form.getAttribute('action').split('#')[0] : '';
+    function remember(key) {
+        if (form) { form.setAttribute('action', base + '#' + key); }
+        history.replaceState(null, '', '#' + key);
+    }
+    document.querySelectorAll('#settings-tabs button[data-bs-toggle="tab"]').forEach(function (btn) {
+        btn.addEventListener('shown.bs.tab', function () { remember(btn.id.replace(/^tab-/, '')); });
+    });
+    var wanted = document.getElementById('tab-' + location.hash.slice(1));
+    if (wanted) {
+        bootstrap.Tab.getOrCreateInstance(wanted).show();
+        if (form) { form.setAttribute('action', base + location.hash); }
+    }
+    // A field the browser refuses on another tab would stop the save without a word: show its tab.
+    if (form) {
+        form.addEventListener('invalid', function (e) {
+            var pane = e.target.closest('.tab-pane');
+            if (pane && !pane.classList.contains('active')) {
+                bootstrap.Tab.getOrCreateInstance(document.getElementById(pane.id.replace(/^pane-/, 'tab-'))).show();
+            }
+        }, true);
+    }
+})();
 document.querySelectorAll('.toggle-pw').forEach(function (btn) {
     btn.addEventListener('click', function () {
         const input = document.getElementById(btn.dataset.target);

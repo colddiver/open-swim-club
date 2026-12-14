@@ -24,7 +24,6 @@ class ChangePasswordFeedbackTest extends AppTestCase
     use IntegrationTestTrait;
 
     private const MEMBER = '9be00000-0000-4000-8000-000000000001';
-    private const GROUP = 9994;
 
     protected function setUp(): void
     {
@@ -32,11 +31,10 @@ class ChangePasswordFeedbackTest extends AppTestCase
         $this->wipe();
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
         $conn->insert('users', [
             'id' => self::MEMBER, 'username' => 'pw-member', 'email' => 'pw@example.test',
             'password' => (new DefaultPasswordHasher())->hash('a-long-enough-one'),
-            'role' => 'user', 'is_superuser' => 0, 'active' => 1, 'group_id' => self::GROUP,
+            'role' => 'user', 'is_superuser' => 0, 'active' => 1,
             'first_name' => 'Pass', 'last_name' => 'Word', 'date_of_birth' => '1990-01-01',
             'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -97,7 +95,6 @@ class ChangePasswordFeedbackTest extends AppTestCase
     {
         $conn = ConnectionManager::get('test');
         $conn->execute("DELETE FROM users WHERE id = '" . self::MEMBER . "'");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 }

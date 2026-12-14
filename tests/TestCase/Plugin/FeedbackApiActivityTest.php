@@ -26,7 +26,6 @@ class FeedbackApiActivityTest extends AppTestCase
 {
     use IntegrationTestTrait;
 
-    private const GROUP = 9982;
     private const JUST_NOW = '9bf00000-0000-4000-8000-0000000009e1';
     private const FIVE_MINUTES = '9bf00000-0000-4000-8000-0000000009e2';
     private const HALF_HOUR = '9bf00000-0000-4000-8000-0000000009e3';
@@ -44,10 +43,6 @@ class FeedbackApiActivityTest extends AppTestCase
 
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $conn->insert('groups', [
-            'id' => self::GROUP,
-            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
-        ]);
         // Whatever other tests left behind must not be counted here.
         $conn->execute('UPDATE users SET last_active_at = NULL WHERE last_active_at IS NOT NULL');
 
@@ -56,7 +51,7 @@ class FeedbackApiActivityTest extends AppTestCase
             $conn->insert('users', [
                 'id' => $id, 'username' => 'activity-' . substr($id, -3), 'email' => 'activity-' . substr($id, -3) . '@example.test',
                 'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
-                'group_id' => self::GROUP, 'first_name' => 'Act', 'last_name' => 'Ivity',
+                'first_name' => 'Act', 'last_name' => 'Ivity',
                 'date_of_birth' => '1980-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
                 // Stored UTC, as the middleware writes it.
@@ -200,7 +195,6 @@ class FeedbackApiActivityTest extends AppTestCase
             'DELETE FROM users WHERE id IN (?, ?, ?, ?)',
             [self::JUST_NOW, self::FIVE_MINUTES, self::HALF_HOUR, self::NEVER],
         );
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 }

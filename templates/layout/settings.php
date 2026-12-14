@@ -515,12 +515,6 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                             <p><?= __('Users') ?></p>
                         </a>
                     </li>
-                    <li class="nav-item<?= $isActive('Groups') ?>">
-                        <a href="<?= $this->Url->build('/admin/groups') ?>" class="nav-link<?= $isActive('Groups') ?>" role="menuitem">
-                            <i class="nav-icon bi bi-people-fill" aria-hidden="true"></i>
-                            <p><?= __('Groups') ?></p>
-                        </a>
-                    </li>
                     <li class="nav-item<?= $isActive('Permissions') ?>">
                         <a href="<?= $this->Url->build('/admin/permissions') ?>" class="nav-link<?= $isActive('Permissions') ?>" role="menuitem">
                             <i class="nav-icon bi bi-shield-lock" aria-hidden="true"></i>

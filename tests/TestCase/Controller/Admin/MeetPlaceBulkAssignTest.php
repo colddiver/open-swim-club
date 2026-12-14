@@ -22,7 +22,6 @@ class MeetPlaceBulkAssignTest extends AppTestCase
     use IntegrationTestTrait;
 
     private const ADMIN = '9ba00000-0000-4000-8000-000000000001';
-    private const GROUP = 9902;
     private const POOL = 9910;
     private const OTHER_POOL = 9911;
 
@@ -39,11 +38,10 @@ class MeetPlaceBulkAssignTest extends AppTestCase
         $this->wipe();
         $conn = ConnectionManager::get('test');
         $conn->insert('site_settings', ['setting_key' => 'locales', 'setting_value' => '["en"]']);
-        $conn->insert('groups', ['id' => self::GROUP, 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00']);
         $conn->insert('users', [
             'id' => self::ADMIN, 'username' => 'meet-admin', 'email' => 'meet-admin@example.test',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0, 'active' => 1,
-            'group_id' => self::GROUP, 'first_name' => 'Meet', 'last_name' => 'Admin',
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
+            'first_name' => 'Meet', 'last_name' => 'Admin',
             'date_of_birth' => '1980-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
@@ -64,6 +62,7 @@ class MeetPlaceBulkAssignTest extends AppTestCase
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -169,7 +168,6 @@ class MeetPlaceBulkAssignTest extends AppTestCase
         $conn->execute("DELETE FROM meets WHERE id IN ({$ids})");
         $conn->execute('DELETE FROM places WHERE id IN (' . self::POOL . ',' . self::OTHER_POOL . ')');
         $conn->execute("DELETE FROM users WHERE id = '" . self::ADMIN . "'");
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
         $conn->execute("DELETE FROM site_settings WHERE setting_key = 'locales'");
     }
 }

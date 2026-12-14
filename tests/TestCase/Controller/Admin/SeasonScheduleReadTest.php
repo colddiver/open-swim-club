@@ -38,7 +38,7 @@ class SeasonScheduleReadTest extends AppTestCase
         }
         $c->insert('users', [
             'id' => self::ADMIN, 'username' => 'ss-admin', 'email' => 'ss-admin@example.invalid', 'password' => 'x',
-            'role' => 'admin', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Ss', 'last_name' => 'Admin',
+            'role' => 'user', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Ss', 'last_name' => 'Admin',
             'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
@@ -51,6 +51,7 @@ class SeasonScheduleReadTest extends AppTestCase
                     'field' => 'name', 'content' => $content]);
             }
         }
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

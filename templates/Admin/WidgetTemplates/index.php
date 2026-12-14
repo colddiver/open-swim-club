@@ -55,6 +55,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                            class="btn btn-xs btn-outline-primary py-0 px-2"
                            title="<?= __('Edit') ?>"><i class="bi bi-pencil"></i></a>
                         <?php if (empty($tpl->is_system)): ?>
+                        <?php if ($this->Access->can(['action' => 'delete', $tpl->id])): ?>
                         <form method="post"
                               action="<?= $this->Url->build(['action' => 'delete', $tpl->id]) ?>"
                               class="d-inline"
@@ -64,6 +65,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                                     title="<?= __('Delete') ?>"><i class="bi bi-trash"></i>
                             </button>
                         </form>
+                        <?php endif; ?>
                         <?php endif; ?>
                     </td>
                 </tr>

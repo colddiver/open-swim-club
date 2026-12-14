@@ -339,7 +339,7 @@ Every account shares the password **`ReferenceDev2026!`**:
 | Email | Who they are |
 |---|---|
 | `dana.whitfield@example.invalid` | Superuser — sees everything |
-| `priya.raman@example.invalid` | Administrator / registrar |
+| `priya.raman@example.invalid` | Registrar (executive) |
 | `marc.doucet@example.invalid` | Club president (executive) |
 | `isabelle.roy@example.invalid` | Head coach |
 | `lea.thibodeau@example.invalid` | A registered swimmer |
@@ -1004,7 +1004,8 @@ $this->addBehavior('WhoDidIt');   // NOT 'WetKit.WhoDidIt' — that plugin was r
 ## Two-factor authentication (TOTP)
 
 TOTP (an authenticator app — Google Authenticator, 1Password, and the like) is **mandatory for
-`admin` and `superuser`** and **opt-in for members**. `App\Auth\TwoFactorRequirement` decides who
+everyone who can reach the admin area** — superusers and the club's current executives
+(`App\Auth\Staff`) — and **opt-in for members**. `App\Auth\TwoFactorRequirement` decides who
 is challenged; the CakeDC/Users plugin provides the QR-code enrolment and the code-entry screen.
 
 **Environment switch.** It is **on in production and off everywhere else**, because development
@@ -1023,7 +1024,7 @@ secrets, so with 2FA on, dev would demand a code from an app the developer does 
   covered regardless of `APP_ENV`.
 - To try it in **development**, set `TWO_FACTOR_AUTH=1` in your environment.
 
-**What deploying it does.** On their next sign-in, every `admin` and `superuser` who has not yet
+**What deploying it does.** On their next sign-in, every superuser and executive who has not yet
 enrolled is walked through scanning a QR code and entering one code — they cannot reach admin
 functions until they have. Members are unaffected unless they turn it on from their profile.
 Have an authenticator app ready before you deploy.

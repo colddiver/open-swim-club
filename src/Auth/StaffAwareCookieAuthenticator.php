@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
-use App\Model\Entity\User;
-use ArrayAccess;
 use Authentication\Authenticator\Result;
 use Authentication\Authenticator\ResultInterface;
 use CakeDC\Auth\Authenticator\CookieAuthenticator;
@@ -64,13 +62,6 @@ class StaffAwareCookieAuthenticator extends CookieAuthenticator
      */
     public static function isStaff(mixed $identity): bool
     {
-        if (!is_array($identity) && !$identity instanceof ArrayAccess) {
-            return false;
-        }
-        if (!empty($identity['is_superuser']) || in_array($identity['role'] ?? null, ['admin', 'superuser'], true)) {
-            return true;
-        }
-
-        return $identity instanceof User && $identity->is_executive;
+        return Staff::is($identity);
     }
 }

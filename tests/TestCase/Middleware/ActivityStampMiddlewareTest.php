@@ -23,7 +23,6 @@ use Psr\Http\Server\RequestHandlerInterface;
  */
 class ActivityStampMiddlewareTest extends AppTestCase
 {
-    private const GROUP = 9981;
     private const MEMBER = '9bf00000-0000-4000-8000-0000000009d1';
     private const ADMIN = '9bf00000-0000-4000-8000-0000000009d2';
 
@@ -33,15 +32,11 @@ class ActivityStampMiddlewareTest extends AppTestCase
         $this->wipe();
 
         $conn = ConnectionManager::get('test');
-        $conn->insert('groups', [
-            'id' => self::GROUP,
-            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
-        ]);
         foreach ([self::MEMBER => 'stamp-member', self::ADMIN => 'stamp-admin'] as $id => $username) {
             $conn->insert('users', [
                 'id' => $id, 'username' => $username, 'email' => $username . '@example.test',
                 'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
-                'group_id' => self::GROUP, 'first_name' => 'Stamp', 'last_name' => 'Test',
+                'first_name' => 'Stamp', 'last_name' => 'Test',
                 'date_of_birth' => '1980-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
             ]);
@@ -147,6 +142,5 @@ class ActivityStampMiddlewareTest extends AppTestCase
     {
         $conn = ConnectionManager::get('test');
         $conn->execute('DELETE FROM users WHERE id IN (?, ?)', [self::MEMBER, self::ADMIN]);
-        $conn->execute('DELETE FROM groups WHERE id = ' . self::GROUP);
     }
 }

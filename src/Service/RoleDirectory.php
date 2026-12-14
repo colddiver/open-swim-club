@@ -12,8 +12,9 @@ use Cake\ORM\TableRegistry;
  * Access in this application has two layers, and the difference between them is the thing people
  * get wrong.
  *
- * **Account roles** are written on the account: superuser, admin, or the ordinary user everyone
- * starts as. Somebody sets them deliberately and somebody can unset them.
+ * **The account role** is written on the account: superuser, or the ordinary user everyone starts
+ * as. A superuser sets it deliberately and can unset it. (There was an admin role as well; it
+ * gave what the committee seat gives, but for good, so it was retired in favour of the seat.)
  *
  * **Earned roles** -- coach, executive, season member -- are not stored anywhere as roles. They
  * are worked out from club data every time they are asked for: a row in this season's coaching
@@ -46,15 +47,6 @@ class RoleDirectory
                 'grants' => __('Everything, including the tools that can empty the site.'),
                 'from' => __('Set on the account itself.'),
                 'change' => __('Edit the person and tick Superuser. Only a superuser can do this.'),
-                'editable' => true,
-            ],
-            [
-                'key' => 'admin',
-                'label' => __('Administrator'),
-                'kind' => self::ACCOUNT,
-                'grants' => __('The whole administration area, short of the superuser-only tools.'),
-                'from' => __('Set on the account itself.'),
-                'change' => __('Edit the person and change their role.'),
                 'editable' => true,
             ],
             [
@@ -106,7 +98,6 @@ class RoleDirectory
     {
         return match ($key) {
             'superuser' => $this->accountHolders(['Users.is_superuser' => true]),
-            'admin' => $this->accountHolders(['Users.role' => 'admin', 'Users.is_superuser' => false]),
             'coach' => $this->coachHolders(),
             'executive' => $this->executiveHolders(),
             'member' => $this->memberHolders(),
@@ -136,36 +127,6 @@ class RoleDirectory
         }
 
         return $held;
-    }
-
-    /**
-     * Groups, which grant nothing at present.
-     *
-     * They are a leftover from the authentication plugin that duplicates the account role, and
-     * nothing in config/permissions.php reads them -- five of the six accounts in the group called
-     * "Admin" have no administrative access whatever. Kept because finer-grained roles (a store
-     * manager, a treasurer) are the obvious thing to build on them.
-     *
-     * @return array<int, array{id: int, name: string, members: int}>
-     */
-    public function groups(): array
-    {
-        $groups = TableRegistry::getTableLocator()->get('Groups');
-
-        // No ->select(): the translation strategy needs the row, and restricting the columns
-        // leaves `name` unhydrated so every group comes back as "#1".
-        $users = TableRegistry::getTableLocator()->get('Users');
-        $rows = [];
-        foreach ($groups->find('translations')->all() as $group) {
-            $id = (int)$group->get('id');
-            $rows[] = [
-                'id' => $id,
-                'name' => (string)($group->get('name') ?? '#' . $id),
-                'members' => $users->find()->where(['Users.group_id' => $id])->count(),
-            ];
-        }
-
-        return $rows;
     }
 
     // ── Where each earned role actually comes from ────────────────────────────

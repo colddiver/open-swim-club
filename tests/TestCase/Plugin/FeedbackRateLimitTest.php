@@ -38,7 +38,8 @@ class FeedbackRateLimitTest extends AppTestCase
     {
         return [
             'superuser' => [['is_superuser' => true], true],
-            'admin role' => [['role' => 'admin'], true],
+            // The admin role was retired: an account still carrying it gets nothing from it.
+            'retired admin role' => [['role' => 'admin'], false],
             'executive' => [['is_executive' => true], true],
             'coach' => [['is_coach' => true], true],
             'ordinary member' => [[], false],

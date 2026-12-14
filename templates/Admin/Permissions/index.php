@@ -2,7 +2,6 @@
 /**
  * @var \App\View\AppView $this
  * @var array<int, array<string, mixed>> $roles
- * @var array<int, array{id:int,name:string,members:int}> $groups
  * @var string $accountKind
  */
 $this->assign('title', __('Roles and Permissions'));
@@ -80,32 +79,6 @@ $card = function (array $role): string {
         <?php foreach ($earned as $role): ?>
             <?= $card($role) ?>
         <?php endforeach; ?>
-
-        <h2 class="h5 mt-4"><?= __('Groups') ?></h2>
-        <div class="card">
-            <div class="card-body">
-                <div class="alert alert-warning small mb-3">
-                    <strong><?= __('Groups do not affect permissions at present.') ?></strong>
-                    <?= __('They came with the login system and duplicate the account role. Nothing on this site checks them — being in the group called Admin does not make anybody an administrator, and most of the people in it are not one. They are kept because finer-grained roles, a treasurer or a store manager for instance, are the natural thing to build on them.') ?>
-                </div>
-                <table class="table table-sm mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th><?= __('Group') ?></th>
-                            <th class="text-end" style="width:10rem"><?= __('People in it') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($groups as $group): ?>
-                        <tr>
-                            <td><?= h($group['name']) ?></td>
-                            <td class="text-end"><?= $this->Number->format($group['members']) ?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
 
     </div>
 </div>

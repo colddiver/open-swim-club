@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Config;
 
+use App\Auth\Staff;
 use App\Model\Entity\User;
 use App\Test\TestCase\AppTestCase;
 use Cake\Http\ServerRequest;
@@ -51,7 +52,8 @@ class PermissionRulesTest extends AppTestCase
         //        role,        coach, executive, member
         return [
             'a superuser'          => ['superuser', false, false, false],
-            'an admin'             => ['admin',     false, false, false],
+            // An account still carrying the retired admin role gets nothing from it.
+            'a retired admin'      => ['admin',     false, false, false],
             'a coach'              => ['user',      true,  false, false],
             'an executive'         => ['user',      false, true,  false],
             'a coach and executive' => ['user',     true,  true,  false],
@@ -75,7 +77,7 @@ class PermissionRulesTest extends AppTestCase
         bool $isMember,
     ): void {
         $user = $this->user($role, $isCoach, $isExecutive, $isMember);
-        $isLeader = in_array($role, ['admin', 'superuser'], true) || $isCoach || $isExecutive;
+        $isLeader = $role === 'superuser' || $isCoach || $isExecutive;
 
         foreach (self::ATTENDANCE_ACTIONS as $action) {
             $this->assertSame(
@@ -221,14 +223,45 @@ class PermissionRulesTest extends AppTestCase
         return $user;
     }
 
+    /**
+     * Whoever can reach the admin area must use two-factor: TwoFactorRequirement requires it of
+     * exactly the people App\Auth\Staff names, so Staff has to name exactly the people
+     * permissions.php lets into /admin. A new way into the admin area that Staff does not know
+     * about would let somebody in on a password alone; this fails first.
+     */
+    #[DataProvider('peopleProvider')]
+    public function testTwoFactorIsRequiredOfEveryoneTheAdminAreaAdmits(
+        string $role,
+        bool $isCoach,
+        bool $isExecutive,
+        bool $isMember,
+    ): void {
+        $user = $this->user($role, $isCoach, $isExecutive, $isMember);
+        foreach (['Admin' => 'Settings', 'Admin/Season' => 'Seasons', 'Admin/Meet' => 'Meets'] as $prefix => $controller) {
+            $this->assertSame(
+                Staff::is($user),
+                $this->allows($controller, 'index', $user, $prefix),
+                sprintf(
+                    '%s/%s::index is %s to this person, but App\Auth\Staff says they %s staff, so '
+                    . 'two-factor is %s of them. Whoever reaches the admin area must use two-factor.',
+                    $prefix,
+                    $controller,
+                    $this->allows($controller, 'index', $user, $prefix) ? 'open' : 'closed',
+                    Staff::is($user) ? 'are' : 'are not',
+                    Staff::is($user) ? 'required' : 'not required',
+                ),
+            );
+        }
+    }
+
     /** The real rules, matched by the real matcher. */
-    private function allows(string $controller, string $action, User $user): bool
+    private function allows(string $controller, string $action, User $user, string|false $prefix = false): bool
     {
         $config = require CONFIG . 'permissions.php';
         $rbac = new Rbac(['permissions' => $config['CakeDC/Auth.permissions'], 'log' => false]);
 
         $request = (new ServerRequest(['url' => '/']))->withAttribute('params', [
-            'prefix' => false,
+            'prefix' => $prefix,
             'plugin' => null,
             'controller' => $controller,
             'action' => $action,

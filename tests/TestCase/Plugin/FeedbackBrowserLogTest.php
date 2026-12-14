@@ -59,11 +59,12 @@ class FeedbackBrowserLogTest extends AppTestCase
         $conn->insert('site_settings', ['setting_key' => 'fb_browser_log_test', 'setting_value' => '1']);
         $conn->insert('users', [
             'id' => self::ADMIN, 'username' => 'fb-log-admin', 'email' => 'fb-log-admin@example.invalid',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0, 'active' => 1,
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1,
             'first_name' => 'Log', 'last_name' => 'Admin', 'date_of_birth' => '1990-01-01',
             'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

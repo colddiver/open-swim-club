@@ -58,7 +58,7 @@ class FeedbackReporterRolesTest extends AppTestCase
         $conn = ConnectionManager::get('test');
         // Any row at all: an empty site_settings sends every page to the setup wizard.
         $conn->insert('site_settings', ['setting_key' => 'fb_roles_test', 'setting_value' => '1']);
-        foreach ([self::ADMIN => 'admin', self::SWIMMER => 'user', self::COACH => 'user'] as $id => $role) {
+        foreach ([self::ADMIN => 'user', self::SWIMMER => 'user', self::COACH => 'user'] as $id => $role) {
             $conn->insert('users', [
                 'id' => $id, 'username' => 'fb-roles-' . substr($id, -1), 'email' => 'fb-roles-' . substr($id, -1) . '@example.invalid',
                 'password' => 'x', 'role' => $role, 'is_superuser' => 0, 'active' => 1,
@@ -67,6 +67,8 @@ class FeedbackReporterRolesTest extends AppTestCase
                 'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
             ]);
         }
+        // Triage is the committee's.
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void
@@ -195,16 +197,16 @@ class FeedbackReporterRolesTest extends AppTestCase
             'SELECT id, reporter_roles FROM feedback_reports WHERE title = ?',
             [self::TITLE],
         )->fetch('assoc');
-        $this->assertSame('admin', $row['reporter_roles']);
+        $this->assertSame('user,executive', $row['reporter_roles']);
 
         $this->signIn(self::ADMIN);
         $this->get('/feedback/triage/view/' . $row['id']);
         $this->assertResponseOk();
-        $this->assertResponseContains('<span class="badge fw-normal text-bg-light border">admin</span>');
+        $this->assertResponseContains('<span class="badge fw-normal text-bg-light border">executive</span>');
 
         $this->signIn(self::ADMIN);
         $this->get('/feedback/triage/view/' . $row['id'] . '?format=md');
-        $this->assertResponseContains("**Reporter's roles:** `admin`");
+        $this->assertResponseContains("**Reporter's roles:** `user`, `executive`");
     }
 
     // ── Open Swim Club's answer ─────────────────────────────────────────────────────────
@@ -217,7 +219,7 @@ class FeedbackReporterRolesTest extends AppTestCase
 
         $this->assertSame(['user', 'member', 'swimmer'], $resolve($this->user(self::SWIMMER)));
         $this->assertSame(['user', 'coach', 'member'], $resolve($this->user(self::COACH)), 'a coach membership is not a swimmer');
-        $this->assertSame(['admin'], $resolve($this->user(self::ADMIN)));
+        $this->assertSame(['user', 'executive'], $resolve($this->user(self::ADMIN)));
     }
 
     /** Between seasons nobody holds a season role, and nothing fails for it. */
@@ -233,10 +235,13 @@ class FeedbackReporterRolesTest extends AppTestCase
     {
         $resolve = Configure::read('Feedback.userRoles');
         $user = $this->user(self::ADMIN);
-        $user->applyRoleOverrides(['role' => 'user', 'is_coach' => true]);
+        $user->applyRoleOverrides(['role' => 'user', 'is_coach' => true, 'is_executive' => false]);
 
         $request = new ServerRequest(['url' => '/', 'session' => new Session()]);
-        $request->getSession()->write(RoleImpersonationMiddleware::SESSION_KEY, ['role' => 'user', 'is_coach' => true]);
+        $request->getSession()->write(
+            RoleImpersonationMiddleware::SESSION_KEY,
+            ['role' => 'user', 'is_coach' => true, 'is_executive' => false],
+        );
         $debug = Configure::read('debug');
         Configure::write('debug', true);
         Router::setRequest($request);

@@ -58,7 +58,7 @@ class AnnouncedEventsTest extends AppTestCase
         }
         $c->insert('users', [
             'id' => self::ADMIN, 'username' => 'ae-admin', 'email' => 'ae-admin@example.invalid',
-            'password' => 'x', 'role' => 'admin', 'is_superuser' => 0,
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0,
             'active' => 1, 'first_name' => 'Ae', 'last_name' => 'Admin',
             'date_of_birth' => '1990-01-01', 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
@@ -94,6 +94,7 @@ class AnnouncedEventsTest extends AppTestCase
             ]);
         }
         $c->insert('email_log_club_events', ['email_log_id' => self::LOG_LINKED, 'club_event_id' => self::EVENT]);
+        $this->seatOnCommittee(self::ADMIN);
     }
 
     protected function tearDown(): void

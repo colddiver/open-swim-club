@@ -125,8 +125,7 @@ $photoUrl = $user->photo_url;
         // every control here leads to an authenticator component that is not loaded.
         $twoFaEnabled = \Cake\Core\Configure::read('OneTimePasswordAuthenticator.login') !== false;
         $twoFaOn = (bool)$user->secret_verified;
-        $twoFaMandatory = (bool)$user->is_superuser
-            || in_array($user->role, ['admin', 'superuser'], true);
+        $twoFaMandatory = \App\Auth\Staff::is($user);
         $resetUrl = ['prefix' => false, 'plugin' => false, 'controller' => 'Users', 'action' => 'resetOneTimePasswordAuthenticator', $user->id];
         ?>
         <?php if ($twoFaEnabled): ?>
