@@ -55,6 +55,21 @@ rien ne vous le signale. Si vous changez l'anglais, changez le français dans la
 Lorsqu'une langue manque tout à fait, le site se rabat sur l'anglais plutôt que de ne rien envoyer.
 C'est un filet de sécurité, non un plan.
 
+<!-- requires: ai:drafting -->
+## Reformuler un modèle
+
+Si votre club a connecté un modèle pour la rédaction (voir [Assistance par IA](/help/ai-assistance)),
+le formulaire du modèle a une boîte **Rédiger avec l'IA**. Laissez ses notes vides et **Rédiger le
+brouillon** reformule l'objet et le corps par défaut dans toutes les langues : plus simple, avec le
+même sens. Ou dites quoi changer — *plus court, et indiquer où se garer*.
+
+Chaque `{{jeton}}` du modèle est conservé, dans toutes les langues. Une reformulation qui en perd
+un, ou en ajoute un qui n'existe pas, est refusée et rien n'est rempli : un jeton perdu est une
+phrase qui cesse sans bruit de donner le nom du membre ou le lien dont il a besoin. L'enveloppe HTML
+n'est jamais envoyée ni modifiée. Les champs sont remplis, pas enregistrés ; relisez les deux
+langues, puis appuyez sur Enregistrer.
+<!-- /requires -->
+
 ## Désactiver un modèle
 
 Un modèle inactif n'est proposé nulle part et n'est pas envoyé. La désactivation est la bonne façon

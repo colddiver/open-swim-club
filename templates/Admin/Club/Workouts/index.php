@@ -1,11 +1,11 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Workout[]|\Cake\Collection\CollectionInterface $workouts
+ * @var \App\Model\Entity\ClubWorkout[]|\Cake\Collection\CollectionInterface $workouts
  */
 $this->assign('title', __('ClubWorkouts'));
 $fields = [
-    'workout_type.name' => ['label' => __('Type'), 'hd' => true, 'sortable' => false],
+    'club_workout_type.name' => ['label' => __('Type'), 'hd' => true, 'sortable' => false],
     'description'       => ['label' => __('Description'), 'link' => true],
     'distance'          => ['label' => __('Distance (m)')],
 ];

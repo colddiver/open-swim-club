@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
+use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
  * StoreProductPhoto Entity
@@ -13,18 +13,23 @@ use Cake\ORM\Entity;
  * @property int|null $store_product_variant_id
  * @property string $file_path
  * @property int $display_order
+ * @property string|null $alt_text
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  * @property \App\Model\Entity\StoreProduct $store_product
  * @property \App\Model\Entity\StoreProductVariant $store_product_variant
  */
-class StoreProductPhoto extends Entity
+class StoreProductPhoto extends AppEntity
 {
+    use TranslateTrait;
+
     protected array $_accessible = [
         'store_product_id'         => true,
         'store_product_variant_id' => true,
         'file_path'                => true,
         'display_order'            => true,
+        'alt_text'                 => true,
+        '_translations'            => true,
         'store_product'            => true,
         'store_product_variant'    => true,
     ];

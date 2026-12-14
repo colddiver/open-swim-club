@@ -54,6 +54,20 @@ you change the English, change the French in the same sitting.
 Where a language is missing entirely, the site falls back to English rather than sending nothing.
 That is a safety net, not a plan.
 
+<!-- requires: ai:drafting -->
+## Rewording a template
+
+If your club has connected a model for writing (see [AI assistance](/help/ai-assistance)), the
+template form has a **Draft with AI** box. Leave its notes empty and **Write the draft** rewords the
+subject and the default body in every language: plainer, with the same meaning. Or say what to
+change — *shorter, and mention where to park*.
+
+Every `{{token}}` the template uses is kept, in every language. A rewording that drops one, or adds
+one that does not exist, is refused and nothing is filled: a lost token is a sentence that quietly
+stops giving the member's name or the link they need. The HTML shell is never sent or touched. The
+fields are filled, not saved; read both languages, then press Save.
+<!-- /requires -->
+
 ## Turning one off
 
 A template that is not active is not offered anywhere and is not sent. Deactivating is the right way

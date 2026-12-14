@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Stroke $stroke
+ * @var \App\Model\Entity\SwimStroke $stroke
  */
 $this->assign('title', __('Edit Stroke') . ': ' . hd($stroke->name ?? ''));
 ?>

@@ -23,10 +23,16 @@ signifie qu'un autre organisme s'en charge, et vous fournissez alors l'adresse d
 lieu d'un programme.
 
 **Comment les nageurs s'inscrivent**, question posée seulement pour une compétition externe. *Gérée
-par le club* signifie que le club recueille les inscriptions ici et les soumet en bloc.
-*Individuelle* signifie que les nageurs s'inscrivent eux-mêmes sur le site de l'organisateur, et que
-cette fiche existe pour que la compétition paraisse au calendrier du club et que le club sache qui y
-va.
+par le club* signifie que les nageurs s'inscrivent ici et que le club envoie à l'hôte un seul
+fichier d'inscriptions pour tous. Il y a deux façons d'y entrer : les membres dont l'adhésion est
+payée s'inscrivent et paient par carte depuis la page de la compétition, ou un administrateur du
+club les inscrit puis leur envoie un lien pour payer ou note qu'ils ont payé. Dans la page Fichiers
+d’inscriptions de la compétition, vous cochez ensuite qui figure au fichier, les nageurs qui ont
+payé en premier, et vous le téléchargez (*Fichiers d'inscriptions : participer à une
+compétition, et en organiser une* donne le détail). *Individuelle* signifie que chaque nageur s'inscrit et paie
+sur le site de l'organisateur; rien n'est perçu ici, et cette fiche existe pour que la compétition
+paraisse au calendrier du club et que les membres puissent dire qu'ils y vont et organiser le
+covoiturage.
 
 Ces deux réponses donnent trois formes :
 
@@ -65,6 +71,45 @@ compétition diffère, et enregistre les épreuves nouvelles ou corrigées avec 
 reste que le fichier indique autrement, comme ses limites et ses frais, est présenté dans Fichiers
 d’inscriptions après l'enregistrement.
 
+<!-- requires: ai:extraction -->
+### La lecture du document de la compétition
+
+Avec un modèle connecté pour la lecture de documents (voir [L'assistance IA](/help/ai-assistance)),
+l'assistant **lit aussi le document de la compétition**, le PDF ou le fichier Word de la trousse, ou
+celui que vous téléversez à l'étape 1. La page indique quand la lecture commence; elle peut prendre
+une minute, et vous pouvez continuer à remplir le formulaire pendant ce temps. C'est dans le document
+qu'est écrite la plus grande partie d'une compétition, et certaines petites compétitions n'ont rien
+d'autre.
+
+- **À l'étape 1**, il remplit les champs vides : le nom, les dates, le bassin, la date de référence
+  pour l'âge, les dates limites, le directeur de la compétition, la piscine si le club a un lieu de
+  ce nom, et les frais par nageur. Sous chaque champ rempli figurent les mots du document dont il
+  est tiré. Là où un champ indiquait déjà autre chose, la valeur du document est proposée en
+  dessous, comme celles du fichier.
+- **Le fichier d'épreuves l'emporte.** Là où les deux disent quelque chose, la valeur du fichier
+  reste, et la page note où le document diffère.
+- **Les étapes suivantes** montrent une case, **D'après le document de la compétition**, avec ce que
+  le document propose, chaque ligne avec ses mots : les sessions à l'étape 2, les épreuves à
+  l'étape 3, les limites d'inscription à l'étape 4, les frais à l'étape 7. **Ajouter à cette étape**
+  les place parmi les lignes de l'étape, en gardant ce que vous avez saisi, pour que vous les
+  vérifiiez et enregistriez avec Suivant; **Écarter** range la case. Aucune étape n'est sautée.
+- **Ce qui est apparié par le code :** les épreuves, par nage, distance et genre, avec les épreuves
+  de nage du club; une épreuve sans équivalent au club vous est nommée pour que vous l'ajoutiez.
+  Une limite qui nomme une épreuve absente de la compétition n'est pas proposée. Une limite par jour
+  devient une limite par session quand chaque jour a une seule session. Les groupes d'âge sont
+  affichés mais pas conservés : cet assistant garde une épreuve par nage, distance et genre dans
+  une session.
+- **Une valeur est laissée de côté** quand ses mots ne sont pas dans le document, ou qu'elle ne
+  pouvait pas être juste : une fin avant le début, une date limite après la compétition, une date
+  qui n'existe pas.
+- **Un document numérisé** (un PDF sans texte) est lu comme des images de ses premières pages, ce
+  qui demande un modèle qui lit les images; les mots viennent alors de la transcription du modèle.
+  Seuls les PDF et les `.docx` sont lus, pas les `.doc` ni les `.xls`.
+
+**Ce qui est envoyé au modèle :** le texte du document (ou les images des pages d'un document
+numérisé). Les documents de compétition sont publics; rien sur vos membres n'est envoyé.
+<!-- /requires -->
+
 **2. Sessions.** La compétition découpée en séances — samedi matin, samedi après-midi. Chacune a son
 lieu et ses heures, ce qui permet d'exprimer une compétition répartie sur deux piscines.
 
@@ -93,6 +138,20 @@ de base par nageur, par épreuve individuelle, par relais, par entrée combinée
 d'inscription tardive. C'est ce qui est facturé au nageur qui s'inscrit.
 
 **8. Révision et création.** Tout au même endroit, avec un lien de modification vers chaque étape.
+
+<!-- requires: ai:drafting -->
+## Rédiger l'annonce
+
+Si votre club a connecté un modèle pour la rédaction (voir [Assistance par IA](/help/ai-assistance)),
+l'éditeur de la compétition elle-même (**Modifier** sur la page de la compétition, pas l'assistant) a
+une boîte **Rédiger avec l'IA** au-dessus de la description. Pour une compétition enregistrée, laissez
+les notes vides et **Rédiger le brouillon** écrit l'annonce à partir de la compétition — ses dates,
+son lieu, son bassin, ses sessions, ses frais et ses dates limites — dans toutes les langues ; ajoutez
+des notes pour tout ce qu'elle doit dire de plus. Seuls ces champs de la compétition sont envoyés :
+jamais son responsable, ses inscriptions ni les coûts du club. Vérifiez chaque date et chaque montant
+avant d'enregistrer : l'annonce est remplie, pas enregistrée, et elle devient la vôtre quand vous
+appuyez sur Enregistrer.
+<!-- /requires -->
 
 ## Une fois qu'il y a des inscriptions
 

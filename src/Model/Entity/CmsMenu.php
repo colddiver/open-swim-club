@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * CmsMenu Entity
@@ -15,7 +14,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $modified
  * @property \App\Model\Entity\CmsMenuItem[] $cms_menu_items
  */
-class CmsMenu extends Entity
+class CmsMenu extends AppEntity
 {
     protected array $_accessible = [
         'handle'         => true,

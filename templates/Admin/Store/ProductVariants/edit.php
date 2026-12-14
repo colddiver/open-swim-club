@@ -56,6 +56,7 @@ $this->assign('title', __('Edit Variant') . ($product ? ': ' . hd($product->name
                     'photos'    => $storeProductVariant->store_product_photos ?? [],
                     'label'     => __('Variant Photos'),
                 ]) ?>
+                <?= $this->element('Admin/Store/photo_alt_links', ['photos' => $storeProductVariant->store_product_photos ?? []]) ?>
                 <?php if (empty($storeProductVariant->store_product_photos) && $product?->photo_url): ?>
                 <p class="text-muted small mt-1">
                     <i class="bi bi-info-circle"></i>

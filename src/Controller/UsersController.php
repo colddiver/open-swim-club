@@ -1100,12 +1100,8 @@ class UsersController extends AppController
 
                     if ($emailChangeTo !== null && $emailToken !== null) {
                         $this->_sendEmailChange($user, $originalEmail, $emailChangeTo, $emailToken);
-                        $this->Flash->success(__(
-                            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
-                            'Your details are saved. Check {0} for a link to confirm your new email address — it stays {1} until you do.',
-                            $emailChangeTo,
-                            $originalEmail,
-                        ));
+                        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                        $this->Flash->success(__('Your details are saved. Check {0} for a link to confirm your new email address — it stays {1} until you do.', $emailChangeTo, $originalEmail));
                     } else {
                         $this->Flash->success($confirming
                             ? __('Thank you — your details are confirmed.')
@@ -1827,9 +1823,9 @@ class UsersController extends AppController
 
         $user = $this->Users->get($id, contain: [
                 'Groups', 'Locations',
-                'ClubAwardRecipients', 'ClubAssets', 'ClubExecutives',
+                'ClubAwardRecipients', 'ClubAssets', 'ClubExecutives' => ['Seasons', 'ClubExecutiveRoles'],
                 'ClubCoaches', 'ClubCommitteeMembers', 'ClubEventParticipants',
-                'SeasonMemberships', 'StoreOrders',
+                'SeasonMemberships',
             ]);
 
         $this->set('authenticatedUser', $authenticatedUser);

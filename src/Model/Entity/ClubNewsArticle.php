@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -19,12 +18,8 @@ use Cake\ORM\TableRegistry;
  * @property string|null $title
  * @property string|null $message
  * @property \App\Model\Entity\Season $season
- * @property string $title_en
- * @property string $title_fr
- * @property string $message_en
- * @property string $message_fr
  */
-class ClubNewsArticle extends Entity
+class ClubNewsArticle extends AppEntity
 {
     use TranslateTrait;
     /**

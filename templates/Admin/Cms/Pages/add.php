@@ -12,6 +12,13 @@ $this->assign('title', __('New Page'));
 <?= $this->Form->create($cmsPage, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
     <div class="col-md-8">
+        <?= $this->element('ai_draft_panel', [
+            'surface' => \App\Service\Ai\Drafting\Surfaces::PAGE,
+            'help' => 'pages-and-menu',
+            'fields' => ['title', 'content'],
+            'record' => null,
+            'hint' => __('For example: how to join the club, tryouts in September, who to write to'),
+        ]) ?>
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Content') ?></div>
             <div class="card-body">

@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\MembershipPackage $membershipPackage
+ * @var \App\Model\Entity\SeasonMembershipPackage $membershipPackage
  * @var array $seasons
  */
 $this->assign('title', __('New Membership Package'));
@@ -24,7 +24,7 @@ $this->assign('title', __('New Membership Package'));
                     'maxlength' => 100,
                 ]) ?>
                 <?= $this->Form->control('season_id', ['options' => $seasons, 'empty' => __('-- Select Season --'), 'label' => __('Season')]) ?>
-                <?= $this->Form->control('cost', ['type' => 'number', 'label' => __('Cost ($)'), 'min' => 0, 'step' => '0.01']) ?>
+                <?= $this->Form->control('fee', ['type' => 'number', 'label' => __('Fee ($)'), 'min' => 0, 'step' => '0.01']) ?>
                 <div class="row g-3">
                     <div class="col-md-4">
                         <?= $this->Form->control('available_start_date', ['type' => 'date', 'label' => __('Available From')]) ?>

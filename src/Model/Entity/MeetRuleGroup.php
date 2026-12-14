@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetRuleGroup Entity
@@ -26,7 +25,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetSession $meet_session
  * @property \App\Model\Entity\MeetRuleItem[] $meet_rule_items
  */
-class MeetRuleGroup extends Entity
+class MeetRuleGroup extends AppEntity
 {
     protected array $_accessible = [
         'meet_id'      => true,

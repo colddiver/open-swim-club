@@ -8,7 +8,7 @@
  *
  * Parameters:
  *   $photos      — iterable of StoreProductPhoto entities (ordered by display_order)
- *   $altText     — string, alt text for the image(s) (default '')
+ *   $altText     — string, alt text for a photo that has none of its own (default '')
  *   $fallbackUrl — string|null, URL to show when $photos is empty (default null)
  *   $imgStyle    — string, inline style applied to each <img> (default 'max-height:350px;object-fit:contain;width:100%')
  *   $carouselId  — string, unique HTML id for the carousel (default: auto-generated)
@@ -33,7 +33,7 @@ $count     = count($photoList);
 <?php if ($count === 0 && $fallbackUrl): ?>
     <img src="<?= h($fallbackUrl) ?>" alt="<?= h($altText) ?>" style="<?= h($imgStyle) ?>">
 <?php elseif ($count === 1): ?>
-    <img src="<?= h($photoList[0]->file_path) ?>" alt="<?= h($altText) ?>" style="<?= h($imgStyle) ?>">
+    <img src="<?= h($photoList[0]->file_path) ?>" alt="<?= h($photoList[0]->alt_text ?: $altText) ?>" style="<?= h($imgStyle) ?>">
 <?php elseif ($count > 1): ?>
     <div id="<?= h($carouselId) ?>" class="carousel slide" data-bs-ride="false">
         <!-- Indicators -->
@@ -53,7 +53,7 @@ $count     = count($photoList);
             <div class="carousel-item<?= $i === 0 ? ' active' : '' ?>">
                 <img src="<?= h($ph->file_path) ?>"
                      class="d-block mx-auto"
-                     alt="<?= h($altText) ?>"
+                     alt="<?= h($ph->alt_text ?: $altText) ?>"
                      style="<?= h($imgStyle) ?>"
                      loading="<?= $i === 0 ? 'eager' : 'lazy' ?>">
             </div>

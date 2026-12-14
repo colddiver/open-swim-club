@@ -8,6 +8,8 @@
  * @var int|null $currentSeasonId The season the recipient filter starts on.
  * @var array<string, string> $recipientGroups Group key => label.
  * @var list<string> $defaultGroups The groups ticked to begin with.
+ * @var array{club_event_id: int, season_id: int, name: string, subjects: array<string, string>, bodies: array<string, string>}|null $prefill
+ *   A campaign started from a club event (CampaignEvents::prefill()).
  */
 $this->assign('title', __('Send Group Email'));
 $csrfToken = $this->request->getAttribute('csrfToken');
@@ -34,6 +36,13 @@ foreach ($seasons as $s) {
       action="<?= $this->Url->build(['action' => 'add']) ?>"
       id="campaign-form">
     <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
+    <?php if (!empty($prefill)): ?>
+    <?= $this->Form->hidden('club_event_ids[]', ['value' => $prefill['club_event_id'], 'id' => 'prefill-club-event']) ?>
+    <div class="alert alert-info d-flex align-items-center">
+        <i class="bi bi-calendar-event me-2" aria-hidden="true"></i>
+        <span><?= __('Written from the event {0}. Choose a template, check the wording, and send: the event will show that it was announced.', '<strong>' . h($prefill['name']) . '</strong>') ?></span>
+    </div>
+    <?php endif; ?>
 
 <div class="row g-3">
 
@@ -62,18 +71,29 @@ foreach ($seasons as $s) {
                     </select>
                 </div>
 
+                <?= $this->element('ai_draft_panel', [
+                    'surface' => \App\Service\Ai\Drafting\Surfaces::CAMPAIGN,
+                    'help' => 'sending-a-newsletter',
+                    'fields' => ['subject', 'body'],
+                    'hint' => __('For example: registration for the spring session opens March 1, fees unchanged, link to the store'),
+                ]) ?>
+
                 <!-- Per-locale subject overrides -->
                 <div class="mb-3">
                     <label class="form-label fw-semibold"><?= __('Subject Override') ?></label>
                     <?php foreach ($configuredLocales as $locale): ?>
-                    <div class="input-group mb-2">
+                    <div class="mb-2" data-ai-holder>
+                    <div class="input-group">
                         <span class="input-group-text fw-semibold"><?= strtoupper(h($locale)) ?></span>
                         <input type="text"
                                name="subject_override[<?= h($locale) ?>]"
                                id="campaign-subject-<?= h($locale) ?>"
                                class="form-control campaign-subject-input"
                                maxlength="300"
+                               data-ai-field="subject" data-ai-locale="<?= h($locale) ?>"
+                               value="<?= h($prefill['subjects'][$locale] ?? '') ?>"
                                placeholder="<?= __('Leave blank to use template subject') ?>">
+                    </div>
                     </div>
                     <?php endforeach; ?>
                     <div class="form-text text-muted"><?= __('Leave blank to use the template\'s default subject for each language.') ?></div>
@@ -83,7 +103,7 @@ foreach ($seasons as $s) {
                 <div class="alert alert-danger d-none" id="body-image-error" role="alert"></div>
                 <div id="body-fields">
                 <?php foreach ($configuredLocales as $locale): ?>
-                    <div class="mb-3">
+                    <div class="mb-3" data-ai-holder>
                         <label class="form-label fw-semibold">
                             <?= __('Message Body') ?>
                             <span class="badge text-bg-secondary ms-1"><?= strtoupper(h($locale)) ?></span>
@@ -91,7 +111,8 @@ foreach ($seasons as $s) {
                         <textarea name="body_content_<?= h($locale) ?>"
                                   id="body-content-<?= h($locale) ?>"
                                   class="form-control rtEditor"
-                                  rows="12"></textarea>
+                                  data-ai-field="body" data-ai-locale="<?= h($locale) ?>"
+                                  rows="12"><?= h($prefill['bodies'][$locale] ?? '') ?></textarea>
                         <div class="form-text"><?= __('This content is injected into <code>{{body}}</code> in the template shell.') ?></div>
                         <div class="form-text">
                             <i class="bi bi-image me-1" aria-hidden="true"></i><?= __('Pictures: use the image button, or paste or drag one in — it is saved to the Media Library so every recipient can see it. An image token from the Media Library, such as <code>{{img.logo}}</code>, works too.') ?>
@@ -288,13 +309,14 @@ foreach ($seasons as $s) {
 
 <!-- Confirm send modal -->
 <div class="modal fade" id="confirmSendModal" tabindex="-1" aria-labelledby="confirmSendLabel" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="confirmSendLabel"><i class="bi bi-send me-1"></i><?= __('Confirm Send') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div id="calendar-check" class="mb-3" aria-live="polite"></div>
                 <p><?= __('You are about to send an email to everyone in the selected groups. This cannot be undone.') ?></p>
                 <p id="confirm-count-line" class="fw-semibold text-primary"></p>
                 <p class="text-muted small"><?= __('All recipients will be BCC\'d. They will not see each other\'s email addresses.') ?></p>
@@ -310,6 +332,69 @@ foreach ($seasons as $s) {
 </div>
 
 <?= $this->element('rich-text-editor') ?>
+
+<?php
+// The check before sending (webroot/js/campaign-check.js): where to ask, and its words. The link to
+// an event's page is added to each language's body in that language.
+$linkTexts = [];
+$uiLocale = \Cake\I18n\I18n::getLocale();
+try {
+    foreach ($configuredLocales as $bodyLocale) {
+        \Cake\I18n\I18n::setLocale($bodyLocale);
+        $linkTexts[$bodyLocale] = __('Let us know if you are coming');
+    }
+} finally {
+    \Cake\I18n\I18n::setLocale($uiLocale);
+}
+$checkConfig = [
+    'checkUrl' => $this->Url->build(['action' => 'checkCalendar']),
+    'practiceUrl' => $this->Url->build(['action' => 'practiceChange']),
+    'createUrl' => $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'add']),
+    'helpUrl' => $this->Url->build('/help/announcing-club-events'),
+    'csrf' => $this->request->getAttribute('csrfToken'),
+    'linkedEvent' => $prefill['club_event_id'] ?? null,
+    'linkTexts' => $linkTexts,
+    'reasons' => \App\Model\Table\AiSuggestionsTable::reasonOptions(),
+    'strings' => [
+        'checking' => __('Checking the club calendar…'),
+        'failed' => __('The calendar could not be checked. You can still send.'),
+        'unavailable' => __('The model could not read this email just now. The dates below were found without it.'),
+        'announcesTitle' => __('What this email announces'),
+        'datesTitle' => __('Dates in this email'),
+        'otherDates' => __('Other dates in this email'),
+        'checkEach' => __('Read from the email by the model: check each one. Nothing is created or changed until you press a button.'),
+        'help' => __('How this works'),
+        'nothing' => __('Nothing in the club calendar on this day.'),
+        'createOnDay' => __('Create an event on this day'),
+        'announces' => __('This email announces it'),
+        'meet' => __('Meet: {0}'),
+        'afterwards' => __('Created one in the other tab? Close this and press Send again to see it here.'),
+        'inCalendar' => __('{0} is in the calendar.'),
+        'open' => __('Open the event'),
+        'whichOne' => __('Is it one of these?'),
+        'noneOfThese' => __('None of these events'),
+        'missing' => __('This email announces an event that is not in the calendar.'),
+        'create' => __('Create the event'),
+        'dismissAs' => __('Or dismiss it as…'),
+        'dismissed' => __('Dismissed. The email can go.'),
+        'created' => __('Created: {0}'),
+        'addLink' => __('Add a link to the event page'),
+        'linkAdded' => __('Link added to the email'),
+        'meetMissing' => __('This meet is not in the system.'),
+        'wizard' => __('Set it up in the meet wizard'),
+        'newTimes' => __('New times: {0}'),
+        'cancelIt' => __('Cancel it'),
+        'changeTime' => __('Change its time'),
+        'alreadyCancelled' => __('Already cancelled'),
+        'alreadyAtTimes' => __('Already at those times'),
+        'failedChange' => __('Could not change that practice.'),
+        'waitingOne' => __('One event needs a decision before the email can go.'),
+        'waitingMany' => __('{0} events need a decision before the email can go.'),
+    ],
+];
+?>
+<script type="application/json" id="campaign-check-config"><?= json_encode($checkConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
+<script src="<?= $this->Url->build('/js/campaign-check.js') ?>?v=<?= filemtime(WWW_ROOT . 'js' . DS . 'campaign-check.js') ?>"></script>
 
 <?= $this->element('user_autocomplete_script', ['users' => $meets]) ?>
 <script>
@@ -338,13 +423,17 @@ foreach ($seasons as $s) {
             .replace(/"/g, '&quot;');
     }
 
+    // The editor of a body textarea. Found within the field, not as the textarea's neighbour: the
+    // rich-text element puts a note of its own between them, and a neighbour lookup found nothing,
+    // so choosing a template left the message empty.
+    function editorOf(ta) {
+        return ta.parentNode.querySelector('.ql-container .ql-editor');
+    }
+
     function syncQuillEditors() {
         document.querySelectorAll('textarea.rtEditor').forEach(function (ta) {
-            var qlContainer = ta.previousElementSibling;
-            if (qlContainer) {
-                var editor = qlContainer.querySelector('.ql-editor');
-                if (editor) ta.value = editor.innerHTML;
-            }
+            var editor = editorOf(ta);
+            if (editor) ta.value = editor.innerHTML;
         });
     }
 
@@ -370,6 +459,10 @@ foreach ($seasons as $s) {
 
     // ── Template change: show/hide period panel, pre-fill subjects and bodies ─
 
+    // What the last template put in each body, so a later choice replaces that and nothing else:
+    // a body the person wrote, or one written from an event, is never thrown away.
+    var appliedBody = {};
+
     templateSel.addEventListener('change', function () {
         var opt = templateSel.options[templateSel.selectedIndex];
         periodDiv.classList.toggle('d-none', opt.dataset.category !== 'newsletter');
@@ -384,13 +477,13 @@ foreach ($seasons as $s) {
             var ta = document.getElementById('body-content-' + locale);
             if (!ta) return;
             var bodyContent = opt.getAttribute('data-body-' + locale) || '';
-            var qlContainer = ta.previousElementSibling;
-            if (qlContainer) {
-                var editor = qlContainer.querySelector('.ql-editor');
-                if (editor) {
-                    editor.innerHTML = bodyContent;
-                    ta.value = bodyContent;
-                }
+            var editor = editorOf(ta);
+            if (editor) {
+                var current = editor.innerHTML === '<p><br></p>' ? '' : editor.innerHTML;
+                if (current !== '' && current !== appliedBody[locale]) return;
+                editor.innerHTML = bodyContent;
+                ta.value = bodyContent;
+                appliedBody[locale] = editor.innerHTML;
             }
         });
     });
@@ -567,7 +660,6 @@ foreach ($seasons as $s) {
     function doSendTest(body, btn) {
         var resultDiv  = document.getElementById('test-send-result');
         if (!chosenGroups().length) {
-            e.preventDefault();
             countResult.textContent = <?= json_encode(__('Please tick at least one group first.')) ?>;
             return;
         }
@@ -651,6 +743,7 @@ foreach ($seasons as $s) {
         confirmLine.textContent = lastCount !== null
             ? '<?= addslashes(__('Recipients: {0}')) ?>'.replace('{0}', lastCount)
             : '';
+        window.CampaignCheck.run(buildTestBody());
     });
 
 }());

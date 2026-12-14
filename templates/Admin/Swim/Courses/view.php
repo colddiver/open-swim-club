@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Course $course
+ * @var \App\Model\Entity\SwimCourse $course
  */
 $this->assign('title', hd($course->name ?? ''));
 ?>

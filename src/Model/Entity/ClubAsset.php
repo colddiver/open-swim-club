@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -27,13 +26,14 @@ use Cake\ORM\TableRegistry;
  * @property string|null $name
  * @property string|null $description
  * @property \App\Model\Entity\User $user
- * @property string $name_en
- * @property string $name_fr
- * @property string $description_en
- * @property string $description_fr
  */
-class ClubAsset extends Entity
+class ClubAsset extends AppEntity
 {
+    /**
+     * Never stored: the form's "Remove photo", read by PhotoCleanupBehavior before the save.
+     */
+    public const TRANSIENT = ['remove_photo'];
+
     public const PHOTO_CROP_W = 300;
     public const PHOTO_CROP_H = 300;
 

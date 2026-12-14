@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\LiabilityWaiver[]|\Cake\Collection\CollectionInterface $liabilityWaivers
+ * @var \App\Model\Entity\ClubLiabilityWaiver[]|\Cake\Collection\CollectionInterface $liabilityWaivers
  */
 $this->assign('title', __('Liability Waivers'));
 ?>

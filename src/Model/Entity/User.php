@@ -70,6 +70,15 @@ use CakeDC\Users\Model\Entity\User as CakeDCUsersUser;
  */
 class User extends CakeDCUsersUser
 {
+    use ChecksFieldNamesTrait;
+
+    /**
+     * Never stored, travelling on the entity through a form on purpose: the photo form's "Remove
+     * photo" (read by PhotoCleanupBehavior before the save), the second password box, the privacy
+     * consent box and the page to return to (read by UsersController from the request).
+     */
+    public const TRANSIENT = ['remove_photo', 'password_confirm', 'redirect', 'providedPrivacyConsent'];
+
     public const PHOTO_CROP_W = 200;
     public const PHOTO_CROP_H = 200;
 
@@ -112,16 +121,9 @@ class User extends CakeDCUsersUser
         'modified' => false,
         'modified_by' => false,
         'group' => true,
-        'privacy_policy' => true,
-        'award_recipients' => true,
         'club_assets' => true,
         'club_executives' => true,
-        'coaches' => true,
-        'committee_members' => true,
-        'event_participants' => true,
-        'memberships' => true,
         'payments' => true,
-        'sales' => true,
     ];
 
     /**

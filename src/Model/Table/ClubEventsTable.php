@@ -17,6 +17,7 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\ClubCommitteeObjectivesTable&\Cake\ORM\Association\BelongsTo $ClubCommitteeObjectives
  * @property \App\Model\Table\ClubEventParticipantsTable&\Cake\ORM\Association\HasMany $ClubEventParticipants
  * @property \App\Model\Table\PlacesTable&\Cake\ORM\Association\BelongsTo $Places
+ * @property \App\Model\Table\EmailLogClubEventsTable&\Cake\ORM\Association\HasMany $EmailLogClubEvents
  * @method \App\Model\Entity\ClubEvent newEmptyEntity()
  * @method \App\Model\Entity\ClubEvent newEntity(array $data, array $options = [])
  * @method array<\App\Model\Entity\ClubEvent> newEntities(array $data, array $options = [])
@@ -87,6 +88,12 @@ class ClubEventsTable extends Table
         $this->belongsTo('Places', [
             'foreignKey' => 'place_id',
         ]);
+
+        // The group emails that announced this event.
+        $this->hasMany('EmailLogClubEvents', [
+            'foreignKey' => 'club_event_id',
+            'dependent'  => true,
+        ]);
     }
 
     /**
@@ -127,17 +134,17 @@ class ClubEventsTable extends Table
             ->notEmptyTime('end_time');
 
         $validator
-            ->boolean('requiresTravel')
-            ->allowEmptyString('requiresTravel');
+            ->boolean('requires_travel')
+            ->allowEmptyString('requires_travel');
 
         $validator
             ->boolean('is_tentative')
             ->allowEmptyString('is_tentative');
 
         $validator
-            ->scalar('location')
-            ->maxLength('location', 100)
-            ->allowEmptyString('location');
+            ->scalar('legacy_location')
+            ->maxLength('legacy_location', 100)
+            ->allowEmptyString('legacy_location');
 
         $validator
             ->scalar('url')

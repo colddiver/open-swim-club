@@ -33,6 +33,9 @@ class EntryFilesTest extends AppTestCase
     private const S_GUEST = '9c770000-0000-4000-8000-000000000012';
     private const S_NO_ID = '9c770000-0000-4000-8000-000000000013';
     private const S_DRAFT = '9c770000-0000-4000-8000-000000000014';
+    private const S_STARTED = '9c770000-0000-4000-8000-000000000015';
+    private const R_CLUB = '9c770000-0000-4000-8000-000000000021';
+    private const STARTED = '9c770000-0000-4000-8000-000000000003';
 
     /**
      * Lookup rows this test had to add, so it removes only those.
@@ -161,7 +164,61 @@ class EntryFilesTest extends AppTestCase
         $this->assertResponseContains('Gallant, Marie');
         $this->assertResponseContains('Missing: Governing-body registration number', 'no body is configured in this test, so the generic words');
         $this->assertResponseContains('name="ids[' . self::S_NO_ID . ']"');
-        $this->assertResponseContains('Registrations not completed, so not entered: Luc Ashdown');
+        $this->assertResponseContains('never finished or paid, so not in the file');
+        $this->assertResponseContains('Luc Ashdown');
+        $this->assertResponseRegExp('/value="' . self::S_MEMBER . '" id="include-' . self::S_MEMBER . '" checked/');
+        $this->assertResponseContains('name="include[]"');
+    }
+
+    public function testSwimmersWhoOweAreNotTickedByDefault(): void
+    {
+        $this->owes(self::S_GUEST, 30.0);
+        $export = ClubEntryExport::forMeet(self::MEET);
+
+        $plan = $export->plan();
+        $this->assertSame([self::S_MEMBER], array_keys($plan['swimmers']), 'the guest owes, so is left out');
+        $this->assertSame([self::S_MEMBER], $plan['included']);
+        $this->assertSame([], $plan['relays'], 'and the relay they swim in goes with them');
+        $states = array_column(array_map(fn($c) => ['id' => $c['swimmer']->id] + $c, $plan['choices']), 'state', 'id');
+        $this->assertSame([self::S_GUEST => ClubEntryExport::OWING, self::S_MEMBER => ClubEntryExport::FREE], $states);
+        $this->assertSame(30.0, array_column(array_map(fn($c) => ['id' => $c['swimmer']->id] + $c, $plan['choices']), 'owed', 'id')[self::S_GUEST]);
+
+        $chosen = $export->plan([self::S_GUEST, self::S_MEMBER, self::S_NO_ID]);
+        $this->assertSame([self::S_GUEST, self::S_MEMBER], array_keys($chosen['swimmers']), 'ticked, they go in; one left out for a missing ID cannot be ticked in');
+        $this->assertCount(1, $chosen['relays']);
+    }
+
+    public function testAnEventEnteredByTheMemberAndTheClubGoesInOnce(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('meet_swimmer_registrations', [
+            'id' => self::R_CLUB, 'meet_swimmer_id' => self::S_MEMBER, 'registration_status' => 'confirmed',
+            'payment_status' => 'paid', 'total_amount' => 20, 'wizard_data' => '{"source":"admin"}',
+        ]);
+        $c->insert('meet_registration_events', ['meet_swimmer_registration_id' => self::R_CLUB, 'meet_session_event_id' => self::EVENT_200, 'seed_time' => 16000]);
+
+        $plan = ClubEntryExport::forMeet(self::MEET)->plan();
+
+        $this->assertCount(2, $plan['entries']);
+        $member = array_values(array_filter($plan['choices'], fn($c) => $c['swimmer']->id === self::S_MEMBER))[0];
+        $this->assertSame(ClubEntryExport::PAID, $member['state']);
+        $this->assertTrue($member['byClub']);
+        $this->assertSame(2, $member['events'], 'event 1 and the unnumbered one, each once');
+    }
+
+    public function testOwingOnOneRegistrationIsOwing(): void
+    {
+        $paid = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->newEntity(
+            ['payment_status' => 'paid', 'total_amount' => 25],
+            ['accessibleFields' => ['*' => true]],
+        );
+        $owing = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->newEntity(
+            ['payment_status' => 'pending', 'total_amount' => 12.5],
+            ['accessibleFields' => ['*' => true]],
+        );
+
+        $this->assertSame([ClubEntryExport::OWING, 12.5], ClubEntryExport::payment([$paid, $owing]));
+        $this->assertSame([ClubEntryExport::PAID, 0.0], ClubEntryExport::payment([$paid]));
     }
 
     #[WithoutErrorHandler]
@@ -213,6 +270,70 @@ class EntryFilesTest extends AppTestCase
         );
     }
 
+    #[WithoutErrorHandler]
+    public function testTheDownloadHoldsOnlyTheSwimmersTicked(): void
+    {
+        $this->signIn();
+        $this->post('/admin/meet/entry-files/download/' . self::MEET, [
+            'team_code' => 'RAC', 'choose' => 1, 'include' => [self::S_MEMBER],
+        ]);
+
+        $this->assertResponseOk();
+        $body = (string)$this->_response->getBody();
+        $this->assertSame(1, substr_count($body, "\r\nD0"));
+        $this->assertStringContainsString('Vasquez', $body);
+        $this->assertStringNotContainsString('Arsenault', $body);
+        $this->assertSame(0, substr_count($body, "\r\nE0"), 'the relay needs the swimmer left out');
+    }
+
+    #[WithoutErrorHandler]
+    public function testTickingNobodyMakesNoFile(): void
+    {
+        $this->signIn();
+        $this->post('/admin/meet/entry-files/download/' . self::MEET, ['team_code' => 'RAC', 'choose' => 1]);
+
+        $this->assertRedirect();
+        $this->assertFlashMessageContains('Tick at least one swimmer');
+    }
+
+    #[WithoutErrorHandler]
+    public function testAMemberWhoNeverFinishedIsOfferedWithTheEventsTheyChose(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $c->insert('users', [
+            'id' => self::STARTED, 'username' => 'entries-started', 'email' => 'entries-started@example.test',
+            'password' => 'x', 'role' => 'user', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Nora',
+            'last_name' => 'Started', 'date_of_birth' => '1985-04-02', 'swim_gender_id' => 2,
+            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
+        ]);
+        $c->insert('meet_swimmers', [
+            'id' => self::S_STARTED, 'meet_id' => self::MEET, 'first_name' => 'Nora', 'last_name' => 'Started',
+            'date_of_birth' => '1985-04-02', 'swim_gender_id' => 2, 'user_id' => self::STARTED,
+        ]);
+        $c->insert('meet_swimmer_registrations', ['id' => self::S_STARTED, 'meet_swimmer_id' => self::S_STARTED, 'registration_status' => 'pending_payment', 'payment_status' => 'not_required']);
+        $c->insert('meet_registration_events', ['meet_swimmer_registration_id' => self::S_STARTED, 'meet_session_event_id' => self::EVENT_200, 'seed_time' => 18050]);
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+
+        $this->signIn();
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseContains('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::STARTED);
+
+        $this->get('/admin/meet/entry-files/swimmer/' . self::MEET . '/' . self::STARTED);
+        $this->assertResponseOk();
+        $this->assertResponseContains('never finished or paid');
+        $this->assertResponseContains('3:00.50');
+    }
+
+    /** Make a swimmer's registration one that still owes the club. */
+    private function owes(string $registrationId, float $amount): void
+    {
+        ConnectionManager::get('test')->updateQuery('meet_swimmer_registrations')
+            ->set(['payment_status' => 'pending', 'total_amount' => $amount])
+            ->where(['id' => $registrationId])
+            ->execute();
+    }
+
     private function signIn(): void
     {
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
@@ -238,7 +359,7 @@ class EntryFilesTest extends AppTestCase
     {
         $c = ConnectionManager::get('test');
         $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
-        $ids = [self::S_MEMBER, self::S_GUEST, self::S_NO_ID, self::S_DRAFT];
+        $ids = [self::S_MEMBER, self::S_GUEST, self::S_NO_ID, self::S_DRAFT, self::S_STARTED, self::R_CLUB];
         $c->deleteQuery('meet_relay_team_members')->where(['meet_relay_team_id IN' => [97701, 97702]])->execute();
         $c->deleteQuery('meet_relay_teams')->where(['id IN' => [97701, 97702]])->execute();
         $c->deleteQuery('meet_registration_events')->where(['meet_swimmer_registration_id IN' => $ids])->execute();
@@ -252,7 +373,7 @@ class EntryFilesTest extends AppTestCase
         $c->deleteQuery('club_governing_body_registrations')->where(['club_governing_body_year_id' => 97701])->execute();
         $c->deleteQuery('club_governing_body_years')->where(['id' => 97701])->execute();
         $c->deleteQuery('club_governing_bodies')->where(['id' => 97701])->execute();
-        $c->deleteQuery('users')->where(['id IN' => [self::ADMIN, self::MEMBER]])->execute();
+        $c->deleteQuery('users')->where(['id IN' => [self::ADMIN, self::MEMBER, self::STARTED]])->execute();
         $c->deleteQuery('site_settings')->where(['setting_key IN' => ['locales', ClubEntryExport::TEAM_CODE_SETTING]])->execute();
         $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
     }

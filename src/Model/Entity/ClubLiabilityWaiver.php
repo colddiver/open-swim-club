@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -16,10 +15,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $modified_by
  * @property string|null $waiver_body
  * @property \App\Model\Entity\Season[] $seasons
- * @property string $waiver_body_en
- * @property string $waiver_body_fr
  */
-class ClubLiabilityWaiver extends Entity
+class ClubLiabilityWaiver extends AppEntity
 {
     use TranslateTrait;
 

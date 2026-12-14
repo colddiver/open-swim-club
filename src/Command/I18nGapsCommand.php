@@ -14,7 +14,8 @@ use Cake\Console\TestSuite\StubConsoleOutput;
 /**
  * Report msgids the code uses that have no
  * translation — or an empty translation — in a locale's catalogues,
- * and translations that only got half done.
+ * translations that only got half done, and drafts nobody has reviewed yet (`#, fuzzy`, which
+ * msgfmt leaves out of the compiled catalogue, so the site shows the English).
  *
  * The half-done ones are the reason this grew a third check. An automated pass
  * once translated the leading verb of every action label and left the noun in
@@ -51,7 +52,9 @@ class I18nGapsCommand extends Command
                  'widget', 'widgets', 'hero', 'menu', 'images', 'image', 'sport', 'test',
                  'format', 'version', 'service', 'budget', 'article', 'articles', 'option',
                  'options', 'page', 'pages', 'style', 'styles', 'type', 'types', 'question',
-                 'questions', 'club', 'instagram', 'facebook', 'stripe', 'paypal'],
+                 'questions', 'club', 'instagram', 'facebook', 'stripe', 'paypal',
+                 // Place names that French spells the same.
+                 'brunswick'],
     ];
 
     public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
@@ -111,6 +114,7 @@ class I18nGapsCommand extends Command
 
         $missing = [];
         $empty   = [];
+        $fuzzy   = [];
         $halves  = $this->halfTranslated($po, $locale);
         foreach ($pot as $msgid => $_) {
             if ($msgid === '') {
@@ -118,6 +122,8 @@ class I18nGapsCommand extends Command
             }
             if (!isset($po[$msgid])) {
                 $missing[] = $msgid;
+            } elseif (self::isFuzzy($po[$msgid])) {
+                $fuzzy[] = $msgid;
             } elseif (!$this->isTranslated($po[$msgid])) {
                 $empty[] = $msgid;
             }
@@ -129,9 +135,11 @@ class I18nGapsCommand extends Command
         $io->out(sprintf('%s catalog:    %d', strtoupper($locale), count(array_filter(array_keys($po), 'strlen'))));
         $io->out('');
         $io->out(sprintf(
-            '<comment>Missing</comment>: %d   <comment>Empty</comment>: %d   <comment>Half-translated</comment>: %d',
+            '<comment>Missing</comment>: %d   <comment>Empty</comment>: %d   <comment>Fuzzy</comment>: %d'
+                . '   <comment>Half-translated</comment>: %d',
             count($missing),
             count($empty),
+            count($fuzzy),
             count($halves)
         ));
 
@@ -142,22 +150,29 @@ class I18nGapsCommand extends Command
             foreach ($empty as $m) {
                 $io->out('  <warning>empty</warning>   ' . $this->readable($m));
             }
+            foreach ($fuzzy as $m) {
+                $io->out('  <warning>fuzzy</warning>   ' . $this->readable($m));
+            }
             foreach ($halves as $msgid => $msgstr) {
                 $io->out(sprintf('  <warning>half</warning>    %s  →  %s', $this->readable($msgid), $msgstr));
             }
-        } elseif ($missing || $empty || $halves) {
+        } elseif ($missing || $empty || $fuzzy || $halves) {
             $io->out('Re-run with --list to see each one.');
+        }
+        if ($fuzzy) {
+            // A draft (ai_translate_catalogue writes them) is not a translation until someone reads it.
+            $io->out('Fuzzy entries are drafts: read each one, correct it, delete its "#, fuzzy" line, recompile.');
         }
         $io->out('');
 
-        return (bool)($missing || $empty || $halves);
+        return (bool)($missing || $empty || $fuzzy || $halves);
     }
 
     /**
      * The catalogue a domain is read from: a plugin's own (`plugins/X/resources/locales/fr/x.po`)
      * when one has it, else the application's. CakePHP looks in the same two places.
      */
-    private function catalogue(string $domain, string $locale): ?string
+    protected function catalogue(string $domain, string $locale): ?string
     {
         $candidates = glob(ROOT . DS . 'plugins' . DS . '*' . DS . 'resources' . DS . 'locales' . DS
             . $locale . DS . $domain . '.po') ?: [];
@@ -186,7 +201,7 @@ class I18nGapsCommand extends Command
      *
      * @return array<string, array<string, array<string, string>>> domain => entries
      */
-    private function extractTemplates(): array
+    protected function extractTemplates(): array
     {
         $dir = sys_get_temp_dir() . DS . 'i18n_gaps_' . bin2hex(random_bytes(6));
         if (!mkdir($dir, 0700)) {
@@ -323,8 +338,12 @@ class I18nGapsCommand extends Command
      *
      * @param array<string,string> $entry
      */
-    private function isTranslated(array $entry): bool
+    protected function isTranslated(array $entry): bool
     {
+        // msgfmt leaves a fuzzy entry out of the compiled catalogue: the site shows the English.
+        if (self::isFuzzy($entry)) {
+            return false;
+        }
         if (isset($entry['msgid_plural']) || isset($entry['msgstr[0]'])) {
             return trim($entry['msgstr[0]'] ?? '') !== '' && trim($entry['msgstr[1]'] ?? '') !== '';
         }
@@ -346,13 +365,16 @@ class I18nGapsCommand extends Command
      * an audit that split on blank lines reported that entry as fine while the site showed it in
      * English ("Not activated", October 2026).
      *
+     * An entry's flags, when it has any, are in `flags` (`fuzzy`, `php-format`, ...).
+     *
      * @return array<string, array<string, string>>
      */
-    private function parse(string $path): array
+    protected function parse(string $path): array
     {
         $entries = [];
         $cur = [];
         $key = null;
+        $flags = '';
         $flush = function (array $entry) use (&$entries): void {
             if (array_key_exists('msgid', $entry)) {
                 $id = isset($entry['msgctxt']) ? $entry['msgctxt'] . "\x04" . $entry['msgid'] : $entry['msgid'];
@@ -362,6 +384,11 @@ class I18nGapsCommand extends Command
 
         foreach (file($path) as $raw) {
             $line = rtrim($raw, "\r\n");
+            // Flags (`#, fuzzy`) belong to the entry that follows them; other comments to nobody.
+            if (str_starts_with($line, '#,')) {
+                $flags .= ',' . substr($line, 2);
+                continue;
+            }
             if (trim($line) === '' || $line[0] === '#') {
                 continue;
             }
@@ -371,6 +398,10 @@ class I18nGapsCommand extends Command
                 if ($starts && $cur) {
                     $flush($cur);
                     $cur = [];
+                }
+                if ($cur === [] && $flags !== '') {
+                    $cur['flags'] = implode(',', array_filter(array_map('trim', explode(',', $flags))));
+                    $flags = '';
                 }
                 $key = $m[1];
                 $cur[$key] = $this->unescape($m[2]);
@@ -385,6 +416,16 @@ class I18nGapsCommand extends Command
         }
 
         return $entries;
+    }
+
+    /**
+     * True when an entry is marked `#, fuzzy`: drafted, not yet reviewed.
+     *
+     * @param array<string, string> $entry
+     */
+    public static function isFuzzy(array $entry): bool
+    {
+        return in_array('fuzzy', array_map('trim', explode(',', $entry['flags'] ?? '')), true);
     }
 
     /** A catalogue key as a person reads it: the msgid, then any context in brackets. */

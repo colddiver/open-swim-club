@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetSwimmerRegistration Entity
@@ -25,6 +24,6 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetRegistrationEventCombo[] $meet_registration_event_combos
  * @property \App\Model\Entity\StoreGroupOrderUserItem[] $store_group_order_user_items
  */
-class MeetSwimmerRegistration extends Entity
+class MeetSwimmerRegistration extends AppEntity
 {
 }

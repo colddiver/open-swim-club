@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\WorkoutType $workoutType
+ * @var \App\Model\Entity\ClubWorkoutType $workoutType
  */
 $this->assign('title', hd($workoutType->name ?? ''));
 ?>
@@ -34,10 +34,10 @@ $this->assign('title', hd($workoutType->name ?? ''));
         </div>
     </div>
 
-    <?php if (!empty($workoutType->workouts)): ?>
+    <?php if (!empty($workoutType->club_workouts)): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('Workouts ({0})', count($workoutType->workouts)) ?></div>
+            <div class="card-header fw-semibold"><?= __('Workouts ({0})', count($workoutType->club_workouts)) ?></div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light"><tr>
@@ -45,7 +45,7 @@ $this->assign('title', hd($workoutType->name ?? ''));
                         <th><?= __('Distance (m)') ?></th>
                     </tr></thead>
                     <tbody>
-                    <?php foreach ($workoutType->workouts as $w): ?>
+                    <?php foreach ($workoutType->club_workouts as $w): ?>
                     <tr>
                         <td><?= $this->Html->link(h(strip_tags(html_entity_decode($w->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'))), '/admin/club/workouts/view/' . $w->id, ['escape' => false]) ?></td>
                         <td><?= h($w->distance) ?></td>

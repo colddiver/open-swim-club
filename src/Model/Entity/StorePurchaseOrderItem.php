@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * StorePurchaseOrderItem Entity
@@ -19,7 +18,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\StorePurchaseOrder $store_purchase_order
  * @property \App\Model\Entity\StoreProductVariant $store_product_variant
  */
-class StorePurchaseOrderItem extends Entity
+class StorePurchaseOrderItem extends AppEntity
 {
     protected array $_accessible = [
         'store_purchase_order_id'  => true,

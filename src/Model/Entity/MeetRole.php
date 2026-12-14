@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -23,7 +22,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\MeetSessionRoleRequirement[] $meet_session_role_requirements
  * @property \App\Model\Entity\MeetVolunteerAssignment[] $meet_volunteer_assignments
  */
-class MeetRole extends Entity
+class MeetRole extends AppEntity
 {
     use TranslateTrait;
     protected array $_accessible = [

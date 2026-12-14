@@ -42,7 +42,10 @@ class FinanceHelper extends Helper
             $lines[] = [
                 'date'        => $row->get('date'),
                 'type'        => (string)($row->get($typeField)->name ?? __('Other')),
-                'description' => $this->withPeriod($this->plain($row->get('description')), $row),
+                // Only an expense has a covered period; a revenue is for the day it came in.
+                'description' => $kind === 'expenses'
+                    ? $this->withPeriod($this->plain($row->get('description')), $row)
+                    : $this->plain($row->get('description')),
                 'amount'      => (float)$row->get('amount'),
                 'computed'    => false,
                 'edit_url'    => $locked ? null : "/admin/season/{$kind}/edit/" . $row->get('id') . $back,

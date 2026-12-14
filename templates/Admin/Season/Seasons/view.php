@@ -61,7 +61,7 @@ $this->assign('title', hd($season->name ?? ''));
                     <dd class="col-sm-7"><?= h($season->end_date) ?></dd>
                     <dt class="col-sm-5"><?= __('Registrations:') ?></dt>
                     <dd class="col-sm-7">
-                        <?php if ($season->isClosedForRegistration): ?>
+                        <?php if ($season->is_closed_for_registration): ?>
                             <span class="badge text-bg-warning"><?= __('Closed') ?></span>
                         <?php else: ?>
                             <span class="badge text-bg-success"><?= __('Open') ?></span>

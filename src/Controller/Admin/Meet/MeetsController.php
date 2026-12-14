@@ -7,16 +7,22 @@ use App\Controller\AppController;
 use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
 use App\Model\Table\MeetsTable;
+use App\Service\Ai\AiClient;
+use App\Service\Ai\AiUnavailableException;
+use App\Service\Ai\Task\MeetDocumentExtraction;
 use App\Service\Cms\VisualBlocks;
 use App\Service\GoverningBodyName;
 use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\MeetDetailsFromFile;
+use App\Service\MeetEntries\MeetDocumentProposals;
+use App\Service\MeetEntries\MeetDocumentText;
 use App\Service\MeetEntries\MeetEventsImport;
 use App\Service\MeetEntries\MeetMatches;
 use App\Service\MeetEntries\MeetPackage;
 use App\Service\MeetEntries\PendingEventsFiles;
 use App\Service\MeetFinanceService;
+use App\Service\RequestThrottle;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
@@ -511,6 +517,17 @@ class MeetsController extends AppController
             unset($postData['meet_package_file']);
 
             $wizardData["step{$step}"] = $postData;
+            if (in_array($action, ['ai_apply', 'ai_dismiss'], true)) {
+                // The meet document's proposals for this step: merged beside what is there, or put
+                // away. Either way the step shows again, to be reviewed and saved with Next.
+                if ($action === 'ai_apply' && $this->documentReading($wizardData) !== null) {
+                    $wizardData = (new MeetDocumentProposals($wizardData['ai']['reading']))->apply($step, $wizardData);
+                }
+                $wizardData['ai']['done'][$step] = $action;
+                $session->write('MeetWizard', $wizardData);
+
+                return $this->redirect($wizardBase . '/' . $step);
+            }
             $eventsFile = $this->wizardEventsFile($wizardData);
             if ($step === 1 && $eventsFile !== null && !isset($wizardData['step4'])) {
                 // The host's limits, as rules the next steps show and can change.
@@ -599,11 +616,37 @@ class MeetsController extends AppController
             ->orderBy(['SwimGenders.id' => 'ASC'])
             ->all();
 
+        $documentProposals = null;
+        if (
+            $this->documentReading($wizardData) !== null
+            && in_array($step, MeetDocumentProposals::STEPS, true)
+            && !isset($wizardData['ai']['done'][$step])
+        ) {
+            $panel = (new MeetDocumentProposals($wizardData['ai']['reading']))->panel($step, $wizardData);
+            if ($panel['items'] !== [] || $panel['warnings'] !== []) {
+                $documentProposals = $panel + [
+                    'document' => (string)($wizardData['ai']['document'] ?? ''),
+                    'scanned' => !empty($wizardData['ai']['scanned']),
+                ];
+            }
+        }
+
         $this->set(compact(
-            'step', 'totalSteps', 'activeSteps', 'wizardData', 'wizardBase',
-            'swimCourses', 'placeTypes', 'places', 'placesWithLanes', 'swimEvents',
-            'swimStrokes', 'swimGenders',
-            'storeProducts', 'meetRoles'
+            'step',
+            'totalSteps',
+            'activeSteps',
+            'wizardData',
+            'wizardBase',
+            'swimCourses',
+            'placeTypes',
+            'places',
+            'placesWithLanes',
+            'swimEvents',
+            'swimStrokes',
+            'swimGenders',
+            'storeProducts',
+            'meetRoles',
+            'documentProposals',
         ));
 
         return null;
@@ -1155,10 +1198,8 @@ class MeetsController extends AppController
             $wizardData['_fingerprint'] = $fingerprint;
             $cakeSession->write($sessionKey, $wizardData);
             if ($this->request->is(['post', 'put'])) {
-                $this->Flash->error(__(
-                    // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
-                    'This meet was changed somewhere else after you opened it here, so your changes were not saved. It is shown again as it is now; make them again.',
-                ));
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->error(__('This meet was changed somewhere else after you opened it here, so your changes were not saved. It is shown again as it is now; make them again.'));
 
                 return $this->redirect($wizardBase . '/1');
             }
@@ -1347,6 +1388,121 @@ class MeetsController extends AppController
         }
 
         return $json($body);
+    }
+
+    /**
+     * The meet document's reading, while step 1 still holds that document. The wizard's session
+     * outlives a meet left unfinished, so a reading must not follow its document out of the form.
+     *
+     * @param array<string, mixed> $wizardData
+     * @return array<string, mixed>|null
+     */
+    private function documentReading(array $wizardData): ?array
+    {
+        $ai = (array)($wizardData['ai'] ?? []);
+        $s1 = (array)($wizardData['step1'] ?? []);
+        if (!isset($ai['reading'], $ai['dir']) || ($s1['_pkg_dir'] ?? null) !== $ai['dir']) {
+            return null;
+        }
+
+        return (array)$ai['reading'];
+    }
+
+    /**
+     * AJAX: have a model read the meet document step 1 holds (Docs/ai-assistance.md, section 6).
+     *
+     * Called by the page once the document is stored, by the package or its own upload. The
+     * reading is kept with the wizard (`MeetWizard.ai`) for the later steps' proposals; step 1's
+     * values come back for the page to fill blanks with, and offer where a field says otherwise,
+     * the events file's values winning.
+     *
+     * Returns JSON: {ai: off|ok|unavailable, fields, quotes, notes, steps, scanned, dropped, error}.
+     * POST /admin/meet/meets/wizard-read-document
+     */
+    public function wizardReadDocument(): Response
+    {
+        $this->request->allowMethod('post');
+        $this->autoRender = false;
+        $json = fn(array $body): Response => $this->response->withType('application/json')
+            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
+
+        $client = AiClient::fromSettings();
+        if (!$client->isEnabled('extraction')) {
+            return $json(['ai' => 'off']);
+        }
+        [$file, $dir] = $this->packageFromWizard([
+            '_pkg_dir' => (string)$this->request->getData('dir'),
+            '_pkg_file' => (string)$this->request->getData('file'),
+        ]);
+        if ($file === null || $dir === null) {
+            return $json(['ai' => 'unavailable', 'error' => __('That document is not one this page uploaded.')]);
+        }
+        $identity = $this->request->getAttribute('identity');
+        $userId = $identity !== null ? (string)$identity->get('id') : null;
+        if (RequestThrottle::forAi()->hit($this->request, $userId)) {
+            return $json([
+                'ai' => 'unavailable',
+                'error' => __('Too many requests to the model in a short time. Wait a few minutes, then try again.'),
+            ]);
+        }
+
+        $path = WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS . $dir . DS . $file;
+        $task = new MeetDocumentExtraction($client);
+        try {
+            $document = MeetDocumentText::read($path);
+            $pages = $document['scanned'] ? MeetDocumentText::pageImages($path) : [];
+        } catch (RuntimeException $e) {
+            return $json(['ai' => 'unavailable', 'error' => $e->getMessage()]);
+        }
+        $failed = $document['scanned']
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            ? __('The document is a scan, and the model could not read it. It needs a connection whose model reads images.')
+            : __('The model did not read the document. Fill in the steps as usual, or try again later.');
+        try {
+            $text = $document['text'];
+            if ($document['scanned']) {
+                $text = $task->transcribe($pages, $userId);
+                if (mb_strlen($text) < 200) {
+                    return $json(['ai' => 'unavailable', 'error' => $failed]);
+                }
+            }
+            $reading = $task->read($text, $userId);
+        } catch (AiUnavailableException) {
+            return $json(['ai' => 'unavailable', 'error' => $failed]);
+        }
+
+        $session = $this->request->getSession();
+        $wizardData = (array)($session->read('MeetWizard') ?? []);
+        $wizardData['ai'] = [
+            'document' => $file,
+            'dir' => $dir,
+            'scanned' => $document['scanned'],
+            'reading' => $reading,
+            'done' => [],
+        ];
+        $session->write('MeetWizard', $wizardData);
+
+        $locales = $this->viewBuilder()->getVar('configuredLocales') ?? ['en'];
+        $step1 = (new MeetDocumentProposals($reading))->step1($locales);
+        $steps = [];
+        foreach (['sessions' => 2, 'events' => 3, 'limits' => 4, 'fees' => 7] as $part => $step) {
+            if ($reading[$part] !== []) {
+                $steps[] = $step;
+            }
+        }
+
+        return $json([
+            'ai' => 'ok',
+            'fields' => $step1['fields'],
+            'quotes' => $step1['quotes'],
+            'notes' => array_merge(
+                $step1['notes'],
+                array_map(fn(array $n): string => $n['text'] . ' (“' . $n['quote'] . '”)', $reading['notes']),
+            ),
+            'steps' => $steps,
+            'scanned' => $document['scanned'],
+            'dropped' => $reading['dropped'],
+        ]);
     }
 
     /**

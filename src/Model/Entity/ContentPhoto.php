@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  *
@@ -19,7 +18,7 @@ use Cake\ORM\Entity;
  * @property string|null $modified_by
  * @property-read string $url
  */
-class ContentPhoto extends Entity
+class ContentPhoto extends AppEntity
 {
     /**
      * Where to load the image from.

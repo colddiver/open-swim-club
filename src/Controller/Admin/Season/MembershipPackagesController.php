@@ -51,7 +51,10 @@ class MembershipPackagesController extends AppController
      */
     public function view($id = null)
     {
-        $membershipPackage = $this->SeasonMembershipPackages->find('translations')->where(['SeasonMembershipPackages.id' => $id])->contain(['Seasons', 'SeasonMemberships'])->firstOrFail();
+        $membershipPackage = $this->SeasonMembershipPackages->find('translations')
+            ->where(['SeasonMembershipPackages.id' => $id])
+            ->contain(['Seasons', 'SeasonMemberships' => ['Users', 'Seasons']])
+            ->firstOrFail();
 
         $this->set('membershipPackage', $membershipPackage);
         

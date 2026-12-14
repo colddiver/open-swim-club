@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Email;
 
 use App\Controller\AppController;
+use App\Service\Email\CampaignEvents;
 use App\Service\Email\RecipientGroups;
 
 class LogsController extends AppController
@@ -49,6 +50,8 @@ class LogsController extends AppController
             ->where(['EmailLogs.id' => $id])
             ->firstOrFail();
 
-        $this->set(compact('log'));
+        $announced = (new CampaignEvents())->announced($id);
+
+        $this->set(compact('log', 'announced'));
     }
 }

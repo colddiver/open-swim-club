@@ -129,7 +129,7 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
                     // Avoid double-encoding by passing the string through as-is.
                     $lanesJson = is_array($session['lanes'] ?? null)
                         ? json_encode($session['lanes'])
-                        : ($session['lanes'] ?: '[]');
+                        : (($session['lanes'] ?? '') ?: '[]');
                     ?>
                     <input type="hidden" name="sessions[<?= $idx ?>][lanes]" id="lanes-hidden-<?= $idx ?>" value="<?= h($lanesJson) ?>">
                 </div>

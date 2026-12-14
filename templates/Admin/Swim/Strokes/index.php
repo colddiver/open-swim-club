@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Stroke[]|\Cake\Collection\CollectionInterface $strokes
+ * @var \App\Model\Entity\SwimStroke[]|\Cake\Collection\CollectionInterface $strokes
  */
 $this->assign('title', __('Strokes'));
 $fields = [

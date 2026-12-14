@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * UserDuplicateDismissal Entity
@@ -18,7 +17,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\User $user_a
  * @property \App\Model\Entity\User $user_b
  */
-class UserDuplicateDismissal extends Entity
+class UserDuplicateDismissal extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().

@@ -3,9 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
-class ClubCoachSeasonPractice extends Entity
+class ClubCoachSeasonPractice extends AppEntity
 {
     protected array $_accessible = [
         'club_coach_id'     => true,

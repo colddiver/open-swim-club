@@ -39,7 +39,7 @@ $user = $user ?? (isset($tableAlias) ? ${$tableAlias} : null);
     <div class="row">
         <?php if (!empty($genders)): ?>
         <div class="col-md-4">
-            <?= $this->Form->control('gender_id', ['options' => $genders, 'empty' => __('-- Select --'), 'label' => __('Gender')]) ?>
+            <?= $this->Form->control('swim_gender_id', ['options' => $genders, 'empty' => __('-- Select --'), 'label' => __('Gender')]) ?>
         </div>
         <?php endif; ?>
         <div class="col-md-4">

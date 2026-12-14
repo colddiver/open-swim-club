@@ -1,9 +1,9 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Widget $widget
- * @var \App\Model\Entity\WidgetType[] $widgetTypes
- * @var \App\Model\Entity\WidgetTemplate[] $widgetTemplates
+ * @var \App\Model\Entity\CmsWidget $widget
+ * @var \App\Model\Entity\CmsWidgetType[] $widgetTypes
+ * @var \App\Model\Entity\CmsWidgetTemplate[] $widgetTemplates
  * @var string $templatesByTypeJson  JSON map: type_id → [{id, name, description}]
  */
 ?>

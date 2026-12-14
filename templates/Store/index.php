@@ -50,11 +50,12 @@ $this->assign('title', __('Store'));
             $variants = collection($product->store_product_variants ?? [])->filter(fn($v) => (int)$v->quantity > 0)->toList();
             if (empty($variants)) { continue; }
             $photo = $product->store_product_photos[0]->file_path ?? null;
+            $photoAlt = ($product->store_product_photos[0]->alt_text ?? null) ?: $product->name;
         ?>
         <div class="col-sm-6 col-lg-4">
             <div class="card h-100">
                 <?php if ($photo): ?>
-                <img src="<?= h($photo) ?>" class="card-img-top" alt="<?= h($product->name) ?>" style="height:200px;object-fit:contain;background:#f8f9fa">
+                <img src="<?= h($photo) ?>" class="card-img-top" alt="<?= h($photoAlt) ?>" style="height:200px;object-fit:contain;background:#f8f9fa">
                 <?php endif; ?>
                 <div class="card-body d-flex flex-column">
                     <h3 class="h6 card-title"><?= hd($product->name) ?></h3>

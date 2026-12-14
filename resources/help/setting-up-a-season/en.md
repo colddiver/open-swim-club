@@ -57,6 +57,17 @@ per practice time, with its place, its start and end, the practice groups it ser
 and coaching cost. The season total is calculated as you go. This step is what generates the
 individual practices on the calendar when the season is created.
 
+<!-- requires: ai:extraction -->
+With a model connected for reading, step 3 can also **read a pool schedule**: paste the pool's
+lane-rental schedule or choose its file (PDF, Word or text), and a model lists the club's weekly
+bookings in it as practices — day, times, pool, lanes and group — each with the words of the
+schedule it came from. A row whose words are not in the schedule is left out; a pool or group the
+club does not have is named in a note, and its practice comes without it. Check the list, then **Add to the schedule** to put them
+beside the step's own practices, or **Replace the schedule with these**. One-off bookings and
+closures in the schedule are shown as notes, not practices. Only the schedule and the names of the
+club's pools and groups are sent.
+<!-- /requires -->
+
 **4. Membership Fees & Packages.** The packages people actually register for, each bundling fees
 from step 2. A package can be limited to certain practice groups, to a window of availability, or
 to new versus returning swimmers. This is where a coach package with a fee of zero belongs, if
@@ -74,6 +85,37 @@ purchase, or a group order with a deadline. The store can do this any time after
 
 **8. Review & Create.** Everything in one place, with an Edit link back to any step. Nothing is
 written until you confirm here.
+
+## Starting from last season
+
+The wizard's first page asks whether to start blank or from an earlier season. Starting from one
+fills every step with that season's set-up — its fees, its weekly practices, its packages, its
+board and coaches — with the fee and package dates moved by as much as the season's own dates have
+moved. Nothing is created until step 8, so the copy is yours to change.
+
+<!-- requires: ai:extraction -->
+### Describing the changes
+
+With a model connected for reading (see [AI assistance](/help/ai-assistance)), the same page has a
+box under the template: **Describe the changes**. Write how the new season differs, the way you
+would tell the board — *Masters moves to Tuesday and Thursday 6:00 to 7:30; the novice package goes
+up to $260; add a summer package at $120 for the Juniors* — and a model makes those changes to the
+copy before the wizard opens.
+
+You see what it did first: a page lists each change step by step, what the model could not do, and
+any name it used that the club does not have. A group, a pool or a fee type the description names
+must already exist: one the club does not have is left out with a note, never created, and a
+practice whose pool is unknown comes without one, to choose on step 3. The wizard's own checks run
+too, so a new package without its dates is pointed out there. **Discard the changes** puts the plain
+copy back; **Open the wizard** goes on with the changed one, to check step by step and create as
+usual.
+
+The model is sent the season's set-up — names, dates, fees, practices and packages — and the names
+of the club's groups, pools and fee types. **It is never sent the executives and coaches of step 6**,
+nor anything about a member: they are people, not set-up, and they carry over from the earlier
+season unchanged. For the same reason it does not touch coach packages, recurring events or the
+store; say so in the description and the summary lists them as not done, to change by hand.
+<!-- /requires -->
 
 ## Pools, and not creating the same one twice
 

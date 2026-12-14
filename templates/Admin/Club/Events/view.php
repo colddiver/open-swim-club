@@ -1,13 +1,19 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Event $event
+ * @var \App\Model\Entity\ClubEvent $event
+ * @var list<\App\Model\Entity\EmailLog> $announcements Group emails that announced it, newest first.
  */
 $this->assign('title', hd($event->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/events', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
     <div class="d-flex gap-2">
+        <?= $this->Html->link(
+            '<i class="bi bi-envelope"></i> ' . __('Email about this event'),
+            ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add', '?' => ['club_event_id' => $event->id]],
+            ['class' => 'btn btn-outline-primary', 'escape' => false],
+        ) ?>
         <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/events/edit/' . $event->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
         <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/events/delete/' . $event->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this event?')]) ?>
     </div>
@@ -54,16 +60,16 @@ $this->assign('title', hd($event->name ?? ''));
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-6"><?= __('Requires Travel') ?></dt>
-                    <dd class="col-sm-6"><?= ($event->requiresTravel ?? false) ? '<span class="badge text-bg-warning">' . __('Yes') . '</span>' : __('No') ?></dd>
+                    <dd class="col-sm-6"><?= ($event->requires_travel ?? false) ? '<span class="badge text-bg-warning">' . __('Yes') . '</span>' : __('No') ?></dd>
                     <dt class="col-sm-6"><?= __('Tentative') ?></dt>
                     <dd class="col-sm-6"><?= ($event->is_tentative ?? false) ? '<span class="badge text-bg-warning">' . __('Yes') . '</span>' : __('No') ?></dd>
                     <dt class="col-sm-6"><?= __('Submitted') ?></dt>
                     <dd class="col-sm-6"><?= ($event->is_submitted ?? false) ? '<span class="badge text-bg-info">' . __('Yes') . '</span>' : __('No') ?></dd>
                     <dt class="col-sm-6"><?= __('Approved') ?></dt>
                     <dd class="col-sm-6"><?= ($event->is_approved ?? false) ? '<span class="badge text-bg-success">' . __('Yes') . '</span>' : __('No') ?></dd>
-                    <?php if ($event->has('committee')): ?>
+                    <?php if ($event->club_committee): ?>
                     <dt class="col-sm-6"><?= __('Committee') ?></dt>
-                    <dd class="col-sm-6"><?= hd($event->committee->name) ?></dd>
+                    <dd class="col-sm-6"><?= hd($event->club_committee->name) ?></dd>
                     <?php endif; ?>
                 </dl>
             </div>
@@ -81,16 +87,40 @@ $this->assign('title', hd($event->name ?? ''));
     </div>
     <?php endif; ?>
 
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex align-items-center">
+                <span class="fw-semibold"><i class="bi bi-envelope-check me-1"></i><?= __('Announced by email') ?></span>
+                <?= $this->Html->link(__('How this works'), '/help/announcing-club-events', ['class' => 'ms-auto small']) ?>
+            </div>
+            <div class="card-body">
+                <?php if (empty($announcements)): ?>
+                    <p class="text-muted mb-0"><?= __('No group email has announced this event yet. Use Email about this event to write one from it, with the link members use to say they are coming.') ?></p>
+                <?php else: ?>
+                    <ul class="list-unstyled mb-0">
+                    <?php foreach ($announcements as $log): ?>
+                        <li>
+                            <?= $this->Html->link(h($log->subject), ['prefix' => 'Admin/Email', 'controller' => 'Logs', 'action' => 'view', $log->id], ['escape' => false]) ?>
+                            <span class="text-muted">— <?= h($log->sent_at->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT])) ?>,
+                            <?= __n('{0} recipient', '{0} recipients', (int)$log->sent_to_count, (int)$log->sent_to_count) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+
     <?php if (!empty($locationEntity)): ?>
     <div class="col-12">
         <?= $this->element('location_map', ['location' => $locationEntity, 'zoom' => 15, 'height' => '300px']) ?>
     </div>
     <?php endif; ?>
 
-    <?php if (!empty($event->event_participants)): ?>
+    <?php if (!empty($event->club_event_participants)): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('Participants ({0})', count($event->event_participants)) ?></div>
+            <div class="card-header fw-semibold"><?= __('Participants ({0})', count($event->club_event_participants)) ?></div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light"><tr>
@@ -99,9 +129,9 @@ $this->assign('title', hd($event->name ?? ''));
                         <th><?= __('Provides Transport') ?></th>
                     </tr></thead>
                     <tbody>
-                    <?php foreach ($event->event_participants as $ep): ?>
+                    <?php foreach ($event->club_event_participants as $ep): ?>
                     <tr>
-                        <td><?= hd($ep->user_name ?? $ep->user_id) ?></td>
+                        <td><?= $ep->user ? h(trim($ep->user->first_name . ' ' . $ep->user->last_name)) : '—' ?></td>
                         <td><?= $ep->is_needing_transportation ? __('Yes') : __('No') ?></td>
                         <td><?= $ep->is_providing_transportation ? __('Yes') : __('No') ?></td>
                     </tr>

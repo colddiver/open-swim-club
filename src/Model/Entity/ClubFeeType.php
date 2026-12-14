@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -19,10 +18,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $modified_by
  * @property string|null $description
  * @property \App\Model\Entity\ClubFeeSchedule[] $club_fee_schedules
- * @property string $description_en
- * @property string $description_fr
  */
-class ClubFeeType extends Entity
+class ClubFeeType extends AppEntity
 {
     use TranslateTrait;
 

@@ -69,6 +69,21 @@ place.
 Name things for what they are rather than where they are used. `meet-warmup` still means something
 when the carousel is rebuilt; `carousel-3` does not.
 
+### Alt text
+
+Each picture can carry **alt text**, in each language: what it shows, for a visitor whose screen
+reader reads the page aloud. Write what matters on the page — *swimmers lined up behind the blocks
+before the 100 free* — not "image of". When the picture is placed from the editor, its alt text goes
+with it; without one, its name is used.
+
+<!-- requires: ai:drafting -->
+If your club has connected a model for writing that reads images (the connection's **Test** under
+*Admin → Site → AI assistance* says so), the picture's edit page has a **Draft with AI** box: **Write the draft**
+sends the saved picture, scaled down and stripped of everything but its pixels, and fills the alt
+text in every language. It names nobody, even somebody it seems to recognise. Read it against the
+picture, then press Save.
+<!-- /requires -->
+
 ## A note on SVG images
 
 SVG is a vector format — it stays sharp at any size, which makes it ideal for a logo. It is also,

@@ -21,7 +21,7 @@ and their registration wizards, a store, payments, CMS pages and in-app help —
 AdminLTE 4 (admin). Runs in Docker; the same `Dockerfile` builds the dev, CI and shipping images.
 
 **Key dependencies:** `cakedc/users` (authentication, TOTP), `cakephp/migrations`,
-`dereuromark/cakephp-audit-stash`, `stripe/stripe-php`, `symfony/html-sanitizer`,
+`dereuromark/cakephp-audit-stash`, `stripe/stripe-php`, `anthropic-ai/sdk` (AI assistance, optional at run time; `Docs/ai-assistance.md`), `symfony/html-sanitizer`,
 `dompdf`/`mpdf`. First-party plugins live in `plugins/` (`Feedback`, `HereGeocoding`, `Proffer`).
 
 ## Layout
@@ -44,7 +44,7 @@ composer test           # PHPUnit
 composer stan           # PHPStan level 5, with baseline
 composer cs-changed     # phpcs, limited to the lines in your diff
 composer smoke          # bin/cake smoke_test --debug
-composer audit:all      # associations, translations, help coverage, i18n gaps
+composer audit:all      # associations, entity fields, translations, help coverage, i18n gaps
 ```
 
 CakePHP CLI runs inside the app container (`bin/cake migrations migrate`, `cache clear_all`,
@@ -54,9 +54,9 @@ app image, and the rest needs PHP 8.5 and the test database, absent from the hos
 ## Before you push
 
 `bin/check` runs, in order: changed-line coding standard → PHPStan → PHPUnit → a deprecation
-filter → the four audits → `smoke_test --debug`. Cheapest first, so a broken push fails fast.
+filter → the five audits → `smoke_test --debug`. Cheapest first, so a broken push fails fast.
 
-**Test baseline: 781 tests, ~3,905 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 1,146 tests, ~5,470 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -69,7 +69,7 @@ through Proffer's folder field (`Docs/plugin-audit-2026-10.md`). A new plugin go
 `phpstan.neon` and `phpcs.xml` when it arrives.
 
 **Both lint ratchets are deliberate, and they only turn one way.** `phpstan-baseline.neon` holds
-~1,390 findings at level 5; `bin/cs-changed` filters phpcs to your diff because a full run is
+~1,300 findings at level 5; `bin/cs-changed` filters phpcs to your diff because a full run is
 ~5,500 findings across 364 files. Leave the files you touch clean; never run `phpcbf` across the
 codebase.
 
@@ -83,6 +83,7 @@ codebase.
 - **Model docblocks are generated, not hand-kept.** Table and entity `@property`/`@method`
   annotations follow the runtime model (bake's format, CakePHP 5 signatures). After adding a
   column or an association, update them — a stale annotation is how the baseline grew.
+  `audit_entity_fields` fails on an entity `@property` that names nothing real.
 
 ## Conventions
 
@@ -112,6 +113,23 @@ codebase.
   `templates/element/blocks/`; change the markup there, never in stored HTML (the next save in the
   visual editor would replace it). Its wording is in tokens it owns (`cms_tokens.owner`), named by
   id. `Docs/Widgets.md` has the model; `bin/cake cms_adopt_builders` takes older blocks over.
+- **Entity field names:** every app entity extends `App\Model\Entity\AppEntity`. Plugin entities
+  do not (a plugin depends on nothing in `src/`), so only the audit covers them. A name is real when it is a column, an association's property, a
+  translated or virtual field, or has an accessor; `KnownFields` holds that list. Two checks hold
+  the code to it:
+  - **`bin/cake audit_entity_fields`** (in the gate) reads the declarations — `$_accessible`,
+    validators, `@property` lines, the entity's own `$this->get('…')` reads — and every template:
+    property chains on a variable whose `@var` names an entity class (followed through
+    `belongsTo`/`hasOne`), `Form->control()` names inside `Form->create($entity)`, and the columns
+    handed to `List->index()`. A template variable with no `@var` is not checked, so give it one.
+  - **While debug is on**, reading a name that is not real raises a warning saying where, and
+    which real name it probably meant. PHPUnit fails on it, and so does `smoke_test --debug`,
+    which renders every page.
+
+  A value that travels on the entity without being stored — a form's `password_confirm`, a count
+  a query selects alongside each row — is declared in the entity's `TRANSIENT` constant, with a
+  line saying who reads it. A finding in screens set aside on purpose goes in
+  `config/audit_ignore.php`, with the reason.
 - **Schema discovery:** read `src/Model/Table/XxxTable.php` first — `DESCRIBE` omits
   TranslateBehavior fields, which live in `content_translations`. Query the database for data,
   not for schema.
@@ -228,12 +246,23 @@ These each cost a debugging session. They are not hypothetical.
   in the diff), clear the cache, check with `bin/cake i18n_gaps fr`. That command extracts the
   msgids from `src/` and `templates/` itself on every run, so there is no `default.pot` to keep
   up to date: add each new string to `fr/default.po` and the gate tells you which ones you missed.
+  `bin/cake ai_translate_catalogue fr` can draft them, if you have a model connected; it marks
+  each draft `#, fuzzy` and the gate fails on it until you have read it and deleted the flag.
   (A tracked `.pot` used to be hand-appended per commit; strings that were not appended went
   unreported and shipped in English.)
+  The extract skips a `__()` whose string follows a comment inside the call, and so does the gate:
+  put a long sentence on the line with `__(` and its `phpcs:ignore` above the statement.
 - **`$_accessible` drops fields in silence.** A stale whitelist after an FK rename means
   `newEntity()` discards the field, the INSERT goes out without the column and everyone gets a
   bare 500 — a whitelist is not a permission check. Guarded fields (`is_superuser`, `created`)
-  vanish the same way in any script that mass-assigns. Grep the entities after a rename.
+  vanish the same way in any script that mass-assigns. `audit_entity_fields` now fails on a
+  whitelisted name that is not a field; a guarded one is still yours to remember.
+- **A misspelt field name is not an error, anywhere.** Read, it is null, so a card simply never
+  shows (`$event->event_participants`, when the property is `club_event_participants`). Posted,
+  it is dropped, so a checkbox never saves (`requiresTravel`, when the column is
+  `requires_travel`). Both shipped and stayed for years. Two checks now hold every name to the
+  real model (see *Entity field names* under Conventions); renaming a column or an association
+  means running `bin/cake audit_entity_fields` and the smoke test before you push.
 - **`permissions.php` can be stricter than the screen.** SimpleRbac refuses with a 302 to `/`, not
   a 403, so nothing reaches `error.log` and `fetch` parses the home page instead of JSON. When an
   endpoint "does nothing" for one role, compare `permissions.php` against the service the template

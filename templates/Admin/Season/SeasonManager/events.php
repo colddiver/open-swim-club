@@ -5,6 +5,8 @@
  * @var \App\Model\Entity\ClubEvent[]|\Cake\Collection\CollectionInterface $events
  * @var array $eventTypes   id => name
  * @var array $places       id => name
+ * @var list<array<string, mixed>> $announced Club events emails announced for this season, not in the calendar
+ * @var array<string, string> $reasons
  */
 $this->assign('title', __('Events') . ' — ' . hd($season->name));
 $today = date('Y-m-d');
@@ -78,6 +80,18 @@ $backToManager = '/admin/season/season-manager/events/' . $season->id;
                 </table>
             </div>
         </div>
+        <?php if ($announced !== []): ?>
+        <div class="card mt-3 border-warning" id="announced-events">
+            <div class="card-header d-flex align-items-center">
+                <span class="fw-semibold"><?= __('Announced but not in the calendar') ?></span>
+                <?= $this->Html->link(__('All of them'), ['prefix' => 'Admin/Email', 'controller' => 'AnnouncedEvents', 'action' => 'index'], ['class' => 'ms-auto small']) ?>
+            </div>
+            <div class="card-body">
+                <p class="small text-body-secondary"><?= __('Group emails announced these club events for this season, and the calendar does not have them.') ?></p>
+                <?= $this->element('announced_events', ['announced' => $announced, 'reasons' => $reasons, 'back' => $backToManager]) ?>
+            </div>
+        </div>
+        <?php endif; ?>
     </div>
 
     <div class="col-lg-4">

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -19,9 +18,10 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \Cake\I18n\DateTime|null $modified
  * @property string|null $name
  * @property string|null $description
+ * @property string|null $alt_text
  * @property \App\Model\Entity\CmsMediaItemType $cms_media_item_type
  */
-class CmsMediaItem extends Entity
+class CmsMediaItem extends AppEntity
 {
     use TranslateTrait;
 
@@ -29,6 +29,7 @@ class CmsMediaItem extends Entity
         '_translations'         => true,
         'name'                  => true,
         'description'           => true,
+        'alt_text'              => true,
         'cms_media_item_type_id' => true,
         'file_name'             => true,
         'file_path'             => true,

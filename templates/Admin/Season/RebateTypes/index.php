@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\RebateType[]|\Cake\Collection\CollectionInterface $rebateTypes
+ * @var \App\Model\Entity\SeasonRebateType[]|\Cake\Collection\CollectionInterface $rebateTypes
  */
 $this->assign('title', __('Rebate Types'));
 ?>

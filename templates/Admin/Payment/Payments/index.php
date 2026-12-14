@@ -8,7 +8,6 @@ $fields = [
     'user.full_name'   => ['label' => __('Payer'), 'hd' => true, 'sortable' => false, 'link' => true],
     'provider'            => ['label' => __('Handled by'), 'format' => 'provider'],
     'payment_type.name'   => ['label' => __('Type'), 'hd' => true, 'sortable' => false],
-    'season.name'         => ['label' => __('Season'), 'hd' => true, 'sortable' => false],
     'amount'              => ['label' => __('Amount'), 'format' => 'currency'],
     'fee'                 => ['label' => __('Fee'), 'format' => 'currency'],
     'created'             => ['label' => __('Date')],
@@ -22,13 +21,14 @@ $fields = [
         '/admin/payment/payments/reconcile-fees',
         ['class' => 'btn btn-outline-secondary', 'escape' => false],
     ) ?>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Payment'), '/admin/payment/payments/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
 </div>
 <div class="card">
     <div class="card-body p-0">
         <?= $this->List->index('Payments', $fields, $payments, [
             'paginate'    => true,
             'adminPrefix' => true,
+            // A ledger: a payment is recorded where it is taken, never typed in or edited here.
+            'actions'     => ['view', 'delete'],
         ]) ?>
     </div>
 </div>

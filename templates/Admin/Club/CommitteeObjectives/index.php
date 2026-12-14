@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\CommitteeObjective[]|\Cake\Collection\CollectionInterface $committeeObjectives
+ * @var \App\Model\Entity\ClubCommitteeObjective[]|\Cake\Collection\CollectionInterface $committeeObjectives
  */
 $this->assign('title', __('Committee Objectives'));
 $fields = [

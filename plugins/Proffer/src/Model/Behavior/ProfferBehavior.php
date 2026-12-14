@@ -114,6 +114,11 @@ class ProfferBehavior extends Behavior
     public function beforeSave(EventInterface $event, EntityInterface $entity, ArrayObject $options, ?ProfferPathInterface $path = null): void
     {
         foreach ($this->getConfig() as $field => $settings) {
+            // Each upload field is configured with an array; other keys (CakePHP's `className`)
+            // name no field.
+            if (!is_array($settings)) {
+                continue;
+            }
             if ($entity->has($field) && $entity->get($field) instanceof UploadedFileInterface) {
                 if ($entity->get($field)->getError() === UPLOAD_ERR_OK) {
                     $this->process($field, $settings, $entity, $path);

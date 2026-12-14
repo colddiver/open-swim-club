@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Model\Entity\KnownFields;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
@@ -124,8 +125,13 @@ class SmokeTestCommand extends Command
             foreach ($this->deprecations as $message) {
                 $io->err('  deprecated: ' . $message);
             }
+            foreach (array_keys($this->unknownFields) as $message) {
+                $io->err('  unknown field: ' . $message);
+            }
 
-            return $r['status'] >= 500 || $r['status'] === 0 ? static::CODE_ERROR : static::CODE_SUCCESS;
+            $failed = $r['status'] >= 500 || $r['status'] === 0 || $this->unknownFields;
+
+            return $failed ? static::CODE_ERROR : static::CODE_SUCCESS;
         }
 
         $targets = $this->discover();
@@ -152,6 +158,7 @@ class SmokeTestCommand extends Command
             $payload = json_encode([
                 'results' => $out,
                 'deprecations' => array_values($this->deprecations),
+                'unknown_fields' => array_keys($this->unknownFields),
             ]);
             if ($args->getOption('out-file')) {
                 file_put_contents((string)$args->getOption('out-file'), $payload);
@@ -185,6 +192,7 @@ class SmokeTestCommand extends Command
         $chunk = $debug ? self::CHUNK_DEBUG : self::CHUNK;
         $results = [];
         $deprecations = [];
+        $unknownFields = [];
 
         for ($offset = 0; $offset < $total; $offset += $chunk) {
             $slice = tempnam(sys_get_temp_dir(), 'smoke_');
@@ -197,6 +205,9 @@ class SmokeTestCommand extends Command
             if (is_array($decoded) && isset($decoded['results'])) {
                 foreach ((array)($decoded['deprecations'] ?? []) as $message) {
                     $deprecations[$message] = true;
+                }
+                foreach ((array)($decoded['unknown_fields'] ?? []) as $message) {
+                    $unknownFields[$message] = true;
                 }
                 $decoded = $decoded['results'];
             }
@@ -266,11 +277,28 @@ class SmokeTestCommand extends Command
             $io->err('These do not change the status code, which is why they can ship unnoticed.');
         }
 
-        if (!$failures && !$drift && !$deprecations) {
+        $ignored = AuditEntityFieldsCommand::ignored();
+        $unknownFields = array_filter(
+            $unknownFields,
+            fn(string $message) => !AuditEntityFieldsCommand::isIgnored($message, $ignored),
+            ARRAY_FILTER_USE_KEY,
+        );
+        if ($unknownFields) {
+            ksort($unknownFields);
+            $io->err('');
+            $io->err(count($unknownFields) . ' read(s) of an entity field that does not exist:');
+            foreach (array_keys($unknownFields) as $message) {
+                $io->err('  ' . $message);
+            }
+            $io->err('');
+            $io->err('Each reads as null, so the page leaves something out without an error.');
+        }
+
+        if (!$failures && !$drift && !$deprecations && !$unknownFields) {
             $io->success(sprintf('All %d actions responded without a server error.', count($results)));
         }
 
-        return $failures || $drift || $deprecations ? static::CODE_ERROR : static::CODE_SUCCESS;
+        return $failures || $drift || $deprecations || $unknownFields ? static::CODE_ERROR : static::CODE_SUCCESS;
     }
 
     private function line(array $r): string
@@ -286,6 +314,13 @@ class SmokeTestCommand extends Command
      * @var array<string, string>
      */
     private array $deprecations = [];
+
+    /**
+     * Reads of fields that do not exist, keyed by the message: file, line, entity and name.
+     *
+     * @var array<string, true>
+     */
+    private array $unknownFields = [];
 
     /**
      * Watch for deprecation notices.
@@ -311,6 +346,11 @@ class SmokeTestCommand extends Command
                     // first line is the finding; the rest is the same boilerplate each time.
                     $lines = explode("\n", trim($message));
                     $this->deprecations[$lines[0]] = trim($lines[0] . ' ' . ($lines[1] ?? ''));
+                }
+                // A read of a field the entity's table does not have: a misspelt property that
+                // would have rendered as nothing (see KnownFields).
+                if ($code === E_USER_WARNING && str_starts_with($message, KnownFields::WARNING)) {
+                    $this->unknownFields[substr($message, strlen(KnownFields::WARNING) + 1)] = true;
                 }
 
                 // Never handled here: returning false hands the error straight back to whatever

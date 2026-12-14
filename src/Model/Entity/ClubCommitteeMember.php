@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\TableRegistry;
 use Cake\Core\Configure;
 
@@ -22,9 +21,8 @@ use Cake\Core\Configure;
  * @property \App\Model\Entity\Season $season
  * @property \App\Model\Entity\ClubCommittee $club_committee
  * @property \App\Model\Entity\User $user
- * @property int $committee_id
  */
-class ClubCommitteeMember extends Entity
+class ClubCommitteeMember extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().
@@ -49,7 +47,6 @@ class ClubCommitteeMember extends Entity
         'modified' => false,
         'modified_by' => false,
         'season' => true,
-        'committee' => true,
         'user' => true,
     ];
 
@@ -64,7 +61,7 @@ class ClubCommitteeMember extends Entity
     {
         $t = TableRegistry::getTableLocator()->get('ClubCommittees');
         //get row property
-        $v = $this->get('committee_id');
+        $v = $this->get('club_committee_id');
         //if not empty, get fk row, return name
         if(!empty($v))
             return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->name ?? '';

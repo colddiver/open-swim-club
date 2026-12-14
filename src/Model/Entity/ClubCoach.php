@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 use Cake\Core\Configure;
@@ -30,13 +29,10 @@ use Cake\Core\Configure;
  * @property \App\Model\Entity\Season $season
  * @property \App\Model\Entity\ClubCoachRole $club_coach_role
  * @property \App\Model\Entity\SeasonPractice[] $season_practices
- * @property bool|null $is_facility_pass_provided
- * @property string|null $biography_en
- * @property string|null $biography_fr
  * @property \App\Model\Entity\User $createdBy
  * @property \App\Model\Entity\User $modifiedBy
  */
-class ClubCoach extends Entity
+class ClubCoach extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -68,7 +64,6 @@ class ClubCoach extends Entity
         'modifiedBy' => true,
         'user' => true,
         'season' => true,
-        'practices' => true,
     ];
 
     protected array $_virtual = [
@@ -95,9 +90,10 @@ class ClubCoach extends Entity
         //get row property
         $v = $this->get('user_id');
         //if not empty, get fk row, return name
-        if(!empty($v))
-            return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->FullName ?? '';
-    else
-            return "";
+        if (empty($v)) {
+            return '';
+        }
+
+        return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->get('full_name') ?? '';
     }
 }

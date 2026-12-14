@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -17,7 +16,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $title
  * @property string|null $body
  */
-class ClubBylawDoc extends Entity
+class ClubBylawDoc extends AppEntity
 {
     use TranslateTrait;
 

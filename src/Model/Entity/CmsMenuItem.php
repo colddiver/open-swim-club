@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -28,7 +27,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\CmsMenuItem $parent_item
  * @property \App\Model\Entity\CmsMenuItem[] $child_items
  */
-class CmsMenuItem extends Entity
+class CmsMenuItem extends AppEntity
 {
     use TranslateTrait;
 

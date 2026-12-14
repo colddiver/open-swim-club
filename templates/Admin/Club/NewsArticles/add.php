@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\News $news
+ * @var \App\Model\Entity\ClubNewsArticle $news
  * @var array $seasons
  */
 $this->assign('title', __('New Article'));

@@ -34,6 +34,14 @@ use DateTimeInterface;
  * Registrations nobody finished are not entries at all and are listed separately. An event the
  * meet has no number for cannot be named in the file, so its entries are left out with a warning:
  * the number is the host's, and comes from their meet events file.
+ *
+ * **Who goes in is chosen.** Once the file is submitted the club owes the host for every swimmer
+ * in it, paid or not, and a host rarely refunds an entry after its deadline. So each swimmer who
+ * could go in is a choice with the state of their payment: those who have paid, or have nothing
+ * to pay, are in unless left out; those who still owe the club, or were refunded, are out unless
+ * put in. plan() without a selection makes that default; plan($include) makes the file the
+ * administrator ticked. Before the choice existed, every confirmed registration went in, owing or
+ * not.
  */
 final class ClubEntryExport
 {
@@ -43,6 +51,15 @@ final class ClubEntryExport
     public const TEAM_CODE_SETTING = 'meet_entries_team_code';
 
     public const NO_ID = 'no_id';
+
+    /** A swimmer's payment, for the choice of who goes in (see the class comment). */
+    public const PAID = 'paid';
+    public const FREE = 'free';
+    public const OWING = 'owing';
+    public const REFUNDED = 'refunded';
+
+    /** The states a swimmer is in the file by default. */
+    public const IN_BY_DEFAULT = [self::PAID, self::FREE];
     public const NO_BIRTH_DATE = 'no_birth_date';
     public const NO_GENDER = 'no_gender';
 
@@ -53,7 +70,12 @@ final class ClubEntryExport
     private const STROKE = ['FR' => 1, 'BK' => 2, 'BR' => 3, 'FL' => 4, 'IM' => 5];
     private const RELAY_STROKE = ['FR' => 6, 'MR' => 7, 'IM' => 7];
 
-    private ?array $plan = null;
+    /**
+     * Plans made, by selection.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private array $plans = [];
 
     public function __construct(private readonly Meet $meet)
     {
@@ -75,8 +97,12 @@ final class ClubEntryExport
     /**
      * What the file will hold and what it will leave out.
      *
-     * `swimmers`, `entries` and `relays` are in the shapes Sd3EntryFile::build() describes.
+     * `swimmers`, `entries` and `relays` are in the shapes Sd3EntryFile::build() describes, and
+     * hold only the swimmers chosen. `choices` is every swimmer who could be in the file, chosen or
+     * not, with their payment; `included` the meet swimmer ids chosen.
      *
+     * @param list<string>|null $include Meet swimmer ids to put in the file; null for the default:
+     *   everyone who has paid or has nothing to pay. An id that is not a choice is ignored.
      * @return array{
      *     swimmers: array<string, array<string, mixed>>,
      *     entries: list<array<string, mixed>>,
@@ -86,12 +112,15 @@ final class ClubEntryExport
      *     droppedRelays: list<string>,
      *     unnumbered: list<string>,
      *     noTime: int,
+     *     choices: list<array{swimmer: \App\Model\Entity\MeetSwimmer, state: string, owed: float, events: int, byClub: bool}>,
+     *     included: list<string>,
      * }
      */
-    public function plan(): array
+    public function plan(?array $include = null): array
     {
-        if ($this->plan !== null) {
-            return $this->plan;
+        $key = $include === null ? '' : implode(',', $include);
+        if (isset($this->plans[$key])) {
+            return $this->plans[$key];
         }
 
         $strokes = $this->fetchTable('SwimStrokes')->codesById();
@@ -125,6 +154,8 @@ final class ClubEntryExport
         $incomplete = [];
         $unnumbered = [];
         $noTime = 0;
+        $choices = [];
+        $included = [];
 
         foreach ($swimmerRows as $swimmer) {
             assert($swimmer instanceof MeetSwimmer);
@@ -157,6 +188,28 @@ final class ClubEntryExport
                 continue;
             }
 
+            $events = [];
+            foreach ($confirmed as $registration) {
+                foreach ($registration->meet_registration_events ?? [] as $regEvent) {
+                    $events[(int)$regEvent->meet_session_event_id] = true;
+                }
+            }
+            [$state, $owed] = self::payment($confirmed);
+            $choices[] = [
+                'swimmer' => $swimmer,
+                'state' => $state,
+                'owed' => $owed,
+                'events' => count($events),
+                'byClub' => array_filter($confirmed, fn($r): bool => AdminEntries::isClubs($r)) !== [],
+            ];
+            $chosen = $include === null
+                ? in_array($state, self::IN_BY_DEFAULT, true)
+                : in_array((string)$swimmer->id, $include, true);
+            if (!$chosen) {
+                continue;
+            }
+            $included[] = (string)$swimmer->id;
+
             $swimmers[$swimmer->id] = [
                 'last' => (string)$swimmer->last_name,
                 'first' => (string)$swimmer->first_name,
@@ -166,8 +219,14 @@ final class ClubEntryExport
                 'age' => $this->ageOf($swimmer->date_of_birth),
             ];
 
+            // An event entered twice -- by the member and by the club -- is one entry.
+            $entered = [];
             foreach ($confirmed as $registration) {
                 foreach ($registration->meet_registration_events ?? [] as $regEvent) {
+                    if (isset($entered[(int)$regEvent->meet_session_event_id])) {
+                        continue;
+                    }
+                    $entered[(int)$regEvent->meet_session_event_id] = true;
                     $sessionEvent = $regEvent->meet_session_event;
                     $definition = $sessionEvent?->swim_event?->swim_event_definition;
                     if ($sessionEvent === null || $definition === null || $definition->is_relay) {
@@ -203,7 +262,7 @@ final class ClubEntryExport
         );
         [$relays, $droppedRelays] = $this->relays($swimmers, $strokes, $unnumbered);
 
-        return $this->plan = [
+        return $this->plans[$key] = [
             'swimmers' => $swimmers,
             'entries' => $entries,
             'relays' => $relays,
@@ -212,7 +271,40 @@ final class ClubEntryExport
             'droppedRelays' => $droppedRelays,
             'unnumbered' => array_values($unnumbered),
             'noTime' => $noTime,
+            'choices' => $choices,
+            'included' => $included,
         ];
+    }
+
+    /**
+     * Where a swimmer's confirmed registrations leave their payment, and what they still owe.
+     *
+     * Owing wins over the rest: a member who paid for their own events but not for those the club
+     * added still owes the club.
+     *
+     * @param array<\Cake\Datasource\EntityInterface> $registrations Confirmed registrations.
+     * @return array{0: string, 1: float}
+     */
+    public static function payment(array $registrations): array
+    {
+        $owed = 0.0;
+        $states = [];
+        foreach ($registrations as $registration) {
+            $status = (string)$registration->get('payment_status');
+            $amount = (float)$registration->get('total_amount');
+            if (in_array($status, ['pending', 'failed'], true) && $amount > 0) {
+                $owed += $amount;
+            }
+            $states[$status] = true;
+        }
+        if ($owed > 0) {
+            return [self::OWING, round($owed, 2)];
+        }
+        if (isset($states['refunded'])) {
+            return [self::REFUNDED, 0.0];
+        }
+
+        return [isset($states['paid']) ? self::PAID : self::FREE, 0.0];
     }
 
     /**
@@ -220,10 +312,12 @@ final class ClubEntryExport
      *
      * @param array{code: string, name: string, short: string} $team
      * @param array{name: string, phone: string} $contact
+     * @param \DateTimeInterface|null $now When the file is made.
+     * @param list<string>|null $include The swimmers chosen (see plan()).
      */
-    public function file(array $team, array $contact, ?DateTimeInterface $now = null): string
+    public function file(array $team, array $contact, ?DateTimeInterface $now = null, ?array $include = null): string
     {
-        $plan = $this->plan();
+        $plan = $this->plan($include);
         $start = $this->meet->start_datetime ?? new DateTime();
 
         return Sd3EntryFile::build(

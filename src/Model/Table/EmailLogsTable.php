@@ -11,6 +11,7 @@ use Cake\Validation\Validator;
  *
  * @property \App\Model\Table\EmailTemplatesTable&\Cake\ORM\Association\BelongsTo $EmailTemplates
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $SentBy
+ * @property \App\Model\Table\EmailLogClubEventsTable&\Cake\ORM\Association\HasMany $EmailLogClubEvents
  * @method \App\Model\Entity\EmailLog newEmptyEntity()
  * @method \App\Model\Entity\EmailLog newEntity(array $data, array $options = [])
  * @method array<\App\Model\Entity\EmailLog> newEntities(array $data, array $options = [])
@@ -47,6 +48,12 @@ class EmailLogsTable extends Table
             'foreignKey'   => 'sent_by',
             'propertyName' => 'sent_by_user',
             'joinType'     => 'LEFT',
+        ]);
+
+        // The club events a group email announced.
+        $this->hasMany('EmailLogClubEvents', [
+            'foreignKey' => 'email_log_id',
+            'dependent'  => true,
         ]);
     }
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\LiabilityWaiver $liabilityWaiver
+ * @var \App\Model\Entity\ClubLiabilityWaiver $liabilityWaiver
  */
 $this->assign('title', __('Liability Waiver') . ' #' . $liabilityWaiver->id);
 ?>

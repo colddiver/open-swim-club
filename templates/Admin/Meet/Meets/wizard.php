@@ -11,6 +11,7 @@
  * @var \Cake\ORM\ResultSet $meetEvents
  * @var \Cake\Collection\CollectionInterface $strokes
  * @var string $wizardBase
+ * @var array<string, mixed>|null $documentProposals What the meet document proposes for this step
  */
 $this->assign('title', __('New Meet — Setup Wizard'));
 
@@ -77,6 +78,9 @@ $skipExternalIndivual = [2, 3, 4, 6, 8];
         <?= __('Step {0}: {1}', $step, h($stepTitles[$step])) ?>
     </div>
     <div class="card-body">
+        <?php if (!empty($documentProposals)): ?>
+        <?= $this->element('meet_wizard/document_proposals', ['proposals' => $documentProposals, 'step' => $step]) ?>
+        <?php endif; ?>
         <?= $this->element("meet_wizard/step{$step}", compact(
             'wizardData', 'swimCourses', 'places', 'placesWithLanes', 'swimEvents',
             'swimStrokes', 'swimGenders',

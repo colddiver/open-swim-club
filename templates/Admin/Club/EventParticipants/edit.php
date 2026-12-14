@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\EventParticipant $eventParticipant
+ * @var \App\Model\Entity\ClubEventParticipant $eventParticipant
  * @var array $users
  * @var array $events
  */
@@ -17,7 +17,7 @@ $this->assign('title', __('Edit Meet Entry') . ' #' . $eventParticipant->id);
             <div class="card-header fw-semibold"><?= __('Entry Details') ?></div>
             <div class="card-body">
                 <?= $this->element('user_autocomplete', ['name' => 'user_id', 'users' => $users, 'selId' => $eventParticipant->user_id ?? '', 'label' => __('Participant'), 'required' => true]) ?>
-                <?= $this->Form->control('event_id', ['options' => $events, 'empty' => __('-- Select Event --'), 'label' => __('Event'), 'required' => true]) ?>
+                <?= $this->Form->control('club_event_id', ['options' => $events, 'empty' => __('-- Select Event --'), 'label' => __('Event'), 'required' => true]) ?>
                 <div class="row g-2">
                     <div class="col-6">
                         <?= $this->Form->control('is_needing_transportation', ['type' => 'checkbox', 'label' => __('Needs Transportation')]) ?>

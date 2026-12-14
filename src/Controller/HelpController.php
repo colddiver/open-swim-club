@@ -61,7 +61,11 @@ class HelpController extends AppController
     public function view(string $slug): void
     {
         $topic = HelpTopics::find($slug);
-        if ($topic === null || !HelpTopics::mayRead($this->request->getAttribute('identity'), $topic['audience'])) {
+        if (
+            $topic === null
+            || !HelpTopics::mayRead($this->request->getAttribute('identity'), $topic['audience'])
+            || !HelpTopics::applies($topic['requires'])
+        ) {
             throw new NotFoundException();
         }
 

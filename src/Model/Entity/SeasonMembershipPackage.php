@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -33,13 +32,8 @@ use Cake\ORM\TableRegistry;
  * @property \App\Model\Entity\SeasonMembershipPackageFee[] $season_membership_package_fees
  * @property \App\Model\Entity\ClubFeeSchedule[] $club_fee_schedules
  * @property \App\Model\Entity\ClubPracticeGroup[] $club_practice_groups
- * @property string $name_en
- * @property string $name_fr
- * @property string $description_en
- * @property string $description_fr
- * @property float $cost
  */
-class SeasonMembershipPackage extends Entity
+class SeasonMembershipPackage extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -62,7 +56,6 @@ class SeasonMembershipPackage extends Entity
         // means the whole season -- see App\Lib\PackageValidity.
         'validity_start_date' => true,
         'validity_end_date'   => true,
-        'cost' => true,
         'fee' => true,
         'expiry_date' => true,
         'is_for_new_swimmers' => true,
@@ -74,7 +67,6 @@ class SeasonMembershipPackage extends Entity
         'modified' => false,
         'modified_by' => false,
         'season' => true,
-        'memberships' => true,
         'season_membership_package_fees' => true,
         'club_fee_schedules' => true,
     ];

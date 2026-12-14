@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * EmailLog Entity
@@ -25,8 +24,9 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $created
  * @property \App\Model\Entity\EmailTemplate $email_template
  * @property \App\Model\Entity\User $sent_by_user
+ * @property \App\Model\Entity\EmailLogClubEvent[] $email_log_club_events
  */
-class EmailLog extends Entity
+class EmailLog extends AppEntity
 {
     protected array $_accessible = [
         'email_template_id' => true,

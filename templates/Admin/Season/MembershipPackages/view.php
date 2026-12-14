@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\MembershipPackage $membershipPackage
+ * @var \App\Model\Entity\SeasonMembershipPackage $membershipPackage
  */
 $this->assign('title', hd($membershipPackage->name ?? ''));
 ?>
@@ -61,10 +61,10 @@ $this->assign('title', hd($membershipPackage->name ?? ''));
             </div>
         </div>
     </div>
-    <?php if (!empty($membershipPackage->memberships)): ?>
+    <?php if (!empty($membershipPackage->season_memberships)): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('SeasonMemberships') ?> <span class="badge text-bg-secondary"><?= count($membershipPackage->memberships) ?></span></div>
+            <div class="card-header fw-semibold"><?= __('SeasonMemberships') ?> <span class="badge text-bg-secondary"><?= count($membershipPackage->season_memberships) ?></span></div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light">
@@ -76,7 +76,7 @@ $this->assign('title', hd($membershipPackage->name ?? ''));
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($membershipPackage->memberships as $m): ?>
+                        <?php foreach ($membershipPackage->season_memberships as $m): ?>
                         <tr>
                             <td><?= hd($m->user->full_name ?? '—') ?></td>
                             <td><?= hd($m->season->name ?? '—') ?></td>

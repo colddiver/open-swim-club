@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -18,10 +17,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $modified_by
  * @property string|null $name
  * @property \App\Model\Entity\Payment[] $payments
- * @property string $name_en
- * @property string $name_fr
  */
-class PaymentType extends Entity
+class PaymentType extends AppEntity
 {
     use TranslateTrait;
     /**

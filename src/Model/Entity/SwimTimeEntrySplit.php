@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SwimTimeEntrySplit Entity
@@ -15,7 +14,7 @@ use Cake\ORM\Entity;
  * @property int $cumulative_time
  * @property \App\Model\Entity\SwimTimeEntry $swim_time_entry
  */
-class SwimTimeEntrySplit extends Entity
+class SwimTimeEntrySplit extends AppEntity
 {
     protected array $_accessible = [
         'swim_time_entry_id' => true,

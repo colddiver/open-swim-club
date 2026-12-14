@@ -5,6 +5,8 @@
  * @var \Cake\Collection\CollectionInterface $places
  * @var array $practiceGroups Array of ClubPracticeGroup entities
  * @var bool  $editMode
+ * @var bool  $readsSchedule Whether a model is connected to read a pool's schedule.
+ * @var array|null $scheduleProposals What the last schedule read proposes (SeasonWizardSchedule).
  */
 $editMode              = $editMode ?? false;
 $totalPracticeCount    = $totalPracticeCount ?? 0;
@@ -39,6 +41,9 @@ foreach ($dayNames as $dow => $label) {
     $slotCounts[$dow] = count(($savedDays[$dow]['slots'] ?? []));
 }
 ?>
+<?php if (!$editMode && ($readsSchedule ?? false)): ?>
+<?= $this->element('season_wizard/schedule_reader', ['scheduleProposals' => $scheduleProposals ?? null]) ?>
+<?php endif; ?>
 <?= $this->Form->create(null, ['url' => ($wizardBase ?? '/seasons/wizard') . '/' . ($wizardStep ?? 3), 'id' => 'wizard-step3']) ?>
 
 <div class="alert alert-info" role="note">
@@ -890,7 +895,8 @@ foreach ($dayNames as $dow => $label) {
 
     document.getElementById('wizard-step3').addEventListener('submit', function (e) {
         var action = document.getElementById('wizard-action').value;
-        if (action === 'back') return; // skip validation when going back
+        // Skip validation when going back, and for the pool schedule's buttons, which stay on the step.
+        if (action === 'back' || action.indexOf('ai_') === 0) return;
         if (!validateStep3()) { e.preventDefault(); }
     });
 

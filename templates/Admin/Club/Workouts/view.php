@@ -26,11 +26,9 @@ if (!empty($workout->workout_json)) {
                 <dl class="row mb-0">
                     <dt class="col-sm-5"><?= __('Type') ?></dt>
                     <dd class="col-sm-7">
-                        <?= $workout->has('club_workout_type')
+                        <?= $workout->club_workout_type
                             ? $this->Html->link(hd($workout->club_workout_type->name ?? ''), '/admin/club/workout-types/view/' . $workout->club_workout_type->id, ['escape' => false])
-                            : ($workout->has('workout_type')
-                                ? $this->Html->link(hd($workout->workout_type->name ?? ''), '/admin/club/workout-types/view/' . $workout->workout_type->id, ['escape' => false])
-                                : '—') ?>
+                            : '—' ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('Distance') ?></dt>
                     <dd class="col-sm-7"><?= h($workout->distance) ?> m</dd>
@@ -56,10 +54,10 @@ if (!empty($workout->workout_json)) {
     </div>
     <?php endif; ?>
 
-    <?php if (!empty($workout->practices)): ?>
+    <?php if (!empty($workout->season_practices)): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('Practices ({0})', count($workout->practices)) ?></div>
+            <div class="card-header fw-semibold"><?= __('Practices ({0})', count($workout->season_practices)) ?></div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light"><tr>
@@ -67,10 +65,10 @@ if (!empty($workout->workout_json)) {
                         <th><?= __('Start Time') ?></th>
                     </tr></thead>
                     <tbody>
-                    <?php foreach ($workout->practices as $p): ?>
+                    <?php foreach ($workout->season_practices as $p): ?>
                     <tr>
-                        <td><?= h($p->date ?? '—') ?></td>
-                        <td><?= h($p->start_time ?? '—') ?></td>
+                        <td><?= h($p->date?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '—') ?></td>
+                        <td><?= h($p->start_time?->i18nFormat(\IntlDateFormatter::SHORT) ?? '—') ?></td>
                     </tr>
                     <?php endforeach; ?>
                     </tbody>

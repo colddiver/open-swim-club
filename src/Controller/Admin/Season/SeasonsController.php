@@ -5,12 +5,24 @@ namespace App\Controller\Admin\Season;
 
 use App\Controller\AppController;
 use App\Model\Table\SeasonsTable;
+use App\Service\Ai\AiClient;
+use App\Service\Ai\AiSettings;
+use App\Service\Ai\AiUnavailableException;
+use App\Service\Ai\DocumentInput;
+use App\Service\Ai\Task\PoolScheduleExtraction;
+use App\Service\Ai\Task\SeasonDescription;
 use App\Service\Cms\VisualBlocks;
 use App\Service\Email\EmailDispatcher;
+use App\Service\RequestThrottle;
+use App\Service\Season\SeasonDocument;
+use App\Service\Season\SeasonWizardValidator;
 use Cake\Core\Configure;
 use Cake\Database\Expression\IdentifierExpression;
+use Cake\Http\Response;
 use Cake\Log\Log;
 use DateTime;
+use DateTimeImmutable;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -287,18 +299,31 @@ class SeasonsController extends AppController
                 $newEnd     = (string)($data['end_date'] ?? '');
 
                 if (!$templateId || !$newStart || !$newEnd) {
-                    $this->Flash->error(__('Please choose a template season and enter the new season start and end dates.'));
+                    $this->Flash->error(
+                        __('Please choose a template season and enter the new season start and end dates.'),
+                    );
                 } elseif ($newEnd < $newStart) {
                     $this->Flash->error(__('The end date must be on or after the start date.'));
                 } else {
-                    $session->write('SeasonWizard', $this->_loadSeasonAsTemplate($templateId, $newStart, $newEnd));
-                    $this->Flash->success(__('Season pre-filled from the selected template. Review each step before creating.'));
+                    $wizard = $this->_loadSeasonAsTemplate($templateId, $newStart, $newEnd);
+                    $session->delete('SeasonWizardDescribed');
+                    $session->delete('SeasonWizardSchedule');
+                    $description = trim((string)($data['description'] ?? ''));
+                    if ($description !== '' && $this->describes()) {
+                        return $this->draftFromDescription($wizard, $description, $templateId);
+                    }
+                    $session->write('SeasonWizard', $wizard);
+                    $this->Flash->success(
+                        __('Season pre-filled from the selected template. Review each step before creating.'),
+                    );
 
                     return $this->redirect('/admin/season/seasons/wizard/1');
                 }
             } else {
                 // Start blank — clear any half-finished wizard state.
                 $session->delete('SeasonWizard');
+                $session->delete('SeasonWizardDescribed');
+                $session->delete('SeasonWizardSchedule');
 
                 return $this->redirect('/admin/season/seasons/wizard/1');
             }
@@ -312,9 +337,207 @@ class SeasonsController extends AppController
             ->toArray();
 
         $this->set(compact('seasons'));
+        $this->set('describes', $this->describes());
         $this->set('title', __('New Season'));
 
         return null;
+    }
+
+    /**
+     * What a description changed in the template, step by step, before the wizard opens
+     * (Docs/ai-assistance.md, section 7.1). Discard puts the template back as it was.
+     */
+    public function described(): ?Response
+    {
+        $session = $this->request->getSession();
+        $described = $session->read('SeasonWizardDescribed');
+        if (!is_array($described)) {
+            return $this->redirect('/admin/season/seasons/start');
+        }
+        if ($this->request->is('post')) {
+            if ($this->request->getData('discard')) {
+                $session->write('SeasonWizard', $described['template']);
+                $session->delete('SeasonWizardDescribed');
+                $this->Flash->success(
+                    __('The description’s changes were discarded; the wizard holds the template as it was.'),
+                );
+            }
+
+            return $this->redirect('/admin/season/seasons/wizard/1');
+        }
+        $this->set('described', $described);
+        $this->set('title', __('New Season'));
+
+        return null;
+    }
+
+    /**
+     * Read a pool's lane-rental schedule into proposed step 3 practices (Docs/ai-assistance.md,
+     * section 7.2): pasted text, or a PDF, Word or text file. The proposals are kept for step 3 to
+     * show, and nothing changes until the person adds them.
+     */
+    public function wizardReadSchedule(): Response
+    {
+        $this->request->allowMethod(['post']);
+        $json = fn(array $data): Response => $this->response->withType('application/json')
+            ->withStringBody((string)json_encode($data));
+        if (!$this->describes()) {
+            return $json(['ai' => 'off']);
+        }
+        $identity = $this->request->getAttribute('identity');
+        $userId = $identity !== null ? (string)$identity->get('id') : null;
+        try {
+            $text = DocumentInput::text($this->request, __('Paste the schedule’s text, or choose its file.'));
+        } catch (RuntimeException $e) {
+            return $json(['ai' => 'unavailable', 'error' => $e->getMessage()]);
+        }
+        if (RequestThrottle::forAi()->hit($this->request, $userId)) {
+            return $json([
+                'ai' => 'unavailable',
+                'error' => __('Too many requests to the model in a short time. Wait a few minutes, then try again.'),
+            ]);
+        }
+        $session = $this->request->getSession();
+        $document = $this->seasonDocument((array)($session->read('SeasonWizard') ?? []));
+        $catalogue = $document->catalogue();
+        try {
+            $reading = (new PoolScheduleExtraction(AiClient::fromSettings()))->read(
+                $text,
+                ['places' => $catalogue['places'], 'practice_groups' => $catalogue['practice_groups']],
+                $userId,
+            );
+        } catch (AiUnavailableException) {
+            return $json([
+                'ai' => 'unavailable',
+                'error' => __('The model did not read the schedule. Enter the practices as usual, or try again later.'),
+            ]);
+        }
+        $session->write('SeasonWizardSchedule', [
+            'proposal' => $document->proposedSlots($reading['rows']),
+            'notes' => $reading['notes'],
+            'dropped' => $reading['dropped'],
+        ]);
+
+        return $json(['ai' => 'ok', 'rows' => count($reading['rows'])]);
+    }
+
+    /**
+     * Whether a model is connected to read a description of the season.
+     */
+    private function describes(): bool
+    {
+        return AiSettings::load()->isEnabled('extraction');
+    }
+
+    /**
+     * Have the model change the template as the description says, resolve and check what it
+     * returns, and show the changes. On failure the template is used as it is.
+     *
+     * @param array<string, mixed> $template
+     */
+    private function draftFromDescription(array $template, string $description, int $templateId): Response
+    {
+        $session = $this->request->getSession();
+        $identity = $this->request->getAttribute('identity');
+        $userId = $identity !== null ? (string)$identity->get('id') : null;
+        $locales = (array)Configure::read('App.configuredLocales', ['en']);
+        $document = $this->seasonDocument($template);
+        $before = $document->read($template);
+        $templateName = (string)$this->Seasons->get($templateId)->get('name');
+        $session->write('SeasonWizard', $template);
+        try {
+            if (RequestThrottle::forAi()->hit($this->request, $userId)) {
+                throw new AiUnavailableException(__('Too many requests to the model in a short time.'));
+            }
+            $draft = (new SeasonDescription(AiClient::fromSettings()))->draft(
+                $before,
+                $document->catalogue(),
+                $description,
+                ['start' => (string)$template['step1']['start_date'], 'end' => (string)$template['step1']['end_date'],
+                    'template' => $templateName],
+                $locales,
+                $userId,
+            );
+        } catch (AiUnavailableException $e) {
+            Log::warning('Season description not read: ' . $e->getMessage());
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $this->Flash->warning(__('The model did not read the description, so the season is the template as it was. Make the changes in the wizard, or start again later.'));
+
+            return $this->redirect('/admin/season/seasons/wizard/1');
+        }
+
+        $applied = $document->apply($draft['season'], $template);
+        $wizard = $applied['wizard'];
+        $session->write('SeasonWizard', $wizard);
+        $session->write('SeasonWizardDescribed', [
+            'description' => $description,
+            'summary' => $document->changes($before, $document->read($wizard), $applied['refs']),
+            'changes' => $draft['changes'],
+            'not_done' => $draft['not_done'],
+            'notes' => $applied['notes'],
+            'errors' => (new SeasonWizardValidator())->errors($wizard),
+            'template' => $template,
+        ]);
+
+        return $this->redirect('/admin/season/seasons/described');
+    }
+
+    /**
+     * The club's names for a season document: practice groups, the places practices are held in,
+     * the season's fee types, and the governing body's fees for the year the season starts in.
+     *
+     * @param array<string, mixed> $wizard
+     */
+    private function seasonDocument(array $wizard): SeasonDocument
+    {
+        $locales = (array)Configure::read('App.configuredLocales', ['en']);
+        $names = function ($entity, string $field) use ($locales): array {
+            $out = [];
+            foreach ($locales as $locale) {
+                $out[$locale] = (string)($entity->get('_translations')[$locale]?->get($field) ?? '');
+            }
+            if (implode('', $out) === '') {
+                $out[$locales[0]] = (string)$entity->get($field);
+            }
+
+            return $out;
+        };
+        $groups = [];
+        foreach ($this->fetchTable('ClubPracticeGroups')->find('translations')->all() as $g) {
+            $groups[(int)$g->get('id')] = $names($g, 'name');
+        }
+        $places = [];
+        $practicePlaces = $this->fetchTable('Places')->find('translations')
+            ->where(['Places.is_used_for_season_practices' => true]);
+        foreach ($practicePlaces->all() as $p) {
+            $rate = $p->get('hourly_rental_rate');
+            $capacity = $p->get('lane_capacity');
+            $places[(int)$p->get('id')] = [
+                'names' => $names($p, 'name'),
+                'place_type_id' => $p->get('place_type_id') !== null ? (int)$p->get('place_type_id') : null,
+                'rate' => $rate !== null ? (float)$rate : null,
+                'lane_capacity' => $capacity !== null ? (int)$capacity : null,
+            ];
+        }
+        $feeTypes = [];
+        $seasonFeeTypes = $this->fetchTable('ClubFeeTypes')->find('translations')
+            ->where(['ClubFeeTypes.is_governing_body_fee' => false]);
+        foreach ($seasonFeeTypes->all() as $t) {
+            $feeTypes[(int)$t->get('id')] = ['code' => (string)$t->get('code'), 'names' => $names($t, 'description')];
+        }
+        $inherited = $this->_inheritedGovBodyFees($wizard['step1']['start_date'] ?? null);
+        $govFees = [];
+        foreach ($inherited['feeTypes'] as $type) {
+            $schedule = $inherited['feesByType'][$type->get('id')] ?? null;
+            if ($schedule !== null) {
+                $govFees[(int)$schedule->get('id')] = [
+                    'names' => $names($type, 'description'),
+                    'amount' => (float)$schedule->get('amount'),
+                ];
+            }
+        }
+
+        return new SeasonDocument($locales, $groups, $places, $feeTypes, $govFees);
     }
 
     /**
@@ -341,8 +564,8 @@ class SeasonsController extends AppController
         $deltaDays = 0;
         if ($tplStart !== '') {
             $deltaDays = (int)round(
-                ((new \DateTimeImmutable($newStart))->getTimestamp()
-                    - (new \DateTimeImmutable($tplStart))->getTimestamp()) / 86400
+                ((new DateTimeImmutable($newStart))->getTimestamp()
+                    - (new DateTimeImmutable($tplStart))->getTimestamp()) / 86400,
             );
         }
 
@@ -351,7 +574,7 @@ class SeasonsController extends AppController
             if ($date === '') {
                 return '';
             }
-            $shifted = (new \DateTimeImmutable($date))
+            $shifted = (new DateTimeImmutable($date))
                 ->modify(sprintf('%+d days', $deltaDays))
                 ->format('Y-m-d');
             if ($shifted < $newStart) {
@@ -373,7 +596,8 @@ class SeasonsController extends AppController
         }
 
         foreach ($data['step4']['packages'] ?? [] as $i => $pkg) {
-            foreach (['available_start_date', 'available_end_date'] as $f) {
+            // When it can be bought, and the stretch of season it covers.
+            foreach (['available_start_date', 'available_end_date', 'validity_start_date', 'validity_end_date'] as $f) {
                 if (!empty($pkg[$f])) {
                     $data['step4']['packages'][$i][$f] = $shiftDate((string)$pkg[$f]);
                 }
@@ -394,7 +618,8 @@ class SeasonsController extends AppController
      * fee schedules (with fee-type info). These are the registration fees a club
      * season inherits from the year instead of re-entering them per season.
      *
-     * @return array{year: \Cake\Datasource\EntityInterface|null, fees: array}
+     * @return array{year: \Cake\Datasource\EntityInterface|null, feeTypes: list<\Cake\Datasource\EntityInterface>,
+     *   feesByType: array<int, \Cake\Datasource\EntityInterface>, body: \Cake\Datasource\EntityInterface|null}
      */
     private function _inheritedGovBodyFees(?string $startDate): array
     {
@@ -439,7 +664,7 @@ class SeasonsController extends AppController
      * @param int $step Current wizard step (1–7).
      * @return \Cake\Http\Response|null
      */
-    public function wizard(int $step = 1): \Cake\Http\Response|null
+    public function wizard(int $step = 1): ?Response
     {
         $session    = $this->request->getSession();
         $wizardData = $session->read('SeasonWizard') ?? [];
@@ -454,6 +679,27 @@ class SeasonsController extends AppController
 
             $wizardData["step{$step}"] = $postData;
             $session->write('SeasonWizard', $wizardData);
+
+            // The practices read from a pool's schedule (Docs/ai-assistance.md, section 7.2): added
+            // to step 3 or put in its place, with what was typed on it kept; or put away. ai_stay
+            // only keeps what was typed, while the proposals are shown.
+            if ($step === 3 && in_array($action, ['ai_stay', 'ai_add', 'ai_replace', 'ai_dismiss'], true)) {
+                if ($action === 'ai_stay') {
+                    return $this->redirect($wizardBase . '/3');
+                }
+                $read = $session->read('SeasonWizardSchedule');
+                if ($action !== 'ai_dismiss' && is_array($read)) {
+                    $wizardData['step3']['days'] = SeasonDocument::withSlots(
+                        (array)($wizardData['step3']['days'] ?? []),
+                        $read['proposal']['days'],
+                        $action === 'ai_replace',
+                    );
+                    $session->write('SeasonWizard', $wizardData);
+                }
+                $session->delete('SeasonWizardSchedule');
+
+                return $this->redirect($wizardBase . '/3');
+            }
 
             if ($action === 'back' && $step > 1) {
                 return $this->redirect($wizardBase . '/' . ($step - 1));
@@ -487,14 +733,12 @@ class SeasonsController extends AppController
             $placeLaneCapacity[$f->get('id')] = $usual !== null ? (int)$usual : null;
         }
         $this->set('placeLaneCapacity', $placeLaneCapacity);
-        foreach (
-            $placesTable
-                ->find('translations')
-                ->where(['Places.is_used_for_club_events' => true])
-                ->orderBy(['Places_name_translation.content' => 'ASC'])
-                ->all()
-            as $f
-        ) {
+        $eventPlaces = $placesTable
+            ->find('translations')
+            ->where(['Places.is_used_for_club_events' => true])
+            ->orderBy(['Places_name_translation.content' => 'ASC'])
+            ->all();
+        foreach ($eventPlaces as $f) {
             $clubEventPlaces[$f->id] = $f->name;
         }
 
@@ -586,6 +830,10 @@ class SeasonsController extends AppController
         $totalPracticeCount   = 0;
         $pastPracticeCount    = 0;
         $protectedByAssocCount = 0;
+
+        // A model reads a pool's schedule into step 3 (not in the edit wizard).
+        $this->set('readsSchedule', $this->describes());
+        $this->set('scheduleProposals', $session->read('SeasonWizardSchedule'));
 
         // Governing-body fees inherited from the year covering the season's start.
         $inherited     = $this->_inheritedGovBodyFees($wizardData['step1']['start_date'] ?? null);
@@ -822,91 +1070,6 @@ class SeasonsController extends AppController
         return $out;
     }
 
-    private function _preflightWizardData(array $data): array
-    {
-        $errors = [];
-        $s1 = $data['step1'] ?? [];
-        $s6 = $data['step6'] ?? [];
-
-        if (empty($s1['start_date'])) {
-            $errors[] = __('Step 1: start date is required.');
-        }
-        if (empty($s1['end_date'])) {
-            $errors[] = __('Step 1: end date is required.');
-        }
-
-        foreach ($s6['executives'] ?? [] as $i => $exec) {
-            if (empty($exec['user_id'])) {
-                continue;
-            }
-            if (empty($exec['club_role_id'])) {
-                $errors[] = __('Step 6: executive #{0} is missing a role.', $i + 1);
-            }
-        }
-
-        foreach ($s6['coaches'] ?? [] as $i => $coach) {
-            if (empty($coach['user_id'])) {
-                continue;
-            }
-            if (empty($coach['fee_type'])) {
-                $errors[] = __('Step 6: coach #{0} is missing a fee type.', $i + 1);
-            }
-        }
-
-        foreach ($data['step4']['packages'] ?? [] as $pkg) {
-            // Only real packages (those with a name) are persisted; skip blank rows.
-            $name = '';
-            foreach ($pkg['_translations'] ?? [] as $t) {
-                if (!empty($t['name'])) { $name = $t['name']; break; }
-            }
-            if ($name === '') {
-                continue;
-            }
-            // Swimmer packages must carry explicit availability dates (the column is
-            // NOT NULL); coach packages are not self-registered, so they default to
-            // the season range on save and are not required here.
-            if (empty($pkg['is_coach_package'])) {
-                if (empty($pkg['available_start_date'])) {
-                    $errors[] = __('Step 4: package "{0}" is missing a "From" availability date.', $name);
-                }
-                if (empty($pkg['available_end_date'])) {
-                    $errors[] = __('Step 4: package "{0}" is missing an "Until" availability date.', $name);
-                }
-            }
-            if (!empty($pkg['available_start_date']) && !empty($pkg['available_end_date'])
-                && $pkg['available_end_date'] < $pkg['available_start_date']
-            ) {
-                $errors[] = __('Step 4: package "{0}" — the "Until" date must be on or after the "From" date.', $name);
-            }
-            // Coverage dates are optional (blank = the whole season), but a
-            // backwards window would silently produce a one-week practice total.
-            if (!empty($pkg['validity_start_date']) && !empty($pkg['validity_end_date'])
-                && $pkg['validity_end_date'] < $pkg['validity_start_date']
-            ) {
-                $errors[] = __('Step 4: package "{0}" — the "Covers until" date must be on or after the "Covers from" date.', $name);
-            }
-            foreach (['validity_start_date' => __('Covers from'), 'validity_end_date' => __('Covers until')] as $field => $label) {
-                if (empty($pkg[$field])) {
-                    continue;
-                }
-                if (!empty($s1['start_date']) && $pkg[$field] < $s1['start_date']) {
-                    $errors[] = __('Step 4: package "{0}" — "{1}" is before the season starts.', $name, $label);
-                }
-                if (!empty($s1['end_date']) && $pkg[$field] > $s1['end_date']) {
-                    $errors[] = __('Step 4: package "{0}" — "{1}" is after the season ends.', $name, $label);
-                }
-            }
-        }
-
-        $s7 = $data['step7'] ?? [];
-        $groupIds = array_filter((array)($s7['group_product_ids'] ?? []));
-        if (!empty($groupIds) && empty(trim($s7['deadline'] ?? ''))) {
-            $errors[] = __('Step 7: a group order deadline is required when group products are selected.');
-        }
-
-        return $errors;
-    }
-
     /**
      * Run a callback with email triggers suppressed, restoring the prior flag
      * afterwards. Wraps the season wizard's bulk exec/coach upserts so the
@@ -940,7 +1103,7 @@ class SeasonsController extends AppController
      */
     private function _finalizeSeasonWizard(array $data): \Cake\Http\Response
     {
-        $preflightErrors = $this->_preflightWizardData($data);
+        $preflightErrors = (new SeasonWizardValidator())->errors($data);
         if (!empty($preflightErrors)) {
             foreach ($preflightErrors as $msg) {
                 $this->Flash->error($msg);
@@ -1538,7 +1701,7 @@ class SeasonsController extends AppController
                 'start_time'          => $tpl['start_time'] ?? '18:00:00',
                 'end_time'            => $tpl['end_time']   ?? '20:00:00',
                 'place_id'            => !empty($tpl['place_id']) ? (int)$tpl['place_id'] : null,
-                'requiresTravel'      => 0,
+                'requires_travel'     => 0,
                 'is_tentative'        => 0,
                 'is_submitted'        => 0,
                 'is_approved'         => 0,
@@ -2423,7 +2586,7 @@ class SeasonsController extends AppController
 
     private function _updateSeasonWizard(array $data, int $id): \Cake\Http\Response
     {
-        $preflightErrors = $this->_preflightWizardData($data);
+        $preflightErrors = (new SeasonWizardValidator())->errors($data);
         if (!empty($preflightErrors)) {
             foreach ($preflightErrors as $msg) {
                 $this->Flash->error($msg);

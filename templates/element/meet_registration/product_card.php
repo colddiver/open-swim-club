@@ -42,7 +42,7 @@ foreach ($variants as $v) {
         <?php if (!empty($productPhotos)): ?>
         <div class="col-md-3 d-flex align-items-center justify-content-center p-2">
             <img src="<?= h($productPhotos[0]->file_path) ?>"
-                 alt="<?= h($product->name ?? '') ?>"
+                 alt="<?= h($productPhotos[0]->alt_text ?: ($product->name ?? '')) ?>"
                  class="img-fluid rounded"
                  style="max-height:160px;object-fit:contain">
         </div>

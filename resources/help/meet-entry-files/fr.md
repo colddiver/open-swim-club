@@ -61,13 +61,22 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    vérifiées à l'enregistrement; une limite dépassée donne un avertissement, pas un refus. Décochez
    tout pour retirer un nageur que le club a inscrit. Voyez *Percevoir auprès des nageurs inscrits
    par le club* ci-dessous pour ce qu'ils paient.
+
+   Un membre qui a commencé à s'inscrire sur le site sans terminer ni payer n'est pas inscrit.
+   Fichiers d’inscriptions le nomme, et l'ouvrir coche les épreuves qu'il avait choisies : le club
+   peut alors l'inscrire et percevoir ensuite.
 3. **Ouvrez Fichiers d’inscriptions.** La page énumère chaque nageur qui serait laissé de côté, et
    pourquoi (ci-dessous). Corrigez ce que vous pouvez sur place.
-4. **Téléchargez le fichier d'inscriptions** (`.sd3`). Le code d'équipe est le code du club tel
+4. **Choisissez qui y figure.** Chaque nageur qui pourrait figurer au fichier est énuméré avec son
+   paiement : *Payé* et *Rien à payer* sont cochés, *Doit* et *Remboursé* ne le sont pas. Cochez un
+   nageur qui doit pour l'inscrire maintenant et percevoir plus tard, ou décochez quiconque pour le
+   laisser de côté. Une épreuve inscrite à la fois par le membre et par le club n'y figure qu'une
+   fois.
+5. **Téléchargez le fichier d'inscriptions** (`.sd3`). Il ne contient que les nageurs cochés. Le code d'équipe est le code du club tel
    que l'organisme dirigeant le connaît, sans la province — pour Natation Canada, le code seul, par
    exemple `RAC`. Il est retenu pour la prochaine fois. Le système d'inscription de Natation Canada
    (REMS) accepte le `.sd3` tel quel.
-5. **Envoyez-le ou téléversez-le** là où l'indique la trousse. Un système d'inscription en ligne
+6. **Envoyez-le ou téléversez-le** là où l'indique la trousse. Un système d'inscription en ligne
    vérifie habituellement le fichier sur le champ et indique s'il est accepté.
 
 Beaucoup de compétitions laissent au club une courte période après la date limite pour relire la
@@ -112,14 +121,16 @@ Le montant part des frais de l'hôte pour les épreuves cochées (frais de base,
 retard de la compétition), plus **les frais du club** pour la compétition, fixés dans la page
 *Inscrire des nageurs* en pourcentage des frais de l'hôte et en montant fixe par nageur. Ces frais
 couvrent surtout ce que retient le service de paiement par carte, environ 2,9 % plus 30 cents par
-paiement. Vous pouvez changer le montant pour n'importe qui. Un paiement ne s'annule jamais depuis
+paiement. Les membres qui s'inscrivent eux-mêmes paient les mêmes frais, sur une ligne à part de
+leur total. Vous pouvez changer le montant pour n'importe qui. Un paiement ne s'annule jamais depuis
 cet écran : un remboursement se fait depuis Paiements.
 
 La liste *Inscrire des nageurs* montre qui a payé, qui doit et quand son lien est parti, avec un
 bouton pour le renvoyer. **Avant de télécharger le fichier d'inscriptions**, Fichiers d’inscriptions
-vous avertit si quelqu'un que le club a inscrit doit encore. Une fois le fichier soumis, le club
-doit à l'hôte les frais de ces nageurs, et un hôte rembourse rarement une inscription après sa date
-limite. Quand vous en avez le temps, percevez d'abord; sinon, c'est le club qui prend ce risque.
+vous avertit si quelqu'un que le club a inscrit doit encore, et le laisse décoché. Une fois le
+fichier soumis, le club doit à l'hôte les frais de chaque nageur qui y figure, et un hôte rembourse
+rarement une inscription après sa date limite. Quand vous en avez le temps, percevez d'abord;
+sinon, les cocher, c'est faire prendre ce risque au club.
 
 ## Pourquoi un nageur est laissé de côté
 

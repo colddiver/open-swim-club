@@ -286,7 +286,7 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
                             <?php if (!$m->isImage()) continue; ?>
                             <div class="rte-media-item"
                                  data-src="<?= h($m->file_path) ?>"
-                                 data-alt="<?= h($m->name) ?>"
+                                 data-alt="<?= h($m->alt_text ?: $m->name) ?>"
                                  title="<?= h($m->name) ?>">
                                 <img src="<?= h($m->file_path) ?>" alt="<?= h($m->name) ?>">
                                 <span><?= h($m->name) ?></span>
@@ -800,6 +800,9 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
 
         // Register instance for textarea sync after direct DOM edits
         _quillInstances.push({ quill: quill, textarea: textarea });
+        // Other scripts on the page reach the editor through its textarea: the AI translate
+        // buttons (webroot/js/ai-translate.js) fill a rich field with quill.setContents().
+        textarea.quill = quill;
 
         quill.rteStatus = document.createElement('div');
         quill.rteStatus.className = 'form-text d-none';

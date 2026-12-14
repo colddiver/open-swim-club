@@ -77,6 +77,24 @@ objet par langue, et chaque membre reçoit celui qui correspond à sa préféren
 jamais choisi reçoit la langue par défaut du club. C'est pourquoi il vaut la peine d'encourager
 chacun à indiquer sa langue dans son profil.
 
+<!-- requires: ai:drafting -->
+### Le rédiger avec l'IA
+
+Si votre club a connecté un modèle pour la rédaction (voir [Assistance par IA](/help/ai-assistance)),
+le formulaire a une boîte **Rédiger avec l'IA** au-dessus de l'objet. Écrivez quelques notes —
+*l'inscription à la session du printemps ouvre le 1er mars, frais inchangés, lien vers la boutique* —
+et **Rédiger le brouillon** remplit l'objet et le corps du message dans toutes les langues d'un coup.
+Laissez les notes vides pour faire améliorer la formulation de ce qui s'y trouve déjà : le cas
+habituel d'un message commencé depuis **Envoyer un courriel sur cet événement**, dont les faits sont
+justes mais les phrases sèches.
+
+Un brouillon ne peut utiliser que les jetons de la liste du modèle, comme `{{user.first_name}}`.
+Celui qui en invente un autre est refusé et rien n'est rempli, car un jeton inconnu arriverait aux
+membres tel quel. Seuls vos notes, l'objet et le corps actuels et les noms des jetons sont envoyés :
+jamais les destinataires ni le nom de qui que ce soit. Chaque champ rempli reste marqué jusqu'à ce
+que vous le modifiiez ; relisez tout, puis envoyez un essai.
+<!-- /requires -->
+
 ## Les autres courriels de groupe
 
 Le même écran envoie n'importe quoi à un groupe, pas seulement des infolettres. Choisissez un modèle
@@ -100,6 +118,12 @@ Ce sont les groupes de destinataires qui sont utiles :
 
 ## Avant d'envoyer
 
+- **Regardez les dates dans la confirmation.** Quand vous appuyez sur Envoyer le courriel, chaque date
+  que nomme le courriel est affichée avec ce que le calendrier du club contient ce jour-là. Un
+  courriel sur un événement absent du calendrier, c'est le moment de le créer ; voir [Annoncer un
+  événement du club par courriel](/help/announcing-club-events). Si votre club a branché l'IA, la
+  confirmation énumère aussi ce qu'annonce le courriel, et un événement absent du calendrier demande
+  une décision (le créer ou l'écarter) avant que le courriel parte.
 - **Affichez l'aperçu du nombre de destinataires.** Un nombre qui vous surprend signifie que les
   filtres ne sont pas ce que vous croyez, et il est bien plus facile de s'en apercevoir maintenant.
 - **Envoyez-vous un essai.** Un essai adressé à un utilisateur inscrit reprend ses vraies données et

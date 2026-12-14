@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetVolunteerAssignment Entity
@@ -21,15 +20,13 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetSession $meet_session
  * @property \App\Model\Entity\MeetRole $meet_role
  */
-class MeetVolunteerAssignment extends Entity
+class MeetVolunteerAssignment extends AppEntity
 {
     protected array $_accessible = [
         'meet_volunteer_id' => true,
         'meet_session_id' => true,
         'meet_role_id' => true,
         'require_evaluation' => true,
-        'created_by' => false,
-        'modified_by' => false,
         'meet_volunteer' => true,
         'meet_session' => true,
         'meet_role' => true,

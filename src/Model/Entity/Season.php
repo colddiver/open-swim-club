@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -43,19 +42,14 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\ClubLiabilityWaiver $club_liability_waiver
  * @property \App\Model\Entity\ClubGoverningBodyYear $club_governing_body_year
  * @property \App\Model\Entity\StoreProduct[] $store_products
- * @property string $name_en
- * @property string $name_fr
- * @property string $description_en
- * @property string $description_fr
- * @property string $waiver_en
- * @property string $waiver_fr
- * @property float $club_registration_fee
- * @property float $coach_registration_fee
- * @property float $swimmer_registration_fee
- * @property \App\Model\Entity\Payment[] $payments
  */
-class Season extends Entity
+class Season extends AppEntity
 {
+    /**
+     * Not columns: counts the admin season list selects alongside each row (SeasonsController::index).
+     */
+    public const TRANSIENT = ['practice_count', 'membership_count'];
+
     use TranslateTrait;
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().
@@ -72,9 +66,6 @@ class Season extends Entity
         'description'   => true,
         'start_date' => true,
         'end_date' => true,
-        'club_registration_fee' => true,
-        'coach_registration_fee' => true,
-        'swimmer_registration_fee' => true,
         'is_closed_for_registration' => true,
         'club_liability_waiver_id' => true,
         'club_liability_waiver' => true,
@@ -84,18 +75,12 @@ class Season extends Entity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'award_recipients' => true,
         'club_executives' => true,
         'coaches' => true,
-        'committee_members' => true,
-        'committee_objectives' => true,
         'events' => true,
         'membership_packages' => true,
         'memberships' => true,
-        'news' => true,
-        'payments' => true,
         'practices' => true,
-        'sales' => true,
         'club_expenses' => true,
         'club_revenues' => true,
     ];

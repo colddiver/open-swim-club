@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\EventType $eventType
+ * @var \App\Model\Entity\ClubEventType $eventType
  */
 $this->assign('title', hd($eventType->name ?? ''));
 ?>
@@ -35,10 +35,10 @@ $this->assign('title', hd($eventType->name ?? ''));
         </div>
     </div>
 
-    <?php if (!empty($eventType->events)): ?>
+    <?php if (!empty($eventType->club_events)): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('Events ({0})', count($eventType->events)) ?></div>
+            <div class="card-header fw-semibold"><?= __('Events ({0})', count($eventType->club_events)) ?></div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
                     <thead class="table-light"><tr>
@@ -46,10 +46,10 @@ $this->assign('title', hd($eventType->name ?? ''));
                         <th><?= __('Date') ?></th>
                     </tr></thead>
                     <tbody>
-                    <?php foreach ($eventType->events as $ev): ?>
+                    <?php foreach ($eventType->club_events as $ev): ?>
                     <tr>
                         <td><?= $this->Html->link(hd($ev->name ?? ''), '/admin/club/events/view/' . $ev->id, ['escape' => false]) ?></td>
-                        <td><?= h($ev->date) ?></td>
+                        <td><?= h($ev->date?->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></td>
                     </tr>
                     <?php endforeach; ?>
                     </tbody>

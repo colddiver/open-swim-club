@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -21,12 +20,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\ClubCommitteeMember[] $club_committee_members
  * @property \App\Model\Entity\ClubCommitteeObjective[] $club_committee_objectives
  * @property \App\Model\Entity\ClubEvent[] $club_events
- * @property string $name_en
- * @property string $name_fr
- * @property string $description_en
- * @property string $description_fr
  */
-class ClubCommittee extends Entity
+class ClubCommittee extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -46,8 +41,5 @@ class ClubCommittee extends Entity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'committee_members' => true,
-        'committee_objectives' => true,
-        'events' => true,
     ];
 }

@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Award $award
+ * @var \App\Model\Entity\ClubAward $award
  */
 $this->assign('title', __('Edit Award') . ': ' . hd($award->name ?? ''));
 ?>

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -18,7 +17,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $name
  * @property \App\Model\Entity\Place[] $places
  */
-class PlaceType extends Entity
+class PlaceType extends AppEntity
 {
     use TranslateTrait;
 

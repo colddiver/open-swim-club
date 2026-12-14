@@ -12,6 +12,11 @@
  * @var int       $rows        Textarea rows (default: 4)
  * @var int|null  $maxlength   Max characters (default: null = unlimited)
  * @var string[]  $configuredLocales  Available from AppController (e.g. ['en','fr'])
+ *
+ * When AI translation is connected (Docs/ai-assistance.md, section 4.1), each field in a language
+ * other than the first gets a Translate button, and webroot/js/ai-translate.js adds the form's
+ * *Translate empty fields* button above the first row. Every input carries `data-ai-field`,
+ * `data-ai-locale` and `data-ai-type` either way; they cost nothing with AI off.
  */
 
 $type        = $type ?? 'text';
@@ -22,8 +27,52 @@ $locales     = $configuredLocales ?? ['en'];
 $colWidth    = max(3, (int)floor(12 / count($locales)));
 $requiredAttr = $required ? ' required' : '';
 $requiredStar = $required ? ' <span class="text-danger" aria-hidden="true">*</span>' : '';
+
+// Asked once per page, not once per row: a form has up to a dozen rows.
+$aiTranslation = $this->get('_aiTranslation');
+if ($aiTranslation === null) {
+    $aiTranslation = \App\Service\Ai\AiSettings::load()->isEnabled('translation');
+    $this->set('_aiTranslation', $aiTranslation);
+}
+// A URL is the same in every language, so it is never offered for translation.
+$aiTranslatable = $aiTranslation && $type !== 'url' && count($locales) > 1;
+$aiAttrs = fn(string $locale): string => sprintf(
+    'data-ai-field="%s" data-ai-locale="%s" data-ai-type="%s"',
+    h($field),
+    h($locale),
+    h($type === 'url' ? 'url' : $type),
+);
 ?>
-<div class="row g-3 mb-3">
+<?php if ($aiTranslatable && !$this->get('_aiTranslationScript')):
+    $this->set('_aiTranslationScript', true);
+    $languageName = fn(string $locale): string => \Locale::getDisplayLanguage($locale, \Cake\I18n\I18n::getLocale()) ?: strtoupper($locale);
+    $this->append('script', '<script type="application/json" id="ai-translate-config">' . json_encode([
+        'fillUrl' => $this->Url->build('/admin/ai-translations/fill'),
+        'updateUrl' => $this->Url->build('/admin/ai-translations/update'),
+        'helpUrl' => $this->Url->build('/help/translating-with-ai'),
+        'csrf' => (string)$this->getRequest()->getAttribute('csrfToken'),
+        'reference' => $locales[0],
+        'languages' => array_combine($locales, array_map($languageName, $locales)),
+        'strings' => [
+            'formButton' => __('Translate empty fields from {0}'),
+            'howItWorks' => __('How this works'),
+            'fieldButton' => __('Translate'),
+            'fieldTitle' => __('Translate this field from {0}'),
+            'confirmReplace' => __('Replace the text in {0} with a new translation from {1}?'),
+            'working' => __('Translating…'),
+            'filledOne' => __('1 field filled. Review it before saving.'),
+            'filledMany' => __('{0} fields filled. Review them before saving.'),
+            'nothingEmpty' => __('Every field already has a translation. To replace one, use the Translate button beside it.'),
+            'nothingToTranslate' => __('There is nothing to translate: the fields in the reference language are empty.'),
+            'marker' => __('Machine translation: review before saving'),
+            'notice' => __('Some fields were translated by AI. Read them before you save.'),
+            'update' => __('Update {0} to match this change'),
+            'failed' => __('The translation service did not answer. Try again in a moment, or translate by hand.'),
+        ],
+    ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) . '</script>');
+    $this->Html->script('ai-translate', ['block' => 'script']);
+endif; ?>
+<div class="row g-3 mb-3"<?= $aiTranslatable ? ' data-ai-row' : '' ?>>
 <?php foreach ($locales as $locale):
     $trans      = $entity->translation($locale);
     $value      = $trans->{$field} ?? '';
@@ -32,15 +81,23 @@ $requiredStar = $required ? ' <span class="text-danger" aria-hidden="true">*</sp
     $langBadge  = '<span class="badge bg-secondary ms-1 fw-normal">' . strtoupper(h($locale)) . '</span>';
 ?>
     <div class="col-md-<?= $colWidth ?>">
-        <label for="<?= $inputId ?>" class="form-label fw-semibold">
-            <?= h($label) ?><?= $langBadge ?><?= $requiredStar ?>
-        </label>
+        <div class="d-flex align-items-baseline">
+            <label for="<?= $inputId ?>" class="form-label fw-semibold">
+                <?= h($label) ?><?= $langBadge ?><?= $requiredStar ?>
+            </label>
+            <?php if ($aiTranslatable && $locale !== $locales[0]): ?>
+            <button type="button" class="btn btn-link btn-sm py-0 ms-auto" data-ai-translate-one="<?= $inputId ?>" hidden>
+                <i class="bi bi-translate me-1" aria-hidden="true"></i><span></span>
+            </button>
+            <?php endif; ?>
+        </div>
 
         <?php if ($type === 'text'): ?>
         <input
             type="text"
             id="<?= $inputId ?>"
             name="<?= h($inputName) ?>"
+            <?= $aiAttrs($locale) ?>
             class="form-control"
             value="<?= h($value) ?>"
             <?= $maxlength ? 'maxlength="' . (int)$maxlength . '"' : '' ?>
@@ -52,6 +109,7 @@ $requiredStar = $required ? ' <span class="text-danger" aria-hidden="true">*</sp
             type="url"
             id="<?= $inputId ?>"
             name="<?= h($inputName) ?>"
+            <?= $aiAttrs($locale) ?>
             class="form-control"
             value="<?= h($value) ?>"
             <?= $maxlength ? 'maxlength="' . (int)$maxlength . '"' : '' ?>
@@ -62,6 +120,7 @@ $requiredStar = $required ? ' <span class="text-danger" aria-hidden="true">*</sp
         <textarea
             id="<?= $inputId ?>"
             name="<?= h($inputName) ?>"
+            <?= $aiAttrs($locale) ?>
             class="form-control rtEditor"
             rows="<?= (int)$rows ?>"
             <?= $requiredAttr ?>
@@ -71,6 +130,7 @@ $requiredStar = $required ? ' <span class="text-danger" aria-hidden="true">*</sp
         <textarea
             id="<?= $inputId ?>"
             name="<?= h($inputName) ?>"
+            <?= $aiAttrs($locale) ?>
             class="form-control"
             rows="<?= (int)$rows ?>"
             <?= $maxlength ? 'maxlength="' . (int)$maxlength . '"' : '' ?>

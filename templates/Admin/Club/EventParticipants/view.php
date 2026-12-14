@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\EventParticipant $eventParticipant
+ * @var \App\Model\Entity\ClubEventParticipant $eventParticipant
  */
 $this->assign('title', __('Meet Entry') . ' #' . $eventParticipant->id);
 ?>
@@ -21,7 +21,7 @@ $this->assign('title', __('Meet Entry') . ' #' . $eventParticipant->id);
                     <dt class="col-sm-5"><?= __('Participant') ?></dt>
                     <dd class="col-sm-7"><?= $eventParticipant->user_id ? $this->Html->link(hd($eventParticipant->user->full_name ?? '#' . $eventParticipant->user_id), '/admin/users/view/' . $eventParticipant->user_id, ['escape' => false]) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Event') ?></dt>
-                    <dd class="col-sm-7"><?= $eventParticipant->event_id ? $this->Html->link(hd($eventParticipant->event->name ?? '#' . $eventParticipant->event_id), '/admin/club/events/view/' . $eventParticipant->event_id, ['escape' => false]) : '—' ?></dd>
+                    <dd class="col-sm-7"><?= $eventParticipant->club_event_id ? $this->Html->link(hd($eventParticipant->club_event->name ?? '#' . $eventParticipant->club_event_id), '/admin/club/events/view/' . $eventParticipant->club_event_id, ['escape' => false]) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Needs Transportation') ?></dt>
                     <dd class="col-sm-7"><?= ($eventParticipant->is_needing_transportation ?? false) ? '<span class="badge text-bg-warning">' . __('Yes') . '</span>' : __('No') ?></dd>
                     <dt class="col-sm-5"><?= __('Providing Transportation') ?></dt>

@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\ClubRole[]|\Cake\Collection\CollectionInterface $clubRoles
+ * @var \App\Model\Entity\ClubExecutiveRole[]|\Cake\Collection\CollectionInterface $clubRoles
  */
 $this->assign('title', __('Club Roles'));
 $fields = [

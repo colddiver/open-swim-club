@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -36,7 +35,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\MeetSession[] $meet_sessions
  * @property \HereGeocoding\Model\Entity\Location|null     $location
  */
-class Place extends Entity
+class Place extends AppEntity
 {
     use TranslateTrait;
 
@@ -54,8 +53,6 @@ class Place extends Entity
         'hourly_rental_rate'          => true,
         'is_used_for_club_events'     => true,
         'swim_courses'                => true,
-        'lat'                         => true,
-        'lng'                         => true,
         'created'                     => false,
         'created_by'                  => false,
         'modified'                    => false,

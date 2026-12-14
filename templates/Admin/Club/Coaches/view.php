@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Coach $coach
+ * @var \App\Model\Entity\ClubCoach $coach
  * @var array $configuredLocales
  */
 $this->assign('title', hd($coach->user->full_name ?? __('Coach')) . ' — ' . hd($coach->season->name ?? ''));

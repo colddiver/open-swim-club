@@ -6,6 +6,8 @@
  * @var array $workoutTypes
  * @var \App\Model\Entity\Season $season
  * @var \App\Model\Entity\ClubCoach $coach
+ * @var list<\App\Model\Entity\ContentPhoto> $boardPhotos
+ * @var bool $aiWorkouts
  */
 $this->assign('title', $title ?? __('Workout'));
 $isEdit = !$workout->isNew();
@@ -68,7 +70,25 @@ $isEdit = !$workout->isNew();
     </div>
 
     <div class="col-12">
+        <?= $this->element('ai_workout_panel') ?>
         <?= $this->element('workoutform') ?>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header fw-semibold"><?= __('Description') ?></div>
+            <div class="card-body">
+                <?= $this->element('translation-row', [
+                    'entity'   => $workout,
+                    'field'    => 'description',
+                    'label'    => __('Description'),
+                    'type'     => 'rich',
+                    'required' => false,
+                    'rows'     => 6,
+                ]) ?>
+                <div class="form-text"><?= __('Shown to swimmers with the workout.') ?></div>
+            </div>
+        </div>
     </div>
 
     <div class="col-12 d-flex gap-2">
@@ -81,3 +101,4 @@ $isEdit = !$workout->isNew();
     </div>
 </div>
 <?= $this->Form->end() ?>
+<?= $this->element('rich-text-editor') ?>

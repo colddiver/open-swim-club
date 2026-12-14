@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\ORM\Behavior\Translate\TranslateTrait;
-use Cake\ORM\Entity;
 
 /**
  * StoreOrderStatus Entity
@@ -20,7 +19,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\StoreOrder[] $store_orders
  * @property \App\Model\Entity\StoreGroupOrder[] $store_group_orders
  */
-class StoreOrderStatus extends Entity
+class StoreOrderStatus extends AppEntity
 {
     // The table translates fields through TranslateBehavior, and
     // element/translation-row.php calls $entity->translation($locale),

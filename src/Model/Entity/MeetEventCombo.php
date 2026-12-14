@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\ORM\Behavior\Translate\TranslateTrait;
-use Cake\ORM\Entity;
 
 /**
  * MeetEventCombo Entity
@@ -23,7 +22,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetEventComboItem[] $meet_event_combo_items
  * @property \App\Model\Entity\MeetRegistrationEventCombo[] $meet_registration_event_combos
  */
-class MeetEventCombo extends Entity
+class MeetEventCombo extends AppEntity
 {
     // The table translates fields through TranslateBehavior, and
     // element/translation-row.php calls $entity->translation($locale),
@@ -40,6 +39,5 @@ class MeetEventCombo extends Entity
         'modified_by' => false,
         'meet_session' => true,
         'meet_event_combo_items' => true,
-        'meet_swimmer_event_combos' => true,
     ];
 }

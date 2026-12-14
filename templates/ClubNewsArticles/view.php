@@ -3,7 +3,7 @@
  * Public news article view
  *
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\News $article
+ * @var \App\Model\Entity\ClubNewsArticle $article
  * @var bool $isSuperuser
  */
 $this->assign('title', $article->title ?? __('News'));

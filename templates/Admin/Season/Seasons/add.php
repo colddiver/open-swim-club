@@ -33,31 +33,13 @@ $this->assign('title', __('New Season'));
                         <?= $this->Form->control('end_date', ['type' => 'date', 'label' => __('End Date'), 'required' => true]) ?>
                     </div>
                     <div class="col-md-4 d-flex align-items-end">
-                        <?= $this->Form->control('isClosedForRegistration', ['type' => 'checkbox', 'label' => __('Closed for Registration')]) ?>
+                        <?= $this->Form->control('is_closed_for_registration', ['type' => 'checkbox', 'label' => __('Closed for Registration')]) ?>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold"><?= __('Fees') ?></div>
-            <div class="card-body">
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <?= $this->Form->control('club_registration_fee', ['type' => 'number', 'label' => __('Club Registration Fee ($)'), 'min' => 0, 'step' => '0.01']) ?>
-                    </div>
-                    <div class="col-md-4">
-                        <?= $this->Form->control('coach_registration_fee', ['type' => 'number', 'label' => __('Coach Registration Fee ($)'), 'min' => 0, 'step' => '0.01']) ?>
-                    </div>
-                    <div class="col-md-4">
-                        <?= $this->Form->control('swimmer_registration_fee', ['type' => 'number', 'label' => __('Swimmer Registration Fee ($)'), 'min' => 0, 'step' => '0.01']) ?>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <div class="col-12">
         <div class="card">

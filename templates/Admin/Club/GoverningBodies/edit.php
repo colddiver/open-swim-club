@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\GoverningBody $governingBody
+ * @var \App\Model\Entity\ClubGoverningBody $governingBody
  */
 $this->assign('title', __('Edit Governing Body') . ': ' . hd($governingBody->name ?? ''));
 ?>

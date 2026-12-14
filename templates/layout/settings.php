@@ -136,7 +136,21 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                             <p><?= __('Change History') ?></p>
                         </a>
                     </li>
+                    <?php if (\App\Service\Ai\AiSettings::load()->isEnabled('translation')): ?>
+                    <li class="nav-item<?= $isActive('AiGlossaryTerms') ?>">
+                        <a href="<?= $this->Url->build('/admin/ai-glossary-terms') ?>" class="nav-link<?= $isActive('AiGlossaryTerms') ?>" role="menuitem">
+                            <i class="nav-icon bi bi-translate" aria-hidden="true"></i>
+                            <p><?= __('Translation glossary') ?></p>
+                        </a>
+                    </li>
+                    <?php endif; ?>
                     <?php if ($isSuperuser ?? false): ?>
+                    <li class="nav-item<?= $isActive('Ai') ?>">
+                        <a href="<?= $this->Url->build('/admin/ai') ?>" class="nav-link<?= $isActive('Ai') ?>" role="menuitem">
+                            <i class="nav-icon bi bi-stars" aria-hidden="true"></i>
+                            <p><?= __('AI assistance') ?></p>
+                        </a>
+                    </li>
                     <li class="nav-item<?= $isActiveAction('Database', 'index', 'export', 'partialExport', 'restore', 'reset', 'executeSql') ?>">
                         <a href="<?= $this->Url->build('/admin/database') ?>" class="nav-link<?= $isActiveAction('Database', 'index', 'export', 'partialExport', 'restore', 'reset', 'executeSql') ?>" role="menuitem">
                             <i class="nav-icon bi bi-database" aria-hidden="true"></i>
@@ -431,6 +445,15 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                             <p><?= __('Email Log') ?></p>
                         </a>
                     </li>
+                    <?php // Filled by a model reading group emails; nothing to show a club without one. ?>
+                    <?php if (\App\Service\Ai\AiSettings::load()->isEnabled('extraction')): ?>
+                    <li class="nav-item<?= $isActive('AnnouncedEvents') ?>">
+                        <a href="<?= $this->Url->build('/admin/email/announced-events') ?>" class="nav-link<?= $isActive('AnnouncedEvents') ?>" role="menuitem">
+                            <i class="nav-icon bi bi-calendar-x" aria-hidden="true"></i>
+                            <p><?= __('Announced but not in the calendar') ?></p>
+                        </a>
+                    </li>
+                    <?php endif; ?>
 
                     <!-- ── Store ──────────────────────────────────────── -->
                     <li class="nav-header"><?= __('Store') ?></li>

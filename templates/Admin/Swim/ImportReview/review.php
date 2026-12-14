@@ -1,8 +1,8 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\UserImportSession $session
- * @var \App\Model\Entity\StagedMeet[]|\Cake\Collection\CollectionInterface $stagedMeets
+ * @var \Cake\Datasource\EntityInterface $session
+ * @var \Cake\Datasource\EntityInterface[]|\Cake\Collection\CollectionInterface $stagedMeets
  * @var array $nearbyMeets       [staged_meet_id => Meet[]]
  * @var array $autoMatched       [staged_meet_id => meet_id] same name, same day
  * @var array<int, string> $ownClubCodes  Club codes whose times count for club records

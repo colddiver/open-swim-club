@@ -47,9 +47,6 @@ class CoursesController extends AppController
         $course = $this->SwimCourses->newEmptyEntity();
         if ($this->request->is('post')) {
             $course = $this->SwimCourses->patchEntity($course, $this->request->getData());
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $course->created_by = $userId;
-            $course->modified_by = $userId;
             if ($this->SwimCourses->save($course)) {
                 $this->Flash->success(__('The course has been saved.'));
                 return $this->redirect(['action' => 'index']);
@@ -64,7 +61,6 @@ class CoursesController extends AppController
         $course = $this->SwimCourses->find('translations')->where(['SwimCourses.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $course = $this->SwimCourses->patchEntity($course, $this->request->getData());
-            $course->modified_by = $this->request->getAttribute('identity')?->id ?? 0;
             if ($this->SwimCourses->save($course)) {
                 $this->Flash->success(__('The course has been saved.'));
                 return $this->redirect(['action' => 'index']);

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * RecordSet Entity
@@ -19,7 +18,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $last_fetched
  * @property \App\Model\Entity\SwimRecord[] $swim_records
  */
-class RecordSet extends Entity
+class RecordSet extends AppEntity
 {
     protected array $_accessible = [
         'service_identifier' => true,

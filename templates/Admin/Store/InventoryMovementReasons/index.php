@@ -8,5 +8,10 @@ $fields = [
     <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Reason'), '/admin/store/inventory-movement-reasons/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
 </div>
 <div class="card"><div class="card-body p-0">
-    <?= $this->List->index('StoreInventoryMovementReasons', $fields, $storeInventoryMovementReasons, ['paginate' => true, 'adminPrefix' => true]) ?>
+    <?= $this->List->index('StoreInventoryMovementReasons', $fields, $storeInventoryMovementReasons, [
+        'paginate'    => true,
+        'adminPrefix' => true,
+        // A reason is only a code and a name; there is no page to view one on.
+        'actions'     => ['edit', 'delete'],
+    ]) ?>
 </div></div>

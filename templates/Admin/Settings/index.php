@@ -109,6 +109,13 @@
                             <i class="bi bi-palette2 me-2 text-primary"></i><?= __('Branding') ?>
                         </a>
                     </li>
+                    <?php if ($isSuperuser ?? false): ?>
+                    <li class="list-group-item">
+                        <a href="<?= $this->Url->build('/admin/ai') ?>" class="text-decoration-none">
+                            <i class="bi bi-stars me-2 text-primary"></i><?= __('AI assistance') ?>
+                        </a>
+                    </li>
+                    <?php endif; ?>
                     <li class="list-group-item">
                         <a href="<?= $this->Url->build('/admin/system') ?>" class="text-decoration-none">
                             <i class="bi bi-info-circle me-2 text-secondary"></i><?= __('System Info') ?>

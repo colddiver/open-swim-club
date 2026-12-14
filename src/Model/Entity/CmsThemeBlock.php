@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * CmsThemeBlock Entity
@@ -20,7 +19,7 @@ use Cake\ORM\Entity;
  * @property array|null $config
  * @property string|null $generated_hash
  */
-class CmsThemeBlock extends Entity
+class CmsThemeBlock extends AppEntity
 {
     protected array $_accessible = [
         'block_name'   => true,

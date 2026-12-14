@@ -100,6 +100,8 @@ $returnUrl = '/admin/club/events' . (!empty($filterQuery) ? '?' . http_build_que
                     <?php if (!$seasonId): ?><td><?= h($e->season->name ?? '—') ?></td><?php endif; ?>
                     <td class="text-center"><span class="badge bg-secondary"><?= (int)($participants[$e->id] ?? 0) ?></span></td>
                     <td class="text-end text-nowrap">
+                        <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/club/events/view/' . $e->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-envelope"></i>', ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add', '?' => ['club_event_id' => $e->id]], ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Email about this event')]) ?>
                         <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/events/edit/' . $e->id, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
                         <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/events/delete/' . $e->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'), 'confirm' => __('Delete this event?')]) ?>
                     </td>

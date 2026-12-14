@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetRelayTeamMember Entity
@@ -17,7 +16,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetRelayTeam $meet_relay_team
  * @property \App\Model\Entity\MeetSwimmer $meet_swimmer
  */
-class MeetRelayTeamMember extends Entity
+class MeetRelayTeamMember extends AppEntity
 {
     protected array $_accessible = [
         'meet_relay_team_id' => true,

@@ -2,6 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\EmailLog $log
+ * @var list<\App\Model\Entity\ClubEvent> $announced Club events the email announced.
  */
 $this->assign('title', __('Email Log — {0}', h($log->subject)));
 
@@ -66,6 +67,16 @@ $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, 
                     <dt class="col-sm-5"><?= __('Period') ?></dt>
                     <dd class="col-sm-7">
                         <?= h($log->period_start?->format('Y-m-d')) ?> – <?= h($log->period_end?->format('Y-m-d')) ?>
+                    </dd>
+                    <?php endif; ?>
+
+                    <?php if (!empty($announced)): ?>
+                    <dt class="col-sm-5"><?= __('Announces') ?></dt>
+                    <dd class="col-sm-7">
+                        <?php foreach ($announced as $event): ?>
+                            <div><?= $this->Html->link(h($event->name), ['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'view', $event->id], ['escape' => false]) ?>
+                            <span class="text-muted">— <?= h($event->date->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></span></div>
+                        <?php endforeach; ?>
                     </dd>
                     <?php endif; ?>
 

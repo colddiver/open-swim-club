@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SwimTimeEntrySwimmer Entity
@@ -16,7 +15,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\User $user
  * @property \App\Model\Entity\MeetSwimmer $meet_swimmer
  */
-class SwimTimeEntrySwimmer extends Entity
+class SwimTimeEntrySwimmer extends AppEntity
 {
     protected array $_accessible = [
         'swim_time_entry_id' => true,

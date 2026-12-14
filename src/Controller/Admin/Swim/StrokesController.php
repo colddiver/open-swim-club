@@ -67,13 +67,6 @@ class StrokesController extends AppController
         if ($this->request->is('post')) {
             $stroke = $this->SwimStrokes->patchEntity($stroke, $this->request->getData());
 
-            $user_id = 0;
-            if ($this->request->getAttribute('identity')?->id ?? 0) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $stroke->created_by = $user_id;
-            $stroke->modified_by = $user_id;
-
             if ($this->SwimStrokes->save($stroke)) {
                 $this->Flash->success(__('The form has been saved.'));
 
@@ -96,12 +89,6 @@ class StrokesController extends AppController
         $stroke = $this->SwimStrokes->find('translations')->where(['SwimStrokes.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $stroke = $this->SwimStrokes->patchEntity($stroke, $this->request->getData());
-
-            $user_id = 0;
-            if ($this->request->getAttribute('identity')?->id ?? 0) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $stroke->modified_by = $user_id;
 
             if ($this->SwimStrokes->save($stroke)) {
                 $this->Flash->success(__('The form has been saved.'));

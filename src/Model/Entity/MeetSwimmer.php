@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetSwimmer Entity
@@ -27,7 +26,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\Meet $meet
  * @property \App\Model\Entity\MeetSwimmerRegistration[] $meet_swimmer_registrations
  */
-class MeetSwimmer extends Entity
+class MeetSwimmer extends AppEntity
 {
     protected array $_accessible = [
         'meet_id'                            => true,
@@ -40,7 +39,6 @@ class MeetSwimmer extends Entity
         'club_code'                          => true,
         'email'                              => true,
         'user_id'                            => true,
-        'email_verification_token'           => true,
         'email_verified_at'                  => true,
         'is_registered_with_governing_body'  => true,
         'registration_number'                => true,

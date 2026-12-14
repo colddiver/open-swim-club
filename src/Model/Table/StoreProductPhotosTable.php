@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Table;
 
 use Cake\Datasource\EntityInterface;
+use Cake\ORM\Behavior\Translate\EavStrategy;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -37,6 +38,14 @@ class StoreProductPhotosTable extends Table
         $this->setPrimaryKey('id');
 
         $this->addBehavior('Timestamp');
+        // What the photograph shows, for a reader who cannot see it; one per language.
+        $this->addBehavior('Translate', [
+            'strategyClass'    => EavStrategy::class,
+            'defaultLocale'    => '',
+            'translationTable' => 'ContentTranslations',
+            'fallbackLocale'   => true,
+            'fields'           => ['alt_text'],
+        ]);
 
         $this->belongsTo('StoreProducts', [
             'foreignKey' => 'store_product_id',

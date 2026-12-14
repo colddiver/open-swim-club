@@ -12,6 +12,7 @@
  * @var array{host: array{0: float, 1: float}, percent: float, fixed: float} $fees
  * @var \App\Service\MeetEntries\ClubEntryPayments $payments
  * @var bool $emailIsOn
+ * @var bool $started Events are ticked from a registration the member never finished
  */
 use App\Lib\SwimTime;
 use App\Service\MeetEntries\ClubEntryPayments;
@@ -30,6 +31,12 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
         <?= __n('{0} event is hidden.', '{0} events are hidden.', $hidden, $hidden) ?>
     <?php endif; ?>
 </p>
+
+<?php if ($started): ?>
+<div class="alert alert-info small">
+    <?= __('This member started registering for this meet here but never finished or paid. The events they chose are ticked: save to enter them for the club, then ask them to pay or record that they did.') ?>
+</div>
+<?php endif; ?>
 
 <?php if (!$sessions): ?>
 <div class="alert alert-info"><?= __('This meet has no event this swimmer can enter. Read the host’s events file on Entry Files first.') ?></div>

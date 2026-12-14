@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\ORM\Behavior\Translate\TranslateTrait;
-use Cake\ORM\Entity;
 
 /**
  * CmsMediaItemType Entity
@@ -14,7 +13,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $modified
  * @property string|null $name
  */
-class CmsMediaItemType extends Entity
+class CmsMediaItemType extends AppEntity
 {
     // The table translates `name`, and element/translation-row.php calls
     // $entity->translation($locale) — which this trait provides.

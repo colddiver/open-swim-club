@@ -70,6 +70,40 @@ auprès de laquelle votre club s'inscrit — plutôt que le mot « fédération 
 registraire reconnaît. Il disparaît entièrement quand la saison ne tombe dans aucune année de
 fédération, puisqu'il n'y a alors rien à inscrire.
 
+**Entraînements** commence par **Annulations proposées** : chaque jour férié de la province du club
+où un entraînement est encore prévu, à partir d'aujourd'hui. **Les annuler** annule ces
+entraînements, exactement comme le bouton Annuler de chaque ligne, et ils paraissent donc dans le
+prochain bulletin; **Les garder** écarte le jour férié pour de bon. Les jours fériés viennent d'un
+calendrier intégré au site, pas d'un modèle; la province est celle indiquée dans *Administration →
+Site → Paramètres du site*, sous Emplacement de base, et hors du Canada aucun n'est proposé.
+
+<!-- requires: ai:extraction -->
+Avec un modèle connecté pour la lecture, **Lire un avis de fermeture** prend l'avis de fermeture
+d'une piscine — *la piscine est fermée du 22 décembre au 2 janvier et la fin de semaine du 13 mars* —
+collé ou en fichier. Un modèle en tire des dates, chacune avec les mots dont elle vient, et elles
+s'ajoutent aux annulations proposées, à annuler ou garder de la même façon. Une fermeture de
+quelques couloirs ou d'une partie de journée est plutôt montrée comme une note. Seuls l'avis et les
+dates de la saison sont envoyés.
+<!-- /requires -->
+
+<!-- requires: ai:extraction -->
+**Événements** liste aussi, sous **Annoncés mais absents du calendrier**, les événements du club
+qu'un courriel de groupe a annoncés pour cette saison et que personne n'a ajoutés : créez chacun à
+partir du courriel, indiquez de quel événement il s'agit, ou écartez-le. [Annoncer un événement du
+club par courriel](/help/announcing-club-events) explique d'où ils viennent.
+<!-- /requires -->
+
+<!-- requires: ai:drafting -->
+Les articles de **Nouvelles** peuvent partir de quelques notes. Avec un modèle connecté pour la
+rédaction (voir [Assistance par IA](/help/ai-assistance)), le formulaire de l'article a une boîte
+**Rédiger avec l'IA** : écrivez ce que l'article doit dire — *piscine fermée lundi pour entretien,
+entraînements déplacés au mardi* — et **Rédiger le brouillon** remplit le titre et l'article dans
+chaque langue du club. Avec les notes laissées vides, elle améliore plutôt la formulation de ce qui
+s'y trouve déjà. Seuls vos notes et le texte de l'article sont envoyés. Les champs sont remplis, pas
+enregistrés : chacun reste marqué jusqu'à ce que vous le modifiiez, et rien n'est conservé avant
+d'appuyer sur Enregistrer.
+<!-- /requires -->
+
 Quatre d'entre eux ont leur propre sujet : *Affecter des entraîneurs aux entraînements*, *Gérer les
 revenus et les dépenses d'une saison*, *Suivre les inscriptions auprès de la fédération* et — pour
 les entraîneurs qui font la saisie — *Noter qui a nagé, et dans quel couloir*.

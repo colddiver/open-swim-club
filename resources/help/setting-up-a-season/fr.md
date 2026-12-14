@@ -64,6 +64,19 @@ groupes qu'elle dessert, et son coût de piscine et d'encadrement. Le total de l
 fur et à mesure. C'est cette étape qui engendre les entraînements individuels au calendrier lors de
 la création de la saison.
 
+<!-- requires: ai:extraction -->
+Avec un modèle connecté pour la lecture, l'étape 3 peut aussi **lire un horaire de piscine** :
+collez l'horaire de location de couloirs de la piscine ou choisissez son fichier (PDF, Word ou
+texte), et un modèle en tire les réservations hebdomadaires du club comme entraînements — jour,
+heures, piscine, couloirs et groupe — chacun avec les mots de l'horaire dont il vient. Une ligne
+dont les mots ne sont pas dans l'horaire est laissée de côté; une piscine ou un groupe que le club
+n'a pas est signalé dans une note, et l'entraînement arrive sans. Vérifiez la liste, puis
+**Ajouter au calendrier** pour les mettre à côté des entraînements de l'étape, ou **Remplacer le
+calendrier par ceux-ci**. Les réservations ponctuelles et les fermetures de l'horaire sont montrées
+comme des notes, pas comme des entraînements. Seuls l'horaire et les noms des piscines et groupes du
+club sont envoyés.
+<!-- /requires -->
+
 **4. Frais d'adhésion et forfaits.** Les forfaits auxquels les gens s'inscrivent réellement, chacun
 regroupant des frais de l'étape 2. Un forfait peut être réservé à certains groupes d'entraînement, à
 une période de disponibilité, ou aux nouveaux nageurs par opposition aux nageurs de retour. C'est ici
@@ -83,6 +96,40 @@ s'en charger n'importe quand par la suite.
 
 **8. Révision et création.** Tout au même endroit, avec un lien de modification vers chaque étape.
 Rien n'est écrit tant que vous n'avez pas confirmé ici.
+
+## Partir de la saison précédente
+
+La première page de l'assistant demande s'il faut commencer à vide ou partir d'une saison
+antérieure. Partir d'une saison remplit chaque étape avec sa configuration — ses frais, ses
+entraînements de la semaine, ses forfaits, ses dirigeants et ses entraîneurs — en décalant les dates
+des frais et des forfaits d'autant que les dates de la saison elle-même. Rien n'est créé avant
+l'étape 8 : la copie est à vous de modifier.
+
+<!-- requires: ai:extraction -->
+### Décrire les changements
+
+Avec un modèle connecté pour la lecture (voir [L'assistance IA](/help/ai-assistance)), la même page
+offre une case sous la saison modèle : **Décrivez les changements**. Écrivez en quoi la nouvelle
+saison diffère, comme vous le diriez au conseil — *les maîtres passent au mardi et au jeudi de 18 h
+à 19 h 30; le forfait débutant monte à 260 $; ajouter un forfait d'été à 120 $ pour les juniors* —
+et un modèle apporte ces changements à la copie avant que l'assistant s'ouvre.
+
+Vous voyez d'abord ce qu'il a fait : une page liste chaque changement, étape par étape, ce que le
+modèle n'a pas pu faire, et tout nom qu'il a employé et que le club n'a pas. Un groupe, une piscine
+ou un type de frais nommé dans la description doit déjà exister : celui que le club n'a pas est
+laissé de côté avec une note, jamais créé, et un entraînement dont la piscine est inconnue arrive
+sans piscine, à choisir à l'étape 3. Les vérifications de l'assistant s'appliquent aussi : un
+nouveau forfait sans ses dates y est signalé. **Écarter les modifications** remet la copie telle
+qu'elle était; **Ouvrir l'assistant** poursuit avec la copie modifiée, à vérifier étape par étape et
+à créer comme d'habitude.
+
+Le modèle reçoit la configuration de la saison — noms, dates, frais, entraînements et forfaits — et
+les noms des groupes, piscines et types de frais du club. **Il ne reçoit jamais les dirigeants et
+les entraîneurs de l'étape 6**, ni rien sur un membre : ce sont des personnes, pas de la
+configuration, et ils sont repris de la saison précédente sans changement. Pour la même raison, il
+ne touche ni aux forfaits d'entraîneur, ni aux activités récurrentes, ni à la boutique; si la
+description en parle, le résumé les liste comme non faits, à changer à la main.
+<!-- /requires -->
 
 ## Les piscines, et comment ne pas créer deux fois la même
 

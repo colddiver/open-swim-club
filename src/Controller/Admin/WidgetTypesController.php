@@ -29,7 +29,6 @@ class WidgetTypesController extends AppController
             $entity = $table->patchEntity($entity, [
                 'name'        => $data['name'] ?? '',
                 'slug'        => $data['slug'] ?? '',
-                'description' => $data['description'] ?? null,
             ]);
             if ($table->save($entity)) {
                 $this->Flash->success(__('Widget type created.'));
@@ -55,7 +54,6 @@ class WidgetTypesController extends AppController
             $entity = $table->patchEntity($entity, [
                 'name'        => $data['name'] ?? $entity->name,
                 'slug'        => $data['slug'] ?? $entity->slug,
-                'description' => $data['description'] ?? null,
             ]);
             if ($table->save($entity)) {
                 $this->Flash->success(__('Widget type updated.'));

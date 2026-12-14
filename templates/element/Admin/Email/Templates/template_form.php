@@ -13,40 +13,11 @@
  */
 
 // All tokens available in email templates (system + category-specific)
-$systemTokens = [
-    'site.name'  => __('Club name'),
-    'site.url'   => __('Site URL'),
-    'site.year'  => __('Current year'),
-    'body'       => __('Message body (REQUIRED in shell)'),
-];
-$userTokens = [
-    'user.first_name' => __('Recipient first name'),
-    'user.last_name'  => __('Recipient last name'),
-    'user.email'      => __('Recipient email'),
-];
-$meetTokens = [
-    'meet.name'                  => __('Meet name'),
-    'meet.start_date'            => __('Meet start date'),
-    'meet.end_date'              => __('Meet end date'),
-    'meet.registration_deadline' => __('Registration deadline'),
-    'meet.location'              => __('Meet location'),
-    'meet.register_url'          => __('Swimmer registration URL'),
-    'meet.volunteer_url'         => __('Volunteer sign-up URL'),
-];
-$newsletterTokens = [
-    'period.start_date'       => __('Period start date'),
-    'period.end_date'         => __('Period end date'),
-    'period.events'           => __('Events (first configured language — for single-language templates)'),
-    'period.news'             => __('News (first configured language — for single-language templates)'),
-    'period.practice_changes' => __('Practice changes (first configured language — for single-language templates)'),
-];
-// Add locale-specific variants so bilingual templates can place the right language in each section
-foreach ($configuredLocales as $loc) {
-    $tag = strtoupper($loc);
-    $newsletterTokens['period.events.' . $loc]           = __('Events list [{0}]', $tag);
-    $newsletterTokens['period.news.' . $loc]             = __('News list [{0}]', $tag);
-    $newsletterTokens['period.practice_changes.' . $loc] = __('Practice changes [{0}]', $tag);
-}
+$tokenGroups      = \App\Service\Email\EmailTokens::groups($configuredLocales);
+$systemTokens     = $tokenGroups['system'];
+$userTokens       = $tokenGroups['user'];
+$meetTokens       = $tokenGroups['meet'];
+$newsletterTokens = $tokenGroups['newsletter'];
 ?>
 
 <div class="mb-3 d-flex gap-2 align-items-center">
@@ -100,6 +71,14 @@ foreach ($configuredLocales as $loc) {
                 <?php endif; ?>
             </div>
         </div>
+
+        <?= $this->element('ai_draft_panel', [
+            'surface' => \App\Service\Ai\Drafting\Surfaces::EMAIL_TEMPLATE,
+            'help' => 'email-templates',
+            'fields' => ['subject', 'default_body'],
+            'record' => $isEdit ? $template->id : null,
+            'hint' => __('Leave empty to reword the subject and default body, or say what to change'),
+        ]) ?>
 
         <!-- Translated subjects -->
         <div class="card mb-3">

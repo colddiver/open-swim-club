@@ -46,7 +46,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                         <a href="<?= $this->Url->build(['action' => 'edit', $type->id]) ?>"
                            class="btn btn-xs btn-outline-primary py-0 px-2"
                            title="<?= __('Edit') ?>"><i class="bi bi-pencil"></i></a>
-                        <?php if (empty($type->is_system)): ?>
+                        <?php if (empty($type->cms_widget_templates)): ?>
                         <form method="post"
                               action="<?= $this->Url->build(['action' => 'delete', $type->id]) ?>"
                               class="d-inline"

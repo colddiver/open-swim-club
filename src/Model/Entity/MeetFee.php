@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetFee Entity
@@ -19,13 +18,12 @@ use Cake\ORM\Entity;
  * @property string|null $label
  * @property \App\Model\Entity\Meet $meet
  */
-class MeetFee extends Entity
+class MeetFee extends AppEntity
 {
     protected array $_accessible = [
         'meet_id' => true,
         'fee_type' => true,
         'amount' => true,
-        'currency' => true,
         'created_by' => false,
         'modified_by' => false,
         'meet' => true,

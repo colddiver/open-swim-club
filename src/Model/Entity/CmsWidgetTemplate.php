@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * CmsWidgetTemplate Entity
@@ -22,7 +21,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\CmsWidgetType $cms_widget_type
  * @property \App\Model\Entity\CmsWidget[] $cms_widgets
  */
-class CmsWidgetTemplate extends Entity
+class CmsWidgetTemplate extends AppEntity
 {
     protected array $_accessible = [
         'cms_widget_type_id' => true,

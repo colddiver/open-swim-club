@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * StoreInventoryMovement Entity
@@ -17,6 +16,6 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\StoreProductVariant $store_product_variant
  * @property \App\Model\Entity\StoreInventoryMovementReason $store_inventory_movement_reason
  */
-class StoreInventoryMovement extends Entity
+class StoreInventoryMovement extends AppEntity
 {
 }

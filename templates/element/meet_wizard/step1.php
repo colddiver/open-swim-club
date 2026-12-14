@@ -52,6 +52,8 @@ $ageRuleOptions = [
                     <?php endif; ?>
                 </div>
                 <ul id="host-package-notes" class="small mt-2 mb-0 d-none"></ul>
+                <div id="host-document-status" class="small mt-2 d-none" role="status"></div>
+                <ul id="host-document-notes" class="small mt-2 mb-0 d-none"></ul>
             </div>
         </div>
         <input type="hidden" name="_events_token" id="events-token" value="<?= h($v('_events_token')) ?>">
@@ -110,20 +112,24 @@ $ageRuleOptions = [
     <!-- External: Registration Mode -->
     <div id="external-reg-wrap" class="col-12"<?= !$isExternal ? ' style="display:none"' : '' ?>>
         <p class="fw-semibold mb-1 small text-muted"><?= __('Registration Mode') ?></p>
-        <div class="d-flex gap-3">
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="has_club_registration" id="reg-individual"
-                       value="0" <?= !$hasClubReg ? 'checked' : '' ?>>
-                <label class="form-check-label" for="reg-individual">
-                    <i class="bi bi-person me-1"></i><?= __('Individual — swimmers register themselves on the external site') ?>
-                </label>
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="radio" name="has_club_registration" id="reg-individual"
+                   value="0" <?= !$hasClubReg ? 'checked' : '' ?> aria-describedby="reg-individual-help">
+            <label class="form-check-label" for="reg-individual">
+                <i class="bi bi-person me-1"></i><?= __('Individual: each swimmer enters and pays on the host’s site') ?>
+            </label>
+            <div class="form-text mt-0" id="reg-individual-help">
+                <?= __('Nothing is collected here: members can say they are going and arrange rides.') ?>
             </div>
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="has_club_registration" id="reg-club"
-                       value="1" <?= $hasClubReg ? 'checked' : '' ?>>
-                <label class="form-check-label" for="reg-club">
-                    <i class="bi bi-people me-1"></i><?= __('Club-managed — the club submits a bulk registration') ?>
-                </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="has_club_registration" id="reg-club"
+                   value="1" <?= $hasClubReg ? 'checked' : '' ?> aria-describedby="reg-club-help">
+            <label class="form-check-label" for="reg-club">
+                <i class="bi bi-people me-1"></i><?= __('Club-managed: swimmers register here, and the club sends one entry file to the host') ?>
+            </label>
+            <div class="form-text mt-0" id="reg-club-help">
+                <?= __('Two ways in: members with a paid membership register and pay by card on this site, or a club administrator enters them and either emails a link to pay or records that they paid. On the meet’s Entry Files page you tick who goes in the file (paid swimmers are ticked) and download it for the host’s entry system.') ?>
             </div>
         </div>
     </div>
@@ -485,6 +491,7 @@ function pkgUpload(file) {
             document.getElementById('pkg-dir-input').value   = data.dir;
             document.getElementById('pkg-file-hidden').value = data.file;
             pkgShowDone(data.file);
+            docRead(data.dir, data.file, {});
         }
     })
     .catch(function (err) {
@@ -586,6 +593,7 @@ function hostPkgRead(file) {
         hostPkgNotes(notes);
         if (data.token) hostPkgOfferPublish();
         syncWizardProgress();
+        if (data.dir && data.file) docRead(data.dir, data.file, data.token ? (data.fields || {}) : {});
     })
     .catch(function (err) {
         hostPkgStatus('bi-exclamation-triangle text-danger', hostPkgFormat(HOST_PKG_TEXT.failed, String(err && err.message)));
@@ -678,14 +686,14 @@ function hostPkgDisplay(el, want) {
     return HOST_PKG_DATETIME.test(want) ? want.replace('T', ' ') : want;
 }
 
-function hostPkgSuggest(el, display, apply) {
+function hostPkgSuggest(el, display, apply, says) {
     var holder = el.closest('[class*="col-"]') || el.parentNode;
     var note = document.createElement('div');
     note.className = 'form-text text-warning-emphasis host-pkg-says';
     var icon = document.createElement('i');
     icon.className = 'bi bi-arrow-left-right me-1';
     note.appendChild(icon);
-    note.appendChild(document.createTextNode(hostPkgFormat(HOST_PKG_TEXT.says, display) + ' '));
+    note.appendChild(document.createTextNode(hostPkgFormat(says || HOST_PKG_TEXT.says, display) + ' '));
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn-link btn-sm p-0 align-baseline';
@@ -693,6 +701,124 @@ function hostPkgSuggest(el, display, apply) {
     btn.addEventListener('click', function () { apply(); note.remove(); });
     note.appendChild(btn);
     holder.appendChild(note);
+}
+
+// ── The meet document, read by a model (with AI connected for reading documents) ─
+var DOC_READ_URL = <?= json_encode($this->Url->build(['controller' => 'Meets', 'action' => 'wizardReadDocument', 'prefix' => 'Admin/Meet'])) ?>;
+var DOC_READS    = <?= json_encode(!$isEditWizard && \App\Service\Ai\AiSettings::load()->isEnabled('extraction')) ?>;
+var DOC_TEXT = {
+    reading:  <?= json_encode(__('A model is reading the meet document. This can take a minute; you can go on filling in the form.')) ?>,
+    read:     <?= json_encode(__('Read the meet document. Fields it filled are marked, with the words they came from; where a field already said something else, the document’s value is offered under it.')) ?>,
+    later:    <?= json_encode(__('It also has proposals for later steps: {0}.')) ?>,
+    scanned:  <?= json_encode(__('The document is a scan: the words are from the model’s transcription of it.')) ?>,
+    dropped:  <?= json_encode(__('{0} value(s) were left out because the words given for them are not in the document, or they could not be right.')) ?>,
+    says:     <?= json_encode(__('The meet document says: {0}')) ?>,
+    differs:  <?= json_encode(__('{0}: the events file says {1}, the document says {2}. The file’s is kept.')) ?>,
+    failed:   <?= json_encode(__('The meet document was not read: {0}')) ?>,
+    from:     <?= json_encode(__('From the document: “{0}”')) ?>,
+    steps:    <?= json_encode([2 => __('Sessions'), 3 => __('Events'), 4 => __('Registration Rules'), 7 => __('Financials')]) ?>
+};
+
+function docStatus(icon, text) {
+    var el = document.getElementById('host-document-status');
+    el.textContent = '';
+    var i = document.createElement('i');
+    i.className = 'bi ' + icon + ' me-1';
+    el.appendChild(i);
+    el.appendChild(document.createTextNode(text));
+    el.classList.remove('d-none');
+}
+
+function docNotes(lines) {
+    var ul = document.getElementById('host-document-notes');
+    ul.textContent = '';
+    lines.filter(Boolean).forEach(function (line) {
+        var li = document.createElement('li');
+        li.textContent = line;
+        ul.appendChild(li);
+    });
+    ul.classList.toggle('d-none', ul.children.length === 0);
+}
+
+function docRead(dir, file, fileFields) {
+    if (!DOC_READS) return;
+    docStatus('bi-hourglass-split', DOC_TEXT.reading);
+    docNotes([]);
+    var fd = new FormData();
+    fd.append('dir', dir);
+    fd.append('file', file);
+    fd.append('_csrfToken', PKG_CSRF_TOKEN);
+    fetch(DOC_READ_URL, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd})
+    .then(function (r) {
+        if (!r.ok) { throw new Error('HTTP ' + r.status); }
+        return r.json();
+    })
+    .then(function (data) {
+        if (data.ai === 'off') {
+            document.getElementById('host-document-status').classList.add('d-none');
+            return;
+        }
+        if (data.ai !== 'ok') {
+            docStatus('bi-exclamation-triangle text-warning', hostPkgFormat(DOC_TEXT.failed, data.error || ''));
+            return;
+        }
+        var notes = docFill(data.fields || {}, data.quotes || {}, fileFields || {});
+        var later = (data.steps || []).map(function (n) { return DOC_TEXT.steps[n]; }).filter(Boolean);
+        if (later.length) notes.unshift(hostPkgFormat(DOC_TEXT.later, later.join(', ')));
+        if (data.scanned) notes.unshift(DOC_TEXT.scanned);
+        if (data.dropped) notes.push(hostPkgFormat(DOC_TEXT.dropped, data.dropped));
+        docStatus('bi-check-circle text-success', DOC_TEXT.read);
+        docNotes(notes.concat(data.notes || []));
+        syncWizardProgress();
+    })
+    .catch(function (err) {
+        docStatus('bi-exclamation-triangle text-warning', hostPkgFormat(DOC_TEXT.failed, String(err && err.message)));
+    });
+}
+
+/**
+ * The document's values into step 1. The events file wins: a field it gave keeps its value, and
+ * a different one in the document is a note. Otherwise a blank field takes the document's value
+ * and a filled one is offered it, each with the words it came from under the field.
+ */
+function docFill(fields, quotes, fileFields) {
+    document.querySelectorAll('.doc-quote').forEach(function (el) { el.remove(); });
+    var notes = [];
+    var first = ['place_id', 'swim_course_id', 'end_datetime'];
+    var names = first.filter(function (n) { return n in fields; })
+        .concat(Object.keys(fields).filter(function (n) { return first.indexOf(n) < 0; }));
+    names.forEach(function (name) {
+        var want = String(fields[name]);
+        var el = document.querySelector('[name="' + name + '"]');
+        if (!el || el.type === 'radio') return;
+        if (name in fileFields) {
+            if (!hostPkgSame({value: String(fileFields[name]), type: el.type}, want)) {
+                var label = document.querySelector('label[for="' + el.id + '"]');
+                notes.push(DOC_TEXT.differs.replace('{0}', label ? label.textContent.trim() : name)
+                    .replace('{1}', hostPkgDisplay(el, String(fileFields[name])))
+                    .replace('{2}', hostPkgDisplay(el, want)));
+            }
+            return;
+        }
+        var blank = el.value === '' || name === 'age_rule';
+        if (blank) {
+            if (!hostPkgSet(el, want)) return;
+            el.classList.add('host-pkg-filled', 'border-info');
+        } else if (hostPkgSame(el, want)) {
+            return;
+        } else {
+            hostPkgSuggest(el, hostPkgDisplay(el, want), function () { hostPkgSet(el, want); }, DOC_TEXT.says);
+        }
+        if (quotes[name]) {
+            var holder = el.closest('[class*="col-"]') || el.parentNode;
+            var q = document.createElement('div');
+            q.className = 'form-text fst-italic doc-quote';
+            q.textContent = hostPkgFormat(DOC_TEXT.from, quotes[name]);
+            holder.appendChild(q);
+        }
+    });
+
+    return notes;
 }
 
 // ── Place select ──────────────────────────────────────────────────────────────

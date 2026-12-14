@@ -42,6 +42,31 @@ $allowedExt = 'jpg, jpeg, png, gif, svg, webp, avif';
                 </div>
             </div>
 
+            <?php if ($item->isImage()): ?>
+            <div class="card mb-3">
+                <div class="card-header fw-semibold"><?= __('Alt text') ?></div>
+                <div class="card-body">
+                    <?= $this->element('ai_draft_panel', [
+                        'surface' => \App\Service\Ai\Drafting\Surfaces::MEDIA_ALT,
+                        'help' => 'tokens-and-media',
+                        'fields' => ['alt_text'],
+                        'record' => $item->id,
+                        'image' => true,
+                        'hint' => __('Optional. For example: the banner on the home page'),
+                    ]) ?>
+                    <?= $this->element('translation-row', [
+                        'entity'    => $item,
+                        'field'     => 'alt_text',
+                        'label'     => __('Alt text'),
+                        'type'      => 'textarea',
+                        'rows'      => 2,
+                        'maxlength' => 250,
+                    ]) ?>
+                    <p class="form-text text-muted mb-0"><?= __('What the picture shows, read aloud to people who cannot see it. Used when the picture is placed from the editor.') ?></p>
+                </div>
+            </div>
+            <?php endif; ?>
+
             <div class="card mb-3">
                 <div class="card-header fw-semibold">
                     <?= __('Replace File') ?> <span class="text-muted fw-normal small"><?= __('(optional)') ?></span>

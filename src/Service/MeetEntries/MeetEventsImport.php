@@ -152,11 +152,8 @@ final class MeetEventsImport
     {
         $warnings = [];
         if ($result['conflicts']) {
-            $warnings[] = __(
-                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
-                'Not changed, because members have entered them and the file describes a different event: {0}. Check the meet package.',
-                implode(', ', $result['conflicts']),
-            );
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $warnings[] = __('Not changed, because members have entered them and the file describes a different event: {0}. Check the meet package.', implode(', ', $result['conflicts']));
         }
         if ($result['notInFile']) {
             $warnings[] = __(

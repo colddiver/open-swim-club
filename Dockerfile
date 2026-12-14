@@ -18,6 +18,10 @@ FROM php:8.5.13-fpm-trixie AS base
 # that CakePHP reads in preference to the .po beside it. So the one command CONTRIBUTING.md gives for
 # changing a translation, `msgfmt --no-hash`, was not in the image the instruction is carried out
 # in. `gettext` depends on `gettext-base`, so envsubst is still here.
+#
+# `poppler-utils` gives `pdftotext`, `pdfinfo` and `pdftoppm`, with which the meet wizard reads a
+# meet document's text, or renders a scanned one's pages for a model to transcribe
+# (MeetDocumentText). Without it the wizard says the document cannot be read on this server.
 RUN apt-get update && apt-get install -y \
     nginx \
     supervisor \
@@ -34,6 +38,7 @@ RUN apt-get update && apt-get install -y \
     msmtp \
     msmtp-mta \
     gettext \
+    poppler-utils \
     nano \
     && rm -rf /var/lib/apt/lists/* \
     && rm -rf /etc/msmtprc

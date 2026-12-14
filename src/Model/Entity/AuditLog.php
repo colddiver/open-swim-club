@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * One change to one record.
@@ -23,7 +22,7 @@ use Cake\ORM\Entity;
  * @property string|null $ip
  * @property \Cake\I18n\DateTime|null $created
  */
-class AuditLog extends Entity
+class AuditLog extends AppEntity
 {
     /**
      * Written only by the persister, which sets every field at once.

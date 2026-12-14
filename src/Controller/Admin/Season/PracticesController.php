@@ -110,7 +110,7 @@ class PracticesController extends AppController
                 //'Seasons',
                 //'Places',
                 'ClubWorkouts',
-                'ClubCoaches',
+                'ClubCoaches' => ['Users', 'Seasons'],
                 'SeasonMemberships',
                 //'SeasonPracticeGuests'
             ]);

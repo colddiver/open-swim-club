@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SwimEvent Entity
@@ -22,7 +21,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\SwimGender $swim_gender
  * @property \App\Model\Entity\MeetSessionEvent[] $meet_session_events
  */
-class SwimEvent extends Entity
+class SwimEvent extends AppEntity
 {
     protected array $_accessible = [
         'swim_event_definition_id' => true,

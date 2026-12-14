@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\GoverningBodyYear $governingBodyYear
+ * @var \App\Model\Entity\ClubGoverningBodyYear $governingBodyYear
  * @var array $governingBodies
  */
 $this->assign('title', __('Edit Governing Body Year') . ': ' . h($governingBodyYear->year_label ?? ''));

@@ -24,6 +24,21 @@ something over a week without a half-finished page being visible.
 points at the old address, and nothing forwards them. The screen warns about this. Rename freely
 before publishing; think twice afterwards.
 
+<!-- requires: ai:drafting -->
+### Drafting a page with AI
+
+If your club has connected a model for writing (see [AI assistance](/help/ai-assistance)), the page
+form has a **Draft with AI** box. Write what the page should say — *how to join the club, tryouts in
+September, who to write to* — and **Write the draft** fills the title and content in every language.
+Leave the notes empty to have the wording of what is there improved.
+
+Only the page's own title and content are drafted. Widgets, the banner, the footer and the other
+blocks built in the visual editor are never sent or touched: their words come from their settings,
+and the next save there would replace any change made to them elsewhere. A `{{token}}` placed in a
+page — a piece of the site shown inside it — is kept where it is; a draft that drops one is refused.
+Nothing is published or saved until you press Save.
+<!-- /requires -->
+
 ## The two pages that were already in the menu
 
 **About** and **Contact** are in this list too, marked with the address they come out at. They are

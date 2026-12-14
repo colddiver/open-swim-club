@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Event $event
+ * @var \App\Model\Entity\ClubEvent $event
  * @var array $seasons
  * @var array $eventTypes
  * @var array $committees
@@ -88,27 +88,12 @@ $this->assign('title', __('Edit Event') . ': ' . hd($event->name ?? ''));
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Flags') ?></div>
             <div class="card-body">
+                <?php $inline = ['checkboxContainer' => '{{content}}']; ?>
                 <div class="d-flex flex-wrap gap-4">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="requiresTravel" id="req-travel" value="1"
-                               <?= ($event->requiresTravel ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="req-travel"><?= __('Requires Travel') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_tentative" id="is-tentative" value="1"
-                               <?= ($event->is_tentative ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is-tentative"><?= __('Tentative') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_submitted" id="is-submitted" value="1"
-                               <?= ($event->is_submitted ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is-submitted"><?= __('Submitted') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_approved" id="is-approved" value="1"
-                               <?= ($event->is_approved ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is-approved"><?= __('Approved') ?></label>
-                    </div>
+                    <?= $this->Form->control('requires_travel', ['type' => 'checkbox', 'label' => __('Requires Travel'), 'templates' => $inline]) ?>
+                    <?= $this->Form->control('is_tentative', ['type' => 'checkbox', 'label' => __('Tentative'), 'templates' => $inline]) ?>
+                    <?= $this->Form->control('is_submitted', ['type' => 'checkbox', 'label' => __('Submitted'), 'templates' => $inline]) ?>
+                    <?= $this->Form->control('is_approved', ['type' => 'checkbox', 'label' => __('Approved'), 'templates' => $inline]) ?>
                 </div>
             </div>
         </div>

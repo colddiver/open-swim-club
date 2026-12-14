@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * ClubExecutive Entity
@@ -19,9 +18,8 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\ClubExecutiveRole $club_executive_role
  * @property \App\Model\Entity\User $user
  * @property \App\Model\Entity\Season $season
- * @property int $club_role_id
  */
-class ClubExecutive extends Entity
+class ClubExecutive extends AppEntity
 {
     protected array $_accessible = [
         'club_executive_role_id' => true,

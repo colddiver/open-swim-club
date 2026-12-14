@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\AwardRecipient[]|\Cake\Collection\CollectionInterface $awardRecipients
+ * @var \App\Model\Entity\ClubAwardRecipient[]|\Cake\Collection\CollectionInterface $awardRecipients
  */
 $this->assign('title', __('Award Recipients'));
 $fields = [

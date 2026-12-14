@@ -29,7 +29,6 @@ $csrfToken = $this->request->getAttribute('csrfToken');
             'label'    => __('Slug'),
             'required' => true,
         ]) ?>
-        <?= $this->Form->control('description', ['label' => __('Description'), 'required' => false]) ?>
 
         <div class="d-flex gap-2 mt-3">
             <?= $this->Form->button(__('Save'), ['class' => 'btn btn-primary']) ?>

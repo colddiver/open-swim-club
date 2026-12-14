@@ -26,6 +26,23 @@ moitié faite soit visible.
 courriel ou imprimé sur une affiche pointe vers l'ancienne adresse, et rien ne le redirige. L'écran
 vous en avertit. Renommez librement avant publication ; réfléchissez-y à deux fois après.
 
+<!-- requires: ai:drafting -->
+### Rédiger une page avec l'IA
+
+Si votre club a connecté un modèle pour la rédaction (voir [Assistance par IA](/help/ai-assistance)),
+le formulaire de la page a une boîte **Rédiger avec l'IA**. Écrivez ce que la page doit dire —
+*comment devenir membre, essais en septembre, à qui écrire* — et **Rédiger le brouillon** remplit le
+titre et le contenu dans toutes les langues. Laissez les notes vides pour faire améliorer la
+formulation de ce qui s'y trouve.
+
+Seuls le titre et le contenu de la page sont rédigés. Les widgets, la bannière, le pied de page et
+les autres blocs construits dans l'éditeur visuel ne sont jamais envoyés ni modifiés : leurs mots
+viennent de leurs réglages, et le prochain enregistrement dans l'éditeur remplacerait tout
+changement fait ailleurs. Un `{{jeton}}` placé dans une page — un morceau du site affiché à
+l'intérieur — reste à sa place ; un brouillon qui en perd un est refusé. Rien n'est publié ni
+enregistré avant d'appuyer sur Enregistrer.
+<!-- /requires -->
+
 ## Les deux pages qui étaient déjà au menu
 
 **À propos** et **Nous joindre** figurent aussi dans cette liste, accompagnées de l'adresse à

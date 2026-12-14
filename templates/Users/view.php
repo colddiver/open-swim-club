@@ -74,10 +74,10 @@ $imgTitle = __('Photo of {0}', h(trim(($user->first_name ?? '') . ' ' . ($user->
             <?= $this->element('membership_status_alert', ['user' => $user]) ?>
 
             <?php
-            if (!empty($user->memberships)):
+            if (!empty($user->season_memberships)):
                 $membershipsFields = [
                     'season_name'              => ['label' => __('Season')],
-                    'cost'                     => ['label' => __('Cost'), 'fieldOptions' => ['type' => 'currency']],
+                    'total_cost'               => ['label' => __('Cost'), 'fieldOptions' => ['type' => 'currency']],
                     'is_waiver_accepted'       => ['label' => __('Waiver')],
                     'is_paid'                  => ['label' => __('Paid')],
                     // The body's own name where the club has one: a column headed "Governing
@@ -87,27 +87,27 @@ $imgTitle = __('Photo of {0}', h(trim(($user->first_name ?? '') . ' ' . ($user->
                     ],
                     'is_complete'              => ['label' => __('Complete')],
                 ];
-                echo $this->List->relatedPanel('SeasonMemberships', $membershipsFields, $user->memberships, ['title' => __('My Memberships'), 'paginator' => false, 'id' => $user->id]);
+                echo $this->List->relatedPanel('SeasonMemberships', $membershipsFields, $user->season_memberships, ['title' => __('My Memberships'), 'paginator' => false, 'id' => $user->id]);
             endif;
 
-            if (!empty($user->committee_members)):
+            if (!empty($user->club_committee_members)):
                 $committeeMembersFields = [
                     'season_name'    => ['label' => __('Season')],
                     'committee_name' => ['label' => __('Committee')],
                     'is_chair'       => ['label' => __('Committee Chair')],
                 ];
-                echo $this->List->relatedPanel('Committee Members', $committeeMembersFields, $user->committee_members, ['title' => __('My Participation in Club Committees'), 'paginator' => false, 'id' => $user->id]);
+                echo $this->List->relatedPanel('Committee Members', $committeeMembersFields, $user->club_committee_members, ['title' => __('My Participation in Club Committees'), 'paginator' => false, 'id' => $user->id]);
             endif;
 
-            if (!empty($user->award_recipients)):
+            if (!empty($user->club_award_recipients)):
                 $awardRecipientsFields = [
                     'season_name' => ['label' => __('Season')],
                     'award_name'  => ['label' => __('Award')],
                 ];
-                echo $this->List->relatedPanel('Award Recipients', $awardRecipientsFields, $user->award_recipients, ['title' => __('My Awards'), 'paginator' => false, 'id' => $user->id]);
+                echo $this->List->relatedPanel('Award Recipients', $awardRecipientsFields, $user->club_award_recipients, ['title' => __('My Awards'), 'paginator' => false, 'id' => $user->id]);
             endif;
 
-            if (!empty($user->coaches)):
+            if (!empty($user->club_coaches)):
                 $coachesFields = [
                     'season_name'                     => ['label' => __('Season')],
                     'fee'                             => ['label' => __('My Fee'), 'fieldOptions' => ['type' => 'currency']],
@@ -116,38 +116,26 @@ $imgTitle = __('Photo of {0}', h(trim(($user->first_name ?? '') . ' ' . ($user->
                     'is_place_pass_provided'       => ['label' => __('Place Pass Provided')],
                     'is_club_membership_waived'       => ['label' => __('Club Membership Provided')],
                 ];
-                echo $this->List->relatedPanel('ClubCoaches', $coachesFields, $user->coaches, ['title' => __('Seasons I Coached'), 'paginator' => false, 'id' => $user->id]);
+                echo $this->List->relatedPanel('ClubCoaches', $coachesFields, $user->club_coaches, ['title' => __('Seasons I Coached'), 'paginator' => false, 'id' => $user->id]);
             endif;
 
             if (!empty($user->club_executives)):
                 $clubExecutivesFields = [
-                    'season_name'   => ['label' => __('Season')],
-                    'club_role_name' => ['label' => __('Club Role')],
+                    'season.name'                => ['label' => __('Season')],
+                    'club_executive_role.name'   => ['label' => __('Club Role')],
                 ];
                 echo $this->List->relatedPanel('Club Executives', $clubExecutivesFields, $user->club_executives, ['title' => __('My Roles With the Club Executive'), 'paginator' => false, 'id' => $user->id]);
             endif;
 
-            if (!empty($user->event_participants)):
+            if (!empty($user->club_event_participants)):
                 $eventParticipantsFields = [
                     'event_name'                  => ['label' => __('Event')],
                     'is_needing_transportation'   => ['label' => __('Needed a Ride')],
                     'is_providing_transportation' => ['label' => __('Provided a Ride')],
                 ];
-                echo $this->List->relatedPanel('Event Participants', $eventParticipantsFields, $user->event_participants, ['title' => __('My Participation to Club Events'), 'paginator' => false, 'id' => $user->id]);
+                echo $this->List->relatedPanel('Event Participants', $eventParticipantsFields, $user->club_event_participants, ['title' => __('My Participation to Club Events'), 'paginator' => false, 'id' => $user->id]);
             endif;
 
-            if (!empty($user->sales)):
-                $salesFields = [
-                    'club_merchandise_name' => ['label' => __('Club Merchandise')],
-                    'season_name'           => ['label' => __('Season')],
-                    'quantity'              => ['label' => __('Quantity')],
-                    'cost'                  => ['label' => __('Cost'), 'fieldOptions' => ['type' => 'currency']],
-                    'is_paid'               => ['label' => __('Paid')],
-                    'is_delivered'          => ['label' => __('Delivered')],
-                    'is_complete'           => ['label' => __('Complete')],
-                ];
-                echo $this->List->relatedPanel('StoreOrders', $salesFields, $user->sales, ['title' => __('My Purchases'), 'paginator' => false, 'id' => $user->id]);
-            endif;
 
             if (!empty($user->club_assets)):
                 $clubAssetsFields = [

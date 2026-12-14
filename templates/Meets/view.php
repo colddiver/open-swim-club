@@ -349,6 +349,7 @@ $this->assign('title', h($meet->name));
             'participateUrl'   => "/meets/participate/{$meet->id}",
             'loginRedirectUrl' => "/meets/view/{$meet->id}",
             'needsAttendance'  => $participationNeedsAttendance,
+            'attendanceFlag'   => 'is_attending',
         ]) ?>
 
     </div>

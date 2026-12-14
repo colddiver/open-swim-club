@@ -10,8 +10,8 @@
  *                              attendance is already tracked by site registration
  *                              (internally-hosted meets and club-managed-external meets).
  *
- * For tables that have no `is_attending` column (club_event_participants), every
- * row is treated as attending — `$p->is_attending ?? true` defaults to true.
+ * Meet participants carry an `is_attending` flag; club_event_participants has no such column,
+ * so a club event leaves `$attendanceFlag` out and every row counts as going.
  *
  * @var \App\View\AppView $this
  * @var iterable         $participants      All participant records for this event/meet, with Users contained
@@ -20,14 +20,17 @@
  * @var string           $participateUrl    POST URL for the participate action
  * @var string           $loginRedirectUrl  URL to redirect back to after login
  * @var bool             $needsAttendance   Whether explicit "I'm going" is required
+ * @var string|null      $attendanceFlag    The field saying a row is going, if the rows have one
  */
+
+$attendanceFlag ??= null;
 
 $goingList     = [];
 $offerRideList = [];
 $needRideList  = [];
 
 foreach ($participants as $p) {
-    $isAttending = $p->is_attending ?? true; // club_event_participants has no column → always true
+    $isAttending = $attendanceFlag === null || (bool)$p->get($attendanceFlag);
     if ($needsAttendance && !$isAttending) continue;
     $fullName = h(trim(($p->user->first_name ?? '') . ' ' . ($p->user->last_name ?? '')));
     $goingList[] = $fullName;
@@ -35,7 +38,7 @@ foreach ($participants as $p) {
     if (!empty($p->is_needing_transportation))   $needRideList[]  = $fullName;
 }
 
-$iAmGoing = $myParticipant && (!$needsAttendance || ($myParticipant->is_attending ?? true));
+$iAmGoing = $myParticipant && (!$needsAttendance || $attendanceFlag === null || (bool)$myParticipant->get($attendanceFlag));
 ?>
 
 <div class="card border-0 shadow-sm">

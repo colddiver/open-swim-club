@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\RevenueType $revenueType
+ * @var \App\Model\Entity\ClubRevenueType $revenueType
  */
 $this->assign('title', __('New Revenue Type'));
 ?>

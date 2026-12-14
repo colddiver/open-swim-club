@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\MembershipPackage $membershipPackage
+ * @var \App\Model\Entity\SeasonMembershipPackage $membershipPackage
  * @var array $seasons
  */
 $this->assign('title', __('Edit Package') . ': ' . hd($membershipPackage->name ?? ''));

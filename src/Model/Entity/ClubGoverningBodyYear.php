@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * ClubGoverningBodyYear Entity
@@ -23,7 +22,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\ClubFeeSchedule[] $club_fee_schedules
  * @property \App\Model\Entity\ClubGoverningBodyRegistration[] $club_governing_body_registrations
  */
-class ClubGoverningBodyYear extends Entity
+class ClubGoverningBodyYear extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().

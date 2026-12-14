@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\WorkoutType[]|\Cake\Collection\CollectionInterface $workoutTypes
+ * @var \App\Model\Entity\ClubWorkoutType[]|\Cake\Collection\CollectionInterface $workoutTypes
  */
 $this->assign('title', __('Workout Types'));
 $fields = [

@@ -14,6 +14,9 @@ if (empty($issues)) {
 }
 ?>
 <?php foreach ($issues as $issue): ?>
+<?php if ($this->request->getPath() === $issue['url']) {
+    continue; // On the screen it points to, the screen says it better.
+} ?>
 <div class="alert alert-warning d-flex align-items-start gap-3 flex-wrap" role="alert"
      data-setup-issue="<?= h($issue['id']) ?>">
     <i class="bi bi-exclamation-triangle-fill fs-5 flex-shrink-0" aria-hidden="true"></i>

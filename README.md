@@ -25,18 +25,19 @@ Project page: [www.colddiver.com/projects/open-swim-club](https://www.colddiver.
 13. [Database Migrations](#database-migrations)
 14. [CakeDC/Users Authentication](#cakedc-users-authentication)
 15. [Email (msmtp)](#email-msmtp)
-16. [CSS Overrides](#css-overrides)
-17. [Production Deployment](#production-deployment)
+16. [AI assistance (optional)](#ai-assistance-optional)
+17. [CSS Overrides](#css-overrides)
+18. [Production Deployment](#production-deployment)
     - [Published images](#published-images)
     - [Deploying on TrueNAS Scale](#deploying-on-truenas-scale)
-18. [Upgrading Runtime Components](#upgrading-runtime-components)
+19. [Upgrading Runtime Components](#upgrading-runtime-components)
     - [Upgrading PHP](#upgrading-php)
     - [Upgrading CakePHP & Composer dependencies](#upgrading-cakephp--composer-dependencies)
     - [Upgrading MariaDB](#upgrading-mariadb)
     - [Upgrading the container image](#upgrading-the-container-image)
-19. [Troubleshooting](#troubleshooting)
-20. [Contributing](#contributing)
-21. [License](#license)
+20. [Troubleshooting](#troubleshooting)
+21. [Contributing](#contributing)
+22. [License](#license)
 
 ---
 
@@ -605,14 +606,16 @@ Run it on a file you are already changing, if at all.
 
 ### The audits and the smoke test
 
-Four project-specific audits, each with its own command:
+Five project-specific audits, each with its own command:
 
 ```bash
 composer audit:associations   # every association resolves against the schema
+composer audit:fields         # every entity field name a template or entity uses is real
 composer audit:translations   # strings reachable by __() exist in every locale catalogue
 composer audit:help           # every help topic exists in every configured language
 composer audit:i18n           # no missing, empty or half-translated catalogue entries
 composer smoke                # GET every reachable action as a superuser, report 5xx
+                              # and any read of an entity field that does not exist
 ```
 
 The smoke test is the widest net here — it currently exercises just over 500 actions — but it only
@@ -1119,6 +1122,57 @@ and disable TLS auth in `docker/msmtprc.template`:
 auth    off
 tls     off
 ```
+
+---
+
+## AI assistance (optional)
+
+Open Swim Club works without AI, and a new installation calls nothing. A superuser can connect a
+model under *Admin → Site → AI assistance*; from then on, the screens that offer help **propose**
+text and a person reviews and saves it. Nothing a model writes is saved, sent or published on its
+own. The design, and what each phase adds, is in [`Docs/ai-assistance.md`](Docs/ai-assistance.md).
+
+- **Providers.** Anthropic (Claude), or any OpenAI-compatible endpoint: OpenAI, OpenRouter, or a
+  model the club runs itself (Ollama, vLLM). Up to three connections, and each kind of task
+  (translation, reading documents, writing aids, the assistant) picks one or stays off.
+- **Keys** are entered on that screen and stored encrypted in `site_settings`, like the Stripe and
+  SMTP credentials. There is no environment variable for them, so deployment files do not change.
+- **Costs.** Providers charge per token. Open Swim Club keeps no budget of its own: **set a
+  spending limit on the API key in the provider's console**. Every call, failures included, is in
+  the run log beside the settings.
+- **What is sent** is fixed by each task, never by what is on the screen. Translation sends the
+  fields being translated and the glossary terms they contain; no task sends member data unless
+  the assistant is explicitly allowed to.
+- **Translation** (available now): every form with translation rows gains *Translate empty fields*,
+  a per-field *Translate*, and *Update French to match this change* after an edit. The club's own
+  terms live in *Admin → Site → Translation glossary*, and the reference data ships a starter set.
+- **Meet documents** (with *Reading documents* connected): the meet wizard reads the meet's PDF or
+  Word document and fills step 1 from it, each value shown with the words it came from, then offers
+  sessions, events, entry limits and fees on their steps. The host's events file wins where both
+  say something. Scanned PDFs need a model that reads images; `poppler-utils` is in the image.
+- **Group emails** (with *Reading documents* connected): when Send is pressed, the model lists what
+  the email announces, code matches each activity to the calendar, and an event that is missing
+  needs one decision (create it from the email, or dismiss it) before the email goes. Without AI,
+  the same screen still checks the dates the email spells out. Emails already sent are read too,
+  by *Read sent emails*, or by `bin/cake campaign_event_scan` from a scheduled task of your own
+  (the image runs no scheduler), and what they announced
+  that the calendar lacks waits under *Email → Announced but not in the calendar*.
+- **New seasons** (with *Reading documents* connected): starting from an earlier season, describe
+  how the new one differs and a model changes the copy, with each change listed before the wizard
+  opens. It is sent the season's set-up and the names of the club's groups, pools and fee types,
+  never the executives, coaches or members. Step 3 reads a pool's lane-rental schedule into
+  practices, and the season manager's practices tab reads a closure notice into proposed
+  cancellations.
+- **Holidays** (no AI needed): the practices tab proposes cancelling the practices on each statutory
+  holiday of the club's province, taken from the *Base Location* site setting.
+- **For developers**, two commands draft French from a machine whose database has translation
+  connected. `bin/cake ai_translate_catalogue fr` drafts the interface strings `i18n_gaps` reports
+  missing into the catalogue, marked `#, fuzzy`; `bin/cake ai_translate_help <topic>` drafts a help
+  topic's `fr.md`. A fuzzy entry fails `i18n_gaps` until someone reviews it, so no draft ships unread.
+
+The in-app help explains it for the people using it: `ai-assistance` (always shown) and
+`translating-with-ai` (shown once translation is connected). The test suite never reaches a
+provider: `App\Service\Ai\Provider\FixtureProvider` replays recorded answers.
 
 ---
 

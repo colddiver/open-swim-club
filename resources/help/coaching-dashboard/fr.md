@@ -65,7 +65,41 @@ la série elle-même.
 
 L'écrire à l'avance en vaut la peine : il est visible par les nageurs sur la page de l'entraînement,
 la séance n'est donc pas une surprise, et il reste attaché à l'entraînement comme trace de ce qui a
-réellement été nagé ce soir-là.
+réellement été nagé ce soir-là. La **Description**, sous le plan, est affichée aux nageurs avec lui,
+dans chacune des langues du club : une ligne sur ce que la séance travaille suffit.
+
+<!-- requires: ai:drafting -->
+### Le construire à partir d'un abrégé ou du tableau
+
+Si votre club a connecté un modèle pour la rédaction, la page du plan a une boîte **Construire avec
+l'IA**. Écrivez la séance comme au tableau, une série par ligne :
+
+```
+400 libre
+8x50 jambes @1:00
+3 fois :
+  4x50 @:50
+  100 souple
+200 souple
+```
+
+**Construire la séance** remplit les lignes du plan, réparties entre échauffement, série principale
+et retour au calme, et rédige la description dans chaque langue. Avant de remplir quoi que ce soit,
+l'application compte elle-même votre abrégé, sans le modèle : chaque distance, et chaque départ après
+un `@`. Le plan construit doit donner exactement les mêmes totaux, sinon il est refusé et rien ne
+change. Une ligne que le compte ne sait pas lire (une série écrite sans sa distance, `4x souple`) est
+refusée aussi, plutôt que devinée : écrivez-la en répétitions × distance et réessayez.
+
+Si le modèle lit aussi les images (le **Tester** de la connexion, dans *Administration → Site →
+Assistance IA*, le dit), les photos du tableau jointes à cet entraînement apparaissent sous la boîte.
+Choisissez-en une et construisez : ce qui a été lu au tableau est mis dans la boîte de l'abrégé, et
+le plan est tenu à cela. Comparez-le avec la photo et, si un chiffre a été mal lu, corrigez-le dans
+la boîte et reconstruisez à partir de l'abrégé.
+
+Rien n'est enregistré avant que vous n'appuyiez sur **Enregistrer la séance**, alors relisez
+d'abord les lignes et la description. Seul l'abrégé ou la photo est envoyé, jamais le groupe de l'entraînement ni ses
+nageurs.
+<!-- /requires -->
 
 ## Ce que l'on ne fait pas ici
 

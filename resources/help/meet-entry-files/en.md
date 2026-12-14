@@ -50,12 +50,20 @@ hosts, so no other software is needed.
    meet's limits are checked when you save; one that is broken is a warning, not a refusal. Untick
    everything to withdraw a swimmer the club entered. See *Collecting from swimmers the club
    entered* below for what they pay.
+
+   A member who started registering on the site but never finished or paid is not entered. Entry
+   Files names them, and opening one ticks the events they had chosen, so the club can enter them
+   and collect afterwards.
 3. **Open Entry Files.** It lists every swimmer who would be left out, and why (below). Fix what you
    can there.
-4. **Download the entry file** (`.sd3`). The team code is the club's code as the governing body
+4. **Choose who goes in.** Every swimmer who could be in the file is listed with their payment:
+   *Paid* and *Nothing to pay* are ticked, *Owes* and *Refunded* are not. Tick a swimmer who owes to
+   enter them now and collect later, or untick anyone to leave them out. An event entered both by
+   the member and by the club goes in once.
+5. **Download the entry file** (`.sd3`). It holds only the swimmers ticked. The team code is the club's code as the governing body
    knows it, without the province — for Swimming Canada, the code alone, such as `RAC`. It is
    remembered for next time. Swimming Canada's entry system (REMS) takes the `.sd3` as it is.
-5. **Send or upload it** where the meet package says. An online entry system usually checks the file
+6. **Send or upload it** where the meet package says. An online entry system usually checks the file
    there and then and says whether it was accepted.
 
 Many meets give a club a short window after the deadline to look over the confirmation and correct
@@ -94,14 +102,15 @@ each time you save a swimmer's entries, say whether they have paid:
 The amount starts as the host's fees for the events ticked (the meet's base, per-event and late
 fees) plus **the club's charge** for the meet, set on the *Enter swimmers* page as a percentage of
 the host's fees and a fixed amount per swimmer. The charge mostly covers what the card processor
-keeps, about 2.9% plus 30 cents a payment. You can change the amount for anyone. A payment is
+keeps, about 2.9% plus 30 cents a payment. Members who register themselves pay the same charge, as
+its own line in their total. You can change the amount for anyone. A payment is
 never undone from this screen: a refund is made from Payments.
 
 The *Enter swimmers* list shows who has paid, who owes and when their link went, with a button to
 email it again. **Before you download the entry file**, Entry Files warns you when anyone the club
-entered still owes. Once the file is submitted the club owes the host for them, and a host rarely
-refunds an entry after its deadline. When there is time, collect first. When there isn't, the
-club is taking that risk.
+entered still owes, and leaves them unticked. Once the file is submitted the club owes the host for
+everyone in it, and a host rarely refunds an entry after its deadline. When there is time, collect
+first. When there isn't, ticking them means the club takes that risk.
 
 ## Why a swimmer is left out
 

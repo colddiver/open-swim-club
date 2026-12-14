@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Token[] $tokens
+ * @var \App\Model\Entity\CmsToken[] $tokens
  * @var string[] $configuredLocales
  * @var array $mediaItems  All MediaItem entities (for media token picker)
  * @var array<int,int> $usageCounts  [token_id => usage_count]

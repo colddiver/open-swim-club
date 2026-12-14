@@ -38,18 +38,6 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
                     <dd class="col-sm-7"><?= hd($meetSwimmer->club_code ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Email') ?></dt>
                     <dd class="col-sm-7"><?= hd($meetSwimmer->email ?? '—') ?></dd>
-                    <dt class="col-sm-5"><?= __('Status') ?></dt>
-                    <dd class="col-sm-7">
-                        <?php if ($meetSwimmer->status === 'confirmed'): ?>
-                            <span class="badge text-bg-success"><?= __('Confirmed') ?></span>
-                        <?php elseif ($meetSwimmer->status === 'pending'): ?>
-                            <span class="badge text-bg-warning"><?= __('Pending') ?></span>
-                        <?php elseif ($meetSwimmer->status === 'cancelled'): ?>
-                            <span class="badge text-bg-danger"><?= __('Cancelled') ?></span>
-                        <?php else: ?>
-                            <span class="badge text-bg-secondary"><?= h($meetSwimmer->status ?? '—') ?></span>
-                        <?php endif; ?>
-                    </dd>
                     <dt class="col-sm-5"><?= __('Registered') ?></dt>
                     <dd class="col-sm-7"><?= $meetSwimmer->created ? h($meetSwimmer->created->format('Y-m-d H:i')) : '—' ?></dd>
                 </dl>
@@ -67,8 +55,6 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
                         <tr>
                             <th><?= __('Session Event') ?></th>
                             <th><?= __('Seed Time') ?></th>
-                            <th><?= __('Status') ?></th>
-                            <th class="text-end"><?= __('Actions') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -82,10 +68,6 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
                                     $hun = $entry->seed_time % 100;
                                     echo sprintf('%d:%02d.%02d', $min, $sec, $hun);
                                 else: ?>NT<?php endif; ?>
-                            </td>
-                            <td><?= h($entry->status ?? '—') ?></td>
-                            <td class="text-end">
-                                <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/meet/registration-events/view/' . $entry->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -27,7 +26,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\Season[] $seasons
  * @property \App\Model\Entity\StoreProductEntitlement[] $store_product_entitlements
  */
-class StoreProduct extends Entity
+class StoreProduct extends AppEntity
 {
     use TranslateTrait;
 

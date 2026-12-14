@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\PracticeGroup $practiceGroup
+ * @var \App\Model\Entity\ClubPracticeGroup $practiceGroup
  */
 $this->assign('title', __('Edit Practice Group') . ': ' . hd($practiceGroup->name ?? ''));
 ?>

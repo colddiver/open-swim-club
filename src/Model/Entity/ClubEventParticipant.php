@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\TableRegistry;
 use Cake\Core\Configure;
 
@@ -24,7 +23,7 @@ use Cake\Core\Configure;
  * @property \App\Model\Entity\User $createdBy
  * @property \App\Model\Entity\User $modifiedBy
  */
-class ClubEventParticipant extends Entity
+class ClubEventParticipant extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().

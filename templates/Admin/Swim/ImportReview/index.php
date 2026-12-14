@@ -1,10 +1,10 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\UserImportSession[]|\Cake\Collection\CollectionInterface $sessions
+ * @var \Cake\Datasource\EntityInterface[]|\Cake\Collection\CollectionInterface $sessions
  * @var array $meetCounts      session_id => meet count
  * @var array $entryCounts     session_id => entry count
- * @var \App\Model\Entity\UserSwimService[] $linkedServices
+ * @var \Cake\Datasource\EntityInterface[] $linkedServices
  * @var array $swimmerCounts   user_id => ['meets' => int, 'entries' => int]
  * @var \App\Model\Entity\User[] $allMembers
  * @var \App\Service\Swim\SwimServiceInterface[] $availableServices

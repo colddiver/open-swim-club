@@ -263,10 +263,16 @@ class DatabaseController extends AppController
             'timezone' => date_default_timezone_get(),
         ]);
 
-        $tmpFile = tempnam(sys_get_temp_dir(), 'osc_backup_') . '.zip';
+        // The name tempnam() reserves is used as it is: it creates the file, so a name built from
+        // it (with .zip added) left that empty file behind on every backup. ZipArchive needs no
+        // extension.
+        $tmpFile = (string)tempnam(sys_get_temp_dir(), 'osc_backup_');
 
         $zip = new \ZipArchive();
         if ($zip->open($tmpFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            if (is_file($tmpFile)) {
+                unlink($tmpFile);
+            }
             $this->Flash->error(__('Could not create backup archive.'));
 
             return $this->redirect(['action' => 'backup']);
@@ -320,7 +326,8 @@ class DatabaseController extends AppController
             return;
         }
 
-        $tmpPath = tempnam(sys_get_temp_dir(), 'osc_restore_') . '.zip';
+        // As for a backup: the reserved name itself, so nothing is left behind.
+        $tmpPath = (string)tempnam(sys_get_temp_dir(), 'osc_restore_');
         $file->moveTo($tmpPath);
 
         $zip = new \ZipArchive();

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SiteSetting Entity
@@ -14,7 +13,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  */
-class SiteSetting extends Entity
+class SiteSetting extends AppEntity
 {
     protected array $_accessible = [
         'setting_key' => true,

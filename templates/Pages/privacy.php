@@ -3,7 +3,7 @@
  * Public Privacy Policy page
  *
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\PrivacyPolicy|null $policy
+ * @var \App\Model\Entity\ClubPrivacyPolicy|null $policy
  * @var string $lang
  */
 $this->assign('title', __('Privacy Policy'));

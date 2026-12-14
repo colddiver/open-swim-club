@@ -19,10 +19,14 @@ rather than asking you to fill them in and ignore them.
 **Who hosts it.** *Internally hosted* means the club organises it. *Externally hosted* means another
 organisation does, and you supply a meet URL instead of a programme.
 
-**How swimmers register**, which is only asked for an external meet. *Club-managed* means the club
-collects entries here and submits them in bulk. *Individual* means swimmers enter themselves on the
-host's own site, and this record exists so the meet appears on the club calendar and so the club
-knows who is going.
+**How swimmers register**, which is only asked for an external meet. *Club-managed* means swimmers
+get in here and the club sends the host one entry file for all of them. There are two ways in:
+members with a paid membership register and pay by card on the meet's page, or a club administrator
+enters them and either emails a link to pay or records that they paid. On the meet's Entry Files
+page you then tick who goes in the file, paid swimmers first, and download it (*Entry files:
+entering a meet, and hosting one* has the details). *Individual* means each swimmer enters and pays
+on the host's own site; nothing is collected here, and this record exists so the meet appears on
+the club calendar and so members can say they are going and arrange rides.
 
 Those two answers give three shapes:
 
@@ -58,6 +62,40 @@ itself, offers the file's value wherever the meet differs, and saves new or corr
 the meet. Anything else the file says differently, such as its limits and fees, is listed on Entry
 Files after you save.
 
+<!-- requires: ai:extraction -->
+### Reading the meet document
+
+With a model connected for reading documents (see [AI assistance](/help/ai-assistance)), the
+wizard also **reads the meet's document**, the PDF or Word file in the package or the one you
+upload on step 1. The page says when it starts; it can take a minute, and you can go on filling in
+the form meanwhile. The document is where most of a meet is written down, and some small meets
+have nothing else.
+
+- **On step 1** it fills the blank fields: name, dates, course, age-up date, deadlines, the meet
+  manager, the pool when the club has a place of that name, and the per-swimmer fee. Under each
+  field it filled are the document's words it came from. Where a field already said something
+  else, the document's value is offered under it, as the file's are.
+- **The events file wins.** Where both say something, the file's value stays, and the page notes
+  where the document disagrees.
+- **Later steps** show a box, **From the meet document**, with what the document proposes, each
+  line with its words: the sessions on step 2, the events on step 3, the entry limits on step 4,
+  the fees on step 7. **Add to this step** puts them among the step's rows, keeping what you typed,
+  for you to check and save with Next; **Dismiss** puts the box away. Nothing skips a step.
+- **What is matched in code:** events by stroke, distance and gender against the club's swim
+  events; an event the club has none like is named for you to add. A limit naming an event not in
+  the meet is not proposed. A limit per day becomes one per session when each day has one session.
+  Age groups are shown but not kept: this wizard holds one event per stroke, distance and gender
+  in a session.
+- **A value is left out** when its words are not in the document, or it could not be right: an
+  end before the start, a deadline after the meet, a date that does not exist.
+- **A scanned document** (a PDF with no text) is read as pictures of its first pages, which needs
+  a model that reads images; the words are then from the model's transcription. Only PDF and
+  `.docx` are read, not `.doc` or `.xls`.
+
+**What is sent to the model:** the text of the document (or the pictures of a scan's pages). Meet
+documents are public; nothing about your members is sent.
+<!-- /requires -->
+
 **2. Sessions.** The meet broken into its sittings — Saturday morning, Saturday afternoon. Each has
 its own place and times, so a meet spread across two pools is expressed here.
 
@@ -83,6 +121,18 @@ individual event, per relay, per combo entry, and a late-registration fee. This 
 charged when they enter.
 
 **8. Review & Create.** Everything together, with Edit links back to any step.
+
+<!-- requires: ai:drafting -->
+## Writing the announcement
+
+If your club has connected a model for writing (see [AI assistance](/help/ai-assistance)), the
+meet's own editor (**Edit** on the meet's page, not the wizard) has a **Draft with AI** box above the
+description. On a saved meet, leave the notes empty and **Write the draft** writes the announcement
+from the meet itself — its dates, place, course, sessions, fees and deadlines — in every language;
+add notes for anything else it should say. Only those fields of the meet are sent: never its
+manager, its entries or the club's own costs. Check every date and amount against the meet before
+you save: the announcement is filled, not saved, and it is yours once you press Save.
+<!-- /requires -->
 
 ## After a meet has registrations
 

@@ -103,16 +103,24 @@ chown -R www-data:www-data /var/www/html/logs
 chmod 775 /var/www/html/logs
 find /var/www/html/logs -type f -name '*.log*' -exec chmod 664 {} +
 
+# Owner and mode of an upload tree, changing only what is wrong. A blanket `chown -R`/`chmod` gives
+# every file a new inode change time at each start, even when nothing differs, and the server's
+# daily integrity check (a ZFS diff of the data volumes) then sees every upload as changed: a
+# restart looked like hundreds of files rewritten, which hides a real change on the same day.
+# Usage: fix_tree <dir> <dir mode> [<file mode>]  (no file mode: files keep theirs)
+fix_tree() {
+    find "$1" \( ! -user www-data -o ! -group www-data \) -exec chown -h www-data:www-data {} +
+    find "$1" -type d ! -perm "$2" -exec chmod "$2" {} +
+    if [ -n "${3:-}" ]; then
+        find "$1" -type f ! -perm "$3" -exec chmod "$3" {} +
+    fi
+}
+
 # Ensure upload directories exist and are writable (matters when named volumes are mounted)
 mkdir -p /var/www/html/webroot/media/img /var/www/html/webroot/media/files /var/www/html/webroot/files
-chown -R www-data:www-data /var/www/html/webroot/media
-chown -R www-data:www-data /var/www/html/webroot/files
 # Dirs: 775 (nginx needs execute to traverse), files: 664 (nginx needs read to serve)
-find /var/www/html/webroot/media -type d -exec chmod 775 {} \;
-find /var/www/html/webroot/media -type f -exec chmod 664 {} \;
-
-find /var/www/html/webroot/files -type d -exec chmod 775 {} \;
-find /var/www/html/webroot/files -type f -exec chmod 664 {} \;
+fix_tree /var/www/html/webroot/media 775 664
+fix_tree /var/www/html/webroot/files 775 664
 
 # The Feedback plugin's screenshot store, deliberately outside webroot: a screenshot is a picture
 # of whatever the reporter had on screen, and a file under webroot is served without the
@@ -124,8 +132,8 @@ find /var/www/html/webroot/files -type f -exec chmod 664 {} \;
 # closed and the form simply stops offering to attach a picture -- which is exactly the kind of
 # silent absence nobody reports, so it is worth two lines here.
 mkdir -p /var/www/html/feedback_uploads
-chown -R www-data:www-data /var/www/html/feedback_uploads
-chmod 750 /var/www/html/feedback_uploads
+find /var/www/html/feedback_uploads \( ! -user www-data -o ! -group www-data \) -exec chown -h www-data:www-data {} +
+[ "$(stat -c %a /var/www/html/feedback_uploads)" = 750 ] || chmod 750 /var/www/html/feedback_uploads
 
 # tmp/ is not carried in the image any more -- it held 150 MB of development leavings, so
 # .dockerignore drops all of it -- and in production it is a mounted volume that may arrive empty.

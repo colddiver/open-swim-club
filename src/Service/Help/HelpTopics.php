@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Help;
 
+use App\Service\Ai\AiSettings;
 use Cake\Core\Configure;
 use Cake\I18n\Number;
 use League\CommonMark\CommonMarkConverter;
@@ -40,7 +41,7 @@ class HelpTopics
     /**
      * Every topic in the manifest, in reading order, whatever the reader is allowed to see.
      *
-     * @return array<string, array{slug: string, audience: string, icon: string, section: string, position: int}>
+     * @return array<string, array{slug: string, audience: string, icon: string, section: string, position: int, requires: string|null}>
      */
     public static function all(): array
     {
@@ -69,6 +70,8 @@ class HelpTopics
                 'icon' => (string)($meta['icon'] ?? 'bi-book'),
                 'section' => (string)($meta['section'] ?? ''),
                 'position' => (int)($meta['position'] ?? 0),
+                // What must be switched on for the topic to apply (see applies()); null is always.
+                'requires' => isset($meta['requires']) ? (string)$meta['requires'] : null,
             ];
         }
 
@@ -86,7 +89,7 @@ class HelpTopics
     {
         $sections = [];
         foreach (self::all() as $topic) {
-            if (!self::mayRead($identity, $topic['audience'])) {
+            if (!self::mayRead($identity, $topic['audience']) || !self::applies($topic['requires'])) {
                 continue;
             }
             $topic['title'] = self::title($topic['slug'], $locale);
@@ -126,6 +129,49 @@ class HelpTopics
             'coach' => $isExecutive || (bool)$identity->get('is_coach'),
             default => $isExecutive,
         };
+    }
+
+    /**
+     * Does a topic, or a passage, apply to this club as it is set up?
+     *
+     * A reader whose club has not connected a model should not read about buttons they will never
+     * see. `ai` holds when any task category is connected, `ai:<category>` when that one is
+     * (Docs/ai-assistance.md, 11.4). Null always holds; a condition this does not know never does,
+     * so a typo hides a passage rather than showing one that does not apply.
+     */
+    public static function applies(?string $requires): bool
+    {
+        if ($requires === null || $requires === '') {
+            return true;
+        }
+        if ($requires === 'ai') {
+            return AiSettings::load()->anyEnabled();
+        }
+        if (str_starts_with($requires, 'ai:') && in_array(substr($requires, 3), AiSettings::CATEGORIES, true)) {
+            return AiSettings::load()->isEnabled(substr($requires, 3));
+        }
+
+        return false;
+    }
+
+    /** Whether a `requires` value is one applies() knows. */
+    public static function knownRequirement(string $requires): bool
+    {
+        return $requires === 'ai'
+            || (str_starts_with($requires, 'ai:') && in_array(substr($requires, 3), AiSettings::CATEGORIES, true));
+    }
+
+    /**
+     * The topic's Markdown without the passages that do not apply:
+     * `<!-- requires: ai:translation -->` … `<!-- /requires -->`.
+     */
+    public static function withoutPassagesOff(string $markdown): string
+    {
+        return (string)preg_replace_callback(
+            '/<!--\s*requires:\s*([a-z:]+)\s*-->(.*?)<!--\s*\/requires\s*-->\n?/s',
+            fn(array $m): string => self::applies($m[1]) ? $m[2] : '',
+            $markdown,
+        );
     }
 
     /** Is this a slug the manifest knows about? */
@@ -173,7 +219,7 @@ class HelpTopics
         }
 
         return [
-            'html' => self::figures($slug, self::toHtml($source['markdown'])),
+            'html' => self::figures($slug, self::toHtml(self::withoutPassagesOff($source['markdown']))),
             'locale' => $source['locale'],
             'requested' => $locale,
         ];

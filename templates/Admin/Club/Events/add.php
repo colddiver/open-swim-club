@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Event $event
+ * @var \App\Model\Entity\ClubEvent $event
  * @var array $seasons
  * @var array $eventTypes
  * @var array $committees
@@ -9,14 +9,43 @@
  * @var array $places        id => name (is_used_for_club_events)
  * @var array $placeTypes    id => name
  * @var array $swimCourses   id => name (needed if a pool is created via quick-add)
+ * @var array{values: array<string, mixed>, quotes: array<string, list<string>>, place: string}|null $fromEmail
  */
 $this->assign('title', __('New Event'));
+$embedded = $this->request->getQuery('embed') === '1';
+// Filled from a group email: a language the email was not written in is translated on load.
+$fillEmpty = $fromEmail !== null
+    && count((array)($fromEmail['values']['_translations'] ?? [])) < count((array)\Cake\Core\Configure::read('App.configuredLocales', ['en']));
 ?>
+<?php if (!$embedded): ?>
 <div class="mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/events', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
 </div>
+<?php endif; ?>
 
-<?= $this->Form->create($event, ['url' => $this->request->getRequestTarget()]) ?>
+<?php if ($fromEmail !== null): ?>
+<div class="alert alert-info small">
+    <p class="fw-semibold mb-1"><i class="bi bi-envelope-paper me-1"></i><?= h(__('Filled from the email. Check each field before saving.')) ?></p>
+    <?php
+    $fieldLabels = [
+        'date' => __('Date'), 'start' => __('Start Time'), 'end' => __('End Time'),
+        'place' => __('Place'), 'cost' => __('Cost ($)'),
+    ];
+    ?>
+    <ul class="mb-1">
+        <?php foreach ($fieldLabels as $field => $fieldLabel): ?>
+            <?php if (!empty($fromEmail['quotes'][$field])): ?>
+            <li><?= h($fieldLabel) ?>: <span class="fst-italic"><?= h(implode(' · ', array_map(fn(string $q): string => '“' . $q . '”', $fromEmail['quotes'][$field]))) ?></span></li>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </ul>
+    <?php if ($fromEmail['place'] !== '' && empty($fromEmail['values']['place_id'])): ?>
+    <p class="mb-0"><?= h(__('No place for club events is called “{0}”. Choose one, or add it with the + button.', $fromEmail['place'])) ?></p>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?= $this->Form->create($event, ['url' => $this->request->getRequestTarget(), 'data-ai-fill-empty' => $fillEmpty ? '1' : null]) ?>
 <div class="row g-3">
     <div class="col-12">
         <div class="card">
@@ -52,7 +81,7 @@ $this->assign('title', __('New Event'));
                             <select name="place_id" id="event-place-select" class="form-select">
                                 <option value=""><?= h(__('— None —')) ?></option>
                                 <?php foreach ($places as $pid => $pname): ?>
-                                <option value="<?= h($pid) ?>"><?= h($pname) ?></option>
+                                <option value="<?= h($pid) ?>"<?= (string)$event->place_id === (string)$pid ? ' selected' : '' ?>><?= h($pname) ?></option>
                                 <?php endforeach; ?>
                             </select>
                             <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" id="btn-new-place"
@@ -88,27 +117,12 @@ $this->assign('title', __('New Event'));
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Flags') ?></div>
             <div class="card-body">
+                <?php $inline = ['checkboxContainer' => '{{content}}']; ?>
                 <div class="d-flex flex-wrap gap-4">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="requiresTravel" id="req-travel" value="1"
-                               <?= ($event->requiresTravel ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="req-travel"><?= __('Requires Travel') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_tentative" id="is-tentative" value="1"
-                               <?= ($event->is_tentative ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is-tentative"><?= __('Tentative') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_submitted" id="is-submitted" value="1"
-                               <?= ($event->is_submitted ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is-submitted"><?= __('Submitted') ?></label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" name="is_approved" id="is-approved" value="1"
-                               <?= ($event->is_approved ?? false) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is-approved"><?= __('Approved') ?></label>
-                    </div>
+                    <?= $this->Form->control('requires_travel', ['type' => 'checkbox', 'label' => __('Requires Travel'), 'templates' => $inline]) ?>
+                    <?= $this->Form->control('is_tentative', ['type' => 'checkbox', 'label' => __('Tentative'), 'templates' => $inline]) ?>
+                    <?= $this->Form->control('is_submitted', ['type' => 'checkbox', 'label' => __('Submitted'), 'templates' => $inline]) ?>
+                    <?= $this->Form->control('is_approved', ['type' => 'checkbox', 'label' => __('Approved'), 'templates' => $inline]) ?>
                 </div>
             </div>
         </div>
@@ -131,7 +145,11 @@ $this->assign('title', __('New Event'));
 
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Event') ?></button>
+        <?php if ($embedded): ?>
+        <button type="button" class="btn btn-outline-secondary" onclick="window.parent.postMessage({type: 'club-event-cancelled'}, window.location.origin)"><?= __('Cancel') ?></button>
+        <?php else: ?>
         <?= $this->Html->link(__('Cancel'), '/admin/club/events', ['class' => 'btn btn-outline-secondary']) ?>
+        <?php endif; ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

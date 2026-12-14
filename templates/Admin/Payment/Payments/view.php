@@ -13,7 +13,6 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payments', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/payment/payments/edit/' . $payment->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
         <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/payment/payments/delete/' . $payment->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this payment?')]) ?>
     </div>
 </div>
@@ -27,8 +26,6 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                     <dd class="col-sm-7"><?= hd($payment->user->full_name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Type') ?></dt>
                     <dd class="col-sm-7"><?= hd($payment->payment_type->name ?? '—') ?></dd>
-                    <dt class="col-sm-5"><?= __('Season') ?></dt>
-                    <dd class="col-sm-7"><?= hd($payment->season->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Handled by') ?></dt>
                     <dd class="col-sm-7"><?= $this->element('admin/payment_provider_tag', ['provider' => $payment->provider]) ?></dd>
                     <?php /* The provider's own reference. Without it there is no way to line a row
@@ -55,14 +52,6 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                     <?php if ($payment->fee !== null && (float)$payment->fee > 0): ?>
                     <dt class="col-sm-5"><?= __('Net received') ?></dt>
                     <dd class="col-sm-7 fw-semibold"><?= $this->Number->currency(round((float)$payment->amount - (float)$payment->fee, 2)) ?></dd>
-                    <?php endif; ?>
-                    <?php if ($payment->membership_id): ?>
-                    <dt class="col-sm-5"><?= __('Membership') ?></dt>
-                    <dd class="col-sm-7"><?= $this->Html->link('#' . $payment->membership_id, '/admin/season/memberships/view/' . $payment->membership_id) ?></dd>
-                    <?php endif; ?>
-                    <?php if ($payment->sale_id): ?>
-                    <dt class="col-sm-5"><?= __('Sale') ?></dt>
-                    <dd class="col-sm-7"><?= $this->Html->link('#' . $payment->sale_id, '/admin/store/orders/view/' . $payment->sale_id) ?></dd>
                     <?php endif; ?>
                     <?php if ($payment->notes): ?>
                     <dt class="col-sm-5"><?= __('Notes') ?></dt>

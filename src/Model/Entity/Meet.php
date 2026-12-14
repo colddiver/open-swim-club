@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -52,15 +51,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\MeetParticipant[] $meet_participants
  * @property \App\Model\Entity\StoreGroupOrder[] $store_group_orders
  * @property \App\Model\Entity\StoreProduct[] $store_products
- * @property string $name_en
- * @property string $name_fr
- * @property string|null $description_en
- * @property string|null $description_fr
- * @property int|null $course_id
- * @property float|null $place_hourly_cost
- * @property \App\Model\Entity\MeetEventCombo[] $meet_event_combos
  */
-class Meet extends Entity
+class Meet extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -86,7 +78,6 @@ class Meet extends Entity
         'age_rule'                     => true,
         'age_rule_date'                => true,
         'place_id'                  => true,
-        'facility'                     => true,
         'swim_course_id'               => true,
         'swim_course'                  => true,
         'is_externally_hosted'         => true,
@@ -96,7 +87,6 @@ class Meet extends Entity
         'per_swimmer_fee'              => true,
         'club_charge_percent'          => true,
         'club_charge_fixed'            => true,
-        'place_hourly_cost'         => true,
         'is_published'                 => true,
         'meet_package_file'            => true,
         'meet_package_dir'             => true,
@@ -106,7 +96,6 @@ class Meet extends Entity
         'modified_by'                  => false,
         'meet_sessions'                => true,
         'meet_fees'                    => true,
-        'meet_event_combos'            => true,
         'meet_rule_groups'             => true,
         'meet_swimmers'                => true,
         'meet_volunteers'              => true,

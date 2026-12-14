@@ -162,8 +162,8 @@ $ageRuleLabels = [
     </div>
 
     <?php
-    // Prefer place location, fall back to meet's own location_id
-    $mapLocation = $meet->place?->location ?? $meet->location ?? null;
+    // A meet is mapped through its place; it has no location of its own.
+    $mapLocation = $meet->place?->location;
     if ($mapLocation):
         $mapParts = array_filter([
             trim(($mapLocation->house_number ?? '') . ' ' . ($mapLocation->street ?? '')),

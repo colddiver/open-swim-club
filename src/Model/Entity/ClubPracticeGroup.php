@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -21,12 +20,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property \App\Model\Entity\SeasonPractice[] $season_practices
  * @property \App\Model\Entity\SeasonMembershipPackage[] $season_membership_packages
  * @property \App\Model\Entity\SeasonMembership[] $season_memberships
- * @property string $name_en
- * @property string $name_fr
- * @property string $description_en
- * @property string $description_fr
  */
-class ClubPracticeGroup extends Entity
+class ClubPracticeGroup extends AppEntity
 {
     use TranslateTrait;
 

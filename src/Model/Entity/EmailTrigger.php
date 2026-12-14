@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -26,9 +25,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $modified_by
  * @property string|null $recipient_emails
  * @property \App\Model\Entity\EmailTemplate $email_template
- * @property string|null $condition         JSON field-gate
  */
-class EmailTrigger extends Entity
+class EmailTrigger extends AppEntity
 {
     use TranslateTrait;
 

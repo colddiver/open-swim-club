@@ -100,5 +100,8 @@ La politique de confidentialité du club, tenue sous forme d'une suite de versio
 document modifiable — pour que la version acceptée par un membre reste lisible après un changement.
 Ajoutez une version quand la politique change ; ne modifiez pas l'ancienne.
 
+L'assistance IA (brancher un modèle, et ce qui peut lui être envoyé) a son propre écran, réservé
+aux superutilisateurs : voyez *L'assistance IA*.
+
 Voyez aussi *Rédiger les courriels que le site envoie* et *Les sauvegardes, et les outils pour quand
 quelque chose cloche*.

@@ -4,6 +4,7 @@
  *
  * @var \App\View\AppView $this
  * @var array $seasons  id => "Name (YYYY-MM-DD)" for the template dropdown.
+ * @var bool $describes Whether a model is connected to read a description of the changes.
  */
 $this->assign('title', __('New Season'));
 $hasSeasons = !empty($seasons);
@@ -65,11 +66,25 @@ $hasSeasons = !empty($seasons);
                         <i class="bi bi-info-circle"></i>
                         <?= __('Fee, package and store-deadline dates shift by the same offset as the new start date. Practice and event schedules regenerate for the new season range.') ?>
                     </p>
+                    <?php if ($describes): ?>
+                    <div class="mb-3">
+                        <?= $this->Form->control('description', [
+                            'type' => 'textarea',
+                            'rows' => 4,
+                            'label' => __('Describe the changes (optional)'),
+                            'placeholder' => __('Masters moves to Tuesday and Thursday 6:00 to 7:30; the novice package goes up to $260; add a summer package at $120 for the Juniors.'),
+                        ]) ?>
+                        <div class="form-text">
+                            <?= __('A model changes the template as you describe, and you see each change before the wizard opens. It is sent the season’s set-up and the club’s groups, pools and fee types by name, never its executives, coaches or members.') ?>
+                            <?= $this->Html->link(__('How this works'), '/help/setting-up-a-season') ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2">
                     <?= $this->Html->link(__('Cancel'), '/admin/season/seasons', ['class' => 'btn btn-outline-secondary']) ?>
-                    <button type="submit" class="btn btn-primary"><?= __('Continue') ?> <i class="bi bi-arrow-right"></i></button>
+                    <button type="submit" class="btn btn-primary" id="start-submit"><?= __('Continue') ?> <i class="bi bi-arrow-right"></i></button>
                 </div>
 
                 <?= $this->Form->end() ?>
@@ -92,5 +107,15 @@ $hasSeasons = !empty($seasons);
     }
     radios.forEach(function (r) { r.addEventListener('change', sync); });
     sync();
+    // Reading a description takes a model a while: say so, and stop a second submit.
+    var form = document.getElementById('start-submit').form;
+    form.addEventListener('submit', function () {
+        var text = document.getElementById('description');
+        if (!text || !document.getElementById('mode-template').checked || text.value.trim() === '') return;
+        var btn = document.getElementById('start-submit');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span>'
+            + <?= json_encode(__('A model is reading the description. This can take a minute.')) ?>;
+    });
 })();
 </script>

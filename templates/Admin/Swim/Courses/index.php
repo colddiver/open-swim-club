@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Course[]|\Cake\Collection\CollectionInterface $courses
+ * @var \App\Model\Entity\SwimCourse[]|\Cake\Collection\CollectionInterface $courses
  */
 $this->assign('title', __('SwimCourses'));
 $fields = [

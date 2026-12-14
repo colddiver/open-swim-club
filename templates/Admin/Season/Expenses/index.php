@@ -6,7 +6,7 @@
 $this->assign('title', __('Season Expenses'));
 $fields = [
     'season.name'        => ['label' => __('Season'), 'hd' => true, 'sortable' => false, 'link' => true],
-    'expense_type.name'  => ['label' => __('Type'), 'hd' => true, 'sortable' => false],
+    'club_expense_type.name' => ['label' => __('Type'), 'hd' => true, 'sortable' => false],
     'amount'             => ['label' => __('Amount'), 'format' => 'currency'],
     'date'               => ['label' => __('Date')],
 ];

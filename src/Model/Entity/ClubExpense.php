@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -28,10 +27,8 @@ use Cake\ORM\TableRegistry;
  * @property \App\Model\Entity\ClubExpenseType $club_expense_type
  * @property \App\Model\Entity\Payment $payment
  * @property int|null $season_id Virtual: derived from model/foreign_key.
- * @property string $description_en
- * @property string $description_fr
  */
-class ClubExpense extends Entity
+class ClubExpense extends AppEntity
 {
     use TranslateTrait;
     /**

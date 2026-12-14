@@ -7,6 +7,7 @@ use App\Controller\AppController;
 use App\Lib\SwimmerStats;
 use App\Mailer\BrandedUsersMailer;
 use App\Model\Entity\Season;
+use App\Model\Table\AiSuggestionsTable;
 use App\Model\Table\ClubCoachesSeasonPracticesTable;
 use App\Model\Table\ClubCoachesTable;
 use App\Model\Table\ClubEventsTable;
@@ -17,11 +18,20 @@ use App\Model\Table\SeasonMembershipsTable;
 use App\Model\Table\SeasonPracticesSeasonMembershipsTable;
 use App\Model\Table\SeasonPracticesTable;
 use App\Model\Table\SeasonsTable;
+use App\Service\Ai\AiClient;
+use App\Service\Ai\AiSettings;
+use App\Service\Ai\AiUnavailableException;
+use App\Service\Ai\DocumentInput;
+use App\Service\Ai\Task\ClosureNoticeExtraction;
 use App\Service\CoachPayableService;
+use App\Service\Email\CampaignCheck;
 use App\Service\GoverningBodyName;
 use App\Service\GuestAttendanceMatches;
 use App\Service\LaneCrowding;
 use App\Service\RegistrationHistory;
+use App\Service\RequestThrottle;
+use App\Service\Season\PracticeChanges;
+use App\Service\Season\SeasonClosures;
 use App\Service\SeasonWarnings;
 use App\Service\StalledRegistrations;
 use App\Service\UnconfirmedAccounts;
@@ -31,6 +41,7 @@ use Cake\Log\Log;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 use Cake\Routing\Router;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -1009,8 +1020,19 @@ class SeasonManagerController extends AppController
             ->orderBy(['sort_order' => 'ASC'])
             ->toArray();
 
+        // Proposed cancellations: the province's holidays, and closures read from a pool's notice.
+        $closures = SeasonClosures::forSite();
+        $closureProposals = $closures->proposals($season, Date::now());
+        $closureCalendar = $closures->calendar()?->province;
+        $readsNotices = AiSettings::load()->isEnabled('extraction');
+
         $this->set(compact(
-            'season', 'practices', 'today',
+            'season',
+            'practices',
+            'today',
+            'closureProposals',
+            'closureCalendar',
+            'readsNotices',
             'attendanceCounts',
             'laneCounts',
             'slotCrowding',
@@ -1190,7 +1212,11 @@ class SeasonManagerController extends AppController
             ->find('list', keyField: 'id', valueField: 'name')
             ->orderBy(['Places_name_translation.content' => 'ASC'])->toArray();
 
-        $this->set(compact('season', 'events', 'eventTypes', 'places'));
+        // Club events group emails announced for this season's dates and nobody has added.
+        $announced = (new CampaignCheck())->outstanding($season->start_date, $season->end_date);
+        $reasons = AiSuggestionsTable::reasonOptions();
+
+        $this->set(compact('season', 'events', 'eventTypes', 'places', 'announced', 'reasons'));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1602,6 +1628,97 @@ class SeasonManagerController extends AppController
     }
 
     /**
+     * Apply a proposed cancellation, or set it aside for good (SeasonClosures).
+     */
+    public function closure(int $id): Response
+    {
+        $this->request->allowMethod(['post']);
+        $season = $this->_loadSeason($id);
+        $key = (string)$this->request->getData('key');
+        $userId = $this->request->getAttribute('identity')?->get('id');
+        $closures = SeasonClosures::forSite();
+        if ($this->request->getData('decision') === 'apply') {
+            $cancelled = $closures->apply($season, $key, $userId, Date::now());
+            if ($cancelled === null) {
+                $this->Flash->warning(__('That proposal is no longer open.'));
+            } else {
+                $this->Flash->success(__n(
+                    '{0} practice cancelled. Members will see it in the next newsletter.',
+                    '{0} practices cancelled. Members will see them in the next newsletter.',
+                    $cancelled,
+                    $cancelled,
+                ));
+            }
+        } elseif (!$closures->dismiss($season, $key, $userId, Date::now())) {
+            $this->Flash->warning(__('That proposal is no longer open.'));
+        }
+
+        return $this->redirect(['action' => 'practices', $id]);
+    }
+
+    /**
+     * Read a pool's closure notice into proposed cancellations (Docs/ai-assistance.md, section 7.3).
+     */
+    public function readClosureNotice(int $id): Response
+    {
+        $this->request->allowMethod(['post']);
+        $season = $this->_loadSeason($id);
+        $back = $this->redirect(['action' => 'practices', $id]);
+        if (!AiSettings::load()->isEnabled('extraction')) {
+            return $back;
+        }
+        $userId = $this->request->getAttribute('identity')?->get('id');
+        try {
+            $text = DocumentInput::text($this->request, __('Paste the notice’s text, or choose its file.'));
+        } catch (RuntimeException $e) {
+            $this->Flash->warning($e->getMessage());
+
+            return $back;
+        }
+        if (RequestThrottle::forAi()->hit($this->request, $userId)) {
+            $this->Flash->warning(
+                __('Too many requests to the model in a short time. Wait a few minutes, then try again.'),
+            );
+
+            return $back;
+        }
+        try {
+            $reading = (new ClosureNoticeExtraction(AiClient::fromSettings()))
+                ->read($text, $season->start_date, $season->end_date, $userId);
+        } catch (AiUnavailableException $e) {
+            Log::warning('Closure notice not read: ' . $e->getMessage());
+            $this->Flash->warning(
+                __('The model did not read the notice. Cancel the practices as usual, or try again later.'),
+            );
+
+            return $back;
+        }
+        SeasonClosures::forSite()->record($season, $reading['closures'], $reading['runId']);
+        $read = count($reading['closures']);
+        // A comment inside __n() would hide its strings from the extract, so the rule is off around it.
+        // phpcs:disable Generic.Files.LineLength.TooLong
+        $said = [$read === 0
+            ? __('The notice was read, and it gives no whole-day closure in the season.')
+            : __n(
+                'The notice was read: {0} closure in the season, proposed below if it falls on a practice still to come.',
+                'The notice was read: {0} closures in the season, proposed below where they fall on a practice still to come.',
+                $read,
+                $read,
+            )];
+        // phpcs:enable Generic.Files.LineLength.TooLong
+        foreach ($reading['notes'] as $note) {
+            $said[] = __('It also says: {0} (“{1}”)', $note['text'], $note['quote']);
+        }
+        if ($reading['dropped'] > 0) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $said[] = __('{0} closure(s) were left out: the words given for them are not in the notice, or their dates are not in the season.', $reading['dropped']);
+        }
+        $this->Flash->info(implode(' ', $said));
+
+        return $back;
+    }
+
+    /**
      * Cancel a practice, or put it back.
      *
      * Cancelling is almost always what is meant, and until now it took opening
@@ -1616,16 +1733,14 @@ class SeasonManagerController extends AppController
     {
         $this->request->allowMethod(['post']);
 
-        $practices = $this->fetchTable('SeasonPractices');
-        $practice  = $practices->find()
+        /** @var \App\Model\Entity\SeasonPractice $practice */
+        $practice = $this->fetchTable('SeasonPractices')->find()
             ->where(['SeasonPractices.id' => $practiceId, 'SeasonPractices.season_id' => $id])
             ->firstOrFail();
 
-        $practice->is_cancelled = !$practice->is_cancelled;
-        $practice->modified_by  = $this->request->getAttribute('identity')?->get('id');
-
         $when = $practice->date?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '';
-        if ($practices->save($practice)) {
+        $userId = $this->request->getAttribute('identity')?->get('id');
+        if ((new PracticeChanges())->setCancelled($practice, !$practice->is_cancelled, $userId)) {
             $this->Flash->success($practice->is_cancelled
                 ? __('Practice on {0} is cancelled. Members will see it in the next newsletter.', $when)
                 : __('Practice on {0} is back on.', $when));

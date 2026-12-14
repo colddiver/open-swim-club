@@ -155,7 +155,7 @@ body  { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #000
 <div style="text-align:center;font-size:7.5pt;color:#555;margin-bottom:3mm;padding-bottom:2mm;border-bottom:0.5mm solid #000">
     <?= __('Heat Sheet') ?>
     <?php
-    $startDate = $meet->start_date ?? null;
+    $startDate = $meet->start_datetime ?? null;
     if ($startDate instanceof \DateTimeInterface) {
         echo ' &nbsp;·&nbsp; ' . $startDate->i18nFormat(\IntlDateFormatter::LONG);
     } elseif (is_string($startDate) && $startDate !== '') {

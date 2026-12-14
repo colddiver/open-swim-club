@@ -495,9 +495,10 @@ final class MeetDetailsFromFile
 
     /**
      * The meet's own place for the file's facility: the same name, or one the file's cut short
-     * (Hy-Tek keeps 25 characters). Accents, case and punctuation aside.
+     * (Hy-Tek keeps 25 characters). Accents, case and punctuation aside. The meet document's venue
+     * goes through it too (MeetDocumentProposals).
      */
-    private function placeId(string $facility): ?int
+    public function placeId(string $facility): ?int
     {
         $want = self::simple($facility);
         if (mb_strlen($want) < 4) {

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\TableRegistry;
 use Cake\Core\Configure;
 
@@ -43,12 +42,19 @@ use Cake\Core\Configure;
  * @property \App\Model\Entity\ClubPracticeGroup $club_practice_group
  * @property \App\Model\Entity\SeasonMembershipRebate[] $season_membership_rebates
  * @property \App\Model\Entity\SeasonMembershipGroupHistory[] $season_membership_group_history
- * @property float $cost
- * @property \Cake\I18n\DateTime|null $expiry_date
- * @property \App\Model\Entity\Payment[] $payments
  */
-class SeasonMembership extends Entity
+class SeasonMembership extends AppEntity
 {
+    /**
+     * Never stored on the membership: the admin add form's new-member, rebate and first-payment
+     * fields, which MembershipsController::add() reads from the request to create those rows.
+     */
+    public const TRANSIENT = [
+        'new_first_name', 'new_last_name', 'new_email',
+        'rebate_amount', 'rebate_notes',
+        'payment_received', 'payment_method', 'payment_amount', 'payment_reference',
+    ];
+
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().
      *
@@ -68,7 +74,6 @@ class SeasonMembership extends Entity
         'season_membership_package_id' => true,
         'swim_age_group_id' => true,
         'swim_age_group' => true,
-        'cost' => true,
         'is_waiver_accepted' => true,
         'is_paid' => true,
         'is_registered_with_governing_body' => true,
@@ -88,9 +93,6 @@ class SeasonMembership extends Entity
         'modified_by' => false,
         'user' => true,
         'season' => true,
-        'membership_package' => true,
-        'payments' => true,
-        'practices' => true,
         'season_membership_rebates' => true,
         'season_membership_group_history' => true,
     ];

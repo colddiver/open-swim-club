@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -17,12 +16,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $name
  * @property string|null $description
  * @property \App\Model\Entity\ClubAwardRecipient[] $club_award_recipients
- * @property string $name_en
- * @property string $name_fr
- * @property string $description_en
- * @property string $description_fr
  */
-class ClubAward extends Entity
+class ClubAward extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -42,6 +37,5 @@ class ClubAward extends Entity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'award_recipients' => true,
     ];
 }

@@ -78,6 +78,14 @@ class AuditHelpCommand extends Command
                 $this->checkFile($slug, $locale, $catalogue);
             }
 
+            // The topic that explains how to connect a model has to be readable before one is.
+            if ($slug === 'ai-assistance' && $topic['requires'] !== null) {
+                $this->add('A topic that must always show has a requires', $slug);
+            }
+            if ($topic['requires'] !== null && !HelpTopics::knownRequirement($topic['requires'])) {
+                $this->add('Unknown requires in the manifest', $slug . ' → ' . $topic['requires']);
+            }
+
             if (!in_array($topic['section'], $catalogue, true) && $topic['section'] !== '') {
                 $this->add(
                     'Section name missing from the fr catalogue',

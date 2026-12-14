@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -15,7 +14,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $name
  * @property string|null $acronym
  */
-class SwimGender extends Entity
+class SwimGender extends AppEntity
 {
     use TranslateTrait;
 

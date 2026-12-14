@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -37,17 +36,12 @@ use Cake\ORM\TableRegistry;
  * @property \App\Model\Entity\ClubCommitteeObjective $club_committee_objective
  * @property \App\Model\Entity\ClubEventParticipant[] $club_event_participants
  * @property \App\Model\Entity\Place $place
- * @property string $name_en
- * @property string $name_fr
- * @property bool|null $requiresTravel
- * @property string $description_en
- * @property string $description_fr
- * @property string|null $location
  * @property string|null $url
  * @property \App\Model\Entity\User $createdBy
  * @property \App\Model\Entity\User $modifiedBy
+ * @property \App\Model\Entity\EmailLogClubEvent[] $email_log_club_events
  */
-class ClubEvent extends Entity
+class ClubEvent extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -68,10 +62,9 @@ class ClubEvent extends Entity
         'date' => true,
         'start_time' => true,
         'end_time' => true,
-        'requiresTravel' => true,
+        'requires_travel' => true,
         'is_tentative' => true,
         'place_id' => true,
-        'location' => true,
         'url' => true,
         'club_committee_id' => true,
         'club_committee_objective_id' => true,
@@ -85,10 +78,6 @@ class ClubEvent extends Entity
         'createdBy' => true,
         'modifiedBy' => true,
         'season' => true,
-        'event_type' => true,
-        'committee' => true,
-        'committee_objective' => true,
-        'event_participants' => true,
     ];
 
     protected array $_virtual = [

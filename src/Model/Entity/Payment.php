@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * Payment Entity
@@ -33,7 +32,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\PaymentRefundReason $payment_refund_reason
  * @property \App\Model\Entity\PaymentItem[] $payment_items
  */
-class Payment extends Entity
+class Payment extends AppEntity
 {
     protected array $_accessible = [
         'payment_type_id'         => true,

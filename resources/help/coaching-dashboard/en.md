@@ -61,7 +61,40 @@ has a type, a total distance calculated for you from what you build, and the set
 
 Writing it in advance is worth doing: it is visible to the swimmers on the practice page, so the
 session is not a surprise, and it stays attached to the practice as a record of what was actually
-swum that night.
+swum that night. The **Description** under the builder is shown to the swimmers with it, in each of
+the club's languages: a line on what the session works on is enough.
+
+<!-- requires: ai:drafting -->
+### Building it from shorthand or from the board
+
+If your club has connected a model for writing, the workout page has a **Build with AI** box. Write
+the session as you would on the board, one set per line:
+
+```
+400 free
+8x50 kick @1:00
+3 rounds:
+  4x50 @:50
+  100 easy
+200 easy
+```
+
+**Build the workout** fills the builder's rows, sorted into warm-up, main set and cool-down, and
+writes the description in every language. Before anything is filled, the application counts your
+shorthand itself, without the model: every distance, and every send-off after an `@`. The workout
+built has to add up to exactly the same, or it is refused and nothing changes. A line the count
+cannot read (a set written without its distance, `4x easy`) is refused too, rather than guessed at:
+write it as repetitions × distance and try again.
+
+If the model also reads pictures (the connection's **Test**, in *Admin → Site → AI assistance*, says
+so), the photographs of the board attached to this practice appear under the box. Pick one and build:
+what was read on the board is put in the shorthand box, and the workout is held to that. Compare it
+with the photograph, and if a number was misread, correct it in the box and build again from the
+shorthand.
+
+Nothing is saved until you press **Save Workout**, so read the rows and the description first. Only
+the shorthand or the photograph is sent, never the practice's group or its swimmers.
+<!-- /requires -->
 
 ## What you cannot do here
 

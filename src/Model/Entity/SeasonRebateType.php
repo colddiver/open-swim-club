@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -23,10 +22,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $description
  * @property \App\Model\Entity\SeasonRebateRule[] $season_rebate_rules
  * @property \App\Model\Entity\SeasonMembershipRebate[] $season_membership_rebates
- * @property string $description_en
- * @property string $description_fr
  */
-class SeasonRebateType extends Entity
+class SeasonRebateType extends AppEntity
 {
     use TranslateTrait;
 

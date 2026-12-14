@@ -135,6 +135,7 @@ final class AdminEntries
      *     sessions: list<array{name: string, date: \Cake\I18n\Date|null, events: list<array{id: int, label: string, seed: int|null, chosen: bool, theirs: bool}>}>,
      *     hidden: int,
      *     registration: \Cake\Datasource\EntityInterface|null,
+     *     started: bool,
      * }
      */
     public function form(string $userId): array
@@ -142,6 +143,13 @@ final class AdminEntries
         $user = $this->fetchTable('Users')->get($userId);
         $age = ClubEntryExport::ageAtMeet($this->meet, $user->get('date_of_birth'));
         [$clubs, $theirs] = $this->entries($userId);
+        // A member who chose events here but never finished or paid: offer what they chose, so the
+        // club can enter them as they meant to be.
+        $started = $clubs === [] && $theirs === [];
+        if ($started) {
+            $clubs = $this->startedEntries($userId);
+            $started = $clubs !== [];
+        }
         $strokes = $this->strokeNames();
 
         $sessions = [];
@@ -183,7 +191,34 @@ final class AdminEntries
             'sessions' => $sessions,
             'hidden' => $hidden,
             'registration' => $registration,
+            'started' => $started,
         ];
+    }
+
+    /**
+     * The events a member chose in a registration they never finished, as seed times by event id.
+     *
+     * @return array<int, int|null>
+     */
+    private function startedEntries(string $userId): array
+    {
+        $registration = $this->fetchTable('MeetSwimmerRegistrations')->find()
+            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where([
+                'MeetSwimmers.meet_id' => $this->meet->id,
+                'MeetSwimmers.user_id' => $userId,
+            ]))
+            ->where(['MeetSwimmerRegistrations.registration_status IN' => ['draft', 'pending_payment']])
+            ->contain(['MeetRegistrationEvents'])
+            ->orderBy(['MeetSwimmerRegistrations.modified' => 'DESC'])
+            ->first();
+        $out = [];
+        foreach ((array)$registration?->get('meet_registration_events') as $row) {
+            $out[(int)$row->get('meet_session_event_id')] = $row->get('seed_time') !== null
+                ? (int)$row->get('seed_time')
+                : null;
+        }
+
+        return $out;
     }
 
     /**

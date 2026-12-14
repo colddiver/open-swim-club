@@ -6,6 +6,7 @@
     "homepage": "https://github.com/colddiver/open-swim-club",
     "require": {
         "php": ">=8.5",
+        "anthropic-ai/sdk": "^1.17",
         "cakedc/users": "^17.0",
         "cakephp/cakephp": "5.4.*",
         "cakephp/migrations": "^5.0",
@@ -15,6 +16,7 @@
         "endroid/qr-code": "^6.1",
         "enshrined/svg-sanitize": "^1.0",
         "friendsofcake/cakepdf": "^5.2",
+        "guzzlehttp/guzzle": "^7",
         "intervention/image": "^3.11 || ^4.3",
         "league/commonmark": "^2.10.3",
         "mobiledetect/mobiledetectlib": "^4.8.03",
@@ -78,10 +80,12 @@
         "smoke": "bin/cake smoke_test --debug",
         "audit:translations": "bin/cake audit_translations",
         "audit:associations": "bin/cake audit_associations",
+        "audit:fields": "bin/cake audit_entity_fields",
         "audit:help": "bin/cake audit_help",
         "audit:i18n": "bin/cake i18n_gaps",
         "audit:all": [
             "@audit:associations",
+            "@audit:fields",
             "@audit:translations",
             "@audit:help",
             "@audit:i18n"
@@ -93,8 +97,8 @@
         "test": "PHPUnit against the cakephp_test database, which the migrations build.",
         "stan": "PHPStan level 5, with pre-existing findings frozen in phpstan-baseline.neon.",
         "cs-check": "phpcs across the whole project. ~5,500 pre-existing findings; informational.",
-        "smoke": "GET every reachable controller action as a superuser; report anything 5xx and any deprecation raised while rendering.",
-        "audit:all": "The four project audits: associations, translations, help topics and i18n gaps.",
+        "smoke": "GET every reachable controller action as a superuser; report anything 5xx, any deprecation raised while rendering, and any read of an entity field that does not exist.",
+        "audit:all": "The five project audits: associations, entity field names, translations, help topics and i18n gaps.",
         "cs-changed": "phpcs on the lines this branch changed \u2014 what the gate uses."
     }
 }

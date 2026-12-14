@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Email\CampaignCheck;
 use App\Service\Swim\SwimServiceRegistry;
 use Cake\ORM\TableRegistry;
+use Throwable;
 
 /**
  * Configuration gaps that make a feature fail quietly, surfaced to admins.
@@ -28,10 +30,12 @@ class AdminSetupChecks
     {
         $issues = [];
 
-        foreach ([
+        $checks = [
             self::ageGroups(),
             self::ownClubCode(),
-        ] as $issue) {
+            self::announcedEvents(),
+        ];
+        foreach ($checks as $issue) {
             if ($issue !== null) {
                 $issues[] = $issue;
             }
@@ -83,7 +87,7 @@ class AdminSetupChecks
 
         try {
             $codes = TableRegistry::getTableLocator()->get('SwimServiceClubs')->ownClubCodes();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return null;
         }
         if ($codes) {
@@ -100,6 +104,42 @@ class AdminSetupChecks
     }
 
     /**
+     * Club events that went out in a group email and never reached the calendar.
+     *
+     * Silent in the way the others are: the email went, people came, and the event is missing
+     * from its page, the RSVP, the next newsletter and the season's record, with nothing on any
+     * screen to say so. Only findings of a model reading sent emails count (CampaignCheck), so
+     * a club without AI never sees this. It goes when each one is created, linked or dismissed.
+     */
+    private static function announcedEvents(): ?array
+    {
+        try {
+            $count = (new CampaignCheck())->countOutstanding();
+        } catch (Throwable) {
+            return null;
+        }
+        if ($count === 0) {
+            return null;
+        }
+
+        return [
+            'id'     => 'announced_events_missing',
+            'title'  => __n(
+                'A group email announced a club event that is not in the calendar.',
+                'Group emails announced {0} club events that are not in the calendar.',
+                $count,
+                $count,
+            ),
+            'detail' => __(
+                'Members cannot say they are coming, and the newsletter and the season leave it out. '
+                . 'Create it, say which event it is, or dismiss it.',
+            ),
+            'url'    => '/admin/email/announced-events',
+            'action' => __('Review them'),
+        ];
+    }
+
+    /**
      * Row count, treating an unreadable table as "nothing to report".
      *
      * A missing table means migrations have not run, which the setup wizard already
@@ -109,7 +149,7 @@ class AdminSetupChecks
     {
         try {
             return TableRegistry::getTableLocator()->get($table)->find()->count();
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return 1;
         }
     }

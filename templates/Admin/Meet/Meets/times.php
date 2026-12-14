@@ -15,7 +15,7 @@ function fmtMsInput(?int $cs): string {
 
 // Determine pool course length per session (for default split interval)
 function defaultSplitInterval(\App\Model\Entity\MeetSession $s): int {
-    $code = strtolower($s->swim_course?->code ?? $s->swim_course?->name ?? '');
+    $code = strtolower($s->swim_course?->acronym ?? $s->swim_course?->name ?? '');
     // Long course (50m) → 100m default; everything else (SC 25m/25y) → 50
     return (str_contains($code, '50') || str_contains($code, 'lc') || str_contains($code, 'long')) ? 100 : 50;
 }

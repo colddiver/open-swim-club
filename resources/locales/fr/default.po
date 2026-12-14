@@ -32941,3 +32941,1215 @@ msgstr "Vous êtes sur le point d’envoyer un courriel à tous les membres des 
 
 msgid "Please tick at least one group first."
 msgstr "Veuillez d’abord cocher au moins un groupe."
+
+msgid "AI settings saved. Use Test to check each connection."
+msgstr "Réglages de l'IA enregistrés. Utilisez Tester pour vérifier chaque connexion."
+
+msgid "Some AI settings could not be saved."
+msgstr "Certains réglages de l'IA n'ont pas pu être enregistrés."
+
+msgid "AI assistance"
+msgstr "Assistance IA"
+
+msgid "Connection {0} is not set up: choose a provider, then save."
+msgstr "La connexion {0} n'est pas configurée : choisissez un fournisseur, puis enregistrez."
+
+msgid "Connection {0} works: {1} answered “{2}”."
+msgstr "La connexion {0} fonctionne : {1} a répondu « {2} »."
+
+msgid "Connection {0} did not answer: {1}"
+msgstr "La connexion {0} n'a pas répondu : {1}"
+
+msgid "AI run log"
+msgstr "Journal des appels à l'IA"
+
+msgid "Refused"
+msgstr "Refusé"
+
+msgid "The AI suggestion failed a check and was set aside. Try again, or carry on without it."
+msgstr "La suggestion de l'IA n'a pas passé une vérification et a été écartée. Réessayez, ou continuez sans elle."
+
+msgid "Translation"
+msgstr "Traduction"
+
+msgid "Reading documents"
+msgstr "Lecture de documents"
+
+msgid "Writing aids"
+msgstr "Aide à la rédaction"
+
+msgid "Assistant"
+msgstr "Assistant"
+
+msgid "AI assistance is not available right now. You can continue without it."
+msgstr "L'assistance IA n'est pas disponible pour le moment. Vous pouvez continuer sans elle."
+
+msgid "Anthropic"
+msgstr "Anthropic"
+
+msgid "OpenAI-compatible (OpenAI, OpenRouter, a model run by the club)"
+msgstr "Compatible OpenAI (OpenAI, OpenRouter, un modèle que le club fait tourner)"
+
+msgid "Connection {0}"
+msgstr "Connexion {0}"
+
+msgid "Timeout (seconds)"
+msgstr "Délai (secondes)"
+
+msgid "Most output tokens"
+msgstr "Jetons en sortie, au plus"
+
+msgid "Most input characters"
+msgstr "Caractères en entrée, au plus"
+
+msgid "Run log"
+msgstr "Journal des appels"
+
+msgid "Open Swim Club works the same without AI. When a model is connected, it proposes and a person reviews, changes and saves; nothing it writes is saved or sent on its own."
+msgstr "Open Swim Club fonctionne de la même façon sans IA. Quand un modèle est branché, il propose, et une personne relit, modifie et enregistre; rien de ce qu'il écrit n'est enregistré ni envoyé de lui-même."
+
+msgid "How AI assistance works"
+msgstr "Comment fonctionne l'assistance IA"
+
+msgid "Set a spending limit on each API key in the provider’s console. Open Swim Club keeps no budget of its own; the run log shows what was used."
+msgstr "Fixez une limite de dépenses sur chaque clé d'API dans la console du fournisseur. Open Swim Club ne tient aucun budget; le journal des appels montre ce qui a été utilisé."
+
+msgid "Connections"
+msgstr "Connexions"
+
+msgid "Test"
+msgstr "Tester"
+
+msgid "Provider"
+msgstr "Fournisseur"
+
+msgid "Endpoint"
+msgstr "Adresse"
+
+msgid "Blank for Anthropic. For an OpenAI-compatible service, its base URL, usually ending in /v1."
+msgstr "Vide pour Anthropic. Pour un service compatible OpenAI, son URL de base, qui se termine habituellement par /v1."
+
+msgid "A key is stored. Leave blank to keep it."
+msgstr "Une clé est conservée. Laissez vide pour la garder."
+
+msgid "Stored encrypted, and never shown again."
+msgstr "Conservée chiffrée, et plus jamais affichée."
+
+msgid "Remove the stored key"
+msgstr "Retirer la clé conservée"
+
+msgid "Default model"
+msgstr "Modèle par défaut"
+
+msgid "Required for an OpenAI-compatible service. Blank for Anthropic uses claude-opus-5-5."
+msgstr "Obligatoire pour un service compatible OpenAI. Vide pour Anthropic, claude-opus-5-5 est utilisé."
+
+msgid "Tasks"
+msgstr "Tâches"
+
+msgid "Each kind of task uses one connection, or none. Leave the limits blank for the defaults shown."
+msgstr "Chaque type de tâche utilise une connexion, ou aucune. Laissez les limites vides pour les valeurs par défaut affichées."
+
+msgid "Task"
+msgstr "Tâche"
+
+msgid "Connection"
+msgstr "Connexion"
+
+msgid "Model for this task"
+msgstr "Modèle pour cette tâche"
+
+msgid "Connection for {0}"
+msgstr "Connexion pour {0}"
+
+msgid "Model for {0}"
+msgstr "Modèle pour {0}"
+
+msgid "{0} for {1}"
+msgstr "{0} pour {1}"
+
+msgid "Member data"
+msgstr "Données des membres"
+
+msgid "Let the assistant send member data (names, ages, registrations) to the provider"
+msgstr "Permettre à l'assistant d'envoyer des données de membres (noms, âges, inscriptions) au fournisseur"
+
+msgid "Off unless the club has decided otherwise, under the privacy law that applies to it. Translation, reading documents and writing aids never send member data. A model the club runs itself is the way to have both."
+msgstr "Désactivé à moins que le club n'en décide autrement en vertu de la loi sur la protection des renseignements personnels qui s'applique à lui. La traduction, la lecture de documents et l'aide à la rédaction n'envoient jamais de données de membres. Un modèle que le club fait tourner lui-même permet d'avoir les deux."
+
+msgid "Connection test"
+msgstr "Test de connexion"
+
+msgid "AI settings"
+msgstr "Réglages de l'IA"
+
+msgid "One line per call to a model, failures included. What the model wrote is not kept here."
+msgstr "Une ligne par appel à un modèle, échecs compris. Ce que le modèle a écrit n'est pas conservé ici."
+
+msgid "{0} calls, {1} tokens in, {2} tokens out"
+msgstr "{0} appels, {1} jetons envoyés, {2} jetons reçus"
+
+msgid "Tokens in / out"
+msgstr "Jetons envoyés / reçus"
+
+msgid "Outcome"
+msgstr "Issue"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "Tick at least one swimmer to put in the file."
+msgstr "Cochez au moins un nageur à mettre dans le fichier."
+
+msgid "Club charge"
+msgstr "Frais du club"
+
+msgid "swimmers ticked for the file"
+msgstr "nageurs cochés pour le fichier"
+
+msgid "Members who have not registered themselves can be entered here, event by event, with their seed times. For each one you say whether they have paid the club, have nothing to pay, or should get a link to pay by card."
+msgstr "Les membres qui ne se sont pas inscrits eux-mêmes peuvent être inscrits ici, épreuve par épreuve, avec leurs temps d'inscription. Pour chacun, vous indiquez s'il a payé le club, s'il n'a rien à payer ou s'il doit recevoir un lien pour payer par carte."
+
+msgid "They are not ticked for the file below. Once the file is submitted, the club owes the host for every swimmer in it, whether or not they pay the club, and a host rarely refunds an entry after its deadline. Collect first if there is time, or tick them and take that risk for them."
+msgstr "Ils ne sont pas cochés pour le fichier ci-dessous. Une fois le fichier soumis, le club doit à l'hôte les frais de chaque nageur qui y figure, qu'il paie le club ou non, et un hôte rembourse rarement une inscription après sa date limite. Percevez d'abord si vous en avez le temps, ou cochez-les et prenez ce risque pour eux."
+
+msgid "Started registering here but never finished or paid, so not in the file:"
+msgstr "Ont commencé à s'inscrire ici sans terminer ni payer, donc absents du fichier :"
+
+msgid "Open a member to enter them for the club, with the events they had chosen, and ask them to pay or record that they did."
+msgstr "Ouvrez un membre pour l'inscrire au nom du club, avec les épreuves qu'il avait choisies, puis demandez-lui de payer ou notez qu'il l'a fait."
+
+msgid "Tick who goes in the file. Swimmers who have paid, or have nothing to pay, are ticked; those who still owe the club are not. Whoever is ticked, the club owes the host for."
+msgstr "Cochez qui figure au fichier. Les nageurs qui ont payé, ou qui n'ont rien à payer, sont cochés; ceux qui doivent encore au club ne le sont pas. Pour chaque nageur coché, le club doit les frais à l'hôte."
+
+msgid "Tick everyone"
+msgstr "Tout cocher"
+
+msgid "Owes {0}"
+msgstr "Doit {0}"
+
+msgid "Collect"
+msgstr "Percevoir"
+
+msgid "Swimmers in the list of those left out above are not here: they cannot go in until they are fixed."
+msgstr "Les nageurs laissés de côté ci-dessus n'y sont pas : ils ne peuvent figurer au fichier qu'une fois corrigés."
+
+msgid "{0} swimmer ticked"
+msgstr "{0} nageur coché"
+
+msgid "{0} swimmers ticked"
+msgstr "{0} nageurs cochés"
+
+msgid "This member started registering for this meet here but never finished or paid. The events they chose are ticked: save to enter them for the club, then ask them to pay or record that they did."
+msgstr "Ce membre a commencé à s'inscrire ici à cette compétition sans terminer ni payer. Les épreuves qu'il avait choisies sont cochées : enregistrez pour l'inscrire au nom du club, puis demandez-lui de payer ou notez qu'il l'a fait."
+
+msgid "Individual: each swimmer enters and pays on the host’s site"
+msgstr "Individuelle : chaque nageur s'inscrit et paie sur le site de l'organisateur"
+
+msgid "Nothing is collected here: members can say they are going and arrange rides."
+msgstr "Rien n'est perçu ici : les membres peuvent dire qu'ils y vont et organiser le covoiturage."
+
+msgid "Club-managed: swimmers register here, and the club sends one entry file to the host"
+msgstr "Gérée par le club : les nageurs s'inscrivent ici, puis le club envoie un seul fichier d'inscriptions à l'organisateur"
+
+msgid "Two ways in: members with a paid membership register and pay by card on this site, or a club administrator enters them and either emails a link to pay or records that they paid. On the meet’s Entry Files page you tick who goes in the file (paid swimmers are ticked) and download it for the host’s entry system."
+msgstr "Deux façons d'y entrer : les membres dont l'adhésion est payée s'inscrivent et paient par carte sur ce site, ou un administrateur du club les inscrit puis leur envoie un lien pour payer ou note qu'ils ont payé. Dans la page Fichiers d’inscriptions de la compétition, vous cochez qui figure au fichier (ceux qui ont payé sont cochés) et le téléchargez pour le système d'inscription de l'organisateur."
+
+msgid "Events entered"
+msgstr "Épreuves"
+
+msgid "The file below holds the swimmers you tick: members who registered here, and those the club entered. Send or upload it to whoever collects the entries — a governing body’s entry system, the meet manager or the host club; the meet package says which."
+msgstr "Le fichier ci-dessous contient les nageurs que vous cochez : les membres qui se sont inscrits ici et ceux que le club a inscrits. Envoyez-le ou téléversez-le à qui recueille les inscriptions — le système d’inscription d’un organisme dirigeant, le gérant de la compétition ou le club hôte; la trousse de compétition indique lequel."
+
+msgid "{0} is a {1}, but the email says {2}."
+msgstr "Le {0} est un {1}, mais le courriel dit {2}."
+
+msgid "{0}, {1} to {2}"
+msgstr "{0}, de {1} à {2}"
+
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+msgid "When:"
+msgstr "Quand :"
+
+msgid "Where:"
+msgstr "Où :"
+
+msgid "Cost:"
+msgstr "Coût :"
+
+msgid "See the event and let us know if you are coming"
+msgstr "Voir l’événement et nous dire si vous venez"
+
+msgid "Email about this event"
+msgstr "Envoyer un courriel sur cet événement"
+
+msgid "Announced by email"
+msgstr "Annoncé par courriel"
+
+msgid "How this works"
+msgstr "Comment ça fonctionne"
+
+msgid "No group email has announced this event yet. Use Email about this event to write one from it, with the link members use to say they are coming."
+msgstr "Aucun courriel de groupe n’a encore annoncé cet événement. Utilisez Envoyer un courriel sur cet événement pour en rédiger un à partir de lui, avec le lien où les membres indiquent s’ils viennent."
+
+msgid "{0} recipient"
+msgid_plural "{0} recipients"
+msgstr[0] "{0} destinataire"
+msgstr[1] "{0} destinataires"
+
+msgid "Written from the event {0}. Choose a template, check the wording, and send: the event will show that it was announced."
+msgstr "Rédigé à partir de l’événement {0}. Choisissez un modèle, relisez le texte et envoyez : l’événement indiquera qu’il a été annoncé."
+
+msgid "Checking the club calendar…"
+msgstr "Vérification du calendrier du club…"
+
+msgid "Dates in this email"
+msgstr "Dates dans ce courriel"
+
+msgid "Nothing in the club calendar on this day."
+msgstr "Rien au calendrier du club ce jour-là."
+
+msgid "Create an event on this day"
+msgstr "Créer un événement ce jour-là"
+
+msgid "This email announces it"
+msgstr "Ce courriel l’annonce"
+
+msgid "Meet: {0}"
+msgstr "Compétition : {0}"
+
+msgid "Created one in the other tab? Close this and press Send again to see it here."
+msgstr "Vous en avez créé un dans l’autre onglet ? Fermez cette fenêtre et appuyez de nouveau sur Envoyer pour le voir ici."
+
+msgid "The calendar could not be checked. You can still send."
+msgstr "Le calendrier n’a pas pu être vérifié. Vous pouvez quand même envoyer."
+
+msgid "Announces"
+msgstr "Annonce"
+
+msgid "The term was deleted."
+msgstr "Le terme a été supprimé."
+
+msgid "The term could not be deleted."
+msgstr "Le terme n'a pas pu être supprimé."
+
+msgid "Give the term in every language."
+msgstr "Donnez le terme dans toutes les langues."
+
+msgid "The term was saved."
+msgstr "Le terme a été enregistré."
+
+msgid "The term could not be saved. Please try again."
+msgstr "Le terme n'a pas pu être enregistré. Veuillez réessayer."
+
+msgid "There is nothing to bring up to date."
+msgstr "Il n'y a rien à mettre à jour."
+
+msgid "These languages cannot be translated here."
+msgstr "Ces langues ne peuvent pas être traduites ici."
+
+msgid "There is too much text to translate in one request. Translate the longest fields one at a time."
+msgstr "Il y a trop de texte à traduire en une seule demande. Traduisez les champs les plus longs un à la fois."
+
+msgid "There is nothing to translate: the fields in the reference language are empty."
+msgstr "Il n'y a rien à traduire : les champs dans la langue de référence sont vides."
+
+msgid "The translation did not pass the checks (it changed a placeholder, a link or the formatting), so nothing was filled. Try again, or translate by hand."
+msgstr "La traduction n'a pas passé les vérifications (elle modifiait un paramètre, un lien ou la mise en forme) : rien n'a été rempli. Réessayez, ou traduisez à la main."
+
+msgid "The translation service did not answer. Try again in a moment, or translate by hand."
+msgstr "Le service de traduction n'a pas répondu. Réessayez dans un moment, ou traduisez à la main."
+
+msgid "AI translation is not connected on this site."
+msgstr "La traduction par IA n'est pas branchée sur ce site."
+
+msgid "Too many translations in a short time. Wait a few minutes, then try again."
+msgstr "Trop de traductions en peu de temps. Attendez quelques minutes, puis réessayez."
+
+msgid "Translation glossary"
+msgstr "Glossaire de traduction"
+
+msgid "New term"
+msgstr "Nouveau terme"
+
+msgid "Edit term"
+msgstr "Modifier le terme"
+
+msgid "Term"
+msgstr "Terme"
+
+msgid "Optional: when the term applies, for example \"a competition between clubs, not a social gathering\"."
+msgstr "Facultatif : quand le terme s'applique, par exemple « une compétition entre clubs, pas une rencontre sociale »."
+
+msgid "The club's own words in each language. When a text being translated contains one of these terms, the translation uses the wording given here."
+msgstr "Les mots du club dans chaque langue. Lorsqu'un texte à traduire contient l'un de ces termes, la traduction utilise le libellé donné ici."
+
+msgid "No terms yet."
+msgstr "Aucun terme pour l'instant."
+
+msgid "Delete this term?"
+msgstr "Supprimer ce terme ?"
+
+msgid "Translate empty fields from {0}"
+msgstr "Traduire les champs vides à partir du texte en {0}"
+
+msgid "Translate"
+msgstr "Traduire"
+
+msgid "Translate this field from {0}"
+msgstr "Traduire ce champ à partir du texte en {0}"
+
+msgid "Replace the text in {0} with a new translation from {1}?"
+msgstr "Remplacer le texte en {0} par une nouvelle traduction du texte en {1} ?"
+
+msgid "Translating…"
+msgstr "Traduction en cours…"
+
+msgid "1 field filled. Review it before saving."
+msgstr "1 champ rempli. Relisez-le avant d'enregistrer."
+
+msgid "{0} fields filled. Review them before saving."
+msgstr "{0} champs remplis. Relisez-les avant d'enregistrer."
+
+msgid "Every field already has a translation. To replace one, use the Translate button beside it."
+msgstr "Tous les champs ont déjà une traduction. Pour en remplacer une, utilisez le bouton Traduire à côté du champ."
+
+msgid "Machine translation: review before saving"
+msgstr "Traduction automatique : à relire avant d'enregistrer"
+
+msgid "Some fields were translated by AI. Read them before you save."
+msgstr "Des champs ont été traduits par l'IA. Relisez-les avant d'enregistrer."
+
+msgid "Update {0} to match this change"
+msgstr "Mettre à jour le texte en {0} selon cette modification"
+
+msgid "That practice no longer exists."
+msgstr "Cet entraînement n'existe plus."
+
+msgid "Practice on {0} now runs at the new times."
+msgstr "L'entraînement du {0} a maintenant lieu aux nouvelles heures."
+
+msgid "Not a club event"
+msgstr "Pas un événement du club"
+
+msgid "Organized by someone else"
+msgstr "Organisé par quelqu'un d'autre"
+
+msgid "I will create it later"
+msgstr "Je le créerai plus tard"
+
+msgid "An activity"
+msgstr "Une activité"
+
+msgid "There is no practice from {0} to {1} to change."
+msgstr "Il n'y a aucun entraînement à modifier du {0} au {1}."
+
+msgid "There is no practice on {0} to change."
+msgstr "Il n'y a aucun entraînement à modifier le {0}."
+
+msgid "{0} to {1}"
+msgstr "{0} à {1}"
+
+msgid "The languages disagree: {0}"
+msgstr "Les langues ne concordent pas : {0}"
+
+msgid "Filled from the email. Check each field before saving."
+msgstr "Rempli à partir du courriel. Vérifiez chaque champ avant d'enregistrer."
+
+msgid "No place for club events is called “{0}”. Choose one, or add it with the + button."
+msgstr "Aucun lieu des événements du club ne s'appelle « {0} ». Choisissez-en un, ou ajoutez-le avec le bouton +."
+
+msgid "Event saved"
+msgstr "Événement enregistré"
+
+msgid "The event is saved."
+msgstr "L'événement est enregistré."
+
+msgid "Let us know if you are coming"
+msgstr "Dites-nous si vous venez"
+
+msgid "The model could not read this email just now. The dates below were found without it."
+msgstr "Le modèle n'a pas pu lire ce courriel pour l'instant. Les dates ci-dessous ont été trouvées sans lui."
+
+msgid "What this email announces"
+msgstr "Ce qu'annonce ce courriel"
+
+msgid "Other dates in this email"
+msgstr "Autres dates dans ce courriel"
+
+msgid "Read from the email by the model: check each one. Nothing is created or changed until you press a button."
+msgstr "Lu dans le courriel par le modèle : vérifiez chaque élément. Rien n'est créé ni modifié tant que vous n'appuyez pas sur un bouton."
+
+msgid "{0} is in the calendar."
+msgstr "{0} est au calendrier."
+
+msgid "Is it one of these?"
+msgstr "Est-ce l'un de ceux-ci ?"
+
+msgid "This email announces an event that is not in the calendar."
+msgstr "Ce courriel annonce un événement qui n'est pas au calendrier."
+
+msgid "Create the event"
+msgstr "Créer l'événement"
+
+msgid "Or dismiss it as…"
+msgstr "Ou l'écarter comme…"
+
+msgid "Dismissed. The email can go."
+msgstr "Écarté. Le courriel peut partir."
+
+msgid "Created: {0}"
+msgstr "Créé : {0}"
+
+msgid "Add a link to the event page"
+msgstr "Ajouter un lien vers la page de l'événement"
+
+msgid "Link added to the email"
+msgstr "Lien ajouté au courriel"
+
+msgid "This meet is not in the system."
+msgstr "Cette compétition n'est pas dans le système."
+
+msgid "Set it up in the meet wizard"
+msgstr "La créer avec l'assistant de compétition"
+
+msgid "New times: {0}"
+msgstr "Nouvelles heures : {0}"
+
+msgid "Cancel it"
+msgstr "L'annuler"
+
+msgid "Change its time"
+msgstr "Changer son heure"
+
+msgid "Already cancelled"
+msgstr "Déjà annulé"
+
+msgid "Already at those times"
+msgstr "Déjà à ces heures"
+
+msgid "One event needs a decision before the email can go."
+msgstr "Un événement demande une décision avant que le courriel parte."
+
+msgid "{0} events need a decision before the email can go."
+msgstr "{0} événements demandent une décision avant que le courriel parte."
+
+msgid "Open the event"
+msgstr "Ouvrir l'événement"
+
+msgid "None of these events"
+msgstr "Aucun de ces événements"
+
+# Follow-up of sent group emails (announced club events)
+msgid "Linked. The event shows the email that announced it."
+msgstr "Lié. L'événement indique le courriel qui l'a annoncé."
+
+msgid "That could not be recorded. It may have been decided already."
+msgstr "Impossible de l'enregistrer. La décision a peut-être déjà été prise."
+
+msgid "Dismissed."
+msgstr "Écarté."
+
+msgid "No model is connected for reading documents."
+msgstr "Aucun modèle n'est connecté pour la lecture de documents."
+
+msgid "Too many requests to the model in a short time. Wait a few minutes, then try again."
+msgstr "Trop de demandes au modèle en peu de temps. Attendez quelques minutes, puis réessayez."
+
+msgid "{0} sent email(s) read; {1} club event(s) found that may need creating. {2} left to read."
+msgstr "{0} courriel(s) envoyé(s) lu(s) ; {1} événement(s) du club trouvé(s) qu'il faudra peut-être créer. Il en reste {2} à lire."
+
+msgid "The model did not answer for {0}; they will be read next time."
+msgstr "Le modèle n'a pas répondu pour {0} ; ils seront lus la prochaine fois."
+
+msgid "Members cannot say they are coming, and the newsletter and the season leave it out. Create it, say which event it is, or dismiss it."
+msgstr "Les membres ne peuvent pas dire qu'ils viennent, et l'infolettre et la saison l'omettent. Créez-le, indiquez de quel événement il s'agit, ou écartez-le."
+
+msgid "Review them"
+msgstr "Les examiner"
+
+msgid "A group email announced a club event that is not in the calendar."
+msgid_plural "Group emails announced {0} club events that are not in the calendar."
+msgstr[0] "Un courriel de groupe a annoncé un événement du club qui n'est pas au calendrier."
+msgstr[1] "Des courriels de groupe ont annoncé {0} événements du club qui ne sont pas au calendrier."
+
+msgid "Announced but not in the calendar"
+msgstr "Annoncés mais absents du calendrier"
+
+msgid "Club events group emails announced, and the calendar does not have"
+msgstr "Événements du club annoncés par courriel de groupe et absents du calendrier"
+
+msgid "An event that is only in an email is missing from the calendar, its page (where members say they are coming) and the next newsletter. Create each one, even after the day, so the club keeps the record; or say which event it is, or dismiss it."
+msgstr "Un événement qui n'existe que dans un courriel manque au calendrier, à sa page (où les membres disent qu'ils viennent) et à la prochaine infolettre. Créez chacun, même après la date, pour que le club en garde la trace ; ou indiquez de quel événement il s'agit, ou écartez-le."
+
+msgid "Read sent emails"
+msgstr "Lire les courriels envoyés"
+
+msgid "Nothing is waiting: every club event an email announced is in the calendar or has been decided."
+msgstr "Rien n'attend : chaque événement du club annoncé par courriel est au calendrier ou a fait l'objet d'une décision."
+
+msgid "One sent email from the last six months has not been read yet."
+msgid_plural "{0} sent emails from the last six months have not been read yet."
+msgstr[0] "Un courriel envoyé au cours des six derniers mois n'a pas encore été lu."
+msgstr[1] "{0} courriels envoyés au cours des six derniers mois n'ont pas encore été lus."
+
+msgid "All of them"
+msgstr "Tous"
+
+msgid "Group emails announced these club events for this season, and the calendar does not have them."
+msgstr "Des courriels de groupe ont annoncé ces événements du club pour cette saison, et ils sont absents du calendrier."
+
+msgid "Set aside for later"
+msgstr "Mis de côté pour plus tard"
+
+msgid "Announced by {0}, sent {1}."
+msgstr "Annoncé par {0}, envoyé le {1}."
+
+msgid "an email"
+msgstr "un courriel"
+
+msgid "On that day the calendar has:"
+msgstr "Ce jour-là, le calendrier contient :"
+
+msgid "It is this one"
+msgstr "C'est celui-ci"
+
+msgid "Dismiss"
+msgstr "Écarter"
+
+msgid "Every sent email from the last six months has been read."
+msgstr "Tous les courriels envoyés au cours des six derniers mois ont été lus."
+
+# Meet wizard: reading the meet document
+msgid "That document is not one this page uploaded."
+msgstr "Ce document n’a pas été téléversé par cette page."
+
+msgid "The document is a scan, and the model could not read it. It needs a connection whose model reads images."
+msgstr "Le document est numérisé, et le modèle n’a pas pu le lire. Il faut une connexion dont le modèle lit les images."
+
+msgid "The model did not read the document. Fill in the steps as usual, or try again later."
+msgstr "Le modèle n’a pas lu le document. Remplissez les étapes comme d’habitude, ou réessayez plus tard."
+
+msgid "The document’s pool, {0} ({1}), is not one of the club’s places yet. Choose it, or add it with +."
+msgstr "La piscine du document, {0} ({1}), n’est pas encore un des lieux du club. Choisissez-la, ou ajoutez-la avec +."
+
+msgid "Event {0}: {1}"
+msgstr "Épreuve {0} : {1}"
+
+msgid "Not among the club’s swim events, so not proposed; add them with the picker: {0}"
+msgstr "Absentes des épreuves de nage du club, elles ne sont donc pas proposées; ajoutez-les avec le sélecteur : {0}"
+
+msgid "The document does not say which session these events are in, so they are not proposed: {0}"
+msgstr "Le document ne dit pas dans quelle session ont lieu ces épreuves; elles ne sont donc pas proposées : {0}"
+
+msgid "These events are the same stroke, distance and gender as another in their session, for other ages; this step keeps one of each, so they are left out: {0}"
+msgstr "Ces épreuves ont la même nage, la même distance et le même genre qu’une autre de leur session, pour d’autres âges; cette étape n’en garde qu’une de chaque, elles sont donc laissées de côté : {0}"
+
+msgid "“{0}” names events not in this meet ({1}), so it is not proposed."
+msgstr "« {0} » nomme des épreuves absentes de cette compétition ({1}); la règle n’est donc pas proposée."
+
+msgid "“{0}” is for a day or session this meet does not have as one session, so it is not proposed: rules here are for the meet or for one session."
+msgstr "« {0} » vise un jour ou une session qui n’est pas une seule session de cette compétition; la règle n’est donc pas proposée : les règles valent ici pour la compétition ou pour une session."
+
+msgid "The rules already say {0}; the document says “{1}”. The rule already there is kept."
+msgstr "Les règles disent déjà {0}; le document dit « {1} ». La règle déjà en place est conservée."
+
+msgid "Fees this step has no type for, to enter yourself if they apply: {0}"
+msgstr "Frais sans type dans cette étape, à saisir vous-même s’ils s’appliquent : {0}"
+
+msgid "Female"
+msgstr "Féminin"
+
+msgid "Male"
+msgstr "Masculin"
+
+msgid "Freestyle relay"
+msgstr "Relais libre"
+
+msgid "Medley Relay"
+msgstr "Relais quatre nages"
+
+msgid "warm-up {0}"
+msgstr "échauffement {0}"
+
+msgid "start {0}"
+msgstr "début {0}"
+
+msgid "Only PDF and Word (.docx) documents can be read; this one is {0}."
+msgstr "Seuls les documents PDF et Word (.docx) peuvent être lus; celui-ci est un {0}."
+
+msgid "The Word document could not be opened."
+msgstr "Le document Word n’a pas pu être ouvert."
+
+msgid "The document could not be read on this server."
+msgstr "Le document n’a pas pu être lu sur ce serveur."
+
+msgid "The document could not be read on this server: {0} is not installed."
+msgstr "Le document n’a pas pu être lu sur ce serveur : {0} n’est pas installé."
+
+msgid "The document could not be read. It may be damaged or protected."
+msgstr "Le document n’a pas pu être lu. Il est peut-être endommagé ou protégé."
+
+msgid "From the meet document"
+msgstr "D’après le document de la compétition"
+
+msgid "From the meet document {0}"
+msgstr "D’après le document de la compétition {0}"
+
+msgid "A model read the document. Each line shows the words it came from; check them before you add them, and check the step after."
+msgstr "Un modèle a lu le document. Chaque ligne montre les mots dont elle est tirée; vérifiez-les avant de les ajouter, puis vérifiez l’étape."
+
+msgid "The document is a scan: the words are from the model’s transcription of it."
+msgstr "Le document est numérisé : les mots viennent de la transcription qu’en a faite le modèle."
+
+msgid "Add to this step"
+msgstr "Ajouter à cette étape"
+
+msgid "A model is reading the meet document. This can take a minute; you can go on filling in the form."
+msgstr "Un modèle lit le document de la compétition. Cela peut prendre une minute; vous pouvez continuer à remplir le formulaire."
+
+msgid "Read the meet document. Fields it filled are marked, with the words they came from; where a field already said something else, the document’s value is offered under it."
+msgstr "Document de la compétition lu. Les champs remplis sont marqués, avec les mots dont ils sont tirés; là où un champ indiquait déjà autre chose, la valeur du document est proposée en dessous."
+
+msgid "It also has proposals for later steps: {0}."
+msgstr "Il propose aussi des éléments pour des étapes suivantes : {0}."
+
+msgid "{0} value(s) were left out because the words given for them are not in the document, or they could not be right."
+msgstr "{0} valeur(s) laissée(s) de côté, parce que les mots donnés pour elles ne sont pas dans le document, ou qu’elles ne pouvaient pas être justes."
+
+msgid "The meet document says: {0}"
+msgstr "Le document de la compétition indique : {0}"
+
+msgid "{0}: the events file says {1}, the document says {2}. The file’s is kept."
+msgstr "{0} : le fichier d’épreuves indique {1}, le document indique {2}. La valeur du fichier est conservée."
+
+msgid "The meet document was not read: {0}"
+msgstr "Le document de la compétition n’a pas été lu : {0}"
+
+msgid "From the document: “{0}”"
+msgstr "D’après le document : « {0} »"
+
+msgid "That proposal is no longer open."
+msgstr "Cette proposition n’est plus ouverte."
+
+msgid "Paste the notice’s text, or choose its file."
+msgstr "Collez le texte de l’avis, ou choisissez son fichier."
+
+msgid "The model did not read the notice. Cancel the practices as usual, or try again later."
+msgstr "Le modèle n’a pas lu l’avis. Annulez les entraînements comme d’habitude, ou réessayez plus tard."
+
+msgid "It also says: {0} (“{1}”)"
+msgstr "Il dit aussi : {0} (« {1} »)"
+
+msgid "{0} closure(s) were left out: the words given for them are not in the notice, or their dates are not in the season."
+msgstr "{0} fermeture(s) laissée(s) de côté : les mots donnés pour elles ne sont pas dans l’avis, ou leurs dates ne sont pas dans la saison."
+
+msgid "{0} practice cancelled. Members will see it in the next newsletter."
+msgid_plural "{0} practices cancelled. Members will see them in the next newsletter."
+msgstr[0] "{0} entraînement annulé. Les membres le verront dans le prochain bulletin."
+msgstr[1] "{0} entraînements annulés. Les membres les verront dans le prochain bulletin."
+
+msgid "The notice was read: {0} closure in the season, proposed below if it falls on a practice still to come."
+msgid_plural "The notice was read: {0} closures in the season, proposed below where they fall on a practice still to come."
+msgstr[0] "L’avis a été lu : {0} fermeture dans la saison, proposée ci-dessous si elle tombe sur un entraînement à venir."
+msgstr[1] "L’avis a été lu : {0} fermetures dans la saison, proposées ci-dessous là où elles tombent sur un entraînement à venir."
+
+msgid "The notice was read, and it gives no whole-day closure in the season."
+msgstr "L’avis a été lu, et il ne donne aucune fermeture d’une journée entière dans la saison."
+
+msgid "The description’s changes were discarded; the wizard holds the template as it was."
+msgstr "Les modifications de la description sont écartées; l’assistant contient la saison modèle telle qu’elle était."
+
+msgid "Paste the schedule’s text, or choose its file."
+msgstr "Collez le texte de l’horaire, ou choisissez son fichier."
+
+msgid "The model did not read the schedule. Enter the practices as usual, or try again later."
+msgstr "Le modèle n’a pas lu l’horaire. Saisissez les entraînements comme d’habitude, ou réessayez plus tard."
+
+msgid "Too many requests to the model in a short time."
+msgstr "Trop de demandes au modèle en peu de temps."
+
+msgid "The model did not read the description, so the season is the template as it was. Make the changes in the wizard, or start again later."
+msgstr "Le modèle n’a pas lu la description, donc la saison est la saison modèle telle qu’elle était. Faites les changements dans l’assistant, ou recommencez plus tard."
+
+msgid "Only PDF, Word (.docx) and text files can be read; this one is {0}."
+msgstr "Seuls les fichiers PDF, Word (.docx) et texte peuvent être lus; celui-ci est un {0}."
+
+msgid "The PDF has no text: it is a scan. Paste its text instead."
+msgstr "Le PDF ne contient pas de texte : c’est une numérisation. Collez plutôt son texte."
+
+msgid "New Year’s Day"
+msgstr "Jour de l’An"
+
+msgid "Good Friday"
+msgstr "Vendredi saint"
+
+msgid "Canada Day"
+msgstr "Fête du Canada"
+
+msgid "Labour Day"
+msgstr "Fête du Travail"
+
+msgid "Christmas Day"
+msgstr "Noël"
+
+msgid "Family Day"
+msgstr "Jour de la famille"
+
+msgid "Louis Riel Day"
+msgstr "Journée Louis Riel"
+
+msgid "Heritage Day"
+msgstr "Jour du patrimoine"
+
+msgid "Islander Day"
+msgstr "Fête des Insulaires"
+
+msgid "Victoria Day"
+msgstr "Fête de la Reine"
+
+msgid "National Patriots’ Day"
+msgstr "Journée nationale des patriotes"
+
+msgid "National Indigenous Peoples Day"
+msgstr "Journée nationale des peuples autochtones"
+
+msgid "Fête nationale du Québec"
+msgstr "Fête nationale du Québec"
+
+msgid "Nunavut Day"
+msgstr "Jour du Nunavut"
+
+msgid "British Columbia Day"
+msgstr "Jour de la Colombie-Britannique"
+
+msgid "New Brunswick Day"
+msgstr "Jour du Nouveau-Brunswick"
+
+msgid "Saskatchewan Day"
+msgstr "Jour de la Saskatchewan"
+
+msgid "Civic Holiday"
+msgstr "Congé civique"
+
+msgid "Discovery Day"
+msgstr "Jour de la découverte"
+
+msgid "National Day for Truth and Reconciliation"
+msgstr "Journée nationale de la vérité et de la réconciliation"
+
+msgid "Thanksgiving"
+msgstr "Action de grâce"
+
+msgid "Remembrance Day"
+msgstr "Jour du Souvenir"
+
+msgid "Boxing Day"
+msgstr "Lendemain de Noël"
+
+msgid "lanes {0}"
+msgstr "couloirs {0}"
+
+msgid "Name ({0}): “{1}” becomes “{2}”"
+msgstr "Nom ({0}) : « {1} » devient « {2} »"
+
+msgid "Description ({0}) rewritten"
+msgstr "Description ({0}) réécrite"
+
+msgid "Added: {0}"
+msgstr "Ajouté : {0}"
+
+msgid "{0}: {1} → {2}"
+msgstr "{0} : {1} → {2}"
+
+msgid "Changed: {0} ({1})"
+msgstr "Modifié : {0} ({1})"
+
+msgid "Removed: {0}"
+msgstr "Retiré : {0}"
+
+msgid "“{0}” is not one of the club’s fee types; that fee is left out."
+msgstr "« {0} » n’est pas un des types de frais du club; ces frais sont laissés de côté."
+
+msgid "A practice without a day, or with an end before its start, is left out: {0}"
+msgstr "Un entraînement sans jour, ou qui finit avant de commencer, est laissé de côté : {0}"
+
+msgid "A package includes a fee the season does not have ({0}); it is left out."
+msgstr "Un forfait comprend des frais que la saison n’a pas ({0}); ils sont laissés de côté."
+
+msgid "“{0}” is not one of the club’s practice places; choose the pool on step 3."
+msgstr "« {0} » n’est pas un des lieux d’entraînement du club; choisissez la piscine à l’étape 3."
+
+msgid "“{0}” is not one of the club’s practice groups; it is left out. Add the group first if it is new."
+msgstr "« {0} » n’est pas un des groupes d’entraînement du club; il est laissé de côté. Ajoutez d’abord le groupe s’il est nouveau."
+
+msgid "fee type"
+msgstr "type de frais"
+
+msgid "amount"
+msgstr "montant"
+
+msgid "non-refundable amount"
+msgstr "montant non remboursable"
+
+msgid "non-refundable after"
+msgstr "non remboursable après"
+
+msgid "valid from"
+msgstr "valide à partir du"
+
+msgid "valid until"
+msgstr "valide jusqu’au"
+
+msgid "start"
+msgstr "début"
+
+msgid "end"
+msgstr "fin"
+
+msgid "place"
+msgstr "lieu"
+
+msgid "groups"
+msgstr "groupes"
+
+msgid "pool rental per hour"
+msgstr "location de piscine à l’heure"
+
+msgid "coaching per hour"
+msgstr "entraîneur à l’heure"
+
+msgid "description"
+msgstr "description"
+
+msgid "fee"
+msgstr "prix"
+
+msgid "for new swimmers"
+msgstr "pour les nouveaux nageurs"
+
+msgid "included fees"
+msgstr "frais inclus"
+
+msgid "available from"
+msgstr "en vente à partir du"
+
+msgid "available until"
+msgstr "en vente jusqu’au"
+
+msgid "covers from"
+msgstr "couvre à partir du"
+
+msgid "covers until"
+msgstr "couvre jusqu’au"
+
+msgid "practices per week"
+msgstr "entraînements par semaine"
+
+msgid "practices in all"
+msgstr "entraînements en tout"
+
+msgid "The season, as described"
+msgstr "La saison, telle que décrite"
+
+msgid "You wrote:"
+msgstr "Vous avez écrit :"
+
+msgid "A model changed the template as below. Nothing is saved: check each step in the wizard, then create the season as usual."
+msgstr "Un modèle a modifié la saison modèle comme ci-dessous. Rien n’est enregistré : vérifiez chaque étape dans l’assistant, puis créez la saison comme d’habitude."
+
+msgid "To fix in the wizard before the season can be created"
+msgstr "À corriger dans l’assistant avant de pouvoir créer la saison"
+
+msgid "Not done"
+msgstr "Non fait"
+
+msgid "The season is the template as it was: nothing in it changed."
+msgstr "La saison est la saison modèle telle qu’elle était : rien n’y a changé."
+
+msgid "What the model says it changed, and why"
+msgstr "Ce que le modèle dit avoir changé, et pourquoi"
+
+msgid "Discard the changes"
+msgstr "Écarter les modifications"
+
+msgid "Describe the changes (optional)"
+msgstr "Décrivez les changements (facultatif)"
+
+msgid "Masters moves to Tuesday and Thursday 6:00 to 7:30; the novice package goes up to $260; add a summer package at $120 for the Juniors."
+msgstr "Les maîtres passent au mardi et au jeudi de 18 h à 19 h 30; le forfait débutant monte à 260 $; ajouter un forfait d’été à 120 $ pour les juniors."
+
+msgid "A model changes the template as you describe, and you see each change before the wizard opens. It is sent the season’s set-up and the club’s groups, pools and fee types by name, never its executives, coaches or members."
+msgstr "Un modèle modifie la saison modèle comme vous le décrivez, et vous voyez chaque changement avant que l’assistant s’ouvre. Il reçoit la configuration de la saison et les noms des groupes, piscines et types de frais du club, jamais ses dirigeants, ses entraîneurs ni ses membres."
+
+msgid "A model is reading the description. This can take a minute."
+msgstr "Un modèle lit la description. Cela peut prendre une minute."
+
+msgid "Proposed cancellations"
+msgstr "Annulations proposées"
+
+msgid "Read a closure notice"
+msgstr "Lire un avis de fermeture"
+
+msgid "Paste the pool’s notice of closures, or choose its file (PDF, Word or text). A model reads it into dates, each with the words it came from, and they are proposed below. Only the notice and the season’s dates are sent."
+msgstr "Collez l’avis de fermeture de la piscine, ou choisissez son fichier (PDF, Word ou texte). Un modèle en tire des dates, chacune avec les mots dont elle vient, et elles sont proposées ci-dessous. Seuls l’avis et les dates de la saison sont envoyés."
+
+msgid "The notice"
+msgstr "L’avis"
+
+msgid "Or its file"
+msgstr "Ou son fichier"
+
+msgid "Read it"
+msgstr "Le lire"
+
+msgid "A model is reading the notice. This can take a minute."
+msgstr "Un modèle lit l’avis. Cela peut prendre une minute."
+
+msgid "No holiday or closure falls on a practice still to come."
+msgstr "Aucun congé ni aucune fermeture ne tombe sur un entraînement à venir."
+
+msgid "Holidays are offered once the club’s province is set in the site settings (Base Location)."
+msgstr "Les congés sont proposés une fois la province du club indiquée dans les paramètres du site (Emplacement de base)."
+
+msgid "From the notice"
+msgstr "Selon l’avis"
+
+msgid "Cancel them"
+msgstr "Les annuler"
+
+msgid "Keep them"
+msgstr "Les garder"
+
+msgid "{0} practice still on:"
+msgid_plural "{0} practices still on:"
+msgstr[0] "{0} entraînement toujours prévu :"
+msgstr[1] "{0} entraînements toujours prévus :"
+
+msgid "From the pool schedule"
+msgstr "Selon l’horaire de la piscine"
+
+msgid "A model read the schedule and found no weekly practice for the club in it."
+msgstr "Un modèle a lu l’horaire et n’y a trouvé aucun entraînement hebdomadaire du club."
+
+msgid "A model read the schedule. Each practice shows the words it came from; check them before you add them, and check the schedule after."
+msgstr "Un modèle a lu l’horaire. Chaque entraînement montre les mots dont il est tiré; vérifiez-les avant de les ajouter, puis vérifiez le calendrier."
+
+msgid "The schedule also says: {0} (“{1}”)"
+msgstr "L’horaire dit aussi : {0} (« {1} »)"
+
+msgid "{0} row(s) were left out because the words given for them are not in the schedule, or their times could not be right."
+msgstr "{0} ligne(s) laissée(s) de côté : les mots donnés pour elles ne sont pas dans l’horaire, ou leurs heures ne peuvent pas être justes."
+
+msgid "Add to the schedule"
+msgstr "Ajouter au calendrier"
+
+msgid "Replace the schedule with these"
+msgstr "Remplacer le calendrier par ceux-ci"
+
+msgid "Read a pool schedule"
+msgstr "Lire un horaire de piscine"
+
+msgid "Read a schedule"
+msgstr "Lire un horaire"
+
+msgid "Paste the pool’s lane-rental schedule, or choose its file (PDF, Word or text). A model lists the club’s weekly bookings in it as practices, with the words each came from; you add them to this step or not. Only the schedule and the names of the club’s pools and groups are sent."
+msgstr "Collez l’horaire de location de couloirs de la piscine, ou choisissez son fichier (PDF, Word ou texte). Un modèle en tire les réservations hebdomadaires du club comme entraînements, chacune avec les mots dont elle vient; vous les ajoutez à cette étape ou non. Seuls l’horaire et les noms des piscines et groupes du club sont envoyés."
+
+msgid "The schedule"
+msgstr "L’horaire"
+
+msgid "A model is reading the schedule. This can take a minute."
+msgstr "Un modèle lit l’horaire. Cela peut prendre une minute."
+
+msgid "The schedule was not read."
+msgstr "L’horaire n’a pas été lu."
+
+#: src/Controller/Admin/AiDraftsController.php
+msgid "AI writing aids are not connected on this site."
+msgstr "Les aides à la rédaction par IA ne sont pas connectées sur ce site."
+
+msgid "Too many requests in a short time. Wait a few minutes, then try again."
+msgstr "Trop de demandes en peu de temps. Attendez quelques minutes, puis réessayez."
+
+msgid "There is no writing aid for this page."
+msgstr "Il n'y a pas d'aide à la rédaction pour cette page."
+
+msgid "The writing service did not answer. Try again in a moment."
+msgstr "Le service de rédaction n'a pas répondu. Réessayez dans un moment."
+
+msgid "Write a few notes first, or start from some text to improve."
+msgstr "Écrivez d'abord quelques notes, ou partez d'un texte à améliorer."
+
+msgid "There is too much text to work on in one request. Shorten the notes or the text."
+msgstr "Il y a trop de texte pour une seule demande. Raccourcissez les notes ou le texte."
+
+msgid "The draft did not pass the checks (a missing language, or a token that does not exist), so nothing was filled. Try again."
+msgstr "Le brouillon n'a pas passé les vérifications (une langue manquante, ou un jeton qui n'existe pas) : rien n'a été rempli. Réessayez."
+
+#: templates/Admin/Email/Campaigns/add.php
+msgid "For example: registration for the spring session opens March 1, fees unchanged, link to the store"
+msgstr "Par exemple : l'inscription à la session du printemps ouvre le 1er mars, frais inchangés, lien vers la boutique"
+
+#: templates/Admin/Season/SeasonManager/add_news.php
+msgid "For example: pool closed Monday for maintenance, practices move to Tuesday"
+msgstr "Par exemple : piscine fermée lundi pour entretien, entraînements déplacés au mardi"
+
+#: templates/element/Admin/Email/Templates/template_form.php
+msgid "Leave empty to reword the subject and default body, or say what to change"
+msgstr "Laissez vide pour reformuler l'objet et le corps par défaut, ou dites quoi changer"
+
+#: templates/element/ai_draft_panel.php
+msgid "Writing…"
+msgstr "Rédaction…"
+
+msgid "{0} fields filled, in every language. Review them before saving."
+msgstr "{0} champs remplis, dans toutes les langues. Relisez-les avant d'enregistrer."
+
+msgid "Replace the text already in these fields with a new draft, in every language?"
+msgstr "Remplacer le texte déjà dans ces champs par un nouveau brouillon, dans toutes les langues ?"
+
+msgid "Drafted by AI: review before saving"
+msgstr "Rédigé par l'IA : à relire avant d'enregistrer"
+
+msgid "Some fields were drafted by AI. Read them before you save."
+msgstr "Certains champs ont été rédigés par l'IA. Lisez-les avant d'enregistrer."
+
+msgid "Draft with AI"
+msgstr "Rédiger avec l'IA"
+
+msgid "Your notes"
+msgstr "Vos notes"
+
+msgid "What should it say? A few words are enough."
+msgstr "Que doit-il dire ? Quelques mots suffisent."
+
+msgid "Every language is written at once. Leave the notes empty to improve the wording of the text already in the fields."
+msgstr "Toutes les langues sont rédigées d'un coup. Laissez les notes vides pour améliorer la formulation du texte déjà dans les champs."
+
+msgid "Write the draft"
+msgstr "Rédiger le brouillon"
+
+#: templates/Admin/Cms/Pages/add.php
+msgid "For example: how to join the club, tryouts in September, who to write to"
+msgstr "Par exemple : comment devenir membre, essais en septembre, à qui écrire"
+
+#: templates/Admin/Store/Products/add.php
+msgid "For example: technical suit for racing, fits snug, sizes run small"
+msgstr "Par exemple : maillot technique de compétition, ajusté, taille petit"
+
+#: templates/element/meet_form.php
+msgid "Leave empty to announce the meet from its saved dates, sessions and fees, or add what else to say"
+msgstr "Laissez vide pour annoncer la compétition à partir de ses dates, sessions et frais enregistrés, ou ajoutez ce qu'elle doit dire de plus"
+
+#: src/Controller/Admin/AiController.php
+msgid "It reads images, so alt text and photos of workouts are offered."
+msgstr "Il lit les images : le texte alternatif et les photos d'entraînement sont donc offerts."
+
+msgid "It did not read a test picture, so alt text and photos of workouts are not offered on it."
+msgstr "Il n'a pas lu l'image d'essai : le texte alternatif et les photos d'entraînement ne sont donc pas offerts sur cette connexion."
+
+#: src/Controller/Admin/AiDraftsController.php
+msgid "The model connected for writing does not read images."
+msgstr "Le modèle connecté pour la rédaction ne lit pas les images."
+
+msgid "There is no picture to describe: save one first."
+msgstr "Il n'y a pas d'image à décrire : enregistrez-en une d'abord."
+
+#: src/Controller/Admin/Store/ProductPhotosController.php
+msgid "Alt text saved."
+msgstr "Texte alternatif enregistré."
+
+msgid "The alt text could not be saved."
+msgstr "Le texte alternatif n'a pas pu être enregistré."
+
+#: templates/Admin/Ai/index.php
+msgid "Not yet tested with a picture: press Test."
+msgstr "Pas encore testé avec une image : appuyez sur Tester."
+
+msgid "Did not read the test picture: no alt text or photos of workouts."
+msgstr "N'a pas lu l'image d'essai : pas de texte alternatif ni de photos d'entraînement."
+
+msgid "Reads images: alt text and photos of workouts are offered."
+msgstr "Lit les images : le texte alternatif et les photos d'entraînement sont offerts."
+
+msgid "Changed since its picture test: press Test again."
+msgstr "Modifié depuis son test d'image : appuyez de nouveau sur Tester."
+
+#: templates/Admin/Settings/edit_media.php
+msgid "Optional. For example: the banner on the home page"
+msgstr "Facultatif. Par exemple : la bannière de la page d'accueil"
+
+msgid "What the picture shows, read aloud to people who cannot see it. Used when the picture is placed from the editor."
+msgstr "Ce que montre l'image, lu à voix haute aux personnes qui ne peuvent pas la voir. Utilisé quand l'image est placée depuis l'éditeur."
+
+#: templates/Admin/Store/ProductPhotos/alt.php
+msgid "Optional. For example: shown first on the product page"
+msgstr "Facultatif. Par exemple : affichée en premier sur la page du produit"
+
+msgid "What the photograph shows, read aloud to members who cannot see it. Without one, the product's name is read."
+msgstr "Ce que montre la photo, lu à voix haute aux membres qui ne peuvent pas la voir. Sans texte, c'est le nom du produit qui est lu."
+
+#: templates/element/Admin/Store/photo_alt_links.php
+msgid "No alt text yet"
+msgstr "Pas encore de texte alternatif"
+
+#: templates/element/ai_draft_panel.php
+msgid "Every language is written at once, from the picture itself. Notes are optional: say where it is used."
+msgstr "Toutes les langues sont rédigées d'un coup, à partir de l'image elle-même. Les notes sont facultatives : dites où elle est utilisée."
+
+msgid "That photograph cannot be read."
+msgstr "Cette photo ne peut pas être lue."
+
+msgid "Write the workout in shorthand first, or choose a photograph of the board."
+msgstr "Écrivez d'abord la séance en abrégé, ou choisissez une photo du tableau."
+
+msgid "The shorthand could not be counted. Write each set as repetitions × distance, such as 10x100 @1:40, and try again."
+msgstr "L'abrégé n'a pas pu être compté. Écrivez chaque série en répétitions × distance, comme 10x100 @1:40, puis réessayez."
+
+msgid "The workout read from the photograph did not add up to what was read, so nothing was filled. Try again, or type the shorthand."
+msgstr "La séance tirée de la photo ne correspond pas à ce qui a été lu : rien n'a été rempli. Réessayez, ou tapez l'abrégé."
+
+msgid "The workout built did not add up to the shorthand's distances and send-offs, so nothing was filled. Try again."
+msgstr "La séance construite ne correspond pas aux distances et aux départs de l'abrégé : rien n'a été rempli. Réessayez."
+
+msgid "The workout did not pass the checks, so nothing was filled. Try again."
+msgstr "La séance n'a pas passé les vérifications : rien n'a été rempli. Réessayez."
+
+msgid "Shown to swimmers with the workout."
+msgstr "Affichée aux nageurs avec la séance."
+
+msgid "Building the workout…"
+msgstr "Construction de la séance…"
+
+msgid "Filled: {0} m. The shorthand and the builder add up to the same distance and send-offs. Check it before you save."
+msgstr "Rempli : {0} m. L'abrégé et la séance donnent la même distance et les mêmes départs. Vérifiez-la avant d'enregistrer."
+
+msgid "This is what was read on the board. Correct it if a number is wrong, then build again from the shorthand."
+msgstr "Voici ce qui a été lu au tableau. Corrigez un chiffre erroné, puis reconstruisez à partir de l'abrégé."
+
+msgid "Replace the workout already in the builder, and its description?"
+msgstr "Remplacer la séance déjà construite, et sa description ?"
+
+msgid "Build with AI"
+msgstr "Construire avec l'IA"
+
+msgid "The workout in shorthand"
+msgstr "La séance en abrégé"
+
+msgid "As you would write it on the board. Every distance and send-off is counted, and the workout built must add up to the same."
+msgstr "Comme vous l'écririez au tableau. Chaque distance et chaque départ est compté, et la séance construite doit donner les mêmes totaux."
+
+msgid "Or read a photograph of the board"
+msgstr "Ou lire une photo du tableau"
+
+msgid "Photograph of the board"
+msgstr "Photo du tableau"
+
+msgid "Use the shorthand instead"
+msgstr "Utiliser plutôt l'abrégé"
+
+msgid "Build the workout"
+msgstr "Construire la séance"

@@ -140,6 +140,21 @@ final class RequestThrottle
         );
     }
 
+    /**
+     * Calls to an AI model from a form (Docs/ai-assistance.md, section 2.3), counted per signed-in
+     * user. Translating a long form field by field is a few dozen presses in an hour; a stuck
+     * button or a script looping on the endpoint is hundreds. Spending is capped on the
+     * provider's key, not here: this only stops the loop.
+     */
+    public static function forAi(): self
+    {
+        return new self(
+            'ai',
+            [['window' => 600, 'max' => 60], ['window' => 86400, 'max' => 600]],
+            [['window' => 600, 'max' => 120], ['window' => 86400, 'max' => 1200]],
+        );
+    }
+
     // ── Counting ──────────────────────────────────────────────────────────────
 
     /**

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -17,12 +16,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $name
  * @property string|null $website
  * @property \App\Model\Entity\ClubGoverningBodyYear[] $club_governing_body_years
- * @property string $name_en
- * @property string $name_fr
- * @property string|null $website_en
- * @property string|null $website_fr
  */
-class ClubGoverningBody extends Entity
+class ClubGoverningBody extends AppEntity
 {
     use TranslateTrait;
 
@@ -35,8 +30,6 @@ class ClubGoverningBody extends Entity
         '_translations' => true,
         'name'          => true,
         'website'       => true,
-        'website_en'    => true,
-        'website_fr'    => true,
         'created'       => false,
         'created_by'    => false,
         'modified'      => false,

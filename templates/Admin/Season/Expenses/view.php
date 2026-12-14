@@ -21,7 +21,7 @@ $this->assign('title', __('Expense') . ' #' . $clubExpense->id);
                     <dt class="col-sm-5"><?= __('Season') ?></dt>
                     <dd class="col-sm-7"><?= hd($clubExpense->season->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Type') ?></dt>
-                    <dd class="col-sm-7"><?= hd($clubExpense->expense_type->name ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= hd($clubExpense->club_expense_type->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Amount') ?></dt>
                     <dd class="col-sm-7"><?= $clubExpense->amount ? $this->Number->currency($clubExpense->amount) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Date') ?></dt>

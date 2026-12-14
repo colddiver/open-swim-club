@@ -63,7 +63,7 @@ $noIdCount = count(array_filter($plan['dropped'], fn($d) => in_array(ClubEntryEx
 <?php endif; ?>
 
 <p class="text-muted">
-    <?= __('The file below holds the entries members completed for this meet. Send or upload it to whoever collects the entries — a governing body’s entry system, the meet manager or the host club; the meet package says which.') ?>
+    <?= __('The file below holds the swimmers you tick: members who registered here, and those the club entered. Send or upload it to whoever collects the entries — a governing body’s entry system, the meet manager or the host club; the meet package says which.') ?>
     <?= $this->Html->link(__('How entry files work'), ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'action' => 'view', 'meet-entry-files']) ?>
 </p>
 
@@ -143,7 +143,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
     <div class="col-sm-4">
         <div class="card h-100 border-0 shadow-sm"><div class="card-body">
             <div class="fs-4 fw-bold"><?= $swimmerCount ?></div>
-            <div class="text-muted small"><?= __('swimmers in the file') ?></div>
+            <div class="text-muted small"><?= __('swimmers ticked for the file') ?></div>
         </div></div>
     </div>
     <div class="col-sm-4">
@@ -170,7 +170,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
         ) ?>
     </div>
     <div class="card-body small">
-        <?= __('Members who have not registered themselves can be entered here, event by event, with their seed times. Nothing is charged to them on the site; the club settles the host’s fees.') ?>
+        <?= __('Members who have not registered themselves can be entered here, event by event, with their seed times. For each one you say whether they have paid the club, have nothing to pay, or should get a link to pay by card.') ?>
     </div>
 </div>
 
@@ -191,7 +191,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
     <div class="card-body small">
         <p class="mb-2"><?= h(implode(', ', $owing['names'])) ?>: <?= $this->Number->currency($owing['total']) ?>.</p>
         <p class="mb-0">
-            <?= __('Once the file is submitted, the club owes the host for every swimmer in it, whether or not they pay the club, and a host rarely refunds an entry after its deadline. Collect first if there is time; otherwise the club takes that risk for them.') ?>
+            <?= __('They are not ticked for the file below. Once the file is submitted, the club owes the host for every swimmer in it, whether or not they pay the club, and a host rarely refunds an entry after its deadline. Collect first if there is time, or tick them and take that risk for them.') ?>
         </p>
     </div>
 </div>
@@ -288,10 +288,21 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
         <?php endforeach; ?>
         <?php if ($plan['incomplete']): ?>
         <li class="list-group-item">
-            <?= __('Registrations not completed, so not entered: {0}', implode(', ', array_map(
-                fn($s) => trim($s->first_name . ' ' . $s->last_name),
-                $plan['incomplete'],
-            ))) ?>
+            <?= __('Started registering here but never finished or paid, so not in the file:') ?>
+            <?php foreach ($plan['incomplete'] as $i => $started): ?>
+                <?= $i > 0 ? ', ' : '' ?>
+                <?php if ($started->user_id !== null): ?>
+                <?= $this->Html->link(
+                    trim($started->first_name . ' ' . $started->last_name),
+                    ['action' => 'swimmer', $meet->id, $started->user_id],
+                ) ?>
+                <?php else: ?>
+                <?= h(trim($started->first_name . ' ' . $started->last_name)) ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+            <div class="text-muted mt-1">
+                <?= __('Open a member to enter them for the club, with the events they had chosen, and ask them to pay or record that they did.') ?>
+            </div>
         </li>
         <?php endif; ?>
         <?php if ($plan['noTime'] > 0): ?>
@@ -311,10 +322,70 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
 <div class="card">
     <div class="card-header fw-semibold"><?= __('Download the entry file') ?></div>
     <div class="card-body">
-        <?php if ($entryCount === 0 && $relayCount === 0): ?>
+        <?php if (!$plan['choices']): ?>
         <p class="text-muted mb-0"><?= __('There are no entries to put in a file yet.') ?></p>
         <?php else: ?>
-        <?= $this->Form->create(null, ['url' => ['action' => 'download', $meet->id]]) ?>
+        <?= $this->Form->create(null, ['url' => ['action' => 'download', $meet->id], 'id' => 'entry-file-form']) ?>
+        <?= $this->Form->hidden('choose', ['value' => 1]) ?>
+        <p class="small mb-2">
+            <?= __('Tick who goes in the file. Swimmers who have paid, or have nothing to pay, are ticked; those who still owe the club are not. Whoever is ticked, the club owes the host for.') ?>
+        </p>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-3" id="entry-file-swimmers">
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-center">
+                            <input class="form-check-input" type="checkbox" id="entry-file-all"
+                                   aria-label="<?= h(__('Tick everyone')) ?>">
+                        </th>
+                        <th scope="col"><?= __('Swimmer') ?></th>
+                        <th scope="col"><?= __('Events entered') ?></th>
+                        <th scope="col"><?= __('Entered by') ?></th>
+                        <th scope="col"><?= __('Payment') ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($plan['choices'] as $choice):
+                    $swimmer = $choice['swimmer'];
+                    $id = (string)$swimmer->id;
+                    $name = trim($swimmer->last_name . ', ' . $swimmer->first_name, ', ');
+                    $isIn = in_array($id, $plan['included'], true); ?>
+                    <tr>
+                        <td class="text-center">
+                            <input class="form-check-input entry-file-pick" type="checkbox" name="include[]"
+                                   value="<?= h($id) ?>" id="include-<?= h($id) ?>" <?= $isIn ? 'checked' : '' ?>>
+                        </td>
+                        <td><label for="include-<?= h($id) ?>"><?= h($name) ?></label></td>
+                        <td><?= $choice['events'] ?></td>
+                        <td class="small"><?= $choice['byClub'] ? __('the club') : __('themselves') ?></td>
+                        <td>
+                            <?php if ($choice['state'] === ClubEntryExport::PAID): ?>
+                            <span class="badge text-bg-success"><?= __('Paid') ?></span>
+                            <?php elseif ($choice['state'] === ClubEntryExport::FREE): ?>
+                            <span class="badge text-bg-light border"><?= __('Nothing to pay') ?></span>
+                            <?php elseif ($choice['state'] === ClubEntryExport::REFUNDED): ?>
+                            <span class="badge text-bg-secondary"><?= __('Refunded') ?></span>
+                            <?php else: ?>
+                            <span class="badge text-bg-warning"><?= __('Owes {0}', $this->Number->currency($choice['owed'])) ?></span>
+                            <?php if ($swimmer->user_id !== null): ?>
+                            <?= $this->Html->link(
+                                __('Collect'),
+                                ['action' => 'swimmer', $meet->id, $swimmer->user_id],
+                                ['class' => 'small ms-1'],
+                            ) ?>
+                            <?php endif; ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($plan['dropped']): ?>
+        <p class="small text-muted mb-3">
+            <?= __('Swimmers in the list of those left out above are not here: they cannot go in until they are fixed.') ?>
+        </p>
+        <?php endif; ?>
         <div class="row g-2">
             <div class="col-sm-3">
                 <?= $this->Form->control('team_code', [
@@ -336,15 +407,29 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
             </div>
         </div>
         <?= $this->Form->button(
-            '<i class="bi bi-download me-1"></i>' . h(__n(
-                'Download the entry file ({0} swimmer)',
-                'Download the entry file ({0} swimmers)',
-                $swimmerCount,
-                $swimmerCount,
-            )),
+            '<i class="bi bi-download me-1"></i>' . h(__('Download the entry file')),
             ['class' => 'btn btn-primary', 'escapeTitle' => false],
         ) ?>
+        <span class="ms-2 small text-muted" id="entry-file-count" aria-live="polite"></span>
         <?= $this->Form->end() ?>
+        <script>
+        (function () {
+            const picks = Array.from(document.querySelectorAll('.entry-file-pick'));
+            const all = document.getElementById('entry-file-all');
+            const count = document.getElementById('entry-file-count');
+            const one = <?= json_encode(__('{0} swimmer ticked')) ?>;
+            const many = <?= json_encode(__('{0} swimmers ticked')) ?>;
+            function update() {
+                const n = picks.filter(p => p.checked).length;
+                count.textContent = (n === 1 ? one : many).replace('{0}', n);
+                all.checked = n === picks.length;
+                all.indeterminate = n > 0 && n < picks.length;
+            }
+            all.addEventListener('change', () => { picks.forEach(p => { p.checked = all.checked; }); update(); });
+            picks.forEach(p => p.addEventListener('change', update));
+            update();
+        })();
+        </script>
         <?php endif; ?>
     </div>
 </div>

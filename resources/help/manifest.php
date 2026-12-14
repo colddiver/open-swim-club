@@ -126,6 +126,22 @@ return [
         'section' => 'Running the club',
         'position' => 60,
     ],
+    // Never a 'requires': it explains how to connect a model, so it must show before one is
+    // (audit_help checks).
+    'ai-assistance' => [
+        'audience' => 'executive',
+        'icon' => 'bi-stars',
+        'section' => 'Running the club',
+        'position' => 61,
+    ],
+    // Only once a model is connected for translation: until then there are no buttons to explain.
+    'translating-with-ai' => [
+        'audience' => 'executive',
+        'icon' => 'bi-translate',
+        'section' => 'Running the club',
+        'position' => 61,
+        'requires' => 'ai:translation',
+    ],
     'backups-and-tools' => [
         'audience' => 'executive',
         'icon' => 'bi-shield-check',
@@ -161,6 +177,12 @@ return [
         'icon' => 'bi-envelope-paper',
         'section' => 'Running the club',
         'position' => 28,
+    ],
+    'announcing-club-events' => [
+        'audience' => 'executive',
+        'icon' => 'bi-calendar-event',
+        'section' => 'Running the club',
+        'position' => 29,
     ],
     'season-finances' => [
         'audience' => 'executive',

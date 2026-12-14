@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\SwimTime;
-use App\Service\MeetFeeService;
+use App\Model\Entity\Meet;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetRuleEngineService;
 use App\Service\RequestThrottle;
 use App\Service\StripeService;
@@ -852,6 +853,7 @@ class MeetsController extends AppController
                     break;
             }
         }
+        $total += $this->_clubCharge($meet, $total);
 
         // Add store product prices
         $flat = $this->_flattenStoreSelections($wizardData['step_store'] ?? []);
@@ -1036,6 +1038,20 @@ class MeetsController extends AppController
         return $titles;
     }
 
+    /**
+     * The club's own charge on a meet somebody else hosts, on top of the host's fees: the same one
+     * ClubEntryPayments adds to the entries the club makes, so a member pays the same either way.
+     * Mostly it covers what the card processor keeps. Nothing when there are no fees to pay.
+     */
+    private function _clubCharge(Meet $meet, float $hostFees): float
+    {
+        if (empty($meet->is_externally_hosted) || $hostFees <= 0) {
+            return 0.0;
+        }
+
+        return round(ClubEntryPayments::withCharge($meet, $hostFees) - $hostFees, 2);
+    }
+
     private function _buildFeeBreakdown(int $meetId, array $wizardData): array
     {
         $feesTable   = $this->fetchTable('MeetFees');
@@ -1078,6 +1094,10 @@ class MeetsController extends AppController
                     }
                     break;
             }
+        }
+        $charge = $this->_clubCharge($meet, (float)array_sum(array_column($breakdown, 'amount')));
+        if ($charge > 0) {
+            $breakdown[] = ['label' => __('Club charge'), 'amount' => $charge];
         }
 
         // Store items

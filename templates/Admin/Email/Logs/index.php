@@ -42,7 +42,14 @@ $statusBadge = function (string $status): string {
         <button type="submit" class="btn btn-outline-secondary btn-sm"><?= __('Filter') ?></button>
         <a href="?" class="btn btn-link btn-sm"><?= __('Clear') ?></a>
     </div>
-    <div class="col-auto ms-auto">
+    <div class="col-auto ms-auto d-flex gap-2">
+        <?php if (\App\Service\Ai\AiSettings::load()->isEnabled('extraction')): ?>
+        <?= $this->Html->link(
+            '<i class="bi bi-calendar-x me-1"></i>' . h(__('Announced but not in the calendar')),
+            ['prefix' => 'Admin/Email', 'controller' => 'AnnouncedEvents', 'action' => 'index'],
+            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ) ?>
+        <?php endif; ?>
         <?= $this->Html->link(
             '<i class="bi bi-send me-1"></i>' . __('Send Email'),
             ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add'],

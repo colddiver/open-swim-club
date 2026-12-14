@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\ExpenseType $expenseType
+ * @var \App\Model\Entity\ClubExpenseType $expenseType
  */
 $this->assign('title', __('Edit Expense Type') . ': ' . hd($expenseType->name ?? ''));
 ?>

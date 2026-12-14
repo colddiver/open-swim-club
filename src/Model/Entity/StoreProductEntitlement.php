@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * StoreProductEntitlement entity.
@@ -19,7 +18,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $modified
  * @property \App\Model\Entity\StoreProduct $store_product
  */
-class StoreProductEntitlement extends Entity
+class StoreProductEntitlement extends AppEntity
 {
     protected array $_accessible = [
         'store_product_id' => true,

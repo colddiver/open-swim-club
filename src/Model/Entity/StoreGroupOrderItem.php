@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * StoreGroupOrderItem Entity
@@ -17,7 +16,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\StoreGroupOrder $store_group_order
  * @property \App\Model\Entity\StoreProductVariant $store_product_variant
  */
-class StoreGroupOrderItem extends Entity
+class StoreGroupOrderItem extends AppEntity
 {
     protected array $_accessible = [
         'store_group_order_id'     => true,

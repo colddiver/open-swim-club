@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetEventComboItem Entity
@@ -14,7 +13,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetEventCombo $meet_event_combo
  * @property \App\Model\Entity\MeetSessionEvent $meet_session_event
  */
-class MeetEventComboItem extends Entity
+class MeetEventComboItem extends AppEntity
 {
     protected array $_accessible = [
         'combo_id' => true,

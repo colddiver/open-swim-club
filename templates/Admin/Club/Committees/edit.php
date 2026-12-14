@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Committee $committee
+ * @var \App\Model\Entity\ClubCommittee $committee
  */
 $this->assign('title', __('Edit Committee') . ': ' . hd($committee->name ?? ''));
 ?>

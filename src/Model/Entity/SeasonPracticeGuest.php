@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\TableRegistry;
 
 /**
@@ -15,7 +14,7 @@ use Cake\ORM\TableRegistry;
  * @property int|null $lane
  * @property \App\Model\Entity\SeasonPractice $season_practice
  */
-class SeasonPracticeGuest extends Entity
+class SeasonPracticeGuest extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().

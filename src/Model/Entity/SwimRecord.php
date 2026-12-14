@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use App\Lib\SwimTime;
-use Cake\ORM\Entity;
 
 /**
  * SwimRecord Entity
@@ -26,7 +25,7 @@ use Cake\ORM\Entity;
  * @property int|null $record_year
  * @property \App\Model\Entity\RecordSet $record_set
  */
-class SwimRecord extends Entity
+class SwimRecord extends AppEntity
 {
     protected array $_accessible = [
         'record_set_id'      => true,

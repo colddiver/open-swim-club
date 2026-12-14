@@ -1,9 +1,9 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Widget $widget
- * @var \App\Model\Entity\Token[] $tokens
- * @var \App\Model\Entity\MediaItem[] $mediaItems
+ * @var \App\Model\Entity\CmsWidget $widget
+ * @var \App\Model\Entity\CmsToken[] $tokens
+ * @var \App\Model\Entity\CmsMediaItem[] $mediaItems
  * @var string[] $configuredLocales
  * @var array $tokenRows
  * @var array $tokenLibrary

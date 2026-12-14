@@ -15,4 +15,7 @@ return [
         // waiver is now a ClubLiabilityWaivers row and every season points at the
         // version it was registered under, so the orphaned translations are gone.
     ],
+    // Also read by smoke_test, for the reads it sees while rendering.
+    'audit_entity_fields' => [
+    ],
 ];

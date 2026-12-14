@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SiteStyle Entity
@@ -15,7 +14,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  */
-class SiteStyle extends Entity
+class SiteStyle extends AppEntity
 {
     protected array $_accessible = [
         'style_key'     => true,

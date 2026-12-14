@@ -12,6 +12,15 @@ $base = '/admin/season/season-manager';
 <?= $this->Form->create($article, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
     <div class="col-12">
+        <?= $this->element('ai_draft_panel', [
+            'surface' => \App\Service\Ai\Drafting\Surfaces::NEWS,
+            'help' => 'season-manager-tour',
+            'fields' => ['title', 'message'],
+            'record' => null,
+            'hint' => __('For example: pool closed Monday for maintenance, practices move to Tuesday'),
+        ]) ?>
+    </div>
+    <div class="col-12">
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Article Details') ?></div>
             <div class="card-body">

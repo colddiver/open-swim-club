@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use App\Lib\SwimTime;
-use Cake\ORM\Entity;
 
 /**
  * SwimTimeEntry Entity
@@ -46,7 +45,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\SwimTimeEntrySwimmer[] $swim_time_entry_swimmers
  * @property \App\Model\Entity\SwimTimeEntrySplit[] $swim_time_entry_splits
  */
-class SwimTimeEntry extends Entity
+class SwimTimeEntry extends AppEntity
 {
     protected array $_accessible = [
         'swim_age_group_id'      => true,

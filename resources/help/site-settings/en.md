@@ -94,5 +94,8 @@ The club's privacy policy, kept as a series of releases rather than one editable
 version a member agreed to stays readable after the policy changes. Add a release when the policy
 changes; do not edit the old one.
 
+AI assistance (connecting a model, and what it may be sent) has a screen of its own, for
+superusers: see *AI assistance*.
+
 See also *Writing the emails the site sends* and *Backups, and the tools for when something is
 wrong*.

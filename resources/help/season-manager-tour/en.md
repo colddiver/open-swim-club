@@ -68,6 +68,37 @@ club registers with — rather than the words "governing body", because that is 
 recognises. It is absent entirely when the season falls outside every governing-body year, since
 there is then nothing to file against.
 
+**Practices** opens with **Proposed cancellations**: each statutory holiday of the club's province
+that still has a practice on it, from today on. **Cancel them** cancels those practices, exactly as
+each row's Cancel button would, so they appear in the next newsletter; **Keep them** sets the
+holiday aside for good. The holidays come from a calendar in the site, not from a model; the
+province is the one under *Admin → Site → Site Settings*, under Base Location, and outside Canada
+none are proposed.
+
+<!-- requires: ai:extraction -->
+With a model connected for reading, **Read a closure notice** takes a pool's notice of closures —
+*the pool is closed December 22 to January 2 and the weekend of March 13* — pasted or as a file.
+A model reads it into dates, each with the words it came from, and they join the proposed
+cancellations, to cancel or keep the same way. A closure of a few lanes or part of a day is shown
+as a note instead. Only the notice and the season's dates are sent.
+<!-- /requires -->
+
+<!-- requires: ai:extraction -->
+**Events** also lists, under **Announced but not in the calendar**, the club events a group email
+announced for this season that nobody has added: create each one from the email, say which event
+it is, or dismiss it. [Announcing a club event by email](/help/announcing-club-events) explains where they come from.
+<!-- /requires -->
+
+<!-- requires: ai:drafting -->
+**News** articles can start from a few notes. With a model connected for writing (see
+[AI assistance](/help/ai-assistance)), the article form has a **Draft with AI** box: write what the
+article should say — *pool closed Monday for maintenance, practices move to Tuesday* — and **Write
+the draft** fills the title and the article in every language the club uses. With the notes left
+empty, it improves the wording of what is already there instead. Only your notes and the article's
+own text are sent. The fields are filled, not saved: each is marked until you edit it, and nothing
+is stored until you press Save.
+<!-- /requires -->
+
 Four of them have topics of their own: *Assigning coaches to practices*, *Managing a season's
 revenues and expenses*, *Tracking registrations with the governing body*, and — for the coaches
 doing the recording — *Recording who swam, and in which lane*.

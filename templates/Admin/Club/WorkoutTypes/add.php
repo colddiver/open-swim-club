@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\WorkoutType $workoutType
+ * @var \App\Model\Entity\ClubWorkoutType $workoutType
  */
 $this->assign('title', __('New Workout Type'));
 ?>

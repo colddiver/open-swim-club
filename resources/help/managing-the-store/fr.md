@@ -93,4 +93,26 @@ stock se tient par déclinaison, puisque c'est à ce niveau que l'armoire se vid
 Retirer un produit le masque de la vitrine sans le supprimer, pour que les commandes passées gardent
 un sens.
 
+<!-- requires: ai:drafting -->
+Si votre club a connecté un modèle pour la rédaction (voir [Assistance par IA](/help/ai-assistance)),
+le formulaire du produit a une boîte **Rédiger avec l'IA** au-dessus de la description. Écrivez
+quelques mots — *maillot technique de compétition, ajusté, taille petit* — et **Rédiger le
+brouillon** remplit la description dans toutes les langues. Pour un produit déjà enregistré, elle
+connaît aussi son nom, et les tailles et couleurs de ses déclinaisons, pour pouvoir les énumérer ;
+elle n'envoie jamais les prix, le stock ni les commandes. La description est remplie, pas
+enregistrée, avant d'appuyer sur Enregistrer.
+<!-- /requires -->
+
+Chaque photo peut porter un **texte alternatif** : sous les photos d'un produit ou d'une
+déclinaison, **Texte alternatif** les énumère, cochées là où il est écrit, et ouvre la page d'une
+photo. La vitrine le lit à un membre qui ne peut pas voir la photo ; sans texte, c'est le nom du
+produit qui est lu.
+
+<!-- requires: ai:drafting -->
+Avec un modèle pour la rédaction qui lit les images (voir [Assistance par IA](/help/ai-assistance)),
+cette page a une boîte **Rédiger avec l'IA** qui décrit la photo enregistrée dans toutes les
+langues — sa couleur, son logo, la façon dont l'article est présenté. Seule la photo est envoyée.
+Comparez-le à la photo, puis appuyez sur Enregistrer.
+<!-- /requires -->
+
 Voyez aussi *Gérer les revenus et les dépenses d'une saison*.

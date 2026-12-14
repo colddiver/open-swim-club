@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -21,11 +20,9 @@ use Cake\ORM\TableRegistry;
  * @property string|null $description
  * @property \App\Model\Entity\ClubWorkoutType $club_workout_type
  * @property \App\Model\Entity\SeasonPractice[] $season_practices
- * @property int $workout_type_id
- * @property string $description_en
- * @property string $description_fr
+ * @property-read string $workout_type_name
  */
-class ClubWorkout extends Entity
+class ClubWorkout extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -47,8 +44,6 @@ class ClubWorkout extends Entity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'workout_type' => true,
-        'practices' => true,
     ];
 
     protected array $_virtual = [
@@ -59,7 +54,7 @@ class ClubWorkout extends Entity
     {
         $t = TableRegistry::getTableLocator()->get('ClubWorkoutTypes');
         //get row property
-        $v = $this->get('workout_type_id');
+        $v = $this->get('club_workout_type_id');
         //if not empty, get fk row, return name
         if(!empty($v))
             return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->name ?? '';

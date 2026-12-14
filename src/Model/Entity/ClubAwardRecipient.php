@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 use Cake\ORM\TableRegistry;
 
@@ -22,11 +21,8 @@ use Cake\ORM\TableRegistry;
  * @property \App\Model\Entity\Season $season
  * @property \App\Model\Entity\User $user
  * @property \App\Model\Entity\ClubAward $club_award
- * @property int $award_id
- * @property string $message_en
- * @property string $message_fr
  */
-class ClubAwardRecipient extends Entity
+class ClubAwardRecipient extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -54,7 +50,6 @@ class ClubAwardRecipient extends Entity
         'message'       => true,
         'season' => true,
         'user' => true,
-        'award' => true,
     ];
 
     protected array $_virtual = [
@@ -67,7 +62,7 @@ class ClubAwardRecipient extends Entity
     {
         $t = TableRegistry::getTableLocator()->get('ClubAwards');
         //get row property
-        $v = $this->get('award_id');
+        $v = $this->get('club_award_id');
         //if not empty, get fk row, return name
         if(!empty($v))
             return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->name ?? '';

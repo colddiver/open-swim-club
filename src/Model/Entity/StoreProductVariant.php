@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\ORM\Behavior\Translate\TranslateTrait;
-use Cake\ORM\Entity;
 
 /**
  * StoreProductVariant Entity
@@ -28,7 +27,7 @@ use Cake\ORM\Entity;
  * @property-read string $variant_name
  * @property-read string $label
  */
-class StoreProductVariant extends Entity
+class StoreProductVariant extends AppEntity
 {
     use TranslateTrait;
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\CoachRole $coachRole
+ * @var \App\Model\Entity\ClubCoachRole $coachRole
  */
 $this->assign('title', hd($coachRole->name ?? ''));
 ?>

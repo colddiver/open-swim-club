@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Practice $practice
+ * @var \App\Model\Entity\SeasonPractice $practice
  */
 $this->assign('title', __('Practice') . ' ' . ($practice->date?->format('Y-m-d') ?? '#' . $practice->id));
 ?>
@@ -29,7 +29,7 @@ $this->assign('title', __('Practice') . ' ' . ($practice->date?->format('Y-m-d')
                     <dt class="col-sm-5"><?= __('Place') ?></dt>
                     <dd class="col-sm-7"><?= hd($practice->place->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Workout') ?></dt>
-                    <dd class="col-sm-7"><?= $practice->workout_id ? $this->Html->link('#' . $practice->workout_id, '/admin/club/workouts/view/' . $practice->workout_id) : '—' ?></dd>
+                    <dd class="col-sm-7"><?= $practice->club_workout_id ? $this->Html->link('#' . $practice->club_workout_id, '/admin/club/workouts/view/' . $practice->club_workout_id) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Distance') ?></dt>
                     <dd class="col-sm-7"><?= $practice->distance ? h($practice->distance) . ' m' : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Attendance') ?></dt>
@@ -44,7 +44,7 @@ $this->assign('title', __('Practice') . ' ' . ($practice->date?->format('Y-m-d')
             </div>
         </div>
     </div>
-    <?php if (!empty($practice->coaches)): ?>
+    <?php if (!empty($practice->club_coaches)): ?>
     <div class="col-md-7">
         <div class="card">
             <div class="card-header fw-semibold"><?= __('ClubCoaches') ?></div>
@@ -52,7 +52,7 @@ $this->assign('title', __('Practice') . ' ' . ($practice->date?->format('Y-m-d')
                 <table class="table table-sm mb-0">
                     <thead class="table-light"><tr><th><?= __('Coach') ?></th><th><?= __('Season') ?></th></tr></thead>
                     <tbody>
-                        <?php foreach ($practice->coaches as $c): ?>
+                        <?php foreach ($practice->club_coaches as $c): ?>
                         <tr>
                             <td><?= hd($c->user->full_name ?? '—') ?></td>
                             <td><?= hd($c->season->name ?? '—') ?></td>

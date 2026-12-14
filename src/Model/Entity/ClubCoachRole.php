@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 namespace App\Model\Entity;
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -14,7 +13,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $modified_by
  * @property string|null $name
  */
-class ClubCoachRole extends Entity
+class ClubCoachRole extends AppEntity
 {
     use TranslateTrait;
     protected array $_accessible = [

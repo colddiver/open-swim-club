@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\I18n\DateTime;
-use Cake\ORM\Entity;
 use Cake\ORM\TableRegistry;
 
 /**
@@ -35,11 +34,10 @@ use Cake\ORM\TableRegistry;
  * @property \App\Model\Entity\ClubCoach[] $club_coaches
  * @property \App\Model\Entity\SeasonMembership[] $season_memberships
  * @property \App\Model\Entity\ClubPracticeGroup[] $club_practice_groups
- * @property int|null $workout_id
  * @property \App\Model\Entity\User $createdBy
  * @property \App\Model\Entity\User $modifiedBy
  */
-class SeasonPractice extends Entity
+class SeasonPractice extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().
@@ -72,10 +70,6 @@ class SeasonPractice extends Entity
         'modifiedBy' => true,
         'season' => true,
         'place' => true,
-        'workout' => true,
-        'practice_guests' => true,
-        'coaches' => true,
-        'memberships' => true,
     ];
 
     protected array $_virtual = [
@@ -106,16 +100,22 @@ class SeasonPractice extends Entity
     else
             return "";
     }
-    protected function _getWorkoutName()
+
+    /**
+     * The attached workout's type: a workout has no name of its own.
+     */
+    protected function _getWorkoutName(): string
     {
-        $t = TableRegistry::getTableLocator()->get('ClubWorkouts');
-        //get row property
-        $v = $this->get('club_workout_id');
-        //if not empty, get fk row, return name
-        if(!empty($v))
-            return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->name ?? '';
-    else
-            return "";
+        $id = $this->get('club_workout_id');
+        if (empty($id)) {
+            return '';
+        }
+        /** @var \App\Model\Entity\ClubWorkout|null $workout */
+        $workout = TableRegistry::getTableLocator()->get('ClubWorkouts')->find()
+            ->where(['ClubWorkouts.id' => $id])
+            ->first();
+
+        return $workout === null ? '' : (string)$workout->workout_type_name;
     }
     public function _getName() {
         $lang = \Cake\I18n\I18n::getLocale();

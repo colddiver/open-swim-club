@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Token $token
+ * @var \App\Model\Entity\CmsToken $token
  * @var array{widgets: array, theme_blocks: array, site_styles: array} $usages
  */
 $allTrans = $token->get('_translations') ?? [];

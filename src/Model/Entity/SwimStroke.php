@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -13,12 +12,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string $code
  * @property string|null $name
  * @property string|null $acronym
- * @property string $name_en
- * @property string $name_fr
- * @property \Cake\I18n\DateTime|null $created
- * @property \Cake\I18n\DateTime|null $modified
  */
-class SwimStroke extends Entity
+class SwimStroke extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -34,7 +29,5 @@ class SwimStroke extends Entity
         '_translations' => true,
         'name'          => true,
         'acronym' => true,
-        'created' => false,
-        'modified' => false,
     ];
 }

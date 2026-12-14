@@ -84,4 +84,23 @@ which the cupboard runs out.
 Discontinuing a product hides it from the storefront without deleting it, so past orders keep
 meaning something.
 
+<!-- requires: ai:drafting -->
+If your club has connected a model for writing (see [AI assistance](/help/ai-assistance)), the
+product form has a **Draft with AI** box above the description. Write a few words — *technical suit
+for racing, fits snug, sizes run small* — and **Write the draft** fills the description in every
+language. On a saved product it also knows the product's name and the sizes and colours of its
+variants, so it can list them; it never sends prices, stock or orders. The description is filled,
+not saved, until you press Save.
+<!-- /requires -->
+
+Each photo can carry **alt text**: under the photos on a product or a variant, **Alt text** lists
+them, ticked where it is written, and opens one photo's page. The storefront reads it to a member
+who cannot see the photo; without it, the product's name is read.
+
+<!-- requires: ai:drafting -->
+With a model for writing that reads images (see [AI assistance](/help/ai-assistance)), that page has a
+**Draft with AI** box that describes the saved photo in every language — its colour, its logo, how
+the item is shown. Only the photo is sent. Read it against the photo, then press Save.
+<!-- /requires -->
+
 See also *Managing a season's revenues and expenses*.

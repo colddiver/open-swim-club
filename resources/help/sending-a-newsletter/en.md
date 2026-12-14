@@ -71,6 +71,23 @@ Where the club runs more than one language, both are on the form: a body and a s
 and members receive the one matching their own preference. A member who has never chosen gets the
 club's default. This is why it is worth encouraging people to set a language on their profile.
 
+<!-- requires: ai:drafting -->
+### Drafting it with AI
+
+If your club has connected a model for writing (see [AI assistance](/help/ai-assistance)), the form
+has a **Draft with AI** box above the subject. Write a few notes — *registration for the spring
+session opens March 1, fees unchanged, link to the store* — and **Write the draft** fills the subject
+and the message body in every language at once. Leave the notes empty to have the wording of what is
+already there improved: the usual case for a message started from an event's **Email about this
+event**, whose facts are right but whose sentences are plain.
+
+A draft may use only the tokens on the template's list, such as `{{user.first_name}}`. One that
+invents another is refused and nothing is filled, since a token nobody knows would reach members as
+it is written. Only your notes, the current subject and body, and the names of the tokens are sent:
+never the recipients or anybody's name. Each filled field is marked until you edit it; read it all,
+then send a test.
+<!-- /requires -->
+
 ## Other group email
 
 The same screen sends anything to a group, not just newsletters. Choose a non-newsletter template
@@ -91,6 +108,12 @@ The recipient groups are the useful part:
 
 ## Before you send
 
+- **Look at the dates in the confirmation.** When you press Send Email, each date the email names is
+  shown with what the club calendar has that day. An email about an event that is not in the
+  calendar is the moment to create it; see [Announcing a club event by email](/help/announcing-club-events).
+  If your club has connected AI, the confirmation also lists what the email announces, and an
+  event missing from the calendar needs one decision (create it, or dismiss it) before the email
+  goes.
 - **Preview the recipient count.** A count that surprises you means the filters are not what you
   think, and it is much easier to find out now.
 - **Send yourself a test.** A test to a registered user renders their real details and goes in their

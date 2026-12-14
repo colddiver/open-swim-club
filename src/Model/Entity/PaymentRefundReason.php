@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\ORM\Behavior\Translate\TranslateTrait;
-use Cake\ORM\Entity;
 
 /**
  * PaymentRefundReason Entity
@@ -22,7 +21,7 @@ use Cake\ORM\Entity;
  * @property string|null $name
  * @property \App\Model\Entity\Payment[] $payments
  */
-class PaymentRefundReason extends Entity
+class PaymentRefundReason extends AppEntity
 {
     use TranslateTrait;
 

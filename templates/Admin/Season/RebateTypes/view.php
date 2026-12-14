@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\RebateType $rebateType
+ * @var \App\Model\Entity\SeasonRebateType $rebateType
  */
 $this->assign('title', hd($rebateType->description ?? ''));
 ?>

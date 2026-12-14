@@ -1,13 +1,13 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\MembershipPackage[]|\Cake\Collection\CollectionInterface $membershipPackages
+ * @var \App\Model\Entity\SeasonMembershipPackage[]|\Cake\Collection\CollectionInterface $membershipPackages
  */
 $this->assign('title', __('Membership Packages'));
 $fields = [
     'name'                 => ['label' => __('Name'), 'hd' => true, 'link' => true],
     'season.name'          => ['label' => __('Season'), 'hd' => true, 'sortable' => false],
-    'cost'                 => ['label' => __('Cost'), 'format' => 'currency'],
+    'fee'                  => ['label' => __('Fee'), 'format' => 'currency'],
     'available_start_date' => ['label' => __('Available From')],
     'available_end_date'   => ['label' => __('Available To')],
 ];

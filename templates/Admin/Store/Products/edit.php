@@ -52,11 +52,21 @@ $this->assign('title', __('Edit Product') . ': ' . hd($product->name ?? ''));
                     'ownerId'   => $product->id,
                     'photos'    => $product->store_product_photos ?? [],
                 ]) ?>
+                <?= $this->element('Admin/Store/photo_alt_links', ['photos' => $product->store_product_photos ?? []]) ?>
             </div>
         </div>
     </div>
     <div class="col-md-6">
         <?= $this->element('Admin/Store/product_entitlements', ['selectedAudiences' => $selectedAudiences ?? []]) ?>
+    </div>
+    <div class="col-12">
+        <?= $this->element('ai_draft_panel', [
+            'surface' => \App\Service\Ai\Drafting\Surfaces::PRODUCT,
+            'help' => 'managing-the-store',
+            'fields' => ['description'],
+            'record' => $product->id,
+            'hint' => __('For example: technical suit for racing, fits snug, sizes run small'),
+        ]) ?>
     </div>
     <div class="col-12">
         <div class="card">

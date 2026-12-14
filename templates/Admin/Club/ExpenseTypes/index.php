@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\ExpenseType[]|\Cake\Collection\CollectionInterface $expenseTypes
+ * @var \App\Model\Entity\ClubExpenseType[]|\Cake\Collection\CollectionInterface $expenseTypes
  */
 $this->assign('title', __('Expense Types'));
 $fields = [

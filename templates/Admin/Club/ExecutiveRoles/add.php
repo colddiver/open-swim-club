@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\ClubRole $clubRole
+ * @var \App\Model\Entity\ClubExecutiveRole $clubRole
  */
 $this->assign('title', __('New Club Role'));
 ?>

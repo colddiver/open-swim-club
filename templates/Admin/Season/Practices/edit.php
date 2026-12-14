@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Practice $practice
+ * @var \App\Model\Entity\SeasonPractice $practice
  * @var array $seasons
  * @var array $places
  * @var \Cake\ORM\ResultSet $placesWithLanes

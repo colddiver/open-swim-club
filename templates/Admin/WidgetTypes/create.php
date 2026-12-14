@@ -27,7 +27,6 @@
             'required' => true,
             'help'  => __('Lowercase, no spaces (e.g. jumbotron, carousel)'),
         ]) ?>
-        <?= $this->Form->control('description', ['label' => __('Description'), 'required' => false]) ?>
 
         <div class="d-flex gap-2 mt-3">
             <?= $this->Form->button(__('Create'), ['class' => 'btn btn-primary']) ?>

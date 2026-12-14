@@ -4,9 +4,17 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\SwimmerStats;
+use App\Service\Ai\AiClient;
+use App\Service\Ai\AiRefusedException;
+use App\Service\Ai\AiSettings;
+use App\Service\Ai\AiUnavailableException;
+use App\Service\Ai\Drafting\RecordImages;
+use App\Service\Ai\Task\DraftWorkout;
 use App\Service\PracticeTimeComparison;
+use App\Service\RequestThrottle;
 use App\Service\Swim\SwimServiceRegistry;
 use App\Service\Swim\TimeEntryImporter;
+use Cake\Core\Configure;
 use Cake\Http\Response;
 use Throwable;
 
@@ -482,11 +490,107 @@ class CoachingController extends AppController
         }
 
         $workoutTypes = $workoutsTable->ClubWorkoutTypes->find('list', keyField: 'id', valueField: 'name')->all();
+        // The board photographed for this practice, offered to read when the model reads images.
+        $aiSettings = AiSettings::load();
+        /** @var \App\Model\Table\ContentPhotosTable $photosTable */
+        $photosTable = $this->fetchTable('ContentPhotos');
+        $boardPhotos = $aiSettings->readsImages('drafting')
+            ? $photosTable->forOwner('SeasonPractices', (string)$practice->id)
+            : [];
+        $aiWorkouts = $aiSettings->isEnabled('drafting');
 
-        $this->set(compact('practice', 'workout', 'workoutTypes', 'season', 'coach'));
+        $this->set(compact('practice', 'workout', 'workoutTypes', 'season', 'coach', 'boardPhotos', 'aiWorkouts'));
         $this->set('title', __('Workout for {0}', $practice->name));
 
         return null;
+    }
+
+    /**
+     * The workout page's *Build with AI*: a coach's shorthand, or a photograph of the board
+     * attached to this practice, made into the builder's workout and a description in every
+     * language (Docs/ai-assistance.md, section 8). Writes nothing; the form's Save does.
+     *
+     * POST JSON {shorthand, photo} → {ok, shorthand, workout, descriptions, totals} or {ok: false, error}.
+     */
+    public function workoutDraft(int $practiceId): Response
+    {
+        $this->request->allowMethod('post');
+        $json = fn(array $body, int $status = 200): Response => $this->response->withStatus($status)
+            ->withType('application/json')
+            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
+        $fail = fn(string $error, int $status): Response => $json(['ok' => false, 'error' => $error], $status);
+        $season = $this->_currentSeason();
+        $coach = $season ? $this->_currentCoach($season) : null;
+        /** @var \App\Model\Entity\SeasonPractice|null $practice */
+        $practice = $this->fetchTable('SeasonPractices')->find()->where(['SeasonPractices.id' => $practiceId])->first();
+        $ours = $season && $practice !== null && (int)$practice->season_id === (int)$season->id;
+        if (!$ours || !$this->_mayCoach($coach)) {
+            return $fail(__('You are not registered as a coach for the current season.'), 403);
+        }
+        $client = AiClient::fromSettings();
+        if (!$client->isEnabled('drafting')) {
+            return $fail(__('AI writing aids are not connected on this site.'), 503);
+        }
+        $userId = $this->request->getAttribute('identity')?->get('id');
+        if (RequestThrottle::forAi()->hit($this->request, (string)($userId ?? ''))) {
+            return $fail(__('Too many requests in a short time. Wait a few minutes, then try again.'), 429);
+        }
+
+        $images = [];
+        $photoId = $this->request->getData('photo');
+        if (is_numeric($photoId)) {
+            if (!$client->settings()->readsImages('drafting')) {
+                return $fail(__('The model connected for writing does not read images.'), 503);
+            }
+            $picture = (new RecordImages())->practicePhoto((int)$photoId, $practiceId);
+            if ($picture === null) {
+                return $fail(__('That photograph cannot be read.'), 422);
+            }
+            $images[] = $picture;
+        }
+
+        $locales = array_values((array)Configure::read('App.configuredLocales', ['en']));
+        try {
+            $draft = (new DraftWorkout($client))->draft(
+                $images === [] ? mb_substr((string)$this->request->getData('shorthand'), 0, 4000) : '',
+                $locales,
+                $images,
+                $userId,
+                $practiceId,
+            );
+        } catch (AiRefusedException $e) {
+            return $fail(self::workoutRefusal($e, $images !== []), 422);
+        } catch (AiUnavailableException) {
+            return $fail(__('The writing service did not answer. Try again in a moment.'), 503);
+        }
+
+        return $json(['ok' => true] + $draft);
+    }
+
+    /**
+     * Why no workout was built, in words for the coach.
+     */
+    private static function workoutRefusal(AiRefusedException $e, bool $fromPhoto): string
+    {
+        $message = $e->getMessage();
+        if ($message === 'Nothing to draft from.') {
+            return __('Write the workout in shorthand first, or choose a photograph of the board.');
+        }
+        if ($message === 'Shorthand not counted.' || str_contains($message, 'not counted')) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $sentence = __('The shorthand could not be counted. Write each set as repetitions × distance, such as 10x100 @1:40, and try again.');
+
+            return $sentence;
+        }
+        if (str_contains($message, 'totals')) {
+            return $fromPhoto
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                ? __('The workout read from the photograph did not add up to what was read, so nothing was filled. Try again, or type the shorthand.')
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                : __('The workout built did not add up to the shorthand\'s distances and send-offs, so nothing was filled. Try again.');
+        }
+
+        return __('The workout did not pass the checks, so nothing was filled. Try again.');
     }
 
     /**

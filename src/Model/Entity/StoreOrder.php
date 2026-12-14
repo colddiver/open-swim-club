@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * StoreOrder Entity
@@ -26,7 +25,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\StoreOrderStatus $store_order_status
  * @property \App\Model\Entity\StoreOrderItem[] $store_order_items
  */
-class StoreOrder extends Entity
+class StoreOrder extends AppEntity
 {
     protected array $_accessible = [
         'season_id'              => true,

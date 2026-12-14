@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -16,10 +15,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property string|null $modified_by
  * @property string|null $description
  * @property \App\Model\Entity\User[] $users
- * @property string $description_en
- * @property string|null $description_fr
  */
-class ClubPrivacyPolicy extends Entity
+class ClubPrivacyPolicy extends AppEntity
 {
     use TranslateTrait;
     protected array $_accessible = [

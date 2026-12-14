@@ -14,6 +14,16 @@
  */
 ?>
 <div class="col-12">
+    <?= $this->element('ai_draft_panel', [
+        'surface' => \App\Service\Ai\Drafting\Surfaces::MEET,
+        'help' => 'new-meet-wizard',
+        'fields' => ['description'],
+        'record' => $meet->id,
+        // Its dates, sessions and fees are read from the saved meet, so a new one has none yet.
+        'hint' => $meet->isNew() ? null : __('Leave empty to announce the meet from its saved dates, sessions and fees, or add what else to say'),
+    ]) ?>
+</div>
+<div class="col-12">
     <div class="card">
         <div class="card-header fw-semibold"><?= __('Meet Information') ?></div>
         <div class="card-body">

@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SwimEventDefinition Entity
@@ -21,6 +20,6 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\SwimRelaySize $swim_relay_size
  * @property \App\Model\Entity\SwimEvent[] $swim_events
  */
-class SwimEventDefinition extends Entity
+class SwimEventDefinition extends AppEntity
 {
 }

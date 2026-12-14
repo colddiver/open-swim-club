@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\PracticeGroup[]|\Cake\Collection\CollectionInterface $practiceGroups
+ * @var \App\Model\Entity\ClubPracticeGroup[]|\Cake\Collection\CollectionInterface $practiceGroups
  */
 $this->assign('title', __('Practice Groups'));
 $fields = [

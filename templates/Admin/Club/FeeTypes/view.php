@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\FeeType $feeType
+ * @var \App\Model\Entity\ClubFeeType $feeType
  */
 $this->assign('title', hd($feeType->description ?? ''));
 ?>

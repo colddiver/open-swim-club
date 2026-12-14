@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -18,10 +17,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property bool $is_retired
  * @property string|null $name
  * @property \App\Model\Entity\ClubEvent[] $club_events
- * @property string $name_en
- * @property string $name_fr
  */
-class ClubEventType extends Entity
+class ClubEventType extends AppEntity
 {
     use TranslateTrait;
     /**
@@ -42,6 +39,5 @@ class ClubEventType extends Entity
         '_translations' => true,
         'name'          => true,
         'icon' => true,
-        'events' => true,
     ];
 }

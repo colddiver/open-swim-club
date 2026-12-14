@@ -108,6 +108,7 @@ step 'Static analysis'   in_app composer stan
 step 'Tests'             in_app php vendor/bin/phpunit --colors=always
 step 'Deprecations (tests)' deprecations_in_tests
 step 'Associations'      in_app php bin/cake.php audit_associations
+step 'Entity fields'     in_app php bin/cake.php audit_entity_fields
 step 'Translations'      in_app php bin/cake.php audit_translations
 step 'Help topics'       in_app php bin/cake.php audit_help
 step 'Untranslated'      in_app php bin/cake.php i18n_gaps

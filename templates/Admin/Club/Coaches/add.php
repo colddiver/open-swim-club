@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Coach $coach
+ * @var \App\Model\Entity\ClubCoach $coach
  * @var \App\Model\Entity\User $photoUser
  * @var array $users
  * @var array $seasons

@@ -1,8 +1,8 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\Widget[] $activeWidgets
- * @var \App\Model\Entity\Widget[] $inactiveWidgets
+ * @var \App\Model\Entity\CmsWidget[] $activeWidgets
+ * @var \App\Model\Entity\CmsWidget[] $inactiveWidgets
  */
 $csrfToken = $this->request->getAttribute('csrfToken');
 ?>

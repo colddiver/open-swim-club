@@ -5,13 +5,23 @@ namespace App\Controller\Admin\Email;
 
 use App\Controller\AppController;
 use App\Model\Entity\EmailTemplate;
+use App\Model\Entity\SeasonPractice;
+use App\Service\Ai\AiClient;
+use App\Service\Ai\AiSettings;
+use App\Service\Email\CampaignCheck;
+use App\Service\Email\CampaignEvents;
 use App\Service\Email\EmailHtml;
 use App\Service\Email\RecipientGroups;
+use App\Service\RequestThrottle;
+use App\Service\Season\PracticeChanges;
 use Cake\Core\Configure;
 use Cake\Http\Response;
 use Cake\I18n\Date;
+use Cake\I18n\Time;
+use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use IntlDateFormatter;
+use Throwable;
 
 class CampaignsController extends AppController
 {
@@ -56,9 +66,96 @@ class CampaignsController extends AppController
             return $this->_handleSend($templates);
         }
 
-        $this->set(compact('templates', 'seasons', 'meets', 'currentSeasonId', 'recipientGroups', 'defaultGroups'));
+        // Started from a club event: written from it, to its season, and linked to it when sent.
+        $prefill = null;
+        $eventId = (int)$this->request->getQuery('club_event_id');
+        if ($eventId > 0) {
+            $locales = (array)Configure::read('App.configuredLocales', ['en']);
+            $prefill = (new CampaignEvents())->prefill($eventId, $locales);
+            if ($prefill !== null) {
+                $currentSeasonId = $prefill['season_id'];
+            }
+        }
+
+        $this->set(compact(
+            'templates',
+            'seasons',
+            'meets',
+            'currentSeasonId',
+            'recipientGroups',
+            'defaultGroups',
+            'prefill',
+        ));
 
         return null;
+    }
+
+    /**
+     * AJAX: what the email being composed announces, and what the club's calendar has for it.
+     *
+     * Asked when the person presses Send, before the confirmation (Docs/ai-assistance.md, 5.3).
+     * Code finds the dates the email spells out; with a model connected for reading documents,
+     * the model lists the activities it announces too, and code matches each to the calendar.
+     * Returns JSON {dates, ai: off|ok|unavailable, activities, checkIds}.
+     */
+    public function checkCalendar(): Response
+    {
+        $this->request->allowMethod('post');
+        $data = $this->request->getData();
+        $subjects = (array)($data['subject_override'] ?? []);
+        $email = [];
+        foreach ((array)Configure::read('App.configuredLocales', ['en']) as $locale) {
+            $email[$locale] = [
+                'subject' => is_string($subjects[$locale] ?? null) ? $subjects[$locale] : '',
+                'body' => is_string($data['body_content_' . $locale] ?? null) ? $data['body_content_' . $locale] : '',
+            ];
+        }
+        $userId = $this->request->getAttribute('identity')?->get('id');
+        if (AiSettings::load()->isEnabled('extraction') && RequestThrottle::forAi()->hit($this->request, $userId)) {
+            // Over the AI budget: the code-only dates still come back, and the panel says the model did not read it.
+            $codeOnly = new CampaignCheck(new AiClient(new AiSettings()));
+            $result = ['ai' => 'unavailable'] + $codeOnly->check($email, Date::today());
+        } else {
+            $result = (new CampaignCheck())->check($email, Date::today(), $userId);
+        }
+
+        return $this->response->withType('application/json')
+            ->withStringBody((string)json_encode($result, JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * AJAX: cancel a practice an email says is cancelled, or move it to the times the email gives.
+     *
+     * Offered by the check before sending; the same change as the season manager's practices tab
+     * (Service\Season\PracticeChanges). Returns JSON {ok, message}.
+     */
+    public function practiceChange(): Response
+    {
+        $this->request->allowMethod('post');
+        $practice = $this->fetchTable('SeasonPractices')->find()
+            ->where(['SeasonPractices.id' => (int)$this->request->getData('practice_id')])
+            ->first();
+        if (!$practice instanceof SeasonPractice) {
+            return $this->_json(['ok' => false, 'message' => __('That practice no longer exists.')], 404);
+        }
+        $userId = $this->request->getAttribute('identity')?->get('id');
+        $changes = new PracticeChanges();
+        $when = $practice->date->i18nFormat(IntlDateFormatter::MEDIUM);
+        if ($this->request->getData('change') === 'cancel') {
+            $ok = $changes->setCancelled($practice, true, $userId);
+            $message = __('Practice on {0} is cancelled. Members will see it in the next newsletter.', $when);
+        } else {
+            $start = (string)$this->request->getData('start');
+            $end = (string)$this->request->getData('end');
+            $valid = '/^([01]\d|2[0-3]):[0-5]\d$/';
+            $ok = preg_match($valid, $start) && preg_match($valid, $end)
+                && $changes->retime($practice, new Time($start), new Time($end), $userId);
+            $message = __('Practice on {0} now runs at the new times.', $when);
+        }
+
+        return $ok
+            ? $this->_json(['ok' => true, 'message' => $message])
+            : $this->_json(['ok' => false, 'message' => __('Could not change that practice.')], 422);
     }
 
     /**
@@ -355,8 +452,8 @@ class CampaignsController extends AppController
         $resolvedSubject = $subject;
         $resolvedBody    = ''; // full resolved HTML stored via BroadcastMailer internally
 
-        // Log the send
-        $this->_logSend([
+        // Log the send, and the club events it announced
+        $logId = $this->_logSend([
             'email_template_id'  => $template->id,
             'template_slug'      => $template->slug,
             'recipient_group'    => implode(',', $recipientGroups),
@@ -371,6 +468,20 @@ class CampaignsController extends AppController
             'period_start'       => $periodStart?->format('Y-m-d'),
             'period_end'         => $periodEnd?->format('Y-m-d'),
         ]);
+        if ($logId !== null && $totalSent > 0) {
+            try {
+                (new CampaignEvents())->link($logId, (array)($data['club_event_ids'] ?? []));
+                (new CampaignCheck())->record(
+                    $logId,
+                    (array)($data['campaign_check_ids'] ?? []),
+                    (array)($data['campaign_check'] ?? []),
+                    $sentBy !== '' ? (string)$sentBy : null,
+                );
+            } catch (Throwable $e) {
+                // The email has gone; a missing link must not turn that into an error page.
+                Log::error('Could not link a campaign to its club events: ' . $e->getMessage(), ['exception' => $e]);
+            }
+        }
 
         if (empty($errors)) {
             $this->Flash->success(__('Email sent to {0} recipients.', $totalSent));
@@ -640,14 +751,25 @@ class CampaignsController extends AppController
         return '<p>' . $text . '</p>';
     }
 
-    private function _logSend(array $data): void
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function _json(array $body, int $status = 200): Response
+    {
+        return $this->response->withStatus($status)->withType('application/json')
+            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
+    }
+
+    private function _logSend(array $data): ?int
     {
         try {
             $logsTable = $this->fetchTable('EmailLogs');
             $log = $logsTable->newEntity($data);
-            $logsTable->save($log);
+
+            return $logsTable->save($log) ? (int)$log->id : null;
         } catch (\Throwable $e) {
             // Logging failure must not interrupt the user flow
+            return null;
         }
     }
 }

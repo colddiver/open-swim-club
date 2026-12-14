@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * MeetSessionEvent Entity
@@ -27,9 +26,8 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\MeetRegistrationEvent[] $meet_registration_events
  * @property \App\Model\Entity\MeetEventComboItem[] $meet_event_combo_items
  * @property \App\Model\Entity\MeetRelayTeam[] $meet_relay_teams
- * @property int $meet_event_id
  */
-class MeetSessionEvent extends Entity
+class MeetSessionEvent extends AppEntity
 {
     /**
      * The host's name for the event: the number and its letter (`1A`, `101U`), or the number alone,

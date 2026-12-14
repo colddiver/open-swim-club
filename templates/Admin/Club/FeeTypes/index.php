@@ -1,7 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
- * @var \App\Model\Entity\FeeType[]|\Cake\Collection\CollectionInterface $feeTypes
+ * @var \App\Model\Entity\ClubFeeType[]|\Cake\Collection\CollectionInterface $feeTypes
  */
 $this->assign('title', __('Fee Types'));
 ?>

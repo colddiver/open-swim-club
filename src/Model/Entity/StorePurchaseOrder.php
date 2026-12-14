@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * StorePurchaseOrder Entity
@@ -26,7 +25,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\ClubExpense $club_expense
  * @property \App\Model\Entity\StoreGroupOrder $store_group_order
  */
-class StorePurchaseOrder extends Entity
+class StorePurchaseOrder extends AppEntity
 {
     protected array $_accessible = [
         'supplier'                   => true,

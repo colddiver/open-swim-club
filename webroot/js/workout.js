@@ -224,6 +224,25 @@
     return out;
   }
 
+  // ── Loading a whole workout ───────────────────────────────────────────────
+  // For webroot/js/ai-workout.js: a workout built from a coach's shorthand or a photograph of the
+  // board replaces what the builder holds, in the same format serializeWorkout() writes.
+
+  window.workoutBuilder = {
+    isEmpty() {
+      return !document.querySelector('.wo-series');
+    },
+    load(data) {
+      SECTIONS.forEach(key => {
+        const list = document.querySelector(`[data-section="${key}"] .wo-series-list`);
+        if (!list) return;
+        list.replaceChildren();
+        (data[key] ?? []).forEach(s => list.appendChild(makeSeriesCard(s)));
+      });
+      updateDistances();
+    },
+  };
+
   // ── Init ──────────────────────────────────────────────────────────────────
 
   document.addEventListener('DOMContentLoaded', () => {

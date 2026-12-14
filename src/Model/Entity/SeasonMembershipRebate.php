@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SeasonMembershipRebate Entity
@@ -20,7 +19,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\SeasonMembership $season_membership
  * @property \App\Model\Entity\SeasonRebateType $season_rebate_type
  */
-class SeasonMembershipRebate extends Entity
+class SeasonMembershipRebate extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().

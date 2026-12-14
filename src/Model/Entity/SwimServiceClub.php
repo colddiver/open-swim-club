@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * SwimServiceClub Entity
@@ -17,7 +16,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
  */
-class SwimServiceClub extends Entity
+class SwimServiceClub extends AppEntity
 {
     protected array $_accessible = [
         'service_identifier' => true,

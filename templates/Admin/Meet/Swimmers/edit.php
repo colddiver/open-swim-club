@@ -47,7 +47,6 @@ $this->assign('title', __('Edit Swimmer Registration') . ' #' . $meetSwimmer->id
                     'help' => __('Needed for an entry file. A member’s is read from their governing-body registration when this is empty.'),
                 ]) ?>
                 <?= $this->Form->control('email', ['type' => 'email', 'label' => __('Email')]) ?>
-                <?= $this->Form->control('status', ['options' => ['pending' => __('Pending'), 'confirmed' => __('Confirmed'), 'cancelled' => __('Cancelled')], 'label' => __('Status')]) ?>
             </div>
         </div>
     </div>

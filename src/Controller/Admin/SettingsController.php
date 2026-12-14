@@ -211,6 +211,10 @@ class SettingsController extends AppController
         // The geocoding key was stored in clear (audit finding F15); it is a metered third-party
         // credential like the others and belongs with them.
         'here_api_key',
+        // AI connections (Admin/AiController): listed so the re-encrypt command reaches them.
+        'ai_connection_1_key',
+        'ai_connection_2_key',
+        'ai_connection_3_key',
     ];
 
     /**

@@ -2,7 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var array{label: string, url: array}|null $owner the block that owns this token, if any
- * @var \App\Model\Entity\Token $token
+ * @var \App\Model\Entity\CmsToken $token
  * @var string[] $configuredLocales
  * @var array $mediaItems
  */

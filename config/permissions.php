@@ -494,6 +494,20 @@ return [
             'allowed'    => $isSuperuser,
         ],
 
+        // The rich editor's image upload (Admin/Settings::uploadMedia, routed as
+        // /admin/media/upload) for coaches as well: the editor is on the coach's
+        // workout page (the description swimmers read), and a picture pasted or dropped
+        // into it is uploaded here. Only this action: the rest of the media library, and
+        // every other setting, stays with admins and executives below. The action's own
+        // checks still apply (allowed types; an SVG only from a superuser).
+        [
+            'prefix'     => 'Admin',
+            'controller' => 'Settings',
+            'action'     => 'uploadMedia',
+            'role'       => $isCoachOrAdmin,
+            'allowed'    => true,
+        ],
+
         // ═════════════════════════════════════════════════════════════════════
         // Admin prefix — all sub-prefixes (Admin, Admin/Club, Admin/Season, …)
         // ═════════════════════════════════════════════════════════════════════

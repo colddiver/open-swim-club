@@ -73,6 +73,22 @@ jour ; rien à téléverser de nouveau pour chacun.
 Nommez les choses pour ce qu'elles sont, non pour l'endroit où elles servent. `meet-warmup` garde un
 sens quand le carrousel est refait ; `carrousel-3`, non.
 
+### Texte alternatif
+
+Chaque image peut porter un **texte alternatif**, dans chaque langue : ce qu'elle montre, pour un
+visiteur dont le lecteur d'écran lit la page à voix haute. Écrivez ce qui compte sur la page —
+*des nageurs alignés derrière les plots avant le 100 libre* — et non « image de ». Quand l'image est
+placée depuis l'éditeur, son texte alternatif la suit ; sans texte, c'est son nom qui est utilisé.
+
+<!-- requires: ai:drafting -->
+Si votre club a connecté un modèle pour la rédaction qui lit les images (le **Tester** de la
+connexion, dans *Administration → Site → Assistance IA*, le dit), la page de modification de l'image a une boîte
+**Rédiger avec l'IA** : **Rédiger le brouillon** envoie l'image enregistrée, réduite et débarrassée
+de tout sauf ses pixels, et remplit le texte alternatif dans toutes les langues. Il ne nomme
+personne, même quelqu'un qu'il semble reconnaître. Comparez-le à l'image, puis appuyez sur
+Enregistrer.
+<!-- /requires -->
+
 ## Une note sur les images SVG
 
 Le SVG est un format vectoriel — il reste net à toute taille, ce qui le rend idéal pour un logo.

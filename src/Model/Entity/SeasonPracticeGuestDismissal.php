@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\ORM\Entity;
 
 /**
  * Somebody's answer that a guest row is not the member whose name it resembles.
@@ -17,7 +16,7 @@ use Cake\ORM\Entity;
  * @property \App\Model\Entity\SeasonPracticeGuest $season_practice_guest
  * @property \App\Model\Entity\User $user
  */
-class SeasonPracticeGuestDismissal extends Entity
+class SeasonPracticeGuestDismissal extends AppEntity
 {
     /**
      * Fields that can be mass assigned using newEntity() or patchEntity().

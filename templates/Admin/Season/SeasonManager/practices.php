@@ -9,6 +9,9 @@
  * @var array $slotCrowding      LaneCrowding::slotSummary()
  * @var array $seasonCoaches     [coach_id => name]
  * @var array $practiceGroups    [id => name]
+ * @var array $closureProposals  SeasonClosures::proposals()
+ * @var string|null $closureCalendar
+ * @var bool $readsNotices
  */
 $this->assign('title', __('Practices') . ' — ' . hd($season->name));
 $base = '/admin/season/season-manager';
@@ -63,6 +66,8 @@ ksort($schedule);
 ksort($activeTimeSlots);
 ?>
 <?= $this->element('season_manager_nav', ['season' => $season, 'activeSection' => 'practices']) ?>
+
+<?= $this->element('season_manager/closures', compact('season', 'closureProposals', 'closureCalendar', 'readsNotices')) ?>
 
 <?php if (!empty($seasonCoaches)): ?>
 <?php /* ── Bulk assignment ── */ ?>

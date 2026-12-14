@@ -7,6 +7,7 @@ use App\Controller\AppController;
 use App\Model\Table\StoreProductPhotosTable;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\NotFoundException;
+use Cake\Http\Response;
 
 /**
  * AJAX controller for store product photo management.
@@ -125,6 +126,44 @@ class ProductPhotosController extends AppController
         } else {
             $this->set(['success' => false, 'error' => __('Could not delete photo record.')]);
         }
+    }
+
+    // ── Alt text ──────────────────────────────────────────────────────────────
+
+    /**
+     * GET|POST /admin/store/product-photos/alt/{id}
+     *
+     * One photograph's alt text, in every language: what it shows, for a member who cannot see
+     * it. The storefront reads it, and falls back to the product's name where there is none.
+     */
+    public function alt(int $id): ?Response
+    {
+        $photo = $this->StoreProductPhotos->find('translations')
+            ->contain(['StoreProducts', 'StoreProductVariants'])
+            ->where(['StoreProductPhotos.id' => $id])
+            ->first();
+        if ($photo === null) {
+            throw new NotFoundException(__('Photo not found.'));
+        }
+        /** @var \App\Model\Entity\StoreProductPhoto $photo */
+        $back = $photo->store_product_variant_id !== null
+            ? '/admin/store/product-variants/edit/' . $photo->store_product_variant_id
+            : '/admin/store/products/edit/' . $photo->store_product_id;
+
+        if ($this->request->is(['post', 'put'])) {
+            $data = $this->request->getData();
+            $photo = $this->StoreProductPhotos->patchEntity($photo, $data, ['fields' => ['_translations']]);
+            if ($this->StoreProductPhotos->save($photo)) {
+                $this->Flash->success(__('Alt text saved.'));
+
+                return $this->redirect($back);
+            }
+            $this->Flash->error(__('The alt text could not be saved.'));
+        }
+        $this->set(compact('photo', 'back'));
+        $this->set('title', __('Alt text'));
+
+        return null;
     }
 
     // ── Reorder ───────────────────────────────────────────────────────────────

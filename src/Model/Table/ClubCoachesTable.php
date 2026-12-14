@@ -122,8 +122,8 @@ class ClubCoachesTable extends Table
             ->allowEmptyString('is_coach_registration_paid');
 
         $validator
-            ->boolean('is_facility_pass_provided')
-            ->allowEmptyString('is_facility_pass_provided');
+            ->boolean('is_place_pass_provided')
+            ->allowEmptyString('is_place_pass_provided');
 
         $validator
             ->boolean('is_club_membership_waived')

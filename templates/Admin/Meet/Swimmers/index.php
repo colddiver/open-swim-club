@@ -8,11 +8,6 @@ $fields = [
     'first_name'  => ['label' => __('Name'), 'hd' => true, 'link' => true],
     'meet.name'   => ['label' => __('Meet'), 'hd' => true, 'sortable' => false],
     'club_name'   => ['label' => __('Club'), 'hd' => true],
-    'status'      => ['label' => __('Status'), 'format' => 'badge', 'badgeMap' => [
-        'confirmed' => 'success',
-        'pending'   => 'warning',
-        'cancelled' => 'danger',
-    ]],
     'created'     => ['label' => __('Registered')],
 ];
 ?>

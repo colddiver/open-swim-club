@@ -45,7 +45,8 @@ class CmsMediaItemsTable extends Table
             'defaultLocale'    => '',
             'translationTable' => 'content_translations',
             'fallbackLocale'   => true,
-            'fields'           => ['name', 'description'],
+            // alt_text: what the image shows, for a reader who cannot see it.
+            'fields'           => ['name', 'description', 'alt_text'],
         ]);
 
         $this->belongsTo('CmsMediaItemTypes', [

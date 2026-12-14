@@ -233,7 +233,7 @@ class EntryFilesController extends AppController
 
     /**
      * One member's entries, as the club makes them: the events they can swim, each with a seed
-     * time. Saved as a registration of the club's, with nothing to pay here.
+     * time, and what the member owes the club for them. Saved as a registration of the club's.
      */
     public function swimmer(int $meetId, string $userId): ?Response
     {
@@ -665,6 +665,19 @@ class EntryFilesController extends AppController
         $this->rememberTeamCode($teamCode);
 
         $export = ClubEntryExport::forMeet($meetId);
+        // The swimmers ticked on the page. A form that sent no list (an older page) gets the default.
+        $include = null;
+        if ($this->request->getData('choose') !== null) {
+            $include = array_values(array_filter(
+                array_map('strval', (array)$this->request->getData('include')),
+                fn(string $id): bool => $id !== '',
+            ));
+            if ($export->plan($include)['swimmers'] === []) {
+                $this->Flash->error(__('Tick at least one swimmer to put in the file.'));
+
+                return $this->redirect(['action' => 'index', $meetId]);
+            }
+        }
         $teamName = trim((string)$this->request->getData('team_name')) ?: $this->ownClubName();
         $body = $export->file(
             ['code' => $teamCode, 'name' => $teamName, 'short' => mb_substr($teamName, 0, 16)],
@@ -672,6 +685,8 @@ class EntryFilesController extends AppController
                 'name' => trim((string)$this->request->getData('contact_name')),
                 'phone' => trim((string)$this->request->getData('contact_phone')),
             ],
+            null,
+            $include,
         );
 
         return $this->response

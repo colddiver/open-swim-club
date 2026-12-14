@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Model\Entity;
 
 use Cake\ORM\Behavior\Translate\TranslateTrait;
-use Cake\ORM\Entity;
 
 /**
  * CmsToken Entity
@@ -18,7 +17,7 @@ use Cake\ORM\Entity;
  * @property \Cake\I18n\DateTime|null $modified
  * @property string|null $value
  */
-class CmsToken extends Entity
+class CmsToken extends AppEntity
 {
     // The table translates fields through TranslateBehavior, and
     // element/translation-row.php calls $entity->translation($locale),
