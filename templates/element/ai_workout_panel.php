@@ -22,6 +22,7 @@ $config = [
     'csrf' => (string)$this->getRequest()->getAttribute('csrfToken'),
     'strings' => [
         'working' => __('Building the workout…'),
+        'workingPhoto' => __('Reading the board and building the workout… this can take up to a minute.'),
         // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
         'done' => __('Filled: {0} m. The shorthand and the builder add up to the same distance and send-offs. Check it before you save.'),
         // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
@@ -60,7 +61,8 @@ $config = [
         </fieldset>
         <?php endif; ?>
         <button type="button" class="btn btn-outline-primary btn-sm mt-2 ai-workout-button">
-            <i class="bi bi-stars me-1" aria-hidden="true"></i><?= __('Build the workout') ?>
+            <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span><i
+                class="bi bi-stars me-1" aria-hidden="true"></i><?= __('Build the workout') ?>
         </button>
         <div class="ai-workout-status small mt-2" role="status" aria-live="polite"></div>
         <script type="application/json"><?= json_encode($config, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>

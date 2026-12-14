@@ -34173,3 +34173,9 @@ msgstr "Photo, aucune séance"
 
 msgid "The board was photographed; build the workout from it on the practice page."
 msgstr "Le tableau a été photographié ; construisez la séance à partir de la photo, sur la page de l'entraînement."
+
+msgid "Reading the board and building the workout… this can take up to a minute."
+msgstr "Lecture du tableau et construction de la séance… cela peut prendre jusqu'à une minute."
+
+msgid "The workout read from the photograph did not add up, so nothing was filled. What was read is in the shorthand box: compare it with the photograph, correct it, and build again."
+msgstr "La séance lue sur la photo ne concordait pas, alors rien n'a été rempli. Ce qui a été lu est dans la boîte de l'abrégé : comparez-le avec la photo, corrigez-le, puis reconstruisez."

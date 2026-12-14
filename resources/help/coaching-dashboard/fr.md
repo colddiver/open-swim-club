@@ -93,8 +93,13 @@ refusée aussi, plutôt que devinée : écrivez-la en répétitions × distance 
 Si le modèle lit aussi les images (le **Tester** de la connexion, dans *Administration → Site →
 Assistance IA*, le dit), les photos du tableau jointes à cet entraînement apparaissent sous la boîte.
 Choisissez-en une et construisez : ce qui a été lu au tableau est mis dans la boîte de l'abrégé, et
-le plan est tenu à cela. Comparez-le avec la photo et, si un chiffre a été mal lu, corrigez-le dans
-la boîte et reconstruisez à partir de l'abrégé.
+le plan est tenu à cela. Il est écrit dans la notation ci-dessus plutôt que mot pour mot : une
+décomposition comme *25 libre / 25 dos* est mise entre parenthèses et n'est pas comptée deux fois,
+et un intervalle comme *3-4x* devient son plus petit nombre. Comparez-le avec la photo et, si un
+chiffre a été mal lu, corrigez-le dans la boîte et reconstruisez à partir de l'abrégé. Si la séance
+ne concorde toujours pas après une seconde demande au modèle, rien n'est rempli, mais ce qui a été
+lu est quand même mis dans la boîte, prêt à corriger. La lecture d'un tableau peut prendre jusqu'à
+une minute; le bouton tourne pendant ce temps.
 
 Vous pouvez aussi partir de la page de l'entraînement : quand le tableau a été photographié et que
 l'entraînement n'a pas encore de séance, elle affiche **Construire la séance à partir de la photo

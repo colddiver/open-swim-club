@@ -31,7 +31,12 @@ final class ShorthandTotals
      */
     public static function count(string $shorthand): ?array
     {
-        $text = self::blocks(self::normalise($shorthand));
+        $normalised = self::normalise($shorthand);
+        // A range of repetitions ("3-4x") has no one total; read as anything, it would be wrong.
+        if (preg_match('/^\s*(?:[-•*]\s*)?\d+\s*-\s*\d+\s*(?:x|rounds?|times|fois|tours?)\b/mu', $normalised)) {
+            return null;
+        }
+        $text = self::blocks($normalised);
         $tokens = self::tokens($text);
         $at = 0;
         $totals = self::sequence($tokens, $at, false);

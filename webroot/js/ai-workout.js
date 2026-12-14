@@ -18,6 +18,8 @@
         var button = panel.querySelector('.ai-workout-button');
         var status = panel.querySelector('.ai-workout-status');
         var clear = panel.querySelector('.ai-workout-clear');
+        var spinner = button.querySelector('.spinner-border');
+        var icon = button.querySelector('.bi');
 
         function photo() {
             var checked = panel.querySelector('.ai-workout-photo:checked');
@@ -84,7 +86,10 @@
             }
 
             button.disabled = true;
-            say(t.working);
+            button.setAttribute('aria-busy', 'true');
+            spinner.classList.remove('d-none');
+            icon.classList.add('d-none');
+            say(photoId ? t.workingPhoto : t.working);
             fetch(config.url, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -101,6 +106,12 @@
                 return { ok: false, error: t.failed };
             }).then(function (d) {
                 if (!d || !d.ok) {
+                    if (d && d.shorthand) {
+                        // The board was read but the workout did not add up: the reading is kept,
+                        // to correct and build from the shorthand.
+                        shorthand.value = d.shorthand;
+                        panel.querySelectorAll('.ai-workout-photo').forEach(function (r) { r.checked = false; });
+                    }
                     say((d && d.error) || t.failed, 'danger');
                     return;
                 }
@@ -122,6 +133,9 @@
                 say(done, 'success');
             }).finally(function () {
                 button.disabled = false;
+                button.removeAttribute('aria-busy');
+                spinner.classList.add('d-none');
+                icon.classList.remove('d-none');
             });
         });
     });

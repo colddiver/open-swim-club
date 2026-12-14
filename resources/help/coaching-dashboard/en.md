@@ -88,9 +88,13 @@ write it as repetitions × distance and try again.
 
 If the model also reads pictures (the connection's **Test**, in *Admin → Site → AI assistance*, says
 so), the photographs of the board attached to this practice appear under the box. Pick one and build:
-what was read on the board is put in the shorthand box, and the workout is held to that. Compare it
-with the photograph, and if a number was misread, correct it in the box and build again from the
-shorthand.
+what was read on the board is put in the shorthand box, and the workout is held to that. It is
+written in the notation above rather than word for word, so a breakdown such as *25 free / 25 back*
+lands in brackets and is not counted twice, and a range such as *3-4x* becomes its lower number.
+Compare it with the photograph, and if a number was misread, correct it in the box and build again
+from the shorthand. If the workout does not add up even after the model has been asked once more,
+nothing is filled, but what was read is still put in the box, ready to correct. Reading a board
+can take up to a minute; the button turns while it does.
 
 You can also start from the practice's own page: when the board was photographed and the
 practice has no workout yet, it shows **Build the workout from the board photo**, which opens this

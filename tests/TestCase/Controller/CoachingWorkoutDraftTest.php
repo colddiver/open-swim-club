@@ -118,6 +118,7 @@ class CoachingWorkoutDraftTest extends AppTestCase
         $this->assertSame([], FixtureProvider::$received);
 
         FixtureProvider::queue(DraftWorkout::TASK, $this->answer(8));
+        FixtureProvider::queue(DraftWorkout::TASK, $this->answer(8));
         $this->postJson(['shorthand' => "400 free\n10x100 @1:40\n200 easy"]);
         $this->assertResponseCode(422);
         $this->assertArrayNotHasKey('workout', $this->json());
@@ -156,6 +157,13 @@ class CoachingWorkoutDraftTest extends AppTestCase
 
         $this->post('/coaching/workout-draft/' . self::OTHER_PRACTICE, ['photo' => (string)self::PHOTO]);
         $this->assertResponseCode(422, "another practice's photograph is not read");
+
+        FixtureProvider::queue(DraftWorkout::TASK, $this->answer(10, "400 free\n12x100 @1:40\n200 easy"));
+        FixtureProvider::queue(DraftWorkout::TASK, $this->answer(10, "400 free\n12x100 @1:40\n200 easy"));
+        $this->postJson(['photo' => (string)self::PHOTO]);
+        $this->assertResponseCode(422);
+        $this->assertSame("400 free\n12x100 @1:40\n200 easy", $this->json()['shorthand'], 'what was read reaches the coach');
+        $this->assertArrayNotHasKey('workout', $this->json());
     }
 
     #[WithoutErrorHandler]

@@ -8,6 +8,7 @@ use App\Service\Ai\AiRefusedException;
 use App\Service\Ai\AiSettings;
 use App\Service\Ai\Provider\FixtureProvider;
 use App\Service\Ai\Task\DraftWorkout;
+use App\Service\Ai\Task\WorkoutNotBuilt;
 use App\Test\TestCase\AppTestCase;
 use Cake\ORM\TableRegistry;
 
@@ -52,13 +53,47 @@ class DraftWorkoutTest extends AppTestCase
         $this->assertSame(['languages', 'instructions_language', 'shorthand'], array_keys($sent), 'only the shorthand is sent');
     }
 
-    public function testAStructureThatDoesNotAddUpIsRefused(): void
+    public function testAStructureThatDoesNotAddUpIsRefusedAfterOneCorrection(): void
     {
         $this->answer($this->sections(8));
+        $this->answer($this->sections(8));
 
-        $this->expectException(AiRefusedException::class);
-        $this->expectExceptionMessage('totals 1400 m / 800 s, shorthand 1600 m / 1000 s');
-        $this->task()->draft(self::SHORTHAND, self::LOCALES);
+        try {
+            $this->task()->draft(self::SHORTHAND, self::LOCALES);
+            $this->fail('A workout that does not add up must be refused.');
+        } catch (WorkoutNotBuilt $e) {
+            $this->assertStringContainsString('totals 1400 m / 800 s, shorthand 1600 m / 1000 s', $e->getMessage());
+            $this->assertSame('', $e->shorthand, "the coach's own shorthand is still in the box");
+        }
+        $this->assertCount(2, FixtureProvider::$received, 'one more try, not more');
+        $retry = json_decode(FixtureProvider::$received[1]->prompt, true);
+        $this->assertStringContainsString('1400 m', $retry['previous_attempt']['problem'], 'told what was wrong');
+    }
+
+    public function testASecondAnswerThatAddsUpIsTaken(): void
+    {
+        $this->answer($this->sections(8));
+        $this->answer($this->sections(10));
+
+        $out = $this->task()->draft(self::SHORTHAND, self::LOCALES);
+
+        $this->assertSame(['distance' => 1600, 'intervals' => 1000], $out['totals']);
+        $this->assertArrayNotHasKey('previous_attempt', json_decode(FixtureProvider::$received[0]->prompt, true));
+    }
+
+    public function testABoardThatDoesNotAddUpStillGivesTheCoachWhatWasRead(): void
+    {
+        $image = [['media_type' => 'image/jpeg', 'data' => base64_encode('jpeg')]];
+        $this->answer($this->sections(10), "400 free\n12x100 @1:40\n200 easy");
+        $this->answer($this->sections(10), "400 free\n11x100 @1:40\n200 easy");
+
+        try {
+            $this->task()->draft('', self::LOCALES, $image);
+            $this->fail('A board read that does not add up must be refused.');
+        } catch (WorkoutNotBuilt $e) {
+            $this->assertSame("400 free\n11x100 @1:40\n200 easy", $e->shorthand, 'the last reading');
+        }
+        $this->assertSame($image, FixtureProvider::$received[1]->images, 'the photograph is sent again');
     }
 
     public function testShorthandThatCannotBeCountedIsRefusedBeforeAnyCall(): void
@@ -82,10 +117,6 @@ class DraftWorkoutTest extends AppTestCase
         $this->assertSame("400 free\n10x100 @1:40\n200 easy", $out['shorthand'], 'the coach is shown what was read');
         $this->assertSame($image, FixtureProvider::$received[0]->images);
         $this->assertArrayNotHasKey('shorthand', json_decode(FixtureProvider::$received[0]->prompt, true));
-
-        $this->answer($this->sections(10), "400 free\n12x100 @1:40\n200 easy");
-        $this->expectException(AiRefusedException::class);
-        $this->task()->draft('', self::LOCALES, $image);
     }
 
     /**

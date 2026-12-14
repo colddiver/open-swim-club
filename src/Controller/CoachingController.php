@@ -10,6 +10,7 @@ use App\Service\Ai\AiSettings;
 use App\Service\Ai\AiUnavailableException;
 use App\Service\Ai\Drafting\RecordImages;
 use App\Service\Ai\Task\DraftWorkout;
+use App\Service\Ai\Task\WorkoutNotBuilt;
 use App\Service\PracticeTimeComparison;
 use App\Service\RequestThrottle;
 use App\Service\Swim\SwimServiceRegistry;
@@ -570,6 +571,18 @@ class CoachingController extends AppController
                 $userId,
                 $practiceId,
             );
+        } catch (WorkoutNotBuilt $e) {
+            if ($e->shorthand === '') {
+                return $fail(self::workoutRefusal($e, $images !== []), 422);
+            }
+
+            // What was read on the board reaches the coach, to correct and build from.
+            return $json([
+                'ok' => false,
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                'error' => __('The workout read from the photograph did not add up, so nothing was filled. What was read is in the shorthand box: compare it with the photograph, correct it, and build again.'),
+                'shorthand' => $e->shorthand,
+            ], 422);
         } catch (AiRefusedException $e) {
             return $fail(self::workoutRefusal($e, $images !== []), 422);
         } catch (AiUnavailableException) {

@@ -33,6 +33,20 @@ class ShorthandTotalsTest extends AppTestCase
             'send-off for each round of a group' => ['2x(100, 50) @3:00', 300, 360],
             'square brackets' => ['2x[50 fly, 50 free]', 200, 0],
             'a whole session' => ["WU: 400 swim, 4x50 drill @1:00\nMain: 10x100 @1:30 desc 1-5\nCD 200 easy", 1800, 1140],
+            // The three boards of December 2026, as the model is asked to write them.
+            'twelve days, breakdowns in brackets' => [
+                "Warm up\n12x50 (25 free / 25 non-free)\n11x25 drill (+ scull)\n10x25 kick build\n9x50 pull\n8x25 IM\n"
+                    . "7x50 pull paddles\n6x25 (1 breast, 1 breast fly kick)\n5x50 fins (25 fly / 25 back)\n4x100 kick\n"
+                    . "3x100 IM (1 full, 2 drill, 3 kick)\n2x25 build\n1x100 fast\nCool down",
+                3375,
+                0,
+            ],
+            'a broken swim with its rests in brackets' => [
+                "2x:\n  150 swim choice\n  4x50 IM (25 kick / 25 drill)\n  4x25 V-sprints\n  50 easy\n"
+                    . '200 IM broken (75 swim, rest 0:15, 75 swim, rest 0:15, 50 swim)',
+                1200,
+                0,
+            ],
         ];
     }
 
@@ -54,6 +68,8 @@ class ShorthandTotalsTest extends AppTestCase
             'an unclosed group' => ['3x(4x50'],
             'a stray closing bracket' => ['400 free)'],
             'not a length of the pool' => ['10x110'],
+            'a range of repetitions' => ["3-4x:\n  4x50 kick\n  100 easy"],
+            'a range before a set' => ['3-4 x 100'],
         ];
     }
 
