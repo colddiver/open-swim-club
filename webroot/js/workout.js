@@ -67,13 +67,26 @@
     delBtn.addEventListener('click', () => { tr.remove(); updateDistances(); });
     const tdDel = mkEl('td'); tdDel.appendChild(delBtn); tr.appendChild(tdDel);
 
+    // Repetitions of this item alone (the 4x25 inside a 2x series); absent before, so 1
+    const repInput = mkNum('1', item.repetitions ?? 1, 'wo-item-rep');
+    repInput.style.width = '55px'; repInput.min = '1';
+    repInput.addEventListener('input', updateDistances);
+    const tdRep = mkEl('td');
+    const repWrap = mkEl('div', { class: 'd-flex align-items-center gap-1' });
+    repWrap.appendChild(repInput);
+    repWrap.appendChild(document.createTextNode('×'));
+    tdRep.appendChild(repWrap);
+    tr.appendChild(tdRep);
+
     // Distance
     const distInput = mkNum('m', item.distance ?? '', 'wo-dist');
     distInput.style.width = '65px';
     distInput.addEventListener('input', updateDistances);
-    const tdDist = mkEl('td', { class: 'text-nowrap' });
-    tdDist.appendChild(distInput);
-    tdDist.appendChild(document.createTextNode('\u00A0m'));
+    const tdDist = mkEl('td');
+    const distWrap = mkEl('div', { class: 'd-flex align-items-center gap-1' });
+    distWrap.appendChild(distInput);
+    distWrap.appendChild(document.createTextNode('m'));
+    tdDist.appendChild(distWrap);
     tr.appendChild(tdDist);
 
     // Stroke + Mod (stacked)
@@ -139,7 +152,7 @@
 
     const thead = mkEl('thead', { class: 'table-light' });
     const hrow = mkEl('tr');
-    ['', 'Dist.', 'Stroke / Mod', 'Pace', 'Time on', 'Item rest', 'Instructions'].forEach(h => {
+    ['', 'Reps', 'Dist.', 'Stroke / Mod', 'Pace', 'Time on', 'Item rest', 'Instructions'].forEach(h => {
       hrow.appendChild(mkEl('th', { text: h, class: 'fw-normal text-nowrap' }));
     });
     thead.appendChild(hrow); table.appendChild(thead);
@@ -171,7 +184,10 @@
       section.querySelectorAll('.wo-series').forEach(card => {
         const rep = Math.max(1, parseInt(card.querySelector('.wo-rep')?.value) || 1);
         let dist = 0;
-        card.querySelectorAll('.wo-dist').forEach(inp => { dist += parseInt(inp.value) || 0; });
+        card.querySelectorAll('.wo-item-row').forEach(row => {
+          const times = Math.max(1, parseInt(row.querySelector('.wo-item-rep')?.value) || 1);
+          dist += times * (parseInt(row.querySelector('.wo-dist')?.value) || 0);
+        });
         sectionTotal += dist * rep;
       });
 
@@ -207,6 +223,7 @@
         };
         card.querySelectorAll('.wo-item-row').forEach(row => {
           s.items.push({
+            repetitions:  Math.max(1, parseInt(row.querySelector('.wo-item-rep')?.value) || 1),
             distance:     parseInt(row.querySelector('.wo-dist')?.value) || 0,
             stroke:       parseInt(row.querySelector('.wo-stroke')?.value) || 0,
             strokeMod:    parseInt(row.querySelector('.wo-mod')?.value) || 0,

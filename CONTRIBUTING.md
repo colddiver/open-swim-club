@@ -56,7 +56,7 @@ app image, and the rest needs PHP 8.5 and the test database, absent from the hos
 `bin/check` runs, in order: changed-line coding standard → PHPStan → PHPUnit → a deprecation
 filter → the five audits → `smoke_test --debug`. Cheapest first, so a broken push fails fast.
 
-**Test baseline: 1,157 tests, ~5,500 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 1,161 tests, ~5,500 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.

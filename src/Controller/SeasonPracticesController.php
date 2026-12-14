@@ -12,6 +12,7 @@ use App\Service\PracticeAccess;
 use App\Service\PracticeTimeComparison;
 use App\Service\PracticeTimeRecorder;
 use App\Service\Workouts\WorkoutEditing;
+use App\Service\Workouts\WorkoutFormat;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
 use Cake\I18n\Date;
@@ -174,6 +175,15 @@ class SeasonPracticesController extends AppController
          * With a board photo and no workout yet, a reader of images is offered as the first step:
          * the photo is the only record of the session, and the button opens the page with it chosen.
          */
+        // The workout's total, from its sets (what the page shows below), else the stored figure.
+        $workoutDistance = null;
+        $workoutEntity = $practice->get('club_workout');
+        if ($workoutEntity !== null) {
+            $sets = json_decode((string)$workoutEntity->get('workout_json'), true);
+            $workoutDistance = is_array($sets) ? WorkoutFormat::distance($sets) : 0;
+            $workoutDistance = $workoutDistance ?: ((int)$workoutEntity->get('distance') ?: null);
+        }
+
         $workoutUrl = null;
         $boardBuildUrl = null;
         if ($canEditWorkout) {
@@ -209,6 +219,7 @@ class SeasonPracticesController extends AppController
             'variationLabels',
             'workoutUrl',
             'boardBuildUrl',
+            'workoutDistance',
         ));
         return null;
     }

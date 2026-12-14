@@ -34179,3 +34179,24 @@ msgstr "Lecture du tableau et construction de la séance… cela peut prendre ju
 
 msgid "The workout read from the photograph did not add up, so nothing was filled. What was read is in the shorthand box: compare it with the photograph, correct it, and build again."
 msgstr "La séance lue sur la photo ne concordait pas, alors rien n'a été rempli. Ce qui a été lu est dans la boîte de l'abrégé : comparez-le avec la photo, corrigez-le, puis reconstruisez."
+
+msgid "Total {0} m"
+msgstr "Total {0} m"
+
+msgid "The workout was built from this photo of the board. Now that it is saved, the photo is no longer needed: delete it?"
+msgstr "La séance a été construite à partir de cette photo du tableau. Maintenant qu'elle est enregistrée, la photo n'est plus utile : la supprimer?"
+
+msgid "The photo of the board was deleted."
+msgstr "La photo du tableau a été supprimée."
+
+msgid "Delete the photo"
+msgstr "Supprimer la photo"
+
+msgid "Keep it"
+msgstr "La garder"
+
+msgid "The photograph"
+msgstr "La photo"
+
+msgid "Open full size"
+msgstr "Ouvrir en taille réelle"

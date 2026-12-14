@@ -39,10 +39,23 @@ $config = [
         <?= $this->Html->link(__('How this works'), '/help/coaching-dashboard', ['class' => 'ms-auto small', 'target' => '_blank']) ?>
     </div>
     <div class="card-body">
-        <label class="form-label" for="ai-workout-shorthand"><?= __('The workout in shorthand') ?></label>
-        <textarea class="form-control font-monospace ai-workout-shorthand" id="ai-workout-shorthand" rows="5"
-                  placeholder="<?= h("400 free\n8x50 kick @1:00\n10x100 @1:40 desc 1-5\n200 easy") ?>"></textarea>
-        <div class="form-text"><?= __('As you would write it on the board. Every distance and send-off is counted, and the workout built must add up to the same.') ?></div>
+        <div class="row g-3">
+            <div class="col-12 ai-workout-text">
+                <label class="form-label" for="ai-workout-shorthand"><?= __('The workout in shorthand') ?></label>
+                <textarea class="form-control font-monospace ai-workout-shorthand" id="ai-workout-shorthand" rows="5"
+                          placeholder="<?= h("400 free\n8x50 kick @1:00\n10x100 @1:40 desc 1-5\n200 easy") ?>"></textarea>
+                <div class="form-text"><?= __('As you would write it on the board. Every distance and send-off is counted, and the workout built must add up to the same.') ?></div>
+            </div>
+            <?php /* The photograph beside the reading, large enough to check it line by line. */ ?>
+            <div class="col-12 col-lg-6 d-none ai-workout-compare">
+                <div class="form-label d-flex align-items-center">
+                    <span><?= __('The photograph') ?></span>
+                    <a class="ms-auto small ai-workout-compare-open" href="#" target="_blank" rel="noopener"><?= __('Open full size') ?></a>
+                </div>
+                <img class="img-fluid rounded border ai-workout-compare-image" alt="<?= __('Photograph of the board') ?>"
+                     style="max-height:560px;width:100%;object-fit:contain;background:#f8f9fa">
+            </div>
+        </div>
         <?php if (!empty($boardPhotos)): ?>
         <fieldset class="mt-3">
             <legend class="form-label fs-6 mb-1"><?= __('Or read a photograph of the board') ?></legend>

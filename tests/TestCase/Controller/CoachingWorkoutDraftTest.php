@@ -181,7 +181,7 @@ class CoachingWorkoutDraftTest extends AppTestCase
     private function answer(int $reps, string $shorthand = ''): string
     {
         $item = fn(int $d, string $interval = '') => [
-            'distance' => $d, 'stroke' => 'Free', 'modifier' => '—', 'pace' => '—',
+            'repetitions' => 1, 'distance' => $d, 'stroke' => 'Free', 'modifier' => '—', 'pace' => '—',
             'interval' => $interval, 'rest' => '', 'instructions' => '',
         ];
 

@@ -96,17 +96,23 @@ class WorkoutFromBoardLinksTest extends AppTestCase
         $this->assertResponseContains('Back to the practice');
         $this->assertMatchesRegularExpression('/value="' . self::PHOTO . '"[^>]*checked/', (string)$this->_response->getBody());
 
+        $this->enableRetainFlashMessages();
         $this->post($url, [
             'club_workout_type_id' => self::TYPE,
-            'distance' => 400,
-            'workout_json' => '{"warmup":[],"mainset":[],"cooldown":[]}',
+            'distance' => 1400,
+            'workout_json' => '{"warmup":[],"mainset":[{"repetitions":3,"items":[{"distance":400}]},'
+                . '{"repetitions":2,"items":[{"repetitions":4,"distance":25}]}],"cooldown":[]}',
+            'built_from_photo' => (string)self::PHOTO,
         ]);
         $this->assertRedirectContains('/season-practices/view/' . self::PRACTICE);
+        $this->assertFlashElement('flash/board_photo', 'flash', 'the photo read is offered for deletion');
         $practice = TableRegistry::getTableLocator()->get('SeasonPractices')->get(self::PRACTICE);
         $this->assertNotNull($practice->club_workout_id);
 
         $this->get('/season-practices/view/' . self::PRACTICE);
         $this->assertResponseNotContains('Build the workout from the board photo', 'there is a workout now');
+        $this->assertResponseContains('Total 1,400 m', "the workout's total, from its sets");
+        $this->assertResponseContains('<strong>4×25 m</strong>', 'an item repeated inside a repeated series');
     }
 
     #[WithoutErrorHandler]

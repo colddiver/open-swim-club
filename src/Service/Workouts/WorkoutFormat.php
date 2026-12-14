@@ -9,6 +9,10 @@ namespace App\Service\Workouts;
  *
  * The builder stores a stroke, a modifier and a pace as the index of a label in its lists, so
  * those lists are repeated here in the same order. Change one, change the other.
+ *
+ * A series repeats its items `repetitions` times. An item may repeat on its own as well (the
+ * "4x25" inside "2x: 150, 4x25, 50"): its `repetitions`, absent from workouts saved before it
+ * existed, counts as 1. Its send-off and rest apply to each of its repetitions.
  */
 final class WorkoutFormat
 {
@@ -37,6 +41,8 @@ final class WorkoutFormat
                     'items' => [
                         'type' => 'object',
                         'properties' => [
+                            'repetitions' => ['type' => 'integer', 'description' => 'times this item is swum '
+                                . 'in each repetition of the series; 1 unless it is repeated on its own'],
                             'distance' => ['type' => 'integer'],
                             'stroke' => ['type' => 'string', 'enum' => self::STROKES],
                             'modifier' => ['type' => 'string', 'enum' => self::MODIFIERS],
@@ -45,7 +51,8 @@ final class WorkoutFormat
                             'rest' => $time,
                             'instructions' => ['type' => 'string'],
                         ],
-                        'required' => ['distance', 'stroke', 'modifier', 'pace', 'interval', 'rest', 'instructions'],
+                        'required' => ['repetitions', 'distance', 'stroke', 'modifier', 'pace', 'interval', 'rest',
+                            'instructions'],
                         'additionalProperties' => false,
                     ],
                 ],
@@ -73,6 +80,7 @@ final class WorkoutFormat
                     [$timeMin, $timeSec] = self::split((string)($item['interval'] ?? ''));
                     [$itemRestMin, $itemRestSec] = self::split((string)($item['rest'] ?? ''));
                     $items[] = [
+                        'repetitions' => max(1, (int)($item['repetitions'] ?? 1)),
                         'distance' => max(0, (int)($item['distance'] ?? 0)),
                         'stroke' => self::index(self::STROKES, $item['stroke'] ?? null),
                         'strokeMod' => self::index(self::MODIFIERS, $item['modifier'] ?? null),
@@ -106,17 +114,53 @@ final class WorkoutFormat
     {
         $distance = 0;
         $intervals = 0;
+        foreach (self::swims($builder) as [$times, $item]) {
+            $distance += $times * (int)($item['distance'] ?? 0);
+            $intervals += $times * ((int)($item['timeMin'] ?? 0) * 60 + (int)($item['timeSec'] ?? 0));
+        }
+
+        return ['distance' => $distance, 'intervals' => $intervals];
+    }
+
+    /**
+     * Metres in a stored workout (the builder's JSON), tolerant of missing keys.
+     *
+     * @param array<string, mixed> $builder
+     */
+    public static function distance(array $builder): int
+    {
+        return self::totals($builder)['distance'];
+    }
+
+    /**
+     * How many times one item is swum: its series' repetitions times its own.
+     *
+     * @param array<string, mixed> $series
+     * @param array<string, mixed> $item
+     */
+    public static function times(array $series, array $item): int
+    {
+        return max(1, (int)($series['repetitions'] ?? 1)) * max(1, (int)($item['repetitions'] ?? 1));
+    }
+
+    /**
+     * Every item of a workout, with how many times it is swum.
+     *
+     * @param array<string, mixed> $builder
+     * @return list<array{0: int, 1: array<string, mixed>}>
+     */
+    private static function swims(array $builder): array
+    {
+        $out = [];
         foreach (self::SECTIONS as $section) {
             foreach ((array)($builder[$section] ?? []) as $series) {
-                $reps = max(1, (int)($series['repetitions'] ?? 1));
                 foreach ((array)($series['items'] ?? []) as $item) {
-                    $distance += $reps * (int)($item['distance'] ?? 0);
-                    $intervals += $reps * ((int)($item['timeMin'] ?: 0) * 60 + (int)($item['timeSec'] ?: 0));
+                    $out[] = [self::times((array)$series, (array)$item), (array)$item];
                 }
             }
         }
 
-        return ['distance' => $distance, 'intervals' => $intervals];
+        return $out;
     }
 
     /**

@@ -64,6 +64,10 @@ session is not a surprise, and it stays attached to the practice as a record of 
 swum that night. The **Description** under the builder is shown to the swimmers with it, in each of
 the club's languages: a line on what the session works on is enough.
 
+A set is repeated by the number in its header; each line in it can also be repeated on its own, in
+its **Reps** column. So "2× (150, 4×25 sprints, 50)" is one set of 2 with three lines, the 25 on 4
+repetitions: the total counts the 25 eight times, and its send-off is for each 25.
+
 <!-- requires: ai:drafting -->
 ### Building it from shorthand or from the board
 
@@ -91,14 +95,14 @@ so), the photographs of the board attached to this practice appear under the box
 what was read on the board is put in the shorthand box, and the workout is held to that. It is
 written in the notation above rather than word for word, so a breakdown such as *25 free / 25 back*
 lands in brackets and is not counted twice, and a range such as *3-4x* becomes its lower number.
-Compare it with the photograph, and if a number was misread, correct it in the box and build again
+The photograph is shown large beside the box (**Open full size** for every detail): compare the two line by line, and if a number was misread, correct it in the box and build again
 from the shorthand. If the workout does not add up even after the model has been asked once more,
 nothing is filled, but what was read is still put in the box, ready to correct. Reading a board
 can take up to a minute; the button turns while it does.
 
 You can also start from the practice's own page: when the board was photographed and the
 practice has no workout yet, it shows **Build the workout from the board photo**, which opens this
-page with that photograph already chosen. Saving then brings you back to the practice.
+page with that photograph already chosen. Saving then brings you back to the practice. Once a workout built from a photograph is saved, you are offered to delete the photograph: it has served its purpose, and the club need not keep it.
 
 Nothing is saved until you press **Save Workout**, so read the rows and the description first. Only
 the shorthand or the photograph is sent, never the practice's group or its swimmers.

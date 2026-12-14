@@ -68,6 +68,10 @@ la séance n'est donc pas une surprise, et il reste attaché à l'entraînement 
 réellement été nagé ce soir-là. La **Description**, sous le plan, est affichée aux nageurs avec lui,
 dans chacune des langues du club : une ligne sur ce que la séance travaille suffit.
 
+Une série est répétée selon le nombre dans son en-tête ; chaque ligne peut aussi être répétée seule,
+dans sa colonne **Reps**. Ainsi « 2× (150, 4×25 sprints, 50) » est une série de 2 à trois lignes,
+le 25 répété 4 fois : le total compte le 25 huit fois, et son départ vaut pour chaque 25.
+
 <!-- requires: ai:drafting -->
 ### Le construire à partir d'un abrégé ou du tableau
 
@@ -95,7 +99,7 @@ Assistance IA*, le dit), les photos du tableau jointes à cet entraînement appa
 Choisissez-en une et construisez : ce qui a été lu au tableau est mis dans la boîte de l'abrégé, et
 le plan est tenu à cela. Il est écrit dans la notation ci-dessus plutôt que mot pour mot : une
 décomposition comme *25 libre / 25 dos* est mise entre parenthèses et n'est pas comptée deux fois,
-et un intervalle comme *3-4x* devient son plus petit nombre. Comparez-le avec la photo et, si un
+et un intervalle comme *3-4x* devient son plus petit nombre. La photo est affichée en grand à côté de la boîte (**Ouvrir en taille réelle** pour chaque détail) : comparez les deux ligne par ligne et, si un
 chiffre a été mal lu, corrigez-le dans la boîte et reconstruisez à partir de l'abrégé. Si la séance
 ne concorde toujours pas après une seconde demande au modèle, rien n'est rempli, mais ce qui a été
 lu est quand même mis dans la boîte, prêt à corriger. La lecture d'un tableau peut prendre jusqu'à
@@ -104,7 +108,7 @@ une minute; le bouton tourne pendant ce temps.
 Vous pouvez aussi partir de la page de l'entraînement : quand le tableau a été photographié et que
 l'entraînement n'a pas encore de séance, elle affiche **Construire la séance à partir de la photo
 du tableau**, qui ouvre cette page avec la photo déjà choisie. L'enregistrement vous ramène ensuite
-à l'entraînement.
+à l'entraînement. Une fois enregistrée une séance construite à partir d'une photo, on vous propose de supprimer la photo : elle a servi, et le club n'a pas à la garder.
 
 Rien n'est enregistré avant que vous n'appuyiez sur **Enregistrer la séance**, alors relisez
 d'abord les lignes et la description. Seul l'abrégé ou la photo est envoyé, jamais le groupe de l'entraînement ni ses

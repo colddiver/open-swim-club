@@ -18,6 +18,7 @@ use App\Service\Swim\TimeEntryImporter;
 use App\Service\Workouts\WorkoutEditing;
 use Cake\Core\Configure;
 use Cake\Http\Response;
+use Cake\Routing\Router;
 use Throwable;
 
 class CoachingController extends AppController
@@ -472,6 +473,9 @@ class CoachingController extends AppController
         if ($this->request->is(['post', 'put'])) {
             $userId   = $this->request->getAttribute('identity')->get('id');
             $data     = $this->request->getData();
+            // Set by Build with AI when the workout was read off a board photograph.
+            $builtFromPhoto = (int)($data['built_from_photo'] ?? 0);
+            unset($data['built_from_photo']);
 
             $workout = $workoutsTable->patchEntity($workout, $data);
             $workout->created_by  = $workout->created_by ?? $userId;
@@ -484,6 +488,7 @@ class CoachingController extends AppController
                     $practicesTable->saveOrFail($practice);
                 }
                 $this->Flash->success(__('Workout saved.'));
+                $this->_offerToDeleteBoardPhoto($builtFromPhoto, (int)$practice->id);
 
                 return $this->redirect($backUrl);
             }
@@ -590,6 +595,36 @@ class CoachingController extends AppController
         }
 
         return $json(['ok' => true] + $draft);
+    }
+
+    /**
+     * Once the workout read off a board photograph is saved, the photograph has served its purpose:
+     * offer to delete it, so the club does not keep pictures nobody needs. Only a photograph of this
+     * practice; the delete itself is ContentPhotos::delete, which checks the coach's rights again.
+     */
+    private function _offerToDeleteBoardPhoto(int $photoId, int $practiceId): void
+    {
+        if ($photoId <= 0) {
+            return;
+        }
+        $photo = $this->fetchTable('ContentPhotos')->find()
+            ->where(['id' => $photoId, 'model' => 'SeasonPractices', 'foreign_key' => (string)$practiceId])
+            ->first();
+        if ($photo === null) {
+            return;
+        }
+        $this->Flash->set(
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            __('The workout was built from this photo of the board. Now that it is saved, the photo is no longer needed: delete it?'),
+            [
+                'element' => 'board_photo',
+                'params' => [
+                    'photoId' => $photoId,
+                    'thumbnail' => sprintf('/image/content/%d', $photoId),
+                    'deleteUrl' => Router::url(['controller' => 'ContentPhotos', 'action' => 'delete', $photoId]),
+                ],
+            ],
+        );
     }
 
     /**

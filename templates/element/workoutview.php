@@ -5,6 +5,9 @@
  * @var \App\View\AppView $this
  * @var array $workoutData  decoded workout_json (keyed: warmup / mainset / cooldown)
  */
+
+use App\Service\Workouts\WorkoutFormat;
+
 $strokes    = [__('Free'),__('Back'),__('Breast'),__('Fly'),__('IM'),__('IM Order'),__('Reverse IM'),__('Reverse IM Order'),__('Choice'),__('Stroke'),__('Sculling')];
 $strokeMods = ['',__('Kick'),__('Drill'),__('Pull'),__('Easy')];
 $paces      = ['',__('Easy'),__('Moderate'),__('Fast'),__('Sprint'),__('Easy → Fast'),__('Fast → Easy')];
@@ -21,9 +24,8 @@ foreach ($sections as $sectionKey => $sectionLabel):
 
     $sectionDist = 0;
     foreach ($seriesList as $s) {
-        $rep = (int)($s['repetitions'] ?? 1);
         foreach ($s['items'] ?? [] as $it) {
-            $sectionDist += (int)($it['distance'] ?? 0) * $rep;
+            $sectionDist += (int)($it['distance'] ?? 0) * WorkoutFormat::times((array)$s, (array)$it);
         }
     }
 ?>
@@ -56,6 +58,7 @@ foreach ($sections as $sectionKey => $sectionLabel):
             <div class="flex-grow-1">
                 <?php foreach ($items as $item):
                     $dist     = (int)($item['distance'] ?? 0);
+                    $itemRep  = max(1, (int)($item['repetitions'] ?? 1));
                     $stroke   = $strokes[(int)($item['stroke'] ?? 0)] ?? __('Free');
                     $mod      = (int)($item['strokeMod'] ?? 0) ? ($strokeMods[(int)$item['strokeMod']] ?? '') : '';
                     $pace     = (int)($item['pace'] ?? 0)      ? ($paces[(int)$item['pace']] ?? '')      : '';
@@ -77,7 +80,7 @@ foreach ($sections as $sectionKey => $sectionLabel):
                     $instr = $item['instructions'] ?? '';
                 ?>
                 <div class="mb-1">
-                    <strong><?= $dist ?> m</strong>
+                    <strong><?= $itemRep > 1 ? h($itemRep) . '×' : '' ?><?= $dist ?> m</strong>
                     <?= h($stroke) ?>
                     <?= $mod  ? '<span class="text-muted">' . h($mod)  . '</span>' : '' ?>
                     <?= $pace ? '<span class="badge text-bg-light border text-dark fw-normal">' . h($pace) . '</span>' : '' ?>

@@ -53,6 +53,27 @@ class DraftWorkoutTest extends AppTestCase
         $this->assertSame(['languages', 'instructions_language', 'shorthand'], array_keys($sent), 'only the shorthand is sent');
     }
 
+    public function testARepeatInsideARepeatIsKeptOnTheItem(): void
+    {
+        $item = fn(int $times, int $d, string $interval = '') => [
+            'repetitions' => $times, 'distance' => $d, 'stroke' => 'Free', 'modifier' => '—', 'pace' => '—',
+            'interval' => $interval, 'rest' => '', 'instructions' => '',
+        ];
+        $this->answer([
+            'warmup' => [],
+            'mainset' => [['repetitions' => 2, 'rest' => '', 'items' => [
+                $item(1, 150, '2:30'), $item(4, 25, '0:30'), $item(1, 50),
+            ]]],
+            'cooldown' => [],
+        ]);
+
+        $out = $this->task()->draft("2x:\n  150 @2:30\n  4x25 V-sprints @0:30\n  50 easy", self::LOCALES);
+
+        $items = $out['workout']['mainset'][0]['items'];
+        $this->assertSame([1, 4, 1], array_column($items, 'repetitions'));
+        $this->assertSame(['distance' => 600, 'intervals' => 540], $out['totals'], 'the 4x25 counted 8 times');
+    }
+
     public function testAStructureThatDoesNotAddUpIsRefusedAfterOneCorrection(): void
     {
         $this->answer($this->sections(8));
@@ -125,7 +146,7 @@ class DraftWorkoutTest extends AppTestCase
     private function sections(int $reps): array
     {
         $item = fn(int $d, string $pace = '—', string $interval = '') => [
-            'distance' => $d, 'stroke' => 'Free', 'modifier' => '—', 'pace' => $pace,
+            'repetitions' => 1, 'distance' => $d, 'stroke' => 'Free', 'modifier' => '—', 'pace' => $pace,
             'interval' => $interval, 'rest' => '', 'instructions' => '',
         ];
 

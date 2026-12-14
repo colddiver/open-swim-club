@@ -7,6 +7,7 @@
  * @var bool  $canEditWorkout
  * @var array<string|int, mixed>|string|null $workoutUrl    Add/Edit Workout, null when not allowed.
  * @var array<string|int, mixed>|null        $boardBuildUrl Build from the board photo, null when not offered.
+ * @var int|null $workoutDistance The workout's total in metres, null without a workout.
  * @var array<int, \App\Model\Entity\ContentPhoto> $photos
  * @var bool  $canAddPhotos
  * @var \App\Service\PracticeAccess $access
@@ -171,9 +172,10 @@ $strokeLabels = [
                     </dd>
                     <?php endif; ?>
 
-                    <?php if (!empty($practice->distance)): ?>
+                    <?php $shownDistance = $workoutDistance ?? ($practice->distance ?: null); ?>
+                    <?php if ($shownDistance): ?>
                     <dt class="col-5"><?= __('Distance') ?></dt>
-                    <dd class="col-7"><?= h($practice->distance) ?> m</dd>
+                    <dd class="col-7"><?= $this->Number->format($shownDistance) ?> m</dd>
                     <?php endif; ?>
                 </dl>
             </div>
@@ -263,6 +265,9 @@ $strokeLabels = [
         <div class="card mb-3">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Workout') ?></span>
+                <?php if ($workoutDistance): ?>
+                <span class="badge text-bg-primary ms-2"><?= __('Total {0} m', $this->Number->format($workoutDistance)) ?></span>
+                <?php endif; ?>
                 <?php if ($workoutUrl !== null): ?>
                 <?= $this->Html->link(
                     $workout

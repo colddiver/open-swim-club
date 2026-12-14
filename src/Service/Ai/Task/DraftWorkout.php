@@ -240,8 +240,11 @@ last answer failed the count for the reason given there: correct it.
 
 - `sections`: warmup, mainset and cooldown, each a list of series. A series is a number of
   repetitions of its items: "10x100 @1:40" is one series of 10 repetitions of one 100 item with an
-  interval of 1:40; "3x(4x50, 100)" is one series of 3 repetitions of four 50 items and a 100.
-  Where the shorthand nests deeper than that, repeat items rather than change the totals.
+  interval of 1:40. An item has its own `repetitions` too, 1 unless it is repeated on its own:
+  "3x(4x50 @0:50, 100)" is one series of 3 repetitions of two items, a 50 with repetitions 4 and
+  an interval of 0:50, then a 100 with repetitions 1. An item's interval and rest are for each of
+  its repetitions. Where the shorthand nests deeper than that, repeat items rather than change
+  the totals.
 - Distances in metres, intervals (the send-off after "@") and rests as "m:ss". A breakdown in
   brackets after a distance ("100 (25 kick/75 swim)") is one item of that distance, described in its
   instructions. Copy every distance, repetition and interval exactly: the result is checked

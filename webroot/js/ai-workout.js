@@ -18,7 +18,36 @@
         var button = panel.querySelector('.ai-workout-button');
         var status = panel.querySelector('.ai-workout-status');
         var clear = panel.querySelector('.ai-workout-clear');
+        var compare = panel.querySelector('.ai-workout-compare');
+        var textColumn = panel.querySelector('.ai-workout-text');
         var spinner = button.querySelector('.spinner-border');
+
+        // The chosen photograph, large, beside the shorthand: what was read is checked against it.
+        // It stays after a build, when the radio is cleared, because that is when it is needed.
+        function showPhoto(radio) {
+            var thumb = radio && radio.closest('label').querySelector('img');
+            if (!compare || !thumb) {
+                return;
+            }
+            var src = thumb.getAttribute('src');
+            compare.querySelector('.ai-workout-compare-image').src = src;
+            compare.querySelector('.ai-workout-compare-open').href = src;
+            compare.classList.remove('d-none');
+            textColumn.classList.add('col-lg-6');
+            fitText();
+        }
+
+        // The shorthand box grows to show every line, so nothing read is hidden behind a scrollbar.
+        function fitText() {
+            shorthand.style.height = 'auto';
+            shorthand.style.height = Math.max(shorthand.scrollHeight + 2, 120) + 'px';
+        }
+
+        shorthand.addEventListener('input', fitText);
+        panel.querySelectorAll('.ai-workout-photo').forEach(function (r) {
+            r.addEventListener('change', function () { showPhoto(r); });
+        });
+        showPhoto(panel.querySelector('.ai-workout-photo:checked'));
         var icon = button.querySelector('.bi');
 
         function photo() {
@@ -110,6 +139,7 @@
                         // The board was read but the workout did not add up: the reading is kept,
                         // to correct and build from the shorthand.
                         shorthand.value = d.shorthand;
+                        fitText();
                         panel.querySelectorAll('.ai-workout-photo').forEach(function (r) { r.checked = false; });
                     }
                     say((d && d.error) || t.failed, 'danger');
@@ -126,7 +156,19 @@
                 });
                 var done = t.done.replace('{0}', String(d.totals.distance));
                 if (photoId) {
+                    // Saving then offers to delete the photograph it was read from.
+                    var marker = form && form.querySelector('input[name="built_from_photo"]');
+                    if (form && !marker) {
+                        marker = document.createElement('input');
+                        marker.type = 'hidden';
+                        marker.name = 'built_from_photo';
+                        form.appendChild(marker);
+                    }
+                    if (marker) {
+                        marker.value = photoId;
+                    }
                     shorthand.value = d.shorthand;
+                    fitText();
                     panel.querySelectorAll('.ai-workout-photo').forEach(function (r) { r.checked = false; });
                     done += ' ' + t.read;
                 }
