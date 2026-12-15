@@ -430,6 +430,12 @@ function hostPkgFormat(text, value) { return text.replace('{0}', value); }
 
 function hostPkgStatus(icon, text) {
     var el = document.getElementById('host-package-status');
+    el.classList.remove('d-none');
+    // null: still reading, so the spinner.
+    if (icon === null) {
+        window.oscBusy.status(el, text);
+        return;
+    }
     el.textContent = '';
     var i = document.createElement('i');
     i.className = 'bi ' + icon + ' me-1';
@@ -528,7 +534,7 @@ function hostPkgReadAll(files) {
     if (!files.length) return;
     var notes = [];
     var read = {fields: null, doc: null};
-    hostPkgStatus('bi-hourglass-split', HOST_PKG_TEXT.reading);
+    hostPkgStatus(null, HOST_PKG_TEXT.reading);
     files.reduce(function (chain, file) {
         return chain.then(function () { return hostPkgRead(file, notes, read); });
     }, Promise.resolve()).then(function () {
@@ -726,6 +732,13 @@ var DOC_TEXT = {
 
 function docStatus(icon, text) {
     var el = document.getElementById('host-document-status');
+    el.classList.remove('d-none');
+    window.oscBusy.button(document.getElementById('pkg-read-doc'), icon === null);
+    // null: still reading, so the spinner, and the button waits with it.
+    if (icon === null) {
+        window.oscBusy.status(el, text);
+        return;
+    }
     el.textContent = '';
     var i = document.createElement('i');
     i.className = 'bi ' + icon + ' me-1';
@@ -747,7 +760,7 @@ function docNotes(lines) {
 
 function docRead(dir, file, fileFields) {
     if (!DOC_READS) return;
-    docStatus('bi-hourglass-split', DOC_TEXT.reading);
+    docStatus(null, DOC_TEXT.reading);
     docNotes([]);
     var fd = new FormData();
     fd.append('dir', dir);
@@ -761,6 +774,7 @@ function docRead(dir, file, fileFields) {
     })
     .then(function (data) {
         if (data.ai === 'off') {
+            window.oscBusy.button(document.getElementById('pkg-read-doc'), false);
             document.getElementById('host-document-status').classList.add('d-none');
             return;
         }

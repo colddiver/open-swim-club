@@ -25,7 +25,9 @@ final class EmailDraft extends DataTool
     {
         return 'Draft a group email to members: opens the email composer with the subject and message filled in, '
             . 'in each of the club\'s languages (' . implode(', ', self::locales()) . '). Write the message in '
-            . 'Markdown, warm and brief, as the club would. Returns a link. Nothing is sent: the person opens it, '
+            . 'Markdown, warm and brief, as the club would. It goes to everyone at once, so greet them all and '
+            . 'never use a {{user...}} token such as {{user.first_name}}: it cannot be filled. Returns a link. '
+            . 'Nothing is sent: the person opens it, '
             . 'chooses the recipients and a template, checks the wording, and sends it themselves.';
     }
 

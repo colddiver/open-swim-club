@@ -22,6 +22,11 @@ du membre ; `{{season.name}}` devient la saison. Chaque modèle énumère les je
 utiliser, car ils proviennent de ce dont le courriel *parle* : un courriel d'adhésion peut nommer le
 forfait, un courriel de boutique ne le peut pas.
 
+Les jetons de destinataire comme `{{user.first_name}}` ne fonctionnent que dans un courriel envoyé à
+une seule personne. Un courriel de groupe ou une infolettre part à tous à la fois : il ne peut pas
+les remplir, et l'envoi d'un courriel qui en contient un est refusé ; ses modèles saluent donc tout le
+monde.
+
 Un jeton que le site ne reconnaît pas ne déclenche aucun avertissement. Il arrive dans la boîte de
 réception du membre exactement tel que vous l'avez tapé — copiez-les donc depuis la liste plutôt que
 de mémoire.

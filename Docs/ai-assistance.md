@@ -268,7 +268,7 @@ The answer shows as a panel above the Send confirmation.
 decision: *Create the event*, *It is this one* (a candidate), or *Dismiss* with a reason. Dismissing
 is one click and always available, so nothing can stop an email from going; what cannot happen is
 an email about a missing event going out without anyone having looked. Everything else in the panel
-(dates found by code, meets, practice changes, events already linked) only informs. With AI off or
+(dates found by code, meets, practice changes, extra practices, events already linked) only informs. With AI off or
 unavailable there are no such decisions: the code-only check below cannot tell a party from a
 deadline, so it never asks for one.
 
@@ -281,7 +281,7 @@ event types, meets and the current season's dates, all by name. Not the recipien
 
 | Field | Note |
 |---|---|
-| `kind` | `club_event`, `meet`, `practice_change`, or nothing. A deadline ("register by January 5") or a season ending is not an activity |
+| `kind` | `club_event`, `meet`, `extra_practice`, `practice_change`, or nothing. A deadline ("register by January 5") or a season ending is not an activity; an added practice is an `extra_practice`, never a club event |
 | `name`, `description` | In each language the email is written in |
 | `date`, `start`, `end` | "Tomorrow" is resolved against the send date |
 | `place` | As written ("Riverside Park Lodge") |
@@ -296,7 +296,8 @@ on date, time and place. A value that fails is dropped, and a disagreement betwe
 shown as such.
 
 **Matching is done by code** (principle 7). For a `club_event`, the candidates are the club events
-on that date; for a `meet`, the meets whose dates cover it. The model does not decide that a
+on that date; for a `meet`, the meets whose dates cover it; for an `extra_practice`, the practices
+already on that date, one at the very times given counting as in the schedule. The model does not decide that a
 candidate is the same event; the person does.
 
 **The panel, per activity:**
@@ -332,8 +333,14 @@ candidate is the same event; the person does.
   already at those times is shown as such. A change the email describes for which no practice
   exists is reported ("no practice on Monday, December 21 to cancel"). These are offers, not
   decisions Send waits for.
-- **Dismiss**, with a reason: *not a club event*, *organized by someone else*, *I will create it
-  later*. The reason is kept (§5.4).
+- **Extra practices** ("extra practice Tuesday at CEPS, 6:30 to 8:00"): a practice at those times
+  on that day is shown as in the schedule. Otherwise the practices of the day are listed, each with
+  *It is this one*, and **Add the practice** opens the practice form in the modal
+  (`Admin/Season/PracticesController::add()`), filled with date, times, season, pool and practice
+  group, marked as off the regular schedule. Send does not wait for these: an undecided one stays on
+  the follow-up list (§5.4). The finding keeps the practice in `season_practice_id`.
+- **Dismiss**, with a reason: *not a club event* (*not an extra practice*), *organized by someone
+  else*, *I will create it later*. The reason is kept (§5.4).
 
 **The code-only check** runs when AI is off, and alongside it when it is on, since it costs nothing.
 Code finds explicit dates in the subject and bodies (month and weekday names in English and French)
@@ -738,7 +745,7 @@ describe. `audit_help` fails the gate on a topic missing a language.
 |---|---|---|
 | `ai_runs` | `task`, `category`, `connection`, `provider`, `model`, `user_id`, `record_source`, `record_id`, `input_tokens`, `output_tokens`, `latency_ms`, `outcome` (`ok`, `off`, `refused`, `error`), `error`, `created` | `created` is an instant: add it to `$instantColumns` in `config/bootstrap.php` |
 | `ai_glossary_terms` | translated `term`, `notes`, `created`, `modified` | Translate behaviour, EAV like every other table |
-| `ai_suggestions` | `task`, `subject_source`, `subject_id` (an email log, or a season), `kind` (`club_event`, `meet`, `practice_change`; `holiday`, `notice`), `payload` (JSON: the activity found, with quotes; or the closure's dates), `status` (`proposed`, `created`, `linked`, `dismissed`, `nothing_found`, `applied`), `reason`, `club_event_id`, `ai_run_id`, `decided_by`, `decided_at`, `created` | A finding and what a person did with it (§5.4, §7.3); `decided_at` and `created` are instants |
+| `ai_suggestions` | `task`, `subject_source`, `subject_id` (an email log, or a season), `kind` (`club_event`, `meet`, `extra_practice`, `practice_change`; `holiday`, `notice`), `payload` (JSON: the activity found, with quotes; or the closure's dates), `status` (`proposed`, `created`, `linked`, `dismissed`, `nothing_found`, `applied`), `reason`, `club_event_id`, `season_practice_id`, `ai_run_id`, `decided_by`, `decided_at`, `created` | A finding and what a person did with it (§5.4, §7.3); `decided_at` and `created` are instants |
 | `email_log_club_events` | `email_log_id`, `club_event_id`, `created` | Which events a campaign announced |
 | `ai_conversations` | `user_id`, `title` (the first question), `tokens`, `created`, `modified` | Only its owner reads it; deleted 90 days after `modified` (§9) |
 | `ai_messages` | `ai_conversation_id`, `role` (`user`, `assistant`, `tool`), `content` (JSON: the neutral message as sent), `ai_run_id`, `created` | Append-only; cascades with its conversation |

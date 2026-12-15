@@ -18,6 +18,10 @@ class AuditTrailTest extends AppTestCase
 {
     private const PREFIX = 'audit_probe_';
 
+    private const GROUP = 96291;
+    private const SEASON = 96292;
+    private const PRACTICE = 96293;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -134,6 +138,34 @@ class AuditTrailTest extends AppTestCase
         $this->assertSame([], $raised);
     }
 
+    /**
+     * A link table's key is two columns, recorded as JSON naming both. It once did not fit the
+     * column, and MariaDB refused every save into such a table: the season wizard's practice
+     * groups among them.
+     */
+    public function testARowWithATwoColumnKeyIsRecorded(): void
+    {
+        $conn = ConnectionManager::get('test');
+        $conn->insert('club_practice_groups', ['id' => self::GROUP, 'sort_order' => 1]);
+        $conn->insert('seasons', ['id' => self::SEASON, 'start_date' => '2026-01-01', 'end_date' => '2026-12-31']);
+        $conn->insert('season_practices', [
+            'id' => self::PRACTICE, 'season_id' => self::SEASON, 'date' => '2026-05-05',
+            'start_time' => '06:00:00', 'end_time' => '07:00:00', 'is_cancelled' => 0, 'is_not_regular_datetime' => 0,
+        ]);
+        $links = TableRegistry::getTableLocator()->get('ClubPracticeGroupsSeasonPractices');
+
+        $links->saveOrFail($links->newEntity(['club_practice_group_id' => self::GROUP, 'season_practice_id' => self::PRACTICE]));
+
+        $keys = $conn->execute(
+            "SELECT primary_key FROM audit_logs WHERE source = 'club_practice_groups_season_practices' AND primary_key LIKE ?",
+            ['%' . self::PRACTICE . '%'],
+        )->fetchAll('assoc');
+        $this->assertSame(
+            [['primary_key' => '{"club_practice_group_id":' . self::GROUP . ',"season_practice_id":' . self::PRACTICE . '}']],
+            $keys,
+        );
+    }
+
     public function testTheTrailDoesNotRecordItself(): void
     {
         $this->assertFalse(TableRegistry::getTableLocator()->get('AuditLogs')->hasBehavior('AuditLog'));
@@ -161,5 +193,13 @@ class AuditTrailTest extends AppTestCase
             $conn->execute("DELETE FROM audit_logs WHERE source = 'site_settings' AND primary_key = ?", [(string)$row['id']]);
         }
         $conn->execute("DELETE FROM site_settings WHERE setting_key LIKE '" . self::PREFIX . "%'");
+        $conn->execute(
+            "DELETE FROM audit_logs WHERE source IN ('club_practice_groups_season_practices', 'season_practices', 'seasons', 'club_practice_groups') AND primary_key LIKE ?",
+            ['%' . self::PRACTICE . '%'],
+        );
+        $conn->execute('DELETE FROM club_practice_groups_season_practices WHERE club_practice_group_id = ' . self::GROUP);
+        $conn->execute('DELETE FROM season_practices WHERE id = ' . self::PRACTICE);
+        $conn->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
+        $conn->execute('DELETE FROM club_practice_groups WHERE id = ' . self::GROUP);
     }
 }

@@ -10,7 +10,8 @@ use App\Service\Email\CampaignDates;
 use Cake\I18n\Date;
 
 /**
- * What a group email announces: the club events, meets and practice changes it is about
+ * What a group email announces: the club events, meets, extra practices and practice changes it is
+ * about
  * (Docs/ai-assistance.md, section 5.3).
  *
  * The model reads the subject and the text of each language's body, the day the email goes out,
@@ -37,7 +38,7 @@ final class CampaignEventExtraction
 {
     public const TASK = 'campaign_event_extraction';
 
-    public const KINDS = ['club_event', 'meet', 'practice_change'];
+    public const KINDS = ['club_event', 'meet', 'extra_practice', 'practice_change'];
 
     /** How far back a date may be: a reminder can follow an event announced as "last Sunday's". */
     private const DAYS_BEFORE = 7;
@@ -382,6 +383,9 @@ final class CampaignEventExtraction
             - "club_event": something members attend that the club organizes: a party, a social, a
               fundraiser, a clinic, a meeting, a team photo, an outing.
             - "meet": a swim competition.
+            - "extra_practice": a practice added to the regular schedule: an extra, added or make-up
+              practice, or a practice at an unusual day, time or pool that is not replacing one. It
+              is a practice, never a club event.
             - "practice_change": a regular practice cancelled, moved or retimed, or the pool closed
               for some days. "change" is "cancel" when practices do not happen, "time" when they
               happen at other times (then start and end are the new times).
@@ -404,7 +408,8 @@ final class CampaignEventExtraction
 
             cost is only a price to attend, as a number, with cost_quote; a gift or food to bring is
             not a cost and belongs in the description. event_type is one of the club's event types
-            by name, or null. practice_group is a practice group the email names, or null.
+            by name, or null. practice_group is a practice group the email names, or null (for a
+            practice change or an extra practice).
 
             Answer with JSON: {"activities": [...]}. An email that announces nothing gives
             {"activities": []}.

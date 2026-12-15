@@ -43,7 +43,8 @@ final class Surfaces
                 self::CAMPAIGN,
                 'An email the swim club sends to its members: a subject line, and the message. The '
                 . 'message is placed inside the club\'s email template, which already has the greeting '
-                . 'banner, the logo and the footer, so write only the message itself.',
+                . 'banner, the logo and the footer, so write only the message itself. It goes to everyone at '
+                . 'once, so it cannot name the person reading it: greet them all ("Hello everyone").',
                 [
                     'subject' => ['type' => 'text', 'maxlength' => 300, 'label' => 'Subject line'],
                     'body' => ['type' => 'rich', 'maxlength' => null, 'label' => 'Message'],
@@ -154,8 +155,10 @@ final class Surfaces
     }
 
     /**
-     * What a campaign's message can hold: the site's and the recipient's, the newsletter period's,
-     * and the club's own CMS tokens. Not {{body}}, which is where the message goes.
+     * What a campaign's message can hold: the site's, the newsletter period's, and the club's own
+     * CMS tokens. Not {{body}}, which is where the message goes, and not the recipient's
+     * ({{user.first_name}}): a campaign goes to everyone at once in BCC, so nothing can fill them,
+     * and the composer refuses to send one (EmailTokens::recipientTokensIn()).
      *
      * @return array<string, string>
      */
@@ -164,7 +167,7 @@ final class Surfaces
         $groups = EmailTokens::groups($this->locales);
         unset($groups['system']['body']);
 
-        return $groups['system'] + $groups['user'] + $groups['newsletter'] + $this->cmsTokens();
+        return $groups['system'] + $groups['newsletter'] + $this->cmsTokens();
     }
 
     /**

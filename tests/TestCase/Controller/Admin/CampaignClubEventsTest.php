@@ -162,7 +162,10 @@ class CampaignClubEventsTest extends AppTestCase
 
         $this->assertResponseOk();
         $this->assertSame(
-            ['dates' => [], 'ai' => 'off', 'activities' => [], 'checkIds' => []],
+            [
+                'dates' => [], 'ai' => 'off', 'activities' => [], 'checkIds' => [],
+                'recipientTokens' => [], 'recipientTokensMessage' => null,
+            ],
             json_decode((string)$this->_response->getBody(), true),
             'with no model connected, nothing is read but the dates',
         );

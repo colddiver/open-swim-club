@@ -26,6 +26,7 @@
     var confirmButton = document.getElementById('btn-confirm-send');
     var pending = {};
     var frameOpen = null;
+    var blocked = false;
 
     function el(tag, cls, text) {
         var node = document.createElement(tag);
@@ -76,7 +77,7 @@
 
     function refreshConfirm() {
         var waiting = Object.keys(pending).filter(function (k) { return pending[k]; }).length;
-        confirmButton.disabled = waiting > 0 || frameOpen !== null;
+        confirmButton.disabled = blocked || waiting > 0 || frameOpen !== null;
         var note = document.getElementById('campaign-check-waiting');
         if (note) {
             note.textContent = waiting > 0 ? (waiting === 1 ? t.waitingOne : t.waitingMany.replace('{0}', waiting)) : '';
@@ -117,25 +118,31 @@
                 made.push(formValue('campaign_check[' + a.id + '][club_event_id]', decision.eventId));
                 made.push(formValue('club_event_ids[]', decision.eventId));
             }
+            if (decision.practiceId) {
+                made.push(formValue('campaign_check[' + a.id + '][season_practice_id]', decision.practiceId));
+            }
             if (decision.reason) {
                 made.push(formValue('campaign_check[' + a.id + '][reason]', decision.reason));
             }
         }
         made.forEach(function (n) { n.classList.add('campaign-check-decision'); row.appendChild(n); });
-        pending[a.id] = !decision;
+        // An extra practice never holds the email back: the follow-up list keeps it.
+        pending[a.id] = !decision && a.kind === 'club_event';
         refreshConfirm();
     }
 
     function missingChoices(a, row) {
+        var practice = a.kind === 'extra_practice';
+        var reasons = practice ? config.practiceReasons : config.reasons;
         var area = el('div', 'campaign-check-missing mt-1');
-        area.appendChild(el('div', 'text-warning-emphasis', t.missing));
+        area.appendChild(el('div', 'text-warning-emphasis', practice ? t.practiceMissing : t.missing));
         var actions = el('div', 'd-flex flex-wrap align-items-center gap-2 mt-1');
-        var create = button('btn-primary', t.create, 'bi-calendar-plus');
+        var create = practice ? button('btn-primary', t.addPractice, 'bi-plus-lg') : button('btn-primary', t.create, 'bi-calendar-plus');
         var reason = el('select', 'form-select form-select-sm w-auto');
         reason.appendChild(el('option', '', t.dismissAs));
         reason.options[0].value = '';
-        Object.keys(config.reasons).forEach(function (key) {
-            var o = el('option', '', config.reasons[key]);
+        Object.keys(reasons).forEach(function (key) {
+            var o = el('option', '', reasons[key]);
             o.value = key;
             reason.appendChild(o);
         });
@@ -159,8 +166,9 @@
     function openForm(a, row, area) {
         var frame = el('iframe', 'w-100 border rounded mt-2');
         frame.style.height = '70vh';
-        frame.title = t.create;
-        frame.src = config.createUrl + '?suggestion=' + encodeURIComponent(a.id) + '&embed=1';
+        var practice = a.kind === 'extra_practice';
+        frame.title = practice ? t.addPractice : t.create;
+        frame.src = (practice ? config.practiceCreateUrl : config.createUrl) + '?suggestion=' + encodeURIComponent(a.id) + '&embed=1';
         area.appendChild(frame);
         area.querySelectorAll('button, select').forEach(function (n) { n.disabled = true; });
         frameOpen = { activity: a, row: row, area: area, frame: frame };
@@ -172,7 +180,7 @@
             return;
         }
         var open = frameOpen;
-        if (e.data.type === 'club-event-cancelled') {
+        if (e.data.type === 'club-event-cancelled' || e.data.type === 'practice-cancelled') {
             open.frame.remove();
             open.area.querySelectorAll('button, select').forEach(function (n) { n.disabled = false; });
             frameOpen = null;
@@ -186,8 +194,52 @@
             open.row.appendChild(done);
             decide(open.activity, open.row, { decision: 'created', eventId: e.data.id });
             addLinkOffer(open.row, e.data.page);
+        } else if (e.data.type === 'practice-created' && String(e.data.suggestion) === String(open.activity.id)) {
+            open.area.remove();
+            frameOpen = null;
+            var added = el('div', 'text-success mt-1');
+            added.appendChild(el('i', 'bi bi-check-circle me-1'));
+            added.appendChild(link(e.data.page, t.practiceAdded.replace('{0}', e.data.name), true));
+            open.row.appendChild(added);
+            decide(open.activity, open.row, { decision: 'created', practiceId: e.data.id });
         }
     });
+
+    // ── An extra practice ─────────────────────────────────────────────────────
+
+    function extraPractice(a, row) {
+        var same = a.inSchedule && a.practices.filter(function (p) { return p.id === a.inSchedule; })[0];
+        if (same) {
+            var ok = el('div', 'text-success');
+            ok.appendChild(el('i', 'bi bi-check-circle me-1'));
+            ok.appendChild(document.createTextNode(t.practiceInSchedule + ' '));
+            ok.appendChild(link(same.url, same.name, true));
+            row.appendChild(ok);
+            decide(a, row, { decision: 'linked', practiceId: same.id });
+            return;
+        }
+        if (a.practices.length) {
+            row.appendChild(el('div', 'mt-1', t.practicesThatDay));
+            a.practices.forEach(function (p) {
+                var line = el('div', 'd-flex flex-wrap align-items-center gap-2 py-1');
+                line.appendChild(link(p.url, p.name, true));
+                if (p.cancelled) {
+                    line.appendChild(el('span', 'text-body-secondary', t.alreadyCancelled));
+                }
+                var pick = button('btn-outline-primary', t.itIsThisOne);
+                pick.addEventListener('click', function () {
+                    row.querySelectorAll('.campaign-check-missing').forEach(function (n) { n.remove(); });
+                    row.querySelectorAll('.campaign-check-picked').forEach(function (n) { n.remove(); });
+                    var picked = el('div', 'text-success campaign-check-picked', t.practiceInSchedule + ' ' + p.name);
+                    row.appendChild(picked);
+                    decide(a, row, { decision: 'linked', practiceId: p.id });
+                });
+                line.appendChild(pick);
+                row.appendChild(line);
+            });
+        }
+        missingChoices(a, row);
+    }
 
     function clubEvent(a, row) {
         pending[a.id] = true;
@@ -325,7 +377,7 @@
     function activity(a) {
         var row = el('div', 'py-2 border-top');
         var head = el('div', 'fw-semibold');
-        head.appendChild(el('i', 'bi ' + ({ club_event: 'bi-calendar-event', meet: 'bi-trophy', practice_change: 'bi-water' }[a.kind]) + ' me-1'));
+        head.appendChild(el('i', 'bi ' + ({ club_event: 'bi-calendar-event', meet: 'bi-trophy', extra_practice: 'bi-water', practice_change: 'bi-water' }[a.kind]) + ' me-1'));
         head.appendChild(document.createTextNode(a.name));
         row.appendChild(head);
         var when = [a.when, a.place].filter(Boolean).join(' · ');
@@ -347,6 +399,8 @@
             clubEvent(a, row);
         } else if (a.kind === 'meet') {
             meet(a, row);
+        } else if (a.kind === 'extra_practice') {
+            extraPractice(a, row);
         } else {
             practices(a, row);
         }
@@ -410,6 +464,14 @@
         box.innerHTML = '';
         pending = {};
         frameOpen = null;
+        // A recipient token cannot be filled in an email that goes to everyone at once: it would
+        // reach every member as written, so the email is not sent until it is taken out.
+        blocked = !!data.recipientTokensMessage;
+        if (blocked) {
+            var stop = el('div', 'alert alert-danger py-2 mb-3', data.recipientTokensMessage);
+            stop.setAttribute('role', 'alert');
+            box.appendChild(stop);
+        }
         (data.checkIds || []).forEach(function (id) { formValue('campaign_check_ids[]', id); });
 
         var activities = data.activities || [];
@@ -454,9 +516,10 @@
 
     window.CampaignCheck = {
         run: function (body) {
-            box.textContent = t.checking;
+            window.oscBusy.status(box, t.checking);
             confirmButton.disabled = true;
             pending = {};
+            blocked = false;
             return fetch(config.checkUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': config.csrf },

@@ -110,6 +110,10 @@ codebase.
 - **Strings into JavaScript:** `json_encode(__('…'))`, never `h(__('…'))` into `textContent` —
   `h()` produces entities that `textContent` will not decode, and French is full of apostrophes.
   Emit whole sentences with `{0}` placeholders; never concatenate fragments.
+- **A press that waits on a model shows a spinner.** Call `oscBusy.button(button, true)` and
+  `oscBusy.status(line, text)` from `webroot/js/osc-busy.js` (every layout loads it), and give the
+  button back with `oscBusy.button(button, false)`. A link or submit button that leaves the page
+  needs only `data-osc-busy`. A line of text alone under the button reads as nothing happening.
 - **Card headers with a button:** `d-flex align-items-center` on the header, title in a `<span>`,
   `ms-auto` on the button. Not `float-end`, not `justify-content-between`.
 - **A dropdown past 50 options files a *Long list* feedback report.** The Feedback plugin reads

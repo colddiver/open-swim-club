@@ -21,6 +21,7 @@
     <?= $this->fetch('css') ?>
     <script src="<?= $this->Url->build('/js/bootstrap.bundle.min.js') ?>"></script>
     <script src="<?= $this->Url->build('/js/osc-html.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-html.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-html.js') : 0 ?>"></script>
+    <script src="<?= $this->Url->build('/js/osc-busy.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-busy.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-busy.js') : '' ?>"></script>
 </head>
 <body class="bg-body-tertiary">
 <main class="container-fluid py-3">

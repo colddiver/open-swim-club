@@ -58,7 +58,8 @@ ou *samedi prochain* ne peuvent pas être vérifiés, alors écrivez aussi la da
 
 Avec un modèle branché pour la lecture de documents (voir [L'assistance IA](/help/ai-assistance)), la
 vérification **lit aussi le courriel** et énumère, sous **Ce qu'annonce ce courriel**, les activités
-dont il parle : événements du club, compétitions, et entraînements annulés ou déplacés. Elle comprend
+dont il parle : événements du club, compétitions, entraînements supplémentaires, et entraînements
+annulés ou déplacés. Elle comprend
 *demain* et *ce dimanche*, et lit chaque langue du courriel séparément. Le courriel lui-même n'est
 pas modifié.
 
@@ -90,6 +91,15 @@ différente, le panneau l'indique en rouge : l'une des deux est fausse.
   cet entraînement exactement comme le fait le gestionnaire de saison : il paraît dans les
   changements d'entraînement de l'infolettre et dans l'horaire des membres. Rien ne change tant que
   vous n'appuyez pas sur le bouton, et rien de cela ne retient le courriel.
+- **Un entraînement supplémentaire** (*entraînement supplémentaire mardi au CEPS*). C'est un
+  entraînement, pas un événement du club. Si l'horaire contient un entraînement à ces heures ce
+  jour-là, il est indiqué comme étant à l'horaire. Sinon, les entraînements du jour sont affichés
+  avec **C'est celui-ci**, et **Ajouter l'entraînement** ouvre le formulaire d'entraînement dans le
+  panneau, rempli à partir du courriel : date, heures, saison, piscine et groupe d'entraînement,
+  marqué comme horaire irrégulier. Vérifiez, puis appuyez sur **Enregistrer l'entraînement**. Ou
+  écartez-le : *Pas un entraînement supplémentaire*, *Organisé par quelqu'un d'autre*, *Je
+  l'ajouterai plus tard*. Le courriel peut partir dans tous les cas ; un entraînement laissé sans
+  décision attend dans la liste ci-dessous.
 
 Les dates trouvées sans IA restent affichées, sous **Autres dates dans ce courriel**, pour les jours
 qu'aucune activité ne couvre.
@@ -103,16 +113,18 @@ sont conservées avec l'entrée du courriel dans le Journal des courriels.
 
 Un événement annoncé seulement par courriel, par un courriel envoyé avant la vérification, depuis
 ailleurs, ou mis de côté avec *Je le créerai plus tard*, est rattrapé ensuite. **Courriel → Annoncés
-mais absents du calendrier** liste chaque événement du club annoncé par un courriel envoyé et qui
-attend encore une décision. Les mêmes entrées apparaissent pour une saison dans l'onglet Événements
-du **Gestionnaire de saison**, et tant qu'il en reste, chaque page d'administration en indique le
-nombre.
+mais absents du calendrier** liste chaque événement du club et chaque entraînement supplémentaire
+annoncé par un courriel envoyé et qui attend encore une décision. Les événements du club
+apparaissent aussi pour une saison dans l'onglet Événements du **Gestionnaire de saison**, et tant
+qu'il en reste, chaque page d'administration en indique le nombre.
 
 Chaque entrée montre les mots dont elle a été tirée et le courriel qui l'a annoncée, avec les
 événements déjà prévus ce jour-là. **C'est celui-ci** lie le courriel à cet événement. **Créer
 l'événement** ouvre le formulaire de l'événement rempli à partir du courriel ; créez-le même après
 la date, pour que le club en garde la trace. Ou écartez-le en indiquant pourquoi. *Je le créerai
-plus tard* le garde dans la liste.
+plus tard* le garde dans la liste. Un entraînement supplémentaire propose plutôt **Ajouter
+l'entraînement**, avec les entraînements du jour et **C'est celui-ci** : ajoutez-le, même après la
+date, pour que les présences puissent être prises.
 
 Chaque courriel envoyé n'est lu qu'une fois. **Lire les courriels envoyés**, sur cet écran, en lit
 quelques-uns des six derniers mois, et `bin/cake campaign_event_scan` fait de même depuis une tâche

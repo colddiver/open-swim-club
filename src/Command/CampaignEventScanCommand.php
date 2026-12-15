@@ -56,7 +56,7 @@ class CampaignEventScanCommand extends Command
         }
         $result = (new CampaignCheck())->scan(Date::today()->subDays($days), $limit);
         $io->out(sprintf(
-            'Read %d sent email(s); %d club event(s) found; %d failed; %d left for the next run.',
+            'Read %d sent email(s); %d club event(s) or extra practice(s) found; %d failed; %d left for the next run.',
             $result['read'],
             $result['found'],
             $result['failed'],
@@ -65,7 +65,8 @@ class CampaignEventScanCommand extends Command
         $waiting = (new CampaignCheck())->countOutstanding();
         if ($waiting > 0) {
             $io->out(sprintf(
-                '%d announced club event(s) wait for a decision (Admin › Email › Announced events).',
+                '%d announced club event(s) or extra practice(s) wait for a decision '
+                . '(Admin › Email › Announced events).',
                 $waiting,
             ));
         }

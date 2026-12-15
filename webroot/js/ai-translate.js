@@ -66,8 +66,10 @@
 
     // ── The marker and the notice above Save ─────────────────────────────────
 
+    // A field's own space: the marker and the offers go at its foot. data-ai-holder marks it on a
+    // form that builds its own fields (the group email), as the draft panel reads it too.
     function column(el) {
-        return el.closest('[class*="col-"]') || el.parentNode;
+        return el.closest('[data-ai-holder]') || el.closest('[class*="col-"]') || el.parentNode;
     }
 
     function noticeFor(form) {
@@ -289,9 +291,9 @@
                 status.textContent = anySource ? t.nothingEmpty : t.nothingToTranslate;
                 return;
             }
-            button.disabled = true;
+            window.oscBusy.button(button, true);
             status.className = 'small text-body-secondary';
-            status.textContent = t.working;
+            window.oscBusy.status(status, t.working);
             var total = 0;
             // One language pair after another, so a failure stops before the next request.
             work.reduce(function (chain, step) {
@@ -304,7 +306,7 @@
                     ? format(t.filledMany, total) + ' ' + e.message
                     : e.message;
             }).then(function () {
-                button.disabled = false;
+                window.oscBusy.button(button, false);
             });
         });
 
@@ -340,14 +342,28 @@
                             && !window.confirm(format(t.confirmReplace, language(locale), language(from)))) {
                             return;
                         }
-                        one.disabled = true;
+                        window.oscBusy.button(one, true);
                         translate([{ field: n, source: row[from], target: target }], from, locale).catch(function (e) {
                             window.alert(e.message);
                         }).then(function () {
-                            one.disabled = false;
+                            window.oscBusy.button(one, false);
                         });
                     });
                 }
+
+                // The text a person starts editing from is what the other languages say, unless an
+                // offer from this language is still waiting: then the earlier text stays, so the
+                // offer carries both edits. A draft or a prefill that filled the field after the
+                // page loaded is the starting point too, not the empty field the page began with.
+                column(target).addEventListener('focusin', function () {
+                    var waiting = Object.keys(row).some(function (l) {
+                        var o = l !== locale && column(row[l]).querySelector('.ai-translate-update');
+                        return o && o.dataset.from === locale;
+                    });
+                    if (!waiting) {
+                        baseline.set(target, valueOf(target));
+                    }
+                });
 
                 // Section 4.2: an edit in any language offers to carry it into the others.
                 column(target).addEventListener('focusout', function () {
@@ -390,7 +406,7 @@
             col.appendChild(offer);
             offer.addEventListener('click', function () {
                 var d = describe(target);
-                offer.disabled = true;
+                window.oscBusy.button(offer, true);
                 post(config.updateUrl, {
                     from: changed,
                     to: locale,
@@ -415,7 +431,7 @@
                         baseline.set(source, valueOf(source));
                     }
                 }, function (e) {
-                    offer.disabled = false;
+                    window.oscBusy.button(offer, false);
                     window.alert(e.message);
                 });
             });

@@ -1,12 +1,12 @@
 <?php
 /**
- * Club events group emails announced that the calendar does not have, each with its decisions:
- * create it (the events screen's form, filled from the email), say which event it is, or dismiss
- * it. Shown on Admin › Email › Announced events and in the season manager's events tab.
+ * Club events and extra practices group emails announced that the calendar does not have, each
+ * with its decisions: create it (the events or practices form, filled from the email), say which
+ * one it is, or dismiss it. Shown on Admin › Email › Announced events, and the club events in the
+ * season manager's events tab.
  *
  * @var \App\View\AppView $this
  * @var list<array<string, mixed>> $announced As CampaignCheck::outstanding() returns them
- * @var array<string, string> $reasons
  * @var string $back Where each decision returns to
  */
 $back = $back ?? $this->request->getRequestTarget();
@@ -15,7 +15,11 @@ $back = $back ?? $this->request->getRequestTarget();
     <?php foreach ($announced as $a): ?>
     <li class="list-group-item" data-announced="<?= (int)$a['id'] ?>">
         <div class="d-flex align-items-center flex-wrap gap-2">
-            <span class="fw-semibold"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i><?= h($a['name']) ?></span>
+            <?php $isPractice = $a['kind'] === 'extra_practice'; ?>
+            <span class="fw-semibold"><i class="bi <?= $isPractice ? 'bi-water' : 'bi-calendar-event' ?> me-1" aria-hidden="true"></i><?= h($a['name']) ?></span>
+            <?php if ($isPractice): ?>
+            <span class="badge text-bg-info"><?= __('Extra practice') ?></span>
+            <?php endif; ?>
             <?php if ($a['later']): ?>
             <span class="badge text-bg-secondary"><?= __('Set aside for later') ?></span>
             <?php endif; ?>
@@ -38,7 +42,24 @@ $back = $back ?? $this->request->getRequestTarget();
         </div>
         <?php endif; ?>
 
-        <?php if (!empty($a['candidates'])): ?>
+        <?php if ($isPractice && !empty($a['practices'])): ?>
+        <div class="small mt-1"><?= __('On that day the schedule has these practices:') ?></div>
+        <?php foreach ($a['practices'] as $p): ?>
+        <div class="d-flex align-items-center gap-2 small">
+            <?= $this->Html->link($p['name'], $p['url']) ?>
+            <?php if ($p['cancelled']): ?>
+            <span class="text-body-secondary"><?= __('Cancelled') ?></span>
+            <?php endif; ?>
+            <?= $this->Form->postLink(
+                __('It is this one'),
+                ['prefix' => 'Admin/Email', 'controller' => 'AnnouncedEvents', 'action' => 'link', $a['id'], '?' => ['redirect' => $back]],
+                ['data' => ['season_practice_id' => $p['id']], 'class' => 'btn btn-sm btn-outline-primary'],
+            ) ?>
+        </div>
+        <?php endforeach; ?>
+        <?php endif; ?>
+
+        <?php if (!$isPractice && !empty($a['candidates'])): ?>
         <div class="small mt-1"><?= __('On that day the calendar has:') ?></div>
         <?php foreach ($a['candidates'] as $c): ?>
         <div class="d-flex align-items-center gap-2 small">
@@ -53,17 +74,25 @@ $back = $back ?? $this->request->getRequestTarget();
         <?php endif; ?>
 
         <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
+            <?php if ($isPractice): ?>
+            <?= $this->Html->link(
+                '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' . h(__('Add the practice')),
+                ['prefix' => 'Admin/Season', 'controller' => 'Practices', 'action' => 'add', '?' => ['suggestion' => $a['id'], 'redirect' => $back]],
+                ['class' => 'btn btn-sm btn-primary', 'escape' => false],
+            ) ?>
+            <?php else: ?>
             <?= $this->Html->link(
                 '<i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>' . h(__('Create the event')),
                 ['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'add', '?' => ['suggestion' => $a['id'], 'redirect' => $back]],
                 ['class' => 'btn btn-sm btn-primary', 'escape' => false],
             ) ?>
+            <?php endif; ?>
             <?= $this->Form->create(null, [
                 'url' => ['prefix' => 'Admin/Email', 'controller' => 'AnnouncedEvents', 'action' => 'dismiss', $a['id'], '?' => ['redirect' => $back]],
                 'class' => 'd-flex align-items-center gap-2',
             ]) ?>
             <?= $this->Form->control('reason', [
-                'options' => $reasons,
+                'options' => \App\Model\Table\AiSuggestionsTable::reasonOptions($a['kind']),
                 'empty' => __('Or dismiss it as…'),
                 'required' => true,
                 'label' => false,

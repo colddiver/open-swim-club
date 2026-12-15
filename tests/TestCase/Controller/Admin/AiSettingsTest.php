@@ -67,6 +67,27 @@ class AiSettingsTest extends AppTestCase
         $this->assertResponseContains('name="connections[1][key]"');
     }
 
+    /**
+     * Anthropic needs no endpoint, so its field is hidden; an OpenAI-compatible service, or an
+     * Anthropic connection that has one stored (a proxy), shows it.
+     */
+    #[WithoutErrorHandler]
+    public function testTheEndpointShowsOnlyWhereItIsUsed(): void
+    {
+        $this->setting('ai_connection_1_type', 'anthropic');
+        $this->setting('ai_connection_2_type', 'openai');
+        $this->setting('ai_connection_3_type', 'anthropic');
+        $this->setting('ai_connection_3_endpoint', 'https://proxy.example.invalid');
+
+        $this->signIn(self::SUPER);
+        $this->get('/admin/ai');
+        $this->assertResponseOk();
+        $this->assertResponseContains('<div data-ai-endpoint="1" class="d-none">');
+        $this->assertResponseContains('<div data-ai-endpoint="2">');
+        $this->assertResponseContains('<div data-ai-endpoint="3">');
+        $this->assertResponseContains('name="connections[1][endpoint]"', 'the hidden field still posts');
+    }
+
     #[WithoutErrorHandler]
     public function testAKeyIsStoredEncryptedAndKeptWhenLeftBlank(): void
     {

@@ -81,7 +81,7 @@ and the message body in every language at once. Leave the notes empty to have th
 already there improved: the usual case for a message started from an event's **Email about this
 event**, whose facts are right but whose sentences are plain.
 
-A draft may use only the tokens on the template's list, such as `{{user.first_name}}`. One that
+A draft may use only the tokens on the template's list, such as `{{site.name}}`. One that
 invents another is refused and nothing is filled, since a token nobody knows would reach members as
 it is written. Only your notes, the current subject and body, and the names of the tokens are sent:
 never the recipients or anybody's name. Each filled field is marked until you edit it; read it all,
@@ -116,8 +116,11 @@ The recipient groups are the useful part:
   goes.
 - **Preview the recipient count.** A count that surprises you means the filters are not what you
   think, and it is much easier to find out now.
-- **Send yourself a test.** A test to a registered user renders their real details and goes in their
-  language; a test to a bare address uses placeholder values.
+- **Send yourself a test.** A test to a registered user goes in their language.
+- **Greet everyone, not one person.** A group email goes out once, to every recipient at once, so a
+  recipient token such as `{{user.first_name}}` cannot be filled in for each of them: it would reach
+  every member as written. The test and Send both refuse an email that has one, and say which; write
+  *Hello everyone* instead.
 - **Check the period covers what you meant.** The most common newsletter mistake is a range that
   stops before the cancellations you were writing about.
 

@@ -30,7 +30,8 @@ use Locale;
  * With a model connected for reading documents, the model also lists the activities the email is
  * about, each value held to the words it came from (Task\CampaignEventExtraction). Code then
  * matches each activity to the calendar: the club events on its date, the meets covering it, the
- * practices it changes. Nothing is decided here; the panel asks the person.
+ * practices it changes, the practices already on the day of an extra one. Nothing is decided here;
+ * the panel asks the person.
  *
  * Each activity is recorded as a proposed finding (ai_suggestions) before the email has a log to
  * point at; record() attaches the log and the decisions when the email goes. An email the model
@@ -45,6 +46,12 @@ final class CampaignCheck
 
     /** At most this many practices are offered for one change: a longer list is a closure to handle by hand. */
     private const MAX_PRACTICES = 40;
+
+    /**
+     * The kinds a person creates from a finding, and so that wait on the follow-up list until
+     * someone does or says why not.
+     */
+    public const TO_CREATE = ['club_event', 'extra_practice'];
 
     /**
      * What the last call that failed answered, for the scan to report.
@@ -164,7 +171,7 @@ final class CampaignCheck
             }
             $out['read']++;
             foreach ($rows as $row) {
-                if ($row->kind === 'club_event') {
+                if (in_array($row->kind, self::TO_CREATE, true)) {
                     $out['found']++;
                 }
             }
@@ -242,17 +249,20 @@ final class CampaignCheck
     }
 
     /**
-     * The club events emails announced that are still waiting for a decision: not created, not
-     * linked, not dismissed for good ("I will create it later" keeps one waiting). Only those
-     * from emails that went; a check whose email was never sent announced nothing to anybody.
+     * The club events and extra practices emails announced that are still waiting for a decision:
+     * not created, not linked, not dismissed for good ("I will create it later" keeps one
+     * waiting). Only those from emails that went; a check whose email was never sent announced
+     * nothing to anybody.
      *
      * @param \Cake\I18n\Date|null $from Only those dated from this day…
      * @param \Cake\I18n\Date|null $to …to this one (a season)
+     * @param list<string> $kinds Only these kinds (TO_CREATE by default)
      * @return list<array<string, mixed>>
      */
-    public function outstanding(?Date $from = null, ?Date $to = null): array
+    public function outstanding(?Date $from = null, ?Date $to = null, array $kinds = self::TO_CREATE): array
     {
         $rows = $this->outstandingQuery()
+            ->where(['AiSuggestions.kind IN' => $kinds])
             ->contain(['EmailLogs'])
             ->orderBy(['AiSuggestions.created' => 'DESC'])
             ->limit(200)
@@ -284,7 +294,7 @@ final class CampaignCheck
         return $out;
     }
 
-    /** How many announced club events wait for a decision: the setup issue's count. */
+    /** How many announced club events and extra practices wait for a decision: the setup issue's count. */
     public function countOutstanding(): int
     {
         return $this->outstandingQuery()->count();
@@ -298,7 +308,7 @@ final class CampaignCheck
         return $this->fetchTable('AiSuggestions')->find()
             ->where([
                 'AiSuggestions.task' => CampaignEventExtraction::TASK,
-                'AiSuggestions.kind' => 'club_event',
+                'AiSuggestions.kind IN' => self::TO_CREATE,
                 'AiSuggestions.subject_id IS NOT' => null,
             ])
             ->where(fn($exp) => $exp->or([
@@ -308,8 +318,8 @@ final class CampaignCheck
     }
 
     /**
-     * Decide a finding from the follow-up list: it is this event, or it is dismissed. A finding
-     * decided already is left alone, unless it was set aside for later.
+     * Decide a finding from the follow-up list: it is this event or practice, or it is dismissed.
+     * A finding decided already is left alone, unless it was set aside for later.
      *
      * @return bool Whether it was decided
      */
@@ -359,6 +369,8 @@ final class CampaignCheck
         if ($activity['kind'] === 'club_event') {
             $day = $date?->format('Y-m-d');
             $out['candidates'] = $day !== null ? ($calendar->eventsOn([$day])[$day] ?? []) : [];
+        } elseif ($activity['kind'] === 'extra_practice') {
+            $out += $this->sameDayPractices($activity, $date);
         } elseif ($activity['kind'] === 'meet') {
             $out['meets'] = $date !== null ? array_map(
                 fn(array $m): array => ['id' => $m['id'], 'name' => $m['name'], 'url' => $m['url']],
@@ -381,7 +393,7 @@ final class CampaignCheck
      * touched: the ids come from the browser.
      *
      * @param list<int> $checkIds The ids the check returned
-     * @param array<mixed> $decisions id => {decision: linked|dismissed, club_event_id?, reason?}
+     * @param array<mixed> $decisions id => {decision: linked|dismissed, club_event_id?, season_practice_id?, reason?}
      * @return int How many findings were attached
      */
     public function record(int $logId, array $checkIds, array $decisions, ?string $userId): int
@@ -445,6 +457,79 @@ final class CampaignCheck
     }
 
     /**
+     * Record that a practice was added from a finding. Called by the practice form when it saves.
+     */
+    public function createdPractice(int $suggestionId, int $practiceId, ?string $userId): void
+    {
+        $suggestions = $this->fetchTable('AiSuggestions');
+        $row = $suggestions->find()
+            ->where([
+                'AiSuggestions.id' => $suggestionId,
+                'AiSuggestions.task' => CampaignEventExtraction::TASK,
+                'AiSuggestions.kind' => 'extra_practice',
+            ])
+            ->first();
+        $open = [AiSuggestionsTable::PROPOSED, AiSuggestionsTable::DISMISSED];
+        if (!$row instanceof AiSuggestion || !in_array($row->status, $open, true)) {
+            return;
+        }
+        $row->status = AiSuggestionsTable::CREATED;
+        $row->season_practice_id = $practiceId;
+        $row->reason = null;
+        $row->decided_by = $userId;
+        $row->decided_at = DateTime::now();
+        $suggestions->save($row);
+    }
+
+    /**
+     * What the practice form is filled with, from an extra practice an email announced: date,
+     * times, season and pool, marked as off the regular schedule, and the quotes.
+     *
+     * @return array{values: array<string, mixed>, quotes: array<string, list<string>>, place: string, group: string|null}|null
+     */
+    public function prefillPractice(int $suggestionId): ?array
+    {
+        $row = $this->fetchTable('AiSuggestions')->find()
+            ->where(['AiSuggestions.id' => $suggestionId, 'AiSuggestions.task' => CampaignEventExtraction::TASK])
+            ->first();
+        if (!$row instanceof AiSuggestion || ($row->payload['kind'] ?? null) !== 'extra_practice') {
+            return null;
+        }
+        $a = $row->payload;
+        $values = ['is_not_regular_datetime' => true];
+        foreach (['date' => 'date', 'start' => 'start_time', 'end' => 'end_time'] as $from => $to) {
+            if (($a[$from] ?? null) !== null) {
+                $values[$to] = $a[$from];
+            }
+        }
+        if (is_string($a['date'] ?? null)) {
+            $values['season_id'] = $this->fetchTable('Seasons')->find()
+                ->select(['id'])
+                ->where(['Seasons.start_date <=' => $a['date'], 'Seasons.end_date >=' => $a['date']])
+                ->orderBy(['Seasons.start_date' => 'DESC'])
+                ->first()?->get('id');
+        }
+        $places = (array)($a['places'] ?? []);
+        $place = (string)($places[I18n::getLocale()] ?? reset($places) ?: '');
+        if ($place !== '') {
+            // Any place: the practice form offers every one, not only those for club events.
+            $values['place_id'] = $this->byName('Places', $place);
+        }
+        $groupName = $a['practice_group'] ?? null;
+        $group = is_string($groupName) ? $this->byName('ClubPracticeGroups', $groupName) : null;
+        if ($group !== null) {
+            $values['club_practice_groups'] = ['_ids' => [$group]];
+        }
+
+        return [
+            'values' => array_filter($values, fn($v): bool => $v !== null),
+            'quotes' => (array)($a['quotes'] ?? []),
+            'place' => $place,
+            'group' => is_string($a['practice_group'] ?? null) ? $a['practice_group'] : null,
+        ];
+    }
+
+    /**
      * What the event form is filled with, from a finding: names and descriptions in every
      * language the email had, date, times, cost, event type and season, and the quotes.
      *
@@ -501,8 +586,15 @@ final class CampaignCheck
     {
         $what = $decision['decision'] ?? null;
         $eventId = (int)($decision['club_event_id'] ?? 0);
-        $exists = $eventId > 0 && $this->fetchTable('ClubEvents')->exists(['ClubEvents.id' => $eventId]);
-        if ($what === 'linked' && $exists) {
+        $practiceId = (int)($decision['season_practice_id'] ?? 0);
+        $practice = $row->kind === 'extra_practice';
+        $exists = $practice
+            ? $practiceId > 0 && $this->fetchTable('SeasonPractices')->exists(['SeasonPractices.id' => $practiceId])
+            : $eventId > 0 && $this->fetchTable('ClubEvents')->exists(['ClubEvents.id' => $eventId]);
+        if ($what === 'linked' && $exists && $practice) {
+            $row->status = AiSuggestionsTable::LINKED;
+            $row->season_practice_id = $practiceId;
+        } elseif ($what === 'linked' && $exists) {
             $row->status = AiSuggestionsTable::LINKED;
             $row->club_event_id = $eventId;
         } elseif ($what === 'dismissed' && in_array($decision['reason'] ?? null, AiSuggestionsTable::REASONS, true)) {
@@ -513,6 +605,51 @@ final class CampaignCheck
         }
         $row->decided_by = $userId;
         $row->decided_at = DateTime::now();
+    }
+
+    /**
+     * The practices already on the day of an extra one, so the person can say it is one of them;
+     * `inSchedule` is the one at the very times the email gives, when there is one.
+     *
+     * @param array<string, mixed> $activity
+     * @return array{practices: list<array<string, mixed>>, inSchedule: int|null}
+     */
+    private function sameDayPractices(array $activity, ?Date $date): array
+    {
+        $out = ['practices' => [], 'inSchedule' => null];
+        if ($date === null) {
+            return $out;
+        }
+        $query = $this->fetchTable('SeasonPractices')->find()
+            ->contain(['ClubPracticeGroups' => fn($q) => $q->find('translations')])
+            ->where(['SeasonPractices.date' => $date->format('Y-m-d')])
+            ->orderBy(['SeasonPractices.start_time' => 'ASC'])
+            ->limit(self::MAX_PRACTICES);
+        $at = is_string($activity['start'] ?? null) ? $activity['start'] . '-' . ($activity['end'] ?? '') : null;
+        foreach ($query->all() as $practice) {
+            if (!$practice instanceof SeasonPractice) {
+                continue;
+            }
+            $start = $practice->start_time->format('H:i');
+            $end = $practice->end_time->format('H:i');
+            $same = $at !== null && ($at === $start . '-' . $end || $at === $start . '-');
+            $groups = array_map(fn($g): string => (string)$g->name, $practice->club_practice_groups ?? []);
+            $out['practices'][] = [
+                'id' => $practice->id,
+                'name' => $this->times($start, $end) . ($groups !== [] ? ' · ' . implode(', ', $groups) : ''),
+                'time' => '',
+                'cancelled' => (bool)$practice->is_cancelled,
+                'url' => Router::url([
+                    'prefix' => 'Admin/Season', 'plugin' => false,
+                    'controller' => 'Practices', 'action' => 'view', $practice->id,
+                ]),
+            ];
+            if ($same && $out['inSchedule'] === null && !$practice->is_cancelled) {
+                $out['inSchedule'] = $practice->id;
+            }
+        }
+
+        return $out;
     }
 
     /**

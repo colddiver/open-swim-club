@@ -5,6 +5,9 @@ namespace App\Controller\Admin\Season;
 
 use App\Controller\AppController;
 use App\Model\Table\SeasonPracticesTable;
+use App\Service\Email\CampaignCheck;
+use Cake\Routing\Router;
+use IntlDateFormatter;
 
 /**
  * Practices Controller
@@ -126,6 +129,18 @@ class PracticesController extends AppController
     public function add()
     {
         $practice = $this->SeasonPractices->newEmptyEntity();
+        // Opened for an extra practice a group email announced: filled from what the email says,
+        // from the follow-up list or in the composer's modal (Docs/ai-assistance.md, section 5.3).
+        $suggestionId = (int)$this->request->getQuery('suggestion');
+        $embedded = $this->request->getQuery('embed') === '1';
+        if ($embedded) {
+            $this->viewBuilder()->setLayout('embedded');
+        }
+        $fromEmail = $suggestionId > 0 ? (new CampaignCheck())->prefillPractice($suggestionId) : null;
+        if ($fromEmail !== null && !$this->request->is('post')) {
+            $practice = $this->SeasonPractices->patchEntity($practice, $fromEmail['values'], ['validate' => false]);
+        }
+        $this->set('fromEmail', $fromEmail);
         if ($this->request->is('post')) {
             $practice = $this->SeasonPractices->patchEntity($practice, $this->request->getData());
 
@@ -137,6 +152,22 @@ class PracticesController extends AppController
             $practice->modified_by = $user_id;
 
             if ($this->SeasonPractices->save($practice)) {
+                if ($fromEmail !== null) {
+                    $decidedBy = $user_id ? (string)$user_id : null;
+                    (new CampaignCheck())->createdPractice($suggestionId, $practice->id, $decidedBy);
+                }
+                if ($embedded) {
+                    // The composer's modal closes on this.
+                    $this->set('created', [
+                        'id' => $practice->id,
+                        'name' => $practice->date->i18nFormat(IntlDateFormatter::FULL)
+                            . ' · ' . $practice->start_time->i18nFormat(IntlDateFormatter::SHORT),
+                        'page' => Router::url(['action' => 'view', $practice->id], true),
+                        'suggestion' => $suggestionId,
+                    ]);
+
+                    return $this->render('embedded_saved');
+                }
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
@@ -151,6 +182,8 @@ class PracticesController extends AppController
         $placesWithLanes = $this->SeasonPractices->Places->unhydratedFind()->select(['id', 'lanes'])->all();
         $coaches     = $this->SeasonPractices->ClubCoaches->find('list', limit: 200);
         $memberships = $this->SeasonPractices->SeasonMemberships->find('list', limit: 200);
+        $practiceGroups = $this->SeasonPractices->ClubPracticeGroups->find('translations')
+            ->all()->combine('id', fn($g) => $g->name)->toArray();
 
         // Workout picker: type-filter list + rich rows (id, type, distance, description).
         $workoutTypes = $this->SeasonPractices->ClubWorkouts->ClubWorkoutTypes->find('translations')
@@ -170,7 +203,17 @@ class PracticesController extends AppController
                     strip_tags(html_entity_decode((string)($w->description ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')))),
             ])->toList();
 
-        $this->set(compact('practice', 'seasons', 'places', 'placesWithLanes', 'workoutTypes', 'workoutRows', 'coaches', 'memberships'));
+        $this->set(compact(
+            'practice',
+            'seasons',
+            'places',
+            'placesWithLanes',
+            'workoutTypes',
+            'workoutRows',
+            'coaches',
+            'memberships',
+            'practiceGroups',
+        ));
     }
 
     /**

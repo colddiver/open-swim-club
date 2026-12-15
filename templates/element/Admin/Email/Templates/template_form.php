@@ -194,6 +194,7 @@ $newsletterTokens = $tokenGroups['newsletter'];
                         </h2>
                         <div id="tok-user" class="accordion-collapse collapse" data-bs-parent="#token-accordion">
                             <div class="accordion-body p-2">
+                                <p class="small text-muted mb-2"><?= __('Only for emails sent to one person. A group email or newsletter goes to everyone at once, so it cannot use these, and Send refuses one that does.') ?></p>
                                 <?php foreach ($userTokens as $key => $desc): ?>
                                 <div class="d-flex justify-content-between align-items-start mb-1">
                                     <code class="token-copy small" role="button" data-token="{{<?= h($key) ?>}}">{{<?= h($key) ?>}}</code>

@@ -61,10 +61,14 @@
         }
 
         function busy(on) {
-            button.disabled = on;
+            window.oscBusy.button(button, on);
             input.disabled = on;
             status.classList.toggle('d-none', !on);
-            status.textContent = on ? config.text.thinking : '';
+            if (on) {
+                window.oscBusy.status(status, config.text.thinking);
+            } else {
+                status.textContent = '';
+            }
         }
 
         form.addEventListener('submit', function (e) {

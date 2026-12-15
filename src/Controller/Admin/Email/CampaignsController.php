@@ -13,6 +13,7 @@ use App\Service\Ai\Assistant\Prepare\EmailDraft;
 use App\Service\Email\CampaignCheck;
 use App\Service\Email\CampaignEvents;
 use App\Service\Email\EmailHtml;
+use App\Service\Email\EmailTokens;
 use App\Service\Email\RecipientGroups;
 use App\Service\RequestThrottle;
 use App\Service\Season\PracticeChanges;
@@ -134,6 +135,12 @@ class CampaignsController extends AppController
             $result = (new CampaignCheck())->check($email, Date::today(), $userId);
         }
 
+        // Tokens that would reach every member as written: the panel refuses to send with them.
+        $result['recipientTokens'] = $this->_recipientTokens($data, $this->_templateFor($data));
+        $result['recipientTokensMessage'] = $result['recipientTokens'] === []
+            ? null
+            : EmailTokens::recipientTokensMessage($result['recipientTokens']);
+
         return $this->response->withType('application/json')
             ->withStringBody((string)json_encode($result, JSON_UNESCAPED_UNICODE));
     }
@@ -233,6 +240,19 @@ class CampaignsController extends AppController
         $testSubject = '[TEST] ' . trim((string)$rawSubject);
 
         $bodyContent = $this->_mergeBodyContent($data);
+
+        // A test would fill a recipient token, and so hide that the real send cannot.
+        $recipientTokens = $this->_recipientTokens($data, $template);
+        if ($recipientTokens !== []) {
+            $this->response = $this->response->withStringBody(
+                (string)json_encode([
+                    'success' => false,
+                    'message' => EmailTokens::recipientTokensMessage($recipientTokens),
+                ]),
+            );
+
+            return;
+        }
 
         $embedded = $this->_embeddedImageError($template, $bodyContent);
         if ($embedded !== null) {
@@ -372,6 +392,53 @@ class CampaignsController extends AppController
     // ── Private helpers ────────────────────────────────────────────────────────
 
     /**
+     * The chosen template, with its translations, or null.
+     *
+     * @param array<string, mixed> $data The posted form.
+     */
+    private function _templateFor(array $data): ?EmailTemplate
+    {
+        $id = (int)($data['email_template_id'] ?? 0);
+        if ($id <= 0) {
+            return null;
+        }
+        $template = $this->fetchTable('EmailTemplates')->find('translations')
+            ->where(['EmailTemplates.id' => $id])
+            ->first();
+
+        return $template instanceof EmailTemplate ? $template : null;
+    }
+
+    /**
+     * The recipient tokens in what a group send would deliver: the subjects, the message (or the
+     * template's own text where none was written) and the template's shell. A group email goes
+     * out once, in BCC, so none of them can be filled (EmailTokens::recipientTokensIn()).
+     *
+     * @param array<string, mixed> $data The posted form.
+     * @return list<string>
+     */
+    private function _recipientTokens(array $data, ?EmailTemplate $template): array
+    {
+        $subjects = array_filter((array)($data['subject_override'] ?? []), 'is_string');
+        $texts = array_values($subjects);
+        $body = $this->_mergeBodyContent($data);
+        $texts[] = $body;
+        if ($template !== null) {
+            $texts[] = (string)$template->body_html;
+            foreach ((array)Configure::read('App.configuredLocales', ['en']) as $locale) {
+                if (trim(implode('', $subjects)) === '') {
+                    $texts[] = $template->subjectForLocale((string)$locale);
+                }
+                if ($body === '') {
+                    $texts[] = $template->defaultBodyForLocale((string)$locale);
+                }
+            }
+        }
+
+        return EmailTokens::recipientTokensIn(...$texts);
+    }
+
+    /**
      * @param iterable<\App\Model\Entity\EmailTemplate> $templates The active group and newsletter templates.
      * @return \Cake\Http\Response|null
      */
@@ -402,6 +469,14 @@ class CampaignsController extends AppController
 
         if (!$template instanceof EmailTemplate) {
             $this->Flash->error(__('Please select a valid email template.'));
+
+            return $this->redirect(['action' => 'add']);
+        }
+
+        // The check before sending refuses these; this is for a send that skipped it.
+        $recipientTokens = $this->_recipientTokens($data, $template);
+        if ($recipientTokens !== []) {
+            $this->Flash->error(EmailTokens::recipientTokensMessage($recipientTokens));
 
             return $this->redirect(['action' => 'add']);
         }

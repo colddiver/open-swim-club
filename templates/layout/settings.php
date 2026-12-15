@@ -24,6 +24,7 @@
     <script src="<?= $this->Url->build('/pickr/pickr.min.js') ?>"></script>
     <?php // escHtml(), shared: see webroot/js/osc-html.js for why it is here and not in each page. ?>
     <script src="<?= $this->Url->build('/js/osc-html.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-html.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-html.js') : 0 ?>"></script>
+    <script src="<?= $this->Url->build('/js/osc-busy.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-busy.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-busy.js') : '' ?>"></script>
 </head>
 <?php
 $roleOverride = $this->request->getSession()->read(\App\Middleware\RoleImpersonationMiddleware::SESSION_KEY);

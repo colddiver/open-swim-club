@@ -143,8 +143,9 @@
                 return;
             }
 
-            button.disabled = true;
-            say(t.working);
+            window.oscBusy.button(button, true);
+            window.oscBusy.status(status, t.working);
+            status.className = 'ai-draft-status small mt-2 text-body-secondary';
             fetch(config.url, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -182,7 +183,7 @@
                 });
                 say(count === 1 ? t.doneOne : t.done.replace('{0}', String(count)), 'success');
             }).finally(function () {
-                button.disabled = false;
+                window.oscBusy.button(button, false);
             });
         });
     });

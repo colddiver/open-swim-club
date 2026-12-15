@@ -6,7 +6,6 @@
  * @var array $eventTypes   id => name
  * @var array $places       id => name
  * @var list<array<string, mixed>> $announced Club events emails announced for this season, not in the calendar
- * @var array<string, string> $reasons
  */
 $this->assign('title', __('Events') . ' — ' . hd($season->name));
 $today = date('Y-m-d');
@@ -88,7 +87,7 @@ $backToManager = '/admin/season/season-manager/events/' . $season->id;
             </div>
             <div class="card-body">
                 <p class="small text-body-secondary"><?= __('Group emails announced these club events for this season, and the calendar does not have them.') ?></p>
-                <?= $this->element('announced_events', ['announced' => $announced, 'reasons' => $reasons, 'back' => $backToManager]) ?>
+                <?= $this->element('announced_events', ['announced' => $announced, 'back' => $backToManager]) ?>
             </div>
         </div>
         <?php endif; ?>

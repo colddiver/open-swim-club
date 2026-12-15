@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Email;
 
 use App\Controller\AppController;
-use App\Model\Table\AiSuggestionsTable;
 use App\Service\Ai\AiSettings;
 use App\Service\Email\CampaignCheck;
 use App\Service\RequestThrottle;
@@ -12,7 +11,7 @@ use Cake\Http\Response;
 use Cake\I18n\Date;
 
 /**
- * Club events that group emails announced and the calendar does not have (Docs/ai-assistance.md,
+ * Club events and extra practices that group emails announced and the calendar does not have (Docs/ai-assistance.md,
  * section 5.4): the follow-up list, its decisions, and the scan of sent campaigns that fills it.
  *
  * The same list shows in the season manager's events tab, for that season's dates, and the admin
@@ -31,24 +30,29 @@ class AnnouncedEventsController extends AppController
     {
         $check = new CampaignCheck();
         $this->set('announced', $check->outstanding());
-        $this->set('reasons', AiSuggestionsTable::reasonOptions());
         $this->set('canScan', AiSettings::load()->isEnabled('extraction'));
         $this->set('unread', count($check->unread(Date::today()->subDays(self::SCAN_DAYS))));
     }
 
     /**
-     * It is this event: an event already in the calendar.
+     * It is this event, or this practice: one already in the calendar.
      */
     public function link(int $id): ?Response
     {
         $this->request->allowMethod('post');
+        $practiceId = (int)$this->request->getData('season_practice_id');
         $ok = (new CampaignCheck())->decideLater($id, [
             'decision' => 'linked',
             'club_event_id' => (int)$this->request->getData('club_event_id'),
+            'season_practice_id' => $practiceId,
         ], $this->userId());
-        $ok
-            ? $this->Flash->success(__('Linked. The event shows the email that announced it.'))
-            : $this->Flash->error(__('That could not be recorded. It may have been decided already.'));
+        if (!$ok) {
+            $this->Flash->error(__('That could not be recorded. It may have been decided already.'));
+        } elseif ($practiceId > 0) {
+            $this->Flash->success(__('Recorded: the email announced that practice.'));
+        } else {
+            $this->Flash->success(__('Linked. The event shows the email that announced it.'));
+        }
 
         return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
@@ -85,12 +89,8 @@ class AnnouncedEventsController extends AppController
             );
         } else {
             $result = (new CampaignCheck())->scan(Date::today()->subDays(self::SCAN_DAYS), self::SCAN_BATCH, $userId);
-            $message = __(
-                '{0} sent email(s) read; {1} club event(s) found that may need creating. {2} left to read.',
-                $result['read'],
-                $result['found'],
-                $result['left'],
-            );
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $message = __('{0} sent email(s) read; {1} club event(s) or extra practice(s) found that may need creating. {2} left to read.', $result['read'], $result['found'], $result['left']);
             if ($result['failed'] > 0) {
                 $retry = __('The model did not answer for {0}; they will be read next time.', $result['failed']);
                 $message .= ' ' . $retry;

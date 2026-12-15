@@ -52,6 +52,7 @@ $pageTitle = trim($this->fetch('title'));
 
     <?= $this->fetch('meta') ?>
     <?= $this->fetch('css') ?>
+    <script src="<?= $this->Url->build('/js/osc-busy.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-busy.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-busy.js') : '' ?>"></script>
 </head>
 <body<?= $isImpersonating ?? false ? ' style="padding-top:46px"' : '' ?><?= $this->element('session_timeout_attrs') ?>>
 

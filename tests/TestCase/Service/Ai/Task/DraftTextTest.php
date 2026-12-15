@@ -85,6 +85,10 @@ class DraftTextTest extends AppTestCase
         $this->task()->draft($this->surface(Surfaces::NEWS), 'notes', [], self::LOCALES);
     }
 
+    /**
+     * A group email goes to everyone at once, so a recipient token is not offered and a draft that
+     * uses one is refused like any token nobody knows.
+     */
     public function testATokenNotOfferedIsRefused(): void
     {
         $this->answer([
@@ -93,22 +97,23 @@ class DraftTextTest extends AppTestCase
         ]);
 
         $this->expectException(AiRefusedException::class);
-        $this->expectExceptionMessage('en.body: unknown token user.balance');
+        $this->expectExceptionMessage('en.subject: unknown token user.first_name');
         $this->task()->draft($this->surface(Surfaces::CAMPAIGN), 'fees are due', [], self::LOCALES);
     }
 
     public function testTheTokensOnOfferAreSentAndUsable(): void
     {
         $this->answer([
-            'en' => ['subject' => 'Hello {{user.first_name}}', 'body' => '<p>See {{site.url}}.</p>'],
-            'fr' => ['subject' => 'Bonjour {{ user.first_name }}', 'body' => '<p>Voir {{site.url}}.</p>'],
+            'en' => ['subject' => 'News from {{site.name}}', 'body' => '<p>See {{site.url}}.</p>'],
+            'fr' => ['subject' => 'Nouvelles de {{ site.name }}', 'body' => '<p>Voir {{site.url}}.</p>'],
         ]);
 
         $out = $this->task()->draft($this->surface(Surfaces::CAMPAIGN), 'fees are due', [], self::LOCALES);
 
-        $this->assertSame('Bonjour {{ user.first_name }}', $out['fr']['subject']);
+        $this->assertSame('Nouvelles de {{ site.name }}', $out['fr']['subject']);
         $sent = json_decode(FixtureProvider::$received[0]->prompt, true);
-        $this->assertArrayHasKey('user.first_name', $sent['tokens']);
+        $this->assertArrayHasKey('site.name', $sent['tokens']);
+        $this->assertArrayNotHasKey('user.first_name', $sent['tokens'], 'a group email goes to everyone at once');
         $this->assertArrayNotHasKey('body', $sent['tokens'], 'the message is what fills {{body}}');
         $this->assertArrayNotHasKey('meet.name', $sent['tokens'], 'a campaign is about no meet');
     }

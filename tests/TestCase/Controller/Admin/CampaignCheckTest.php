@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Controller\Admin;
 use App\Model\Table\AiSuggestionsTable;
 use App\Service\Ai\Provider\FixtureProvider;
 use App\Service\Ai\Task\CampaignEventExtraction;
+use App\Service\Email\EmailTokens;
 use App\Test\TestCase\AppTestCase;
 use Cake\Cache\Cache;
 use Cake\Datasource\ConnectionManager;
@@ -130,6 +131,90 @@ class CampaignCheckTest extends AppTestCase
             $this->assertNull($row->subject_id, 'no email log yet');
             $this->assertNotNull($row->ai_run_id);
         }
+    }
+
+    /**
+     * The group email offers AI translation like any form with languages: an edit in English can
+     * be carried into French, and an empty language filled. Without translation on, nothing.
+     */
+    public function testTheEmailOffersTranslationBetweenItsLanguages(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('site_settings', ['setting_key' => 'ai_category_translation', 'setting_value' => '{"connection":1}']);
+
+        $this->signIn();
+        $this->get('/admin/email/campaigns/add');
+        $this->assertResponseOk();
+        $this->assertResponseContains('id="ai-translate-config"');
+        $this->assertResponseContains('<div id="body-fields" data-ai-row>');
+        $this->assertResponseContains('data-ai-field="body" data-ai-locale="fr" data-ai-type="rich"');
+        $this->assertResponseContains('data-ai-field="subject" data-ai-locale="fr" data-ai-type="text"');
+        $this->assertResponseContains('data-ai-translate-one="body-content-fr"');
+
+        $c->execute("DELETE FROM site_settings WHERE setting_key = 'ai_category_translation'");
+        $this->get('/admin/email/campaigns/add');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('ai-translate-config');
+        $this->assertResponseNotContains('data-ai-row');
+    }
+
+    /**
+     * A group email goes to everyone at once in BCC, so {{user.first_name}} cannot be filled for
+     * each person and would reach every member as written. The check before sending names it,
+     * the send refuses it, and so does the test, which would otherwise fill it and hide it.
+     */
+    public function testARecipientTokenIsRefusedBeforeAnythingGoes(): void
+    {
+        ConnectionManager::get('test')->execute("DELETE FROM site_settings WHERE setting_key = 'ai_category_extraction'");
+        $email = [
+            'email_template_id' => self::TEMPLATE,
+            'subject_override' => ['en' => 'News', 'fr' => ''],
+            'body_content_en' => '<p>Hi {{user.first_name}},</p><p>The pool is closed.</p>',
+            'body_content_fr' => '<p>Bonjour {{ user.first_name }},</p>',
+        ];
+
+        $this->signIn();
+        $this->enableCsrfToken();
+        $this->post('/admin/email/campaigns/check-calendar', $email);
+        $data = json_decode((string)$this->_response->getBody(), true);
+        $this->assertSame(['{{user.first_name}}', '{{ user.first_name }}'], $data['recipientTokens']);
+        $this->assertStringContainsString('{{user.first_name}}', (string)$data['recipientTokensMessage']);
+
+        $this->post('/admin/email/campaigns/send-test', $email + ['test_email' => 'me@example.invalid']);
+        $test = json_decode((string)$this->_response->getBody(), true);
+        $this->assertFalse($test['success']);
+        $this->assertStringContainsString('{{user.first_name}}', $test['message']);
+
+        $this->post('/admin/email/campaigns/add', $email + [
+            'recipient_groups' => ['season_members'],
+            'recipient_filter' => ['season_id' => self::SEASON],
+        ]);
+        $this->assertRedirect('/admin/email/campaigns/add');
+        $this->assertFlashMessageAt(0, EmailTokens::recipientTokensMessage(['{{user.first_name}}', '{{ user.first_name }}']));
+        $this->assertNoMailSent();
+    }
+
+    /** The template's own text counts when the message is left empty; an email without one passes. */
+    public function testTheTemplatesOwnTextIsCheckedWhenNoMessageIsWritten(): void
+    {
+        ConnectionManager::get('test')->execute("DELETE FROM site_settings WHERE setting_key = 'ai_category_extraction'");
+        ConnectionManager::get('test')->insert('content_translations', [
+            'locale' => 'en', 'model' => 'EmailTemplates', 'foreign_key' => self::TEMPLATE,
+            'field' => 'default_body', 'content' => '<p>Hello {{user.first_name}},</p>',
+        ]);
+        $this->signIn();
+        $this->enableCsrfToken();
+
+        $this->post('/admin/email/campaigns/check-calendar', ['email_template_id' => self::TEMPLATE, 'body_content_en' => '']);
+        $this->assertSame(['{{user.first_name}}'], json_decode((string)$this->_response->getBody(), true)['recipientTokens']);
+
+        $this->post('/admin/email/campaigns/check-calendar', [
+            'email_template_id' => self::TEMPLATE,
+            'body_content_en' => '<p>Hello everyone, {{site.name}} news.</p>',
+        ]);
+        $data = json_decode((string)$this->_response->getBody(), true);
+        $this->assertSame([], $data['recipientTokens']);
+        $this->assertNull($data['recipientTokensMessage']);
     }
 
     public function testWithoutAModelOnlyTheDatesAreChecked(): void
@@ -332,6 +417,7 @@ class CampaignCheckTest extends AppTestCase
         $c->execute("DELETE FROM ai_runs WHERE task = '" . CampaignEventExtraction::TASK . "'");
         $c->execute('DELETE FROM email_logs WHERE email_template_id = ' . self::TEMPLATE);
         $c->execute('DELETE FROM email_templates WHERE id = ' . self::TEMPLATE);
+        $c->execute("DELETE FROM content_translations WHERE model = 'EmailTemplates' AND foreign_key = " . self::TEMPLATE);
         $c->execute("DELETE FROM club_practice_groups_season_practices WHERE season_practice_id IN ($practices)");
         $c->execute("DELETE FROM season_practices WHERE id IN ($practices)");
         $c->execute("DELETE FROM content_translations WHERE model = 'ClubPracticeGroups' AND foreign_key = " . self::GROUP);
@@ -343,6 +429,6 @@ class CampaignCheckTest extends AppTestCase
         $c->execute("DELETE FROM season_memberships WHERE user_id IN ($users)");
         $c->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
         $c->execute("DELETE FROM users WHERE id IN ($users)");
-        $c->execute("DELETE FROM site_settings WHERE setting_key IN ('full_base_url', 'locales', 'ai_connection_1_type', 'ai_connection_1_model', 'ai_category_extraction')");
+        $c->execute("DELETE FROM site_settings WHERE setting_key IN ('full_base_url', 'locales', 'ai_connection_1_type', 'ai_connection_1_model', 'ai_category_extraction', 'ai_category_translation')");
     }
 }

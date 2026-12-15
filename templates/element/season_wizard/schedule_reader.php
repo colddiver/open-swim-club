@@ -105,9 +105,9 @@ document.querySelectorAll('[data-schedule-action]').forEach(function (btn) {
         fd.append('text', document.getElementById('schedule-text').value);
         var file = document.getElementById('schedule-file').files[0];
         if (file) fd.append('file', file);
-        btn.disabled = true;
+        window.oscBusy.button(btn, true);
         status.className = 'small text-muted';
-        status.textContent = <?= json_encode(__('A model is reading the schedule. This can take a minute.')) ?>;
+        window.oscBusy.status(status, <?= json_encode(__('A model is reading the schedule. This can take a minute.')) ?>);
         fetch(<?= json_encode($this->Url->build('/admin/season/seasons/wizard-read-schedule')) ?>, {
             method: 'POST', body: fd, headers: {'Accept': 'application/json'}
         }).then(function (r) { return r.json(); }).then(function (data) {
@@ -119,11 +119,11 @@ document.querySelectorAll('[data-schedule-action]').forEach(function (btn) {
                 form.requestSubmit();
                 return;
             }
-            btn.disabled = false;
+            window.oscBusy.button(btn, false);
             status.className = 'small text-danger';
             status.textContent = data.error || <?= json_encode(__('The schedule was not read.')) ?>;
         }).catch(function () {
-            btn.disabled = false;
+            window.oscBusy.button(btn, false);
             status.className = 'small text-danger';
             status.textContent = <?= json_encode(__('The schedule was not read.')) ?>;
         });

@@ -52,7 +52,7 @@ cannot be checked, so write the date as well, which also helps the reader.
 
 With a model connected for reading documents (see [AI assistance](/help/ai-assistance)), the check
 also **reads the email** and lists, under **What this email announces**, the activities it is
-about: club events, meets, and practices cancelled or moved. It understands *tomorrow* and *this
+about: club events, meets, extra practices, and practices cancelled or moved. It understands *tomorrow* and *this
 Sunday*, and it reads each language of the email separately. The email itself is not changed.
 
 Each activity shows the words it was read from, in quotation marks. Code checks every value
@@ -78,6 +78,13 @@ French versions give a different date or time, the panel says so in red: one of 
   when the email names one. **Cancel it** or **Change its time** changes that practice exactly as
   the season manager does, so it appears in the newsletter's practice changes and on the members'
   schedule. Nothing changes until you press the button, and none of this holds up the email.
+- **An extra practice** (*extra practice Tuesday at CEPS*). It is a practice, not a club event. If
+  the schedule has a practice at those times that day, it is shown as in the schedule. Otherwise
+  the day's practices are listed with **It is this one**, and **Add the practice** opens the
+  practice form in the panel, filled from the email: date, times, season, pool and practice group,
+  marked as an irregular time. Check it and press **Save Practice**. Or dismiss it: *Not an extra
+  practice*, *Organized by someone else*, *I will add it later*. The email can go either way; one
+  left undecided waits on the list below.
 
 The dates found without AI are still shown, under **Other dates in this email**, for the days no
 activity covers.
@@ -91,14 +98,16 @@ entry in the Email Log.
 
 An event announced only by email, by an email sent before the check, from elsewhere, or set aside
 with *I will create it later*, is caught afterwards. **Email → Announced but not in the calendar**
-lists every club event a sent email announced that has no decision yet. The same entries show for
-a season in the **Season Manager**'s Events tab, and while any remain, every admin page says how
-many.
+lists every club event and extra practice a sent email announced that has no decision yet. The
+club events also show for a season in the **Season Manager**'s Events tab, and while any remain,
+every admin page says how many.
 
 Each entry shows the words it was read from and the email that announced it, with the events
 already on that day. **It is this one** links the email to that event. **Create the event**
 opens the event form filled from the email; create it even after the day, so the club keeps the
-record. Or dismiss it with a reason. *I will create it later* keeps it on the list.
+record. Or dismiss it with a reason. *I will create it later* keeps it on the list. An extra
+practice offers **Add the practice** instead, with the day's practices and **It is this one**:
+add it, even after the day, so its attendance can be taken.
 
 Sent emails are read once each. **Read sent emails** on that screen reads a few from the last six
 months, and `bin/cake campaign_event_scan` does the same from a scheduled task, if your host runs one. An email already

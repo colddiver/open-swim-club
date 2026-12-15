@@ -84,8 +84,18 @@ foreach ($seasons as $s) {
                     'hint' => __('For example: registration for the spring session opens March 1, fees unchanged, link to the store'),
                 ]) ?>
 
+                <?php
+                // AI translation between the languages, as on any form with translation rows:
+                // Translate empty fields, Translate beside each body, and "Update … to match" after
+                // an edit (webroot/js/ai-translate.js). Fills the fields; Send is still the person's.
+                $aiTranslates = count($configuredLocales) > 1
+                    && \App\Service\Ai\AiSettings::load()->isEnabled('translation');
+                if ($aiTranslates) {
+                    echo $this->element('ai_translate_script', ['locales' => array_values($configuredLocales)]);
+                }
+                ?>
                 <!-- Per-locale subject overrides -->
-                <div class="mb-3">
+                <div class="mb-3"<?= $aiTranslates ? ' data-ai-row' : '' ?>>
                     <label class="form-label fw-semibold"><?= __('Subject Override') ?></label>
                     <?php foreach ($configuredLocales as $locale): ?>
                     <div class="mb-2" data-ai-holder>
@@ -96,7 +106,7 @@ foreach ($seasons as $s) {
                                id="campaign-subject-<?= h($locale) ?>"
                                class="form-control campaign-subject-input"
                                maxlength="300"
-                               data-ai-field="subject" data-ai-locale="<?= h($locale) ?>"
+                               data-ai-field="subject" data-ai-locale="<?= h($locale) ?>" data-ai-type="text"
                                value="<?= h($prefill['subjects'][$locale] ?? '') ?>"
                                placeholder="<?= __('Leave blank to use template subject') ?>">
                     </div>
@@ -107,17 +117,24 @@ foreach ($seasons as $s) {
 
                 <!-- Per-locale body content (Quill editors) -->
                 <div class="alert alert-danger d-none" id="body-image-error" role="alert"></div>
-                <div id="body-fields">
+                <div id="body-fields"<?= $aiTranslates ? ' data-ai-row' : '' ?>>
                 <?php foreach ($configuredLocales as $locale): ?>
                     <div class="mb-3" data-ai-holder>
-                        <label class="form-label fw-semibold">
+                        <div class="d-flex align-items-baseline">
+                        <label class="form-label fw-semibold" for="body-content-<?= h($locale) ?>">
                             <?= __('Message Body') ?>
                             <span class="badge text-bg-secondary ms-1"><?= strtoupper(h($locale)) ?></span>
                         </label>
+                        <?php if ($aiTranslates): ?>
+                        <button type="button" class="btn btn-link btn-sm py-0 ms-auto" data-ai-translate-one="body-content-<?= h($locale) ?>" hidden>
+                            <i class="bi bi-translate me-1" aria-hidden="true"></i><span></span>
+                        </button>
+                        <?php endif; ?>
+                        </div>
                         <textarea name="body_content_<?= h($locale) ?>"
                                   id="body-content-<?= h($locale) ?>"
                                   class="form-control rtEditor"
-                                  data-ai-field="body" data-ai-locale="<?= h($locale) ?>"
+                                  data-ai-field="body" data-ai-locale="<?= h($locale) ?>" data-ai-type="rich"
                                   rows="12"><?= h($prefill['bodies'][$locale] ?? '') ?></textarea>
                         <div class="form-text"><?= __('This content is injected into <code>{{body}}</code> in the template shell.') ?></div>
                         <div class="form-text">
@@ -250,7 +267,7 @@ foreach ($seasons as $s) {
                             <i class="bi bi-send me-1"></i><?= __('Send') ?>
                         </button>
                     </div>
-                    <p class="text-muted small mb-0"><?= __('Recipient tokens ({{user.first_name}} etc.) will use placeholder values.') ?></p>
+                    <p class="text-muted small mb-0"><?= __('A group email cannot use recipient tokens such as {{user.first_name}}: it goes to everyone at once. Send refuses an email that has one.') ?></p>
                 </div>
 
                 <!-- Registered user pane -->
@@ -289,7 +306,7 @@ foreach ($seasons as $s) {
                     <button type="button" class="btn btn-outline-secondary w-100" id="btn-send-test-user">
                         <i class="bi bi-send me-1"></i><?= __('Send Test to Selected User') ?>
                     </button>
-                    <p class="text-muted small mt-1 mb-0"><?= __('Recipient tokens will use the selected user\'s real data. The email will be sent in their preferred language.') ?></p>
+                    <p class="text-muted small mt-1 mb-0"><?= __('The email is sent in their preferred language.') ?></p>
                 </div>
 
                 <div id="test-send-result" class="small mt-2"></div>
@@ -356,11 +373,13 @@ $checkConfig = [
     'checkUrl' => $this->Url->build(['action' => 'checkCalendar']),
     'practiceUrl' => $this->Url->build(['action' => 'practiceChange']),
     'createUrl' => $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'add']),
+    'practiceCreateUrl' => $this->Url->build(['prefix' => 'Admin/Season', 'controller' => 'Practices', 'action' => 'add']),
     'helpUrl' => $this->Url->build('/help/announcing-club-events'),
     'csrf' => $this->request->getAttribute('csrfToken'),
     'linkedEvent' => $prefill['club_event_id'] ?? null,
     'linkTexts' => $linkTexts,
     'reasons' => \App\Model\Table\AiSuggestionsTable::reasonOptions(),
+    'practiceReasons' => \App\Model\Table\AiSuggestionsTable::reasonOptions('extra_practice'),
     'strings' => [
         'checking' => __('Checking the club calendar…'),
         'failed' => __('The calendar could not be checked. You can still send.'),
@@ -387,6 +406,12 @@ $checkConfig = [
         'addLink' => __('Add a link to the event page'),
         'linkAdded' => __('Link added to the email'),
         'meetMissing' => __('This meet is not in the system.'),
+        'practiceMissing' => __('This email announces an extra practice that is not in the practice schedule.'),
+        'addPractice' => __('Add the practice'),
+        'practiceAdded' => __('Practice added: {0}'),
+        'practiceInSchedule' => __('In the practice schedule:'),
+        'practicesThatDay' => __('On that day the schedule has these practices:'),
+        'itIsThisOne' => __('It is this one'),
         'wizard' => __('Set it up in the meet wizard'),
         'newTimes' => __('New times: {0}'),
         'cancelIt' => __('Cancel it'),

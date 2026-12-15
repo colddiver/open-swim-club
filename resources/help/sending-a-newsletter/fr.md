@@ -88,7 +88,7 @@ Laissez les notes vides pour faire améliorer la formulation de ce qui s'y trouv
 habituel d'un message commencé depuis **Envoyer un courriel sur cet événement**, dont les faits sont
 justes mais les phrases sèches.
 
-Un brouillon ne peut utiliser que les jetons de la liste du modèle, comme `{{user.first_name}}`.
+Un brouillon ne peut utiliser que les jetons de la liste du modèle, comme `{{site.name}}`.
 Celui qui en invente un autre est refusé et rien n'est rempli, car un jeton inconnu arriverait aux
 membres tel quel. Seuls vos notes, l'objet et le corps actuels et les noms des jetons sont envoyés :
 jamais les destinataires ni le nom de qui que ce soit. Chaque champ rempli reste marqué jusqu'à ce
@@ -126,8 +126,11 @@ Ce sont les groupes de destinataires qui sont utiles :
   une décision (le créer ou l'écarter) avant que le courriel parte.
 - **Affichez l'aperçu du nombre de destinataires.** Un nombre qui vous surprend signifie que les
   filtres ne sont pas ce que vous croyez, et il est bien plus facile de s'en apercevoir maintenant.
-- **Envoyez-vous un essai.** Un essai adressé à un utilisateur inscrit reprend ses vraies données et
-  part dans sa langue ; un essai à une simple adresse utilise des valeurs fictives.
+- **Envoyez-vous un essai.** Un essai adressé à un utilisateur inscrit part dans sa langue.
+- **Saluez tout le monde, pas une personne.** Un courriel de groupe part une seule fois, à tous les
+  destinataires à la fois : un jeton de destinataire comme `{{user.first_name}}` ne peut donc pas être
+  rempli pour chacun, et arriverait tel quel à tous les membres. L'essai et l'envoi refusent un
+  courriel qui en contient un, en le nommant ; écrivez plutôt *Bonjour à tous*.
 - **Vérifiez que la période couvre bien ce que vous vouliez.** L'erreur la plus fréquente est une
   plage qui s'arrête avant les annulations dont vous vouliez parler.
 

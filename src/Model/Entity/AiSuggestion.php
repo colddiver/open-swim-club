@@ -15,12 +15,14 @@ namespace App\Model\Entity;
  * @property string $status
  * @property string|null $reason
  * @property int|null $club_event_id
+ * @property int|null $season_practice_id
  * @property int|null $ai_run_id
  * @property string|null $decided_by
  * @property \Cake\I18n\DateTime|null $decided_at
  * @property \Cake\I18n\DateTime|null $created
  *
  * @property \App\Model\Entity\ClubEvent $club_event
+ * @property \App\Model\Entity\SeasonPractice $season_practice
  * @property \App\Model\Entity\EmailLog $email_log
  * @property \App\Model\Entity\AiRun $ai_run
  * @property \App\Model\Entity\User $decider
@@ -41,6 +43,7 @@ class AiSuggestion extends AppEntity
         'status' => true,
         'reason' => true,
         'club_event_id' => true,
+        'season_practice_id' => true,
         'ai_run_id' => true,
         'decided_by' => true,
         'decided_at' => true,

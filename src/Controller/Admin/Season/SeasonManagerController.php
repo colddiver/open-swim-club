@@ -7,7 +7,6 @@ use App\Controller\AppController;
 use App\Lib\SwimmerStats;
 use App\Mailer\BrandedUsersMailer;
 use App\Model\Entity\Season;
-use App\Model\Table\AiSuggestionsTable;
 use App\Model\Table\ClubCoachesSeasonPracticesTable;
 use App\Model\Table\ClubCoachesTable;
 use App\Model\Table\ClubEventsTable;
@@ -1238,10 +1237,9 @@ class SeasonManagerController extends AppController
             ->orderBy(['Places_name_translation.content' => 'ASC'])->toArray();
 
         // Club events group emails announced for this season's dates and nobody has added.
-        $announced = (new CampaignCheck())->outstanding($season->start_date, $season->end_date);
-        $reasons = AiSuggestionsTable::reasonOptions();
+        $announced = (new CampaignCheck())->outstanding($season->start_date, $season->end_date, ['club_event']);
 
-        $this->set(compact('season', 'events', 'eventTypes', 'places', 'announced', 'reasons'));
+        $this->set(compact('season', 'events', 'eventTypes', 'places', 'announced'));
     }
 
     // ─────────────────────────────────────────────────────────────────────────

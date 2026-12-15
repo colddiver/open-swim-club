@@ -137,7 +137,7 @@ class AnnouncedEventsTest extends AppTestCase
         $this->exec('campaign_event_scan --days 30');
 
         $this->assertExitSuccess();
-        $this->assertOutputContains('Read 1 sent email(s); 1 club event(s) found');
+        $this->assertOutputContains('Read 1 sent email(s); 1 club event(s) or extra practice(s) found');
         $rows = TableRegistry::getTableLocator()->get('AiSuggestions')->find()
             ->where(['task' => CampaignEventExtraction::TASK])->all()->toList();
         $this->assertCount(1, $rows);
@@ -298,7 +298,7 @@ class AnnouncedEventsTest extends AppTestCase
         $this->post('/admin/email/announced-events/scan');
 
         $this->assertRedirect('/admin/email/announced-events');
-        $this->assertFlashMessage('1 sent email(s) read; 1 club event(s) found that may need creating. 0 left to read.');
+        $this->assertFlashMessage('1 sent email(s) read; 1 club event(s) or extra practice(s) found that may need creating. 0 left to read.');
     }
 
     private function queueParty(): void

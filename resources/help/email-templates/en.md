@@ -22,6 +22,10 @@ member's name; `{{season.name}}` becomes the season. Each template lists the tok
 because they come from whatever the email is *about* — a membership email can say the package name,
 a store email cannot.
 
+Recipient tokens such as `{{user.first_name}}` work only in an email sent to one person. A group
+email or newsletter goes to everyone at once, so it cannot fill them, and sending one that has a
+recipient token is refused; its templates greet everyone instead.
+
 A token the site does not recognise is not an error you will be warned about. It arrives in the
 member's inbox exactly as you typed it, so copy them from the list rather than from memory.
 

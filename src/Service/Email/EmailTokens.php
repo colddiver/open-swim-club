@@ -59,4 +59,33 @@ final class EmailTokens
             'newsletter' => $newsletter,
         ];
     }
+
+    /**
+     * The recipient tokens ({{user.first_name}} and the rest of the `user` group) in some text.
+     *
+     * A group email or newsletter goes out once, to everyone in BCC, so nothing can fill a token
+     * that is different for each person: it would reach every member as it is written. The
+     * composer refuses to send one, and this is how it finds them.
+     *
+     * @return list<string> Each token found, once, as written: `{{user.first_name}}`.
+     */
+    public static function recipientTokensIn(string ...$texts): array
+    {
+        preg_match_all('/\{\{\s*user\.[A-Za-z0-9_.]+\s*\}\}/', implode("\n", $texts), $found);
+
+        return array_values(array_unique($found[0]));
+    }
+
+    /**
+     * Why a group email with recipient tokens is not sent, naming them.
+     *
+     * @param list<string> $tokens As recipientTokensIn() found them.
+     */
+    public static function recipientTokensMessage(array $tokens): string
+    {
+        // phpcs:ignore Generic.Files.LineLength.TooLong
+        $message = __('This email cannot be sent as it is: {0} would reach every member as written. A group email goes to everyone at once, so it cannot be filled in for each person. Remove it from the subject and the message (or from the template), then send again.', implode(', ', $tokens));
+
+        return $message;
+    }
 }

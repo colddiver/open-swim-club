@@ -78,7 +78,7 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
                 <?= $this->Form->postLink(
                     __('Test'),
                     ['action' => 'test', $n],
-                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'block' => 'testLinks'],
+                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'block' => 'testLinks', 'data-osc-busy' => true],
                 ) ?>
                 <?php endif; ?>
             </div>
@@ -103,12 +103,22 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
                     'options' => $types,
                     'value' => (string)($stored[AiSettings::keyName($n, 'type')] ?? ''),
                 ]) ?>
+                <?php
+                // Anthropic needs no endpoint, so the field shows only for an OpenAI-compatible
+                // service, or when one is stored (a proxy in front of Anthropic) so it can be seen
+                // and cleared. The script below follows the provider as it is changed.
+                $endpoint = (string)($stored[AiSettings::keyName($n, 'endpoint')] ?? '');
+                $showEndpoint = $endpoint !== ''
+                    || ($stored[AiSettings::keyName($n, 'type')] ?? '') === 'openai';
+                ?>
+                <div data-ai-endpoint="<?= $n ?>"<?= $showEndpoint ? '' : ' class="d-none"' ?>>
                 <?= $this->Form->control("connections.{$n}.endpoint", [
                     'label' => __('Endpoint'),
-                    'value' => (string)($stored[AiSettings::keyName($n, 'endpoint')] ?? ''),
+                    'value' => $endpoint,
                     'placeholder' => 'https://api.openai.com/v1',
                 ]) ?>
                 <div class="form-text mt-n2 mb-3"><?= __('Blank for Anthropic. For an OpenAI-compatible service, its base URL, usually ending in /v1.') ?></div>
+                </div>
                 <?= $this->Form->control("connections.{$n}.key", [
                     'label' => __('API key'),
                     'type' => 'password',
@@ -201,3 +211,19 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
 <?= $this->Form->button(__('Save'), ['class' => 'btn btn-primary mt-3']) ?>
 <?= $this->Form->end() ?>
 <?= $this->fetch('testLinks') ?>
+<script>
+(function () {
+    // Show a connection's endpoint only for an OpenAI-compatible service, or while it holds a value.
+    document.querySelectorAll('[data-ai-endpoint]').forEach(function (box) {
+        var n = box.getAttribute('data-ai-endpoint');
+        var type = document.querySelector('select[name="connections[' + n + '][type]"]');
+        var input = box.querySelector('input');
+        if (!type || !input) {
+            return;
+        }
+        type.addEventListener('change', function () {
+            box.classList.toggle('d-none', type.value !== 'openai' && input.value.trim() === '');
+        });
+    });
+})();
+</script>

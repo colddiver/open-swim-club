@@ -70,6 +70,8 @@ class SeasonPractice extends AppEntity
         'modifiedBy' => true,
         'season' => true,
         'place' => true,
+        // The add form's practice groups (club_practice_groups._ids).
+        'club_practice_groups' => true,
     ];
 
     protected array $_virtual = [

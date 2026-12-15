@@ -34139,8 +34139,8 @@ msgstr "Pour essayer toute la démarche avant qu’une vraie compétition en dé
 msgid "Test-payment publishable key (test mode)"
 msgstr "Clé publiable de paiement test (mode test)"
 
-msgid "Optional. The test-mode publishable key (pk_test_…) that goes with the test-payment key. With both, a test meet takes payment by the provider's test card, so the whole entry workflow can be tried and no money moves."
-msgstr "Facultatif. La clé publiable du mode test (pk_test_…) qui va avec la clé de paiement test. Avec les deux, une compétition test encaisse par la carte de test du processeur, pour essayer toute la démarche d’inscription sans qu’aucun argent ne circule."
+msgid "Optional. The test-mode publishable key (pk_test_…) that goes with the test-payment key. With both, a test meet takes payment by the provider's test card, so the whole entry workflow can be tried and no money moves. Safe to expose publicly, like the live publishable key."
+msgstr "Facultatif. La clé publiable du mode test (pk_test_…) qui va avec la clé de paiement test. Avec les deux, une compétition test encaisse par la carte de test du processeur, pour essayer toute la démarche d’inscription sans qu’aucun argent ne circule. Peut être rendue publique sans risque, comme la clé publiable en production."
 
 msgid "This is a test meet."
 msgstr "C’est une compétition test."
@@ -34397,3 +34397,74 @@ msgstr "Seul un superutilisateur peut modifier le compte d'un superutilisateur."
 
 msgid "Manage member accounts. Members can self-register. Access comes from a seat on the committee or a coaching assignment, not from a setting on the account: Roles and Permissions explains each."
 msgstr "Gérez les comptes des membres. Les membres peuvent s'inscrire eux-mêmes. L'accès vient d'un siège au comité ou d'une affectation d'entraîneur, et non d'un réglage sur le compte : la page Rôles et permissions explique chacun."
+
+msgid "This email cannot be sent as it is: {0} would reach every member as written. A group email goes to everyone at once, so it cannot be filled in for each person. Remove it from the subject and the message (or from the template), then send again."
+msgstr "Ce courriel ne peut pas être envoyé tel quel : {0} arriverait tel quel à tous les membres. Un courriel de groupe part à tous à la fois, il ne peut donc pas être rempli pour chaque personne. Retirez-le de l'objet et du message (ou du modèle), puis envoyez de nouveau."
+
+msgid "A group email cannot use recipient tokens such as {{user.first_name}}: it goes to everyone at once. Send refuses an email that has one."
+msgstr "Un courriel de groupe ne peut pas utiliser de jetons de destinataire comme {{user.first_name}} : il part à tous à la fois. L'envoi refuse un courriel qui en contient un."
+
+msgid "The email is sent in their preferred language."
+msgstr "Le courriel est envoyé dans sa langue préférée."
+
+msgid "Only for emails sent to one person. A group email or newsletter goes to everyone at once, so it cannot use these, and Send refuses one that does."
+msgstr "Seulement pour les courriels envoyés à une seule personne. Un courriel de groupe ou une infolettre part à tous à la fois : il ne peut pas les utiliser, et l'envoi refuse celui qui en contient."
+
+msgid "Recorded: the email announced that practice."
+msgstr "C'est noté : le courriel annonçait cet entraînement."
+
+msgid "{0} sent email(s) read; {1} club event(s) or extra practice(s) found that may need creating. {2} left to read."
+msgstr "{0} courriel(s) envoyé(s) lu(s) ; {1} événement(s) du club ou entraînement(s) supplémentaire(s) trouvé(s) qu'il faudra peut-être créer. Il en reste {2} à lire."
+
+msgid "Not an extra practice"
+msgstr "Pas un entraînement supplémentaire"
+
+msgid "I will add it later"
+msgstr "Je l'ajouterai plus tard"
+
+msgid "A group email announced a club event or extra practice that is not in the calendar."
+msgid_plural "Group emails announced {0} club events or extra practices that are not in the calendar."
+msgstr[0] "Un courriel de groupe a annoncé un événement du club ou un entraînement supplémentaire qui n'est pas au calendrier."
+msgstr[1] "Des courriels de groupe ont annoncé {0} événements du club ou entraînements supplémentaires qui ne sont pas au calendrier."
+
+msgid "Club events and extra practices group emails announced, and the calendar does not have"
+msgstr "Événements du club et entraînements supplémentaires annoncés par courriel de groupe, et absents du calendrier"
+
+msgid "An extra practice that is only in an email has no attendance and is missing from the swimmers' schedule: add it to the practices the same way."
+msgstr "Un entraînement supplémentaire qui n'existe que dans un courriel n'a pas de présences et manque à l'horaire des nageurs : ajoutez-le aux entraînements de la même façon."
+
+msgid "Nothing is waiting: every club event and extra practice an email announced is in the calendar or has been decided."
+msgstr "Rien n'attend : chaque événement du club et chaque entraînement supplémentaire annoncé par un courriel est au calendrier ou a fait l'objet d'une décision."
+
+msgid "This email announces an extra practice that is not in the practice schedule."
+msgstr "Ce courriel annonce un entraînement supplémentaire qui n'est pas à l'horaire des entraînements."
+
+msgid "Add the practice"
+msgstr "Ajouter l'entraînement"
+
+msgid "Practice added: {0}"
+msgstr "Entraînement ajouté : {0}"
+
+msgid "In the practice schedule:"
+msgstr "À l'horaire des entraînements :"
+
+msgid "On that day the schedule has these practices:"
+msgstr "Ce jour-là, l'horaire compte ces entraînements :"
+
+msgid "No place is called “{0}”. Choose one."
+msgstr "Aucun lieu ne s'appelle « {0} ». Choisissez-en un."
+
+msgid "No season covers that day. Choose one."
+msgstr "Aucune saison ne couvre ce jour. Choisissez-en une."
+
+msgid "No practice group is called “{0}”. Choose one, or leave them all unticked."
+msgstr "Aucun groupe d'entraînement ne s'appelle « {0} ». Choisissez-en un, ou laissez-les tous décochés."
+
+msgid "Practice saved"
+msgstr "Entraînement enregistré"
+
+msgid "The practice is saved."
+msgstr "L'entraînement est enregistré."
+
+msgid "Extra practice"
+msgstr "Entraînement supplémentaire"

@@ -125,8 +125,8 @@ class AdminSetupChecks
         return [
             'id'     => 'announced_events_missing',
             'title'  => __n(
-                'A group email announced a club event that is not in the calendar.',
-                'Group emails announced {0} club events that are not in the calendar.',
+                'A group email announced a club event or extra practice that is not in the calendar.',
+                'Group emails announced {0} club events or extra practices that are not in the calendar.',
                 $count,
                 $count,
             ),

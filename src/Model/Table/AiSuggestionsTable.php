@@ -12,6 +12,7 @@ use Cake\Validation\Validator;
  * campaign was read and announced nothing, so it is not read again.
  *
  * @property \App\Model\Table\ClubEventsTable&\Cake\ORM\Association\BelongsTo $ClubEvents
+ * @property \App\Model\Table\SeasonPracticesTable&\Cake\ORM\Association\BelongsTo $SeasonPractices
  * @property \App\Model\Table\EmailLogsTable&\Cake\ORM\Association\BelongsTo $EmailLogs
  * @property \App\Model\Table\AiRunsTable&\Cake\ORM\Association\BelongsTo $AiRuns
  * @property \App\Model\Table\UsersTable&\Cake\ORM\Association\BelongsTo $Deciders
@@ -44,16 +45,25 @@ class AiSuggestionsTable extends Table
         self::PROPOSED, self::CREATED, self::LINKED, self::DISMISSED, self::NOTHING_FOUND, self::APPLIED,
     ];
 
-    /** Why a finding was set aside: not a club event, someone else's, or to be created later. */
+    /** Why a finding was set aside: not a club event (or practice), someone else's, or to be created later. */
     public const REASONS = ['not_club_event', 'someone_else', 'later'];
 
     /**
-     * The reasons, in the reader's language.
+     * The reasons, in the reader's language, worded for the kind of finding: an extra practice is
+     * set aside as "not an extra practice" under the same key.
      *
      * @return array<string, string>
      */
-    public static function reasonOptions(): array
+    public static function reasonOptions(string $kind = 'club_event'): array
     {
+        if ($kind === 'extra_practice') {
+            return [
+                'not_club_event' => __('Not an extra practice'),
+                'someone_else' => __('Organized by someone else'),
+                'later' => __('I will add it later'),
+            ];
+        }
+
         return [
             'not_club_event' => __('Not a club event'),
             'someone_else' => __('Organized by someone else'),
@@ -69,6 +79,7 @@ class AiSuggestionsTable extends Table
         $this->setPrimaryKey('id');
         $this->addBehavior('Timestamp', ['events' => ['Model.beforeSave' => ['created' => 'new']]]);
         $this->belongsTo('ClubEvents', ['foreignKey' => 'club_event_id', 'joinType' => 'LEFT']);
+        $this->belongsTo('SeasonPractices', ['foreignKey' => 'season_practice_id', 'joinType' => 'LEFT']);
         $this->belongsTo('AiRuns', ['foreignKey' => 'ai_run_id', 'joinType' => 'LEFT']);
         // The subject is an email log for every task so far (the campaign check).
         $this->belongsTo('EmailLogs', [
