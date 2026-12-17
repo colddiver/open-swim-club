@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubCoachRole $coachRole
  */
-$this->assign('title', __('Edit Coach Role') . ': ' . hd($coachRole->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Coach Role'), hd($coachRole->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/coach-roles/view/' . $coachRole->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/coach-roles/view/' . $coachRole->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($coachRole, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

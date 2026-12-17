@@ -17,7 +17,7 @@ $categoryLabels = [
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg me-1"></i>' . __('New Template'),
         ['action' => 'add'],
-        ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -60,12 +60,12 @@ foreach ($templates as $t) {
                     <?= $this->Html->link(
                         '<i class="bi bi-pencil"></i>',
                         ['action' => 'edit', $template->id],
-                        ['class' => 'btn btn-sm btn-outline-primary me-1', 'escape' => false, 'title' => __('Edit')]
+                        ['class' => 'btn btn-sm btn-outline-primary me-1', 'escapeTitle' => false, 'title' => __('Edit')]
                     ) ?>
                     <?= $this->Form->postLink(
                         '<i class="bi bi-trash"></i>',
                         ['action' => 'delete', $template->id],
-                        ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                        ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                          'confirm' => __('Delete template "{0}"?', $template->name)]
                     ) ?>
                 </td>

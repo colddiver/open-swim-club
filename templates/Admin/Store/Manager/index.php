@@ -11,6 +11,9 @@
  * @var array $reservedRows     One row per variant somebody is waiting on
  * @var array $paymentByOrder   [orderId => ['paid' => bool, 'label' => string]]
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Store Manager'));
 
 $activeOrdersCount  = count($activeOrders) + count($activeGroupOrders);
@@ -20,7 +23,7 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
 ?>
 
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Group Order'), '/admin/store/group-orders/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Group Order'), '/admin/store/group-orders/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 
 <ul class="nav nav-tabs mb-4" id="managerTabs" role="tablist">
@@ -125,21 +128,21 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                     <div class="card-header d-flex align-items-center gap-2">
                         <span class="fw-semibold">
                             <?php if ($go->meet): ?>
-                                <?= $this->Html->link(hd($go->meet->name ?? '—'), '/admin/meet/meets/view/' . $go->meet_id, ['escape' => false, 'class' => 'text-reset']) ?>
+                                <?= $this->Html->link(hd($go->meet->name ?? '—'), '/admin/meet/meets/view/' . $go->meet_id, ['escapeTitle' => false, 'class' => 'text-reset']) ?>
                             <?php elseif ($go->season): ?>
-                                <?= $this->Html->link(hd($go->season->name ?? '—'), '/admin/season/seasons/view/' . $go->season_id, ['escape' => false, 'class' => 'text-reset']) ?>
+                                <?= $this->Html->link(hd($go->season->name ?? '—'), '/admin/season/seasons/view/' . $go->season_id, ['escapeTitle' => false, 'class' => 'text-reset']) ?>
                             <?php else: ?>
                                 <?= __('Standalone Group Order') ?>
                             <?php endif; ?>
                         </span>
                         <div class="d-flex align-items-center gap-2 ms-auto">
                             <span class="badge text-bg-warning">
-                                <?= $pendingCount ?> <?= __('pending') ?>
+                                <?= __('{0} pending', $pendingCount) ?>
                             </span>
                             <?= $this->Html->link(
                                 '<i class="bi bi-box-arrow-up-right"></i>',
                                 '/admin/store/group-orders/view/' . $go->id,
-                                ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View group order')]
+                                ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View group order')]
                             ) ?>
                         </div>
                     </div>
@@ -169,7 +172,7 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                                                 data-order-id="<?= h($go->id) ?>"
                                                 data-item-id="<?= (int)$ui->id ?>"
                                                 data-paid="<?= $ui->is_paid ? '1' : '0' ?>"
-                                                title="<?= $ui->is_paid ? __('Cancel and issue Stripe refund') : __('Cancel item') ?>">
+                                                title="<?= $ui->is_paid ? __('Cancel and refund') : __('Cancel item') ?>">
                                             <i class="bi bi-x-circle"></i>
                                         </button>
                                     </div>
@@ -253,23 +256,23 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                                     <?= h($order->store_order_status?->name ?? '—') ?>
                                 </span>
                             </td>
-                            <td class="text-muted small"><?= h($order->created?->format('Y-m-d') ?? '—') ?></td>
+                            <td class="text-muted small"><?= h(LocalDate::day($order->created) ?: '—') ?></td>
                             <td>
                                 <div class="d-flex gap-1">
                                     <?= $this->Form->postLink(
                                         '<i class="bi bi-check-circle"></i>',
                                         '/admin/store/manager/fulfill-order/' . $order->id,
-                                        ['class' => 'btn btn-sm btn-success', 'escape' => false, 'title' => __('Mark as fulfilled + notify buyer'), 'confirm' => __('Mark this order as fulfilled and notify the buyer?')]
+                                        ['class' => 'btn btn-sm btn-success', 'escapeTitle' => false, 'title' => __('Mark as fulfilled + notify buyer'), 'confirm' => __('Mark this order as fulfilled and notify the buyer?')]
                                     ) ?>
                                     <?= $this->Form->postLink(
                                         '<i class="bi bi-x-circle"></i>',
                                         '/admin/store/manager/cancel-order/' . $order->id,
-                                        ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Cancel order + notify buyer'), 'confirm' => __('Cancel this order and notify the buyer?')]
+                                        ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Cancel order + notify buyer'), 'confirm' => __('Cancel this order and notify the buyer?')]
                                     ) ?>
                                     <?= $this->Html->link(
                                         '<i class="bi bi-eye"></i>',
                                         '/admin/store/orders/view/' . $order->id,
-                                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
                                     ) ?>
                                 </div>
                             </td>
@@ -315,12 +318,12 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                                 <?= hd($go->meet?->name ?? $go->season?->name ?? __('Standalone')) ?>
                             </td>
                             <td><?= count($go->store_group_order_user_items ?? []) ?></td>
-                            <td class="text-muted small"><?= h($go->deadline?->format('Y-m-d') ?? '—') ?></td>
+                            <td class="text-muted small"><?= h(LocalDate::day($go->deadline) ?: '—') ?></td>
                             <td>
                                 <?= $this->Html->link(
                                     '<i class="bi bi-eye"></i>',
                                     '/admin/store/group-orders/view/' . $go->id,
-                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
                                 ) ?>
                             </td>
                         </tr>
@@ -361,12 +364,12 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                             </td>
                             <td><?= h($order->season?->name ?? '—') ?></td>
                             <td class="text-end"><?= '$' . number_format((float)($order->total ?? 0), 2) ?></td>
-                            <td class="text-muted small"><?= h($order->modified?->format('Y-m-d') ?? '—') ?></td>
+                            <td class="text-muted small"><?= h(LocalDate::day($order->modified) ?: '—') ?></td>
                             <td>
                                 <?= $this->Html->link(
                                     '<i class="bi bi-eye"></i>',
                                     '/admin/store/orders/view/' . $order->id,
-                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
                                 ) ?>
                             </td>
                         </tr>
@@ -420,7 +423,7 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                                 <?= $this->Html->link(
                                     hd($row['product']),
                                     '/admin/store/products/view/' . $row['product_id'],
-                                    ['escape' => false, 'class' => 'text-reset']
+                                    ['escapeTitle' => false, 'class' => 'text-reset']
                                 ) ?>
                                 <?php if ($row['size'] !== ''): ?>
                                     <span class="text-muted small ms-1"><?= h($row['size']) ?></span>
@@ -459,7 +462,7 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
             <?= $this->Html->link(
                 '<i class="bi bi-magic"></i> ' . __('New Product'),
                 '/admin/store/products/wizard',
-                ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+                ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
             ) ?>
         </div>
         <div class="row g-3">
@@ -477,7 +480,7 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                             <?= $this->Html->link(
                                 '<i class="bi bi-pencil"></i>',
                                 '/admin/store/products/edit/' . $product->id,
-                                ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Edit')]
+                                ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]
                             ) ?>
                             <button class="btn btn-sm btn-outline-warning"
                                     onclick="toggleDiscontinued(<?= (int)$product->id ?>, this)"
@@ -524,12 +527,12 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                         <?= $this->Html->link(
                             '<i class="bi bi-box-seam"></i> ' . __('Adjust Inventory'),
                             '/admin/store/inventory-movements/adjust/' . $product->id,
-                            ['class' => 'btn btn-sm btn-outline-primary flex-fill text-center', 'escape' => false]
+                            ['class' => 'btn btn-sm btn-outline-primary flex-fill text-center', 'escapeTitle' => false]
                         ) ?>
                         <?= $this->Html->link(
                             '<i class="bi bi-eye"></i>',
                             '/admin/store/products/view/' . $product->id,
-                            ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                            ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
                         ) ?>
                     </div>
                 </div>
@@ -585,7 +588,7 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
                                     <?= $this->Html->link(
                                         '<i class="bi bi-eye"></i>',
                                         '/admin/store/products/view/' . $product->id,
-                                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
                                     ) ?>
                                 </div>
                             </td>
@@ -600,8 +603,27 @@ $shortRows          = array_filter($reservedRows ?? [], fn($r) => $r['short'] > 
 
 </div><!-- /.tab-content -->
 
+<div class="modal fade" id="refund-method-modal" tabindex="-1" aria-labelledby="refund-method-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="refund-method-title"><?= __('Refund') ?></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= h(__('Close')) ?>"></button>
+            </div>
+            <div class="modal-body">
+                <p id="refund-method-reason"></p>
+                <?= $this->element('admin/refund_method_field', ['fieldId' => 'group-refund-method', 'paidWith' => null]) ?>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><?= __('Close') ?></button>
+                <button type="button" class="btn btn-danger" id="refund-method-confirm"><?= __('Cancel the item') ?></button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
-const csrfToken = document.querySelector('meta[name="csrfToken"]')?.content ?? '';
+const csrfToken = <?= json_encode((string)$this->request->getAttribute('csrfToken')) ?>;
 
 // ── Product discontinue toggle ─────────────────────────────────────────────
 function toggleDiscontinued(productId, btn) {
@@ -617,16 +639,16 @@ function toggleDiscontinued(productId, btn) {
         } else {
             btn.disabled = false;
             // The endpoint now returns a reason; show it, like the item handlers do.
-            alert(data.error ?? '<?= addslashes(__('Could not update product. Please try again.')) ?>');
+            alert(data.error ?? <?= json_encode(__('Could not update product. Please try again.')) ?>);
         }
     })
-    .catch(() => { btn.disabled = false; alert('<?= addslashes(__('Network error. Please try again.')) ?>'); });
+    .catch(() => { btn.disabled = false; alert(<?= json_encode(__('Network error. Please try again.')) ?>); });
 }
 
 // ── Group item fulfill ─────────────────────────────────────────────────────
 document.querySelectorAll('.fulfill-group-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-        if (!confirm('<?= addslashes(__('Mark this item as fulfilled and notify the swimmer?')) ?>')) return;
+        if (!confirm(<?= json_encode(__('Mark this item as fulfilled and notify the swimmer?')) ?>)) return;
         const orderId = btn.dataset.orderId;
         const itemId  = btn.dataset.itemId;
         btn.disabled  = true;
@@ -641,13 +663,13 @@ document.querySelectorAll('.fulfill-group-btn').forEach(btn => {
                 const row = btn.closest('li');
                 row.classList.add('bg-success-subtle');
                 row.querySelectorAll('button').forEach(b => b.disabled = true);
-                row.querySelector('.fulfill-group-btn').innerHTML = '<i class="bi bi-check-circle-fill"></i> <?= addslashes(__('Fulfilled')) ?>';
+                row.querySelector('.fulfill-group-btn').innerHTML = '<i class="bi bi-check-circle-fill"></i> ' + <?= json_encode(h(__('Fulfilled'))) ?>;
             } else {
                 btn.disabled = false;
-                alert(data.error ?? '<?= addslashes(__('Could not fulfill item.')) ?>');
+                alert(data.error ?? <?= json_encode(__('Could not fulfill item.')) ?>);
             }
         })
-        .catch(() => { btn.disabled = false; alert('<?= addslashes(__('Network error.')) ?>'); });
+        .catch(() => { btn.disabled = false; alert(<?= json_encode(__('Network error.')) ?>); });
     });
 });
 
@@ -656,34 +678,49 @@ document.querySelectorAll('.cancel-group-btn').forEach(btn => {
     btn.addEventListener('click', () => {
         const isPaid  = btn.dataset.paid === '1';
         const msg     = isPaid
-            ? '<?= addslashes(__('Cancel this item and issue a Stripe refund? This cannot be undone.')) ?>'
-            : '<?= addslashes(__('Cancel this item? This cannot be undone.')) ?>';
+            ? <?= json_encode(__('Cancel this item and refund what was paid? This cannot be undone.')) ?>
+            : <?= json_encode(__('Cancel this item? This cannot be undone.')) ?>;
         if (!confirm(msg)) return;
 
-        const orderId = btn.dataset.orderId;
-        const itemId  = btn.dataset.itemId;
-        btn.disabled  = true;
-
-        fetch(`/admin/store/manager/cancel-group-item/${orderId}/${itemId}`, {
-            method: 'POST',
-            headers: { 'X-CSRF-Token': csrfToken },
-        })
-        .then(r => r.json())
-        .then(data => {
-            if (data.ok) {
-                const row = btn.closest('li');
-                row.classList.add('bg-light', 'text-muted');
-                row.querySelectorAll('button').forEach(b => b.disabled = true);
-                const badge = document.createElement('span');
-                badge.className = 'badge text-bg-' + (data.status === 'refunded' ? 'success' : 'secondary') + ' ms-2';
-                badge.textContent = data.status === 'refunded' ? '<?= addslashes(__('Refunded')) ?>' : '<?= addslashes(__('Cancelled')) ?>';
-                row.querySelector('div').appendChild(badge);
-            } else {
-                btn.disabled = false;
-                alert(data.error ?? '<?= addslashes(__('Could not cancel item.')) ?>');
-            }
-        })
-        .catch(() => { btn.disabled = false; alert('<?= addslashes(__('Network error.')) ?>'); });
+        cancelGroupItem(btn, null);
     });
 });
+
+// Without a method, the money goes back to the card. The answer says when it cannot, and the
+// question is then how the club is paying it back.
+function cancelGroupItem(btn, method) {
+    const body = new FormData();
+    if (method) { body.append('refund_method', method); }
+    oscBusy.button(btn, true);
+
+    fetch(`/admin/store/manager/cancel-group-item/${btn.dataset.orderId}/${btn.dataset.itemId}`, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrfToken },
+        body: body,
+    })
+    .then(r => r.json())
+    .then(data => {
+        oscBusy.button(btn, false);
+        if (data.ok) {
+            const row = btn.closest('li');
+            row.classList.add('bg-light', 'text-muted');
+            row.querySelectorAll('button').forEach(b => b.disabled = true);
+            const badge = document.createElement('span');
+            badge.className = 'badge text-bg-' + (data.status === 'refunded' ? 'success' : 'secondary') + ' ms-2';
+            badge.textContent = data.status === 'refunded' ? <?= json_encode(__('Refunded')) ?> : <?= json_encode(__('Cancelled')) ?>;
+            row.querySelector('div').appendChild(badge);
+        } else if (data.needs_method) {
+            document.getElementById('refund-method-reason').textContent = data.error;
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('refund-method-modal'));
+            document.getElementById('refund-method-confirm').onclick = () => {
+                modal.hide();
+                cancelGroupItem(btn, document.getElementById('group-refund-method').value);
+            };
+            modal.show();
+        } else {
+            alert(data.error ?? <?= json_encode(__('Could not cancel item.')) ?>);
+        }
+    })
+    .catch(() => { oscBusy.button(btn, false); alert(<?= json_encode(__('Network error.')) ?>); });
+}
 </script>

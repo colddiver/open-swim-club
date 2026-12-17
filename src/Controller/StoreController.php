@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Service\Email\EmailDispatcher;
-use App\Service\Email\EmailTokenBuilder;
-use App\Service\PaymentLedgerService;
+use App\Lib\PaymentRefusedException;
+use App\Lib\SoldOutException;
+use App\Service\Checkout\CardCheckouts;
+use App\Service\Checkout\StorePurchase;
+use App\Service\PendingCheckouts;
+use App\Service\StoreStockService;
 use App\Service\StripeService;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
@@ -13,7 +16,6 @@ use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\Log\Log;
 use Cake\Routing\Router;
-use Stripe\PaymentIntent;
 
 /**
  * Public storefront — authenticated users browse in-stock products they are
@@ -26,9 +28,16 @@ use Stripe\PaymentIntent;
 class StoreController extends AppController
 {
     private const CART_KEY = 'Store.cart';        // [variantId => qty]
-    private const CHECKOUT_KEY = 'Store.checkout'; // snapshot at payment-intent time
+    private const CHECKOUTS_KEY = 'Store.checkouts'; // payments started, not heard of yet
 
-    private ?\App\Service\StoreStockService $_stockService = null;
+    private ?StoreStockService $_stockService = null;
+
+    /**
+     * Which of the club's groups the visitor is in, for what they may order.
+     *
+     * @var array<string>|null
+     */
+    private ?array $_audiences = null;
 
     public function beforeFilter(EventInterface $event): void
     {
@@ -98,13 +107,14 @@ class StoreController extends AppController
             ->contain(['StoreProducts' => ['StoreProductEntitlements']])
             ->first();
 
-        if (!$variant || !$this->_variantOrderable($variant)) {
+        $available = $variant ? $this->_stock()->availableFor($variantId, (int)$variant->quantity) : 0;
+        if (!$variant || !$this->_variantOrderable($variant, $available)) {
             $this->Flash->error(__('That item is not available.'));
             return $this->redirect('/store');
         }
 
         $cart = $this->_cart();
-        $cart[$variantId] = min(($cart[$variantId] ?? 0) + $qty, $this->_stock()->availableFor($variantId, (int)$variant->quantity));
+        $cart[$variantId] = min(($cart[$variantId] ?? 0) + $qty, $available);
         $this->_saveCart($cart);
         $this->Flash->success(__('Added to your cart.'));
 
@@ -205,24 +215,19 @@ class StoreController extends AppController
         }
 
         try {
-            $stripe = new StripeService();
-            $intent = $stripe->createPaymentIntent($cents, 'cad', [
-                'kind'    => 'store_order',
-                'user_id' => $identity->get('id'),
+            $intent = (new CardCheckouts())->start(StorePurchase::KIND, $cents, [
+                'user_id' => (string)$identity->get('id'),
+                'payload' => [
+                    'season_id' => $season->id,
+                    'regular' => array_map(fn($l) => array_diff_key($l, ['photo' => 0, 'line_total' => 0]), $lines),
+                ],
             ]);
-            // Snapshot priced lines so payment-return creates exactly what was charged.
-            $this->request->getSession()->write(self::CHECKOUT_KEY, [
-                'intent_id' => $intent->id,
-                'season_id' => $season->id,
-                'lines'     => array_map(fn($l) => [
-                    'variant_id' => $l['variant_id'],
-                    'qty'        => $l['qty'],
-                    'unit_price' => $l['unit_price'],
-                ], $lines),
-            ]);
+            $this->_checkouts()->add($intent->id);
             $this->set(['client_secret' => $intent->client_secret, 'payment_intent_id' => $intent->id, 'error' => null]);
+        } catch (SoldOutException $e) {
+            $fail($e->getMessage());
         } catch (\Throwable $e) {
-            Log::error('[Store] paymentIntent error: ' . $e->getMessage());
+            Log::error('[Store] paymentIntent error: ' . $e->getMessage(), ['exception' => $e]);
             $fail(__('Payment processing error. Please try again.'));
         }
     }
@@ -230,38 +235,35 @@ class StoreController extends AppController
     public function paymentReturn(): ?\Cake\Http\Response
     {
         $identity = $this->request->getAttribute('identity');
-        $checkout = $this->request->getSession()->read(self::CHECKOUT_KEY) ?? [];
-        $intentId = $this->request->getQuery('payment_intent') ?? ($checkout['intent_id'] ?? '');
-
-        if (empty($checkout['lines']) || !$intentId) {
+        $intentId = (string)$this->request->getQuery('payment_intent');
+        $checkouts = new CardCheckouts();
+        if ($checkouts->find($intentId, StorePurchase::KIND, (string)$identity->get('id')) === null) {
             $this->Flash->error(__('Could not confirm your payment. Please contact the club.'));
             return $this->redirect('/store/cart');
         }
 
         try {
-            $stripe = new StripeService();
-            $intent = $stripe->retrievePaymentIntent((string)$intentId);
-            if (!in_array($intent->status, ['succeeded', 'processing'], true)) {
-                $this->Flash->error(__('Payment was not completed. Please try again.'));
-                return $this->redirect('/store/checkout');
-            }
+            $checkout = $checkouts->settle((new StripeService())->retrievePaymentIntent($intentId));
+            $this->_cart(); // takes out what has just been paid for
+        } catch (PaymentRefusedException $e) {
+            $this->Flash->error($e->forTheMember());
 
-            $order = $this->_createPaidOrder($checkout, $identity->get('id'));
-            $this->_recordPayment($order, $intent, $stripe, $identity->get('id'));
-
-            $this->request->getSession()->delete(self::CHECKOUT_KEY);
-            $this->_saveCart([]);
+            return $this->redirect(
+                $e->reason === PaymentRefusedException::UNFINISHED ? '/store/checkout' : '/store/cart',
+            );
         } catch (\Throwable $e) {
             Log::error('[Store] paymentReturn error: ' . $e->getMessage(), ['exception' => $e]);
-            $this->Flash->error(__('An error occurred confirming your payment. Please contact the club.'));
-            return $this->redirect('/store/cart');
+            // The processor's own message delivers it when it comes, so nobody is told to pay again.
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $this->Flash->error(__('Your payment could not be confirmed yet. If your card was charged, your order will be completed shortly. Please do not pay again.'));
+
+            return $this->redirect('/store');
         }
 
         $this->Flash->success(__('Thank you! Your order is confirmed.'));
 
-        // Away from the return URL, so a reload shows the order rather than confirming it again
-        // with the checkout already gone from the session.
-        return $this->redirect(['action' => 'confirmation', $order->get('id')]);
+        // Away from the return URL, so a reload shows the order rather than confirming it again.
+        return $this->redirect(['action' => 'confirmation', $checkout?->result_key]);
     }
 
     /**
@@ -286,108 +288,9 @@ class StoreController extends AppController
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    /**
-     * Create the paid StoreOrder + items and email the buyer.
-     *
-     * Stock does not move here. The club still has the goods until it hands them
-     * over, and the order reserves them in the meantime -- see StoreStockService.
-     */
-    private function _createPaidOrder(array $checkout, string $userId): \Cake\Datasource\EntityInterface
+    private function _checkouts(): PendingCheckouts
     {
-        $ordersTable   = $this->fetchTable('StoreOrders');
-        $itemsTable    = $this->fetchTable('StoreOrderItems');
-        $variantsTable = $this->fetchTable('StoreProductVariants');
-
-        $order = $ordersTable->newEntity([
-            'season_id'             => $checkout['season_id'],
-            'user_id'               => $userId,
-            'store_order_status_id' => $this->fetchTable('StoreOrderStatuses')->idForCode('paid'),
-            'total'                 => 0,
-        ]);
-        $order->set('created_by', $userId, ['guard' => false]);
-        $order->set('modified_by', $userId, ['guard' => false]);
-        $ordersTable->saveOrFail($order);
-
-        $total     = 0.0;
-        $itemLines = [];
-        foreach ($checkout['lines'] as $l) {
-            $qty   = (int)$l['qty'];
-            $price = (float)$l['unit_price'];
-            $itemsTable->saveOrFail($itemsTable->newEntity([
-                'store_order_id'           => $order->id,
-                'store_product_variant_id' => $l['variant_id'],
-                'quantity'                 => $qty,
-                'unit_price'               => $price,
-            ]));
-            $total += $price * $qty;
-
-            $variant = $variantsTable->get($l['variant_id'], contain: ['StoreProducts' => fn($q) => $q->find('translations')]);
-            $itemLines[] = [
-                'product'    => $variant->store_product?->name ?? '—',
-                'variant'    => $variant->variant_name,
-                'qty'        => $qty,
-                'variant_id' => (int)$l['variant_id'],
-            ];
-        }
-        $order->total = $total;
-        $ordersTable->save($order);
-
-        $this->_dispatchPurchaseEmail($order, $itemLines, $total);
-
-        return $order;
-    }
-
-    /**
-     * Book the charge that paid for this order, so the books, the store's costs and a refund can see it.
-     *
-     * Nothing did until now: an order bought here was marked paid and the money never reached
-     * the ledger, so store sales were missing from every report and the admin's refund button
-     * found "nothing left to refund". Stripe's fee comes from the charge's balance transaction,
-     * which can take a few seconds to appear; a null is left for the webhook to fill in.
-     */
-    private function _recordPayment(
-        EntityInterface $order,
-        PaymentIntent $intent,
-        StripeService $stripe,
-        string $userId,
-    ): void {
-        $chargeId = StripeService::chargeIdOf($intent);
-        $settlement = $stripe->feeForCharge($chargeId, 3);
-        $amount = round($intent->amount / 100, 2);
-
-        (new PaymentLedgerService())->record([
-            'userId'                => $userId,
-            'amount'                => $amount,
-            'method'                => 'stripe',
-            'items'                 => [
-                ['model' => 'StoreOrders', 'foreign_key' => (string)$order->get('id'), 'amount' => $amount],
-            ],
-            'providerTransactionId' => $chargeId,
-            'fee'                   => $settlement['fee'] ?? null,
-            'rawMetadata'           => $settlement['raw'] ?? null,
-            'actorId'               => $userId,
-        ]);
-    }
-
-    private function _dispatchPurchaseEmail(\Cake\Datasource\EntityInterface $order, array $itemLines, float $total): void
-    {
-        $identity = $this->request->getAttribute('identity');
-        try {
-            (new EmailDispatcher())->dispatch('store_order.purchased', $order, [
-                'subject' => [
-                    'email'  => $identity->get('email'),
-                    'name'   => $identity->get('first_name') ?? '',
-                    'locale' => $identity->get('preferred_language'),
-                ],
-                'tokens' => [
-                    'user.first_name' => (string)($identity->get('first_name') ?? ''),
-                    'order.items'     => EmailTokenBuilder::itemsHtml($itemLines),
-                    'order.total'     => \Cake\I18n\Number::currency($total),
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            Log::error('[Store] purchase email dispatch failed: ' . $e->getMessage());
-        }
+        return new PendingCheckouts($this->request->getSession(), self::CHECKOUTS_KEY, StorePurchase::KIND);
     }
 
     /** Build detailed, re-validated cart lines from the session cart. */
@@ -405,17 +308,18 @@ class StoreController extends AppController
             ])
             ->all()->indexBy('id')->toArray();
 
+        $stock = $this->_stock()->availableForVariants($variants);
         $lines = [];
         $subtotal = 0.0;
         $issues = [];
         foreach ($cart as $variantId => $qty) {
             $variant = $variants[$variantId] ?? null;
-            if (!$variant || !$this->_variantOrderable($variant)) {
+            $available = $stock[(int)$variantId] ?? 0;
+            if (!$variant || !$this->_variantOrderable($variant, $available)) {
                 $issues[] = __('An item in your cart is no longer available and was removed.');
                 continue;
             }
             $qty       = (int)$qty;
-            $available = $this->_stock()->availableFor((int)$variantId, (int)$variant->quantity);
             if ($qty > $available) {
                 $issues[] = __('Only {0} of "{1}" remain in stock.', $available, $variant->store_product?->name ?? '');
                 $qty = $available;
@@ -444,18 +348,18 @@ class StoreController extends AppController
 
     /** A variant is orderable if its product is active, not discontinued, the
      *  variant is in stock, and the current user passes the product's entitlements. */
-    private function _variantOrderable(\Cake\Datasource\EntityInterface $variant): bool
+    private function _variantOrderable(EntityInterface $variant, int $available): bool
     {
         $product = $variant->store_product ?? null;
         if (!$product || !$product->is_active || $product->is_discontinued) {
             return false;
         }
         // What is on the shelf minus what is owed to earlier buyers.
-        if ($this->_stock()->availableFor((int)$variant->id, (int)$variant->quantity) <= 0) {
+        if ($available <= 0) {
             return false;
         }
         $products  = $this->fetchTable('StoreProducts');
-        $audiences = $products->audiencesFor($this->request->getAttribute('identity'));
+        $audiences = $this->_audiences ??= $products->audiencesFor($this->request->getAttribute('identity'));
 
         return $products->canOrder($product, $audiences);
     }
@@ -469,10 +373,12 @@ class StoreController extends AppController
             ?? $seasons->find('currentRegistrationSeason')->first();
     }
 
-    /** Stock arithmetic, read once per request. */
-    private function _stock(): \App\Service\StoreStockService
+    /** Stock arithmetic. Each call reads the orders again, so ask it about all the variants at once. */
+    private function _stock(): StoreStockService
     {
-        return $this->_stockService ??= new \App\Service\StoreStockService();
+        return $this->_stockService ??= new StoreStockService(
+            (string)$this->request->getAttribute('identity')?->get('id'),
+        );
     }
 
     /**
@@ -498,16 +404,26 @@ class StoreController extends AppController
     {
         $statuses = $this->fetchTable('StoreOrderStatuses');
 
-        return array_values(array_filter(array_map(
-            fn(string $code) => $statuses->idForCode($code),
-            \App\Service\StoreStockService::CLOSED_CODES
-        )));
+        return array_values(array_filter(array_map($statuses->idForCode(...), StoreStockService::CLOSED_CODES)));
     }
 
-    /** @return array<int,int> */
+    /**
+     * The cart, less what has been paid for since it was last looked at.
+     *
+     * @return array<int,int>
+     */
     private function _cart(): array
     {
-        return (array)($this->request->getSession()->read(self::CART_KEY) ?? []);
+        $cart = (array)($this->request->getSession()->read(self::CART_KEY) ?? []);
+        foreach ($this->_checkouts()->paid() as $checkout) {
+            foreach ($checkout->payload['regular'] as $line) {
+                $cart[$line['variant_id']] = ($cart[$line['variant_id']] ?? 0) - $line['qty'];
+            }
+            $cart = array_filter($cart, fn(int $quantity): bool => $quantity > 0);
+            $this->_saveCart($cart);
+        }
+
+        return $cart;
     }
 
     private function _saveCart(array $cart): void

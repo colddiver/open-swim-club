@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Service\Email\EmailDispatcher;
-use App\Service\Email\EmailTokenBuilder;
-use App\Service\PaymentLedgerService;
+use App\Lib\PaymentRefusedException;
+use App\Service\Checkout\CardCheckouts;
+use App\Service\Checkout\GroupOrderPurchase;
+use App\Service\Checkout\StoreLines;
+use App\Service\PendingCheckouts;
 use App\Service\StripeService;
 use Cake\Event\EventInterface;
 use Cake\Log\Log;
@@ -45,6 +47,11 @@ class StoreGroupOrdersController extends AppController
             return $this->redirect('/store');
         }
 
+        // Paid for without this browser coming back to say so: not to be paid for again.
+        if ($this->_checkouts($id)->paid() !== []) {
+            $this->request->getSession()->delete("{$sKey}.items");
+        }
+
         // Step 1 — selection (reuses the registration product card → store_group[pid][vid]=qty)
         if ($step === 1) {
             if ($this->request->is('post')) {
@@ -52,7 +59,7 @@ class StoreGroupOrdersController extends AppController
                 if (empty($selection)) {
                     $this->Flash->error(__('Please choose a quantity for at least one item.'));
                 } else {
-                    $this->request->getSession()->write($sKey, ['items' => $selection]);
+                    $this->request->getSession()->write("{$sKey}.items", $selection);
                     return $this->redirect("/store/group-order/{$id}/2");
                 }
             }
@@ -104,19 +111,15 @@ class StoreGroupOrdersController extends AppController
         }
 
         try {
-            $stripe = new StripeService();
-            $intent = $stripe->createPaymentIntent($cents, 'cad', [
-                'kind'                 => 'group_order',
-                'store_group_order_id' => $id,
-                'user_id'              => $identity->get('id'),
+            $intent = (new CardCheckouts())->start(GroupOrderPurchase::KIND, $cents, [
+                'user_id' => (string)$identity->get('id'),
+                'foreign_key' => $id,
+                'payload' => ['group' => $lines],
             ]);
-            $this->request->getSession()->write("{$sKey}.checkout", [
-                'intent_id' => $intent->id,
-                'lines'     => $lines,
-            ]);
+            $this->_checkouts($id)->add($intent->id);
             $this->set(['client_secret' => $intent->client_secret, 'payment_intent_id' => $intent->id, 'error' => null]);
         } catch (\Throwable $e) {
-            Log::error('[GroupOrder] paymentIntent error: ' . $e->getMessage());
+            Log::error('[GroupOrder] paymentIntent error: ' . $e->getMessage(), ['exception' => $e]);
             $fail(__('Payment processing error. Please try again.'));
         }
     }
@@ -125,92 +128,48 @@ class StoreGroupOrdersController extends AppController
     {
         $identity = $this->request->getAttribute('identity');
         $sKey     = "StoreGroupOrder_{$id}";
-        $checkout = $this->request->getSession()->read("{$sKey}.checkout") ?? [];
-        $intentId = $this->request->getQuery('payment_intent') ?? ($checkout['intent_id'] ?? '');
-
-        if (empty($checkout['lines']) || !$intentId) {
+        $intentId = (string)$this->request->getQuery('payment_intent');
+        $checkouts = new CardCheckouts();
+        $checkout = $checkouts->find($intentId, GroupOrderPurchase::KIND, (string)$identity->get('id'));
+        if ($checkout === null || $checkout->foreign_key !== $id) {
             $this->Flash->error(__('Could not confirm your payment. Please contact the club.'));
             return $this->redirect("/store/group-order/{$id}");
         }
 
         try {
-            $stripe = new StripeService();
-            $intent = $stripe->retrievePaymentIntent((string)$intentId);
-            if (!in_array($intent->status, ['succeeded', 'processing'], true)) {
-                $this->Flash->error(__('Payment was not completed. Please try again.'));
-                return $this->redirect("/store/group-order/{$id}/2");
+            $checkouts->settle((new StripeService())->retrievePaymentIntent($intentId));
+            if ($this->_checkouts($id)->paid() !== []) {
+                $this->request->getSession()->delete("{$sKey}.items");
             }
+        } catch (PaymentRefusedException $e) {
+            $this->Flash->error($e->forTheMember());
 
-            $userItems = $this->fetchTable('StoreGroupOrderUserItems');
-            $total     = 0.0;
-            $itemLines = [];
-            foreach ($checkout['lines'] as $l) {
-                $userItems->saveOrFail($userItems->newEntity([
-                    'store_group_order_id'     => $id,
-                    'user_id'                  => $identity->get('id'),
-                    'store_product_variant_id' => $l['variant_id'],
-                    'quantity'                 => (int)$l['qty'],
-                    'is_paid'                  => true,
-                    'status'                   => 'active',
-                ]));
-                $total += (float)$l['line_total'];
-                $itemLines[] = ['product' => $l['name'], 'variant' => (string)$l['size'], 'qty' => (int)$l['qty'], 'variant_id' => (int)$l['variant_id']];
-            }
-
-            // The charge goes to the ledger against the group order, the way the meet flow books
-            // group items. It never did: these sales were missing from the books and from the
-            // store's costs, and nothing could refund them.
-            $chargeId   = StripeService::chargeIdOf($intent);
-            $settlement = $stripe->feeForCharge($chargeId, 3);
-            $amount     = round($intent->amount / 100, 2);
-            (new PaymentLedgerService())->record([
-                'userId'                => $identity->get('id'),
-                'amount'                => $amount,
-                'method'                => 'stripe',
-                'items'                 => [['model' => 'StoreGroupOrders', 'foreign_key' => $id, 'amount' => $amount]],
-                'providerTransactionId' => $chargeId,
-                'fee'                   => $settlement['fee'] ?? null,
-                'rawMetadata'           => $settlement['raw'] ?? null,
-                'actorId'               => $identity->get('id'),
-            ]);
-
-            $this->_dispatchPurchaseEmail($id, $itemLines, $total);
-
-            $this->request->getSession()->delete($sKey);
-            $this->set(['total' => $total]);
-            $this->Flash->success(__('Thank you! Your group order is confirmed.'));
+            return $this->redirect(
+                "/store/group-order/{$id}" . ($e->reason === PaymentRefusedException::UNFINISHED ? '/2' : ''),
+            );
         } catch (\Throwable $e) {
-            Log::error('[GroupOrder] paymentReturn error: ' . $e->getMessage());
-            $this->Flash->error(__('An error occurred confirming your payment. Please contact the club.'));
-            return $this->redirect("/store/group-order/{$id}");
+            Log::error('[GroupOrder] paymentReturn error: ' . $e->getMessage(), ['exception' => $e]);
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $this->Flash->error(__('Your payment could not be confirmed yet. If your card was charged, your order will be completed shortly. Please do not pay again.'));
+
+            return $this->redirect('/store');
         }
 
+        $this->Flash->success(__('Thank you! Your group order is confirmed.'));
+        $this->set(['total' => StoreLines::total($checkout->payload['group'])]);
         $this->viewBuilder()->setTemplate('confirmation');
         return null;
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    private function _dispatchPurchaseEmail(string $groupOrderId, array $itemLines, float $total): void
+    private function _checkouts(string $groupOrderId): PendingCheckouts
     {
-        $identity = $this->request->getAttribute('identity');
-        $entity   = $this->fetchTable('StoreGroupOrders')->get($groupOrderId);
-        try {
-            (new EmailDispatcher())->dispatch('group_order.purchased', $entity, [
-                'subject' => [
-                    'email'  => $identity->get('email'),
-                    'name'   => $identity->get('first_name') ?? '',
-                    'locale' => $identity->get('preferred_language'),
-                ],
-                'tokens' => [
-                    'user.first_name' => (string)($identity->get('first_name') ?? ''),
-                    'order.items'     => EmailTokenBuilder::itemsHtml($itemLines),
-                    'order.total'     => \Cake\I18n\Number::currency($total),
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            Log::error('[GroupOrder] purchase email dispatch failed: ' . $e->getMessage());
-        }
+        return new PendingCheckouts(
+            $this->request->getSession(),
+            "StoreGroupOrder_{$groupOrderId}.checkouts",
+            GroupOrderPurchase::KIND,
+        );
     }
 
     /**

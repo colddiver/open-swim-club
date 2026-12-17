@@ -18,52 +18,75 @@
 $savedEvents  = $wizardData['step3']['session_event_ids'] ?? [];
 $savedCombos  = $wizardData['step3']['combo_ids'] ?? [];
 
-// Build rule maps for JS (supports event_category: null/all, individual, relay)
-$maxMeet              = null;       // all events, meet scope
-$maxMeetIndividual    = null;       // individual events only, meet scope
-$maxMeetRelay         = null;       // relay events only, meet scope
-$maxPerSession        = [];         // all events, per-session scope: sessionId => max
-$maxPerSessionIndiv   = [];         // individual events, per-session scope
-$maxPerSessionRelay   = [];         // relay events, per-session scope
-$exclusionSets        = [];
-
-foreach ($ruleGroups as $grp) {
-    $seIds    = [];
-    $category = $grp->event_category ?? null;  // null or 'all' = no filter
-
-    foreach ($grp->meet_rule_items ?? [] as $item) {
-        if ($item->item_type === 'session_event') {
-            $seIds[] = (int)$item->item_id;
+// What each event of the program is called, for the rules that name some.
+$eventLabels = [];
+foreach ($sessions as $session) {
+    foreach ($session->meet_session_events ?? [] as $se) {
+        if ($se->swim_event) {
+            $eventLabels[(int)$se->swim_event_id] = $se->swim_event->label ?? "Event #{$se->id}";
         }
-    }
-
-    if ($grp->max_allowed !== null) {
-        $max = (int)$grp->max_allowed;
-        if ($grp->scope === 'meet') {
-            if ($category === 'individual') {
-                $maxMeetIndividual = $max;
-            } elseif ($category === 'relay') {
-                $maxMeetRelay = $max;
-            } else {
-                $maxMeet = $max;
-            }
-        } elseif ($grp->scope === 'session' && $grp->session_id) {
-            $sid = (int)$grp->session_id;
-            if ($category === 'individual') {
-                $maxPerSessionIndiv[$sid] = $max;
-            } elseif ($category === 'relay') {
-                $maxPerSessionRelay[$sid] = $max;
-            } else {
-                $maxPerSession[$sid] = $max;
-            }
-        }
-    }
-
-    // Exclusive rule (logic=NOT or logic=XOR with >1 item = can only pick one)
-    if (in_array($grp->logic, ['NOT', 'XOR'], true) && count($seIds) > 1) {
-        $exclusionSets[] = $seIds;
     }
 }
+
+// The rules as the server reads them (MeetRuleEngineService), which has the last word on submit:
+// a rule's events are swim events, and a session rule that does not say which session is left out.
+$rules = [];
+foreach ($ruleGroups as $grp) {
+    $session = $grp->scope === 'session' ? $grp->session_id : null;
+    $isLimit = in_array($grp->rule_type, ['max_events', 'max_combos'], true) && $grp->max_allowed !== null;
+    if (($grp->scope === 'session' && $session === null) || (!$isLimit && $grp->rule_type !== 'exclusive')) {
+        continue;
+    }
+    $named = [];
+    foreach ($grp->meet_rule_items ?? [] as $item) {
+        if ($item->item_type === 'session_event') {
+            $named[] = (int)$item->item_id;
+        }
+    }
+    $rules[] = [
+        'id' => (int)$grp->id,
+        'type' => $grp->rule_type,
+        'session' => $session === null ? null : (int)$session,
+        'category' => in_array($grp->event_category, ['individual', 'relay'], true) ? $grp->event_category : null,
+        'events' => $named,
+        'max' => $isLimit ? (int)$grp->max_allowed : null,
+    ];
+}
+
+// One line for each limit, saying what it counts: the whole meet's above the tabs, a session's in its own.
+$limits = function (?int $sessionId) use ($rules, $eventLabels): string {
+    $html = '';
+    foreach ($rules as $rule) {
+        if ($rule['max'] === null || $rule['session'] !== $sessionId) {
+            continue;
+        }
+        $whole = $sessionId === null;
+        if ($rule['type'] === 'max_combos') {
+            $what = $whole ? __('combos selected across all sessions') : __('combos selected in this session');
+        } elseif ($rule['events']) {
+            $names = implode(', ', array_intersect_key($eventLabels, array_flip($rule['events'])));
+            $what = __('of these events: {0}', hd($names));
+        } else {
+            $what = match ($rule['category']) {
+                'individual' => $whole
+                    ? __('individual events across all sessions')
+                    : __('individual events in this session'),
+                'relay' => $whole ? __('relay events across all sessions') : __('relay events in this session'),
+                default => $whole ? __('events selected across all sessions') : __('events selected in this session'),
+            };
+        }
+        $badge = match ($rule['type'] === 'max_combos' ? null : $rule['category']) {
+            'individual' => '<span class="badge text-bg-info me-1">' . __('Individual') . '</span>',
+            'relay' => '<span class="badge text-bg-warning me-1">' . __('Relay') . '</span>',
+            default => '',
+        };
+        $class = $whole ? 'alert-info py-2 mb-2' : 'alert-secondary py-1 mb-1';
+        $html .= '<div class="alert ' . $class . ' small">' . $badge
+            . '<strong id="rule-counter-' . $rule['id'] . '">0</strong> / ' . $rule['max'] . ' ' . $what . '</div>';
+    }
+
+    return $html;
+};
 ?>
 <p class="text-muted small mb-3">
     <?= __('Select the events you wish to enter for each session. You can leave the seed time blank (NT) if you have no previous time.') ?>
@@ -76,27 +99,7 @@ foreach ($ruleGroups as $grp) {
     <div class="alert alert-warning"><?= __('No sessions have been configured for this meet yet.') ?></div>
     <?php else: ?>
 
-    <!-- Meet-level counters -->
-    <?php if ($maxMeet !== null): ?>
-    <div class="alert alert-info py-2 small mb-2" id="meet-counter-alert">
-        <strong id="meet-counter">0</strong> / <?= $maxMeet ?> <?= __('events selected across all sessions') ?>
-    </div>
-    <?php endif; ?>
-    <?php if ($maxMeetIndividual !== null): ?>
-    <div class="alert alert-info py-2 small mb-2" id="meet-indiv-counter-alert">
-        <span class="badge text-bg-info me-1"><?= __('Individual') ?></span>
-        <strong id="meet-indiv-counter">0</strong> / <?= $maxMeetIndividual ?> <?= __('individual events across all sessions') ?>
-    </div>
-    <?php endif; ?>
-    <?php if ($maxMeetRelay !== null): ?>
-    <div class="alert alert-info py-2 small mb-2" id="meet-relay-counter-alert">
-        <span class="badge text-bg-warning me-1"><?= __('Relay') ?></span>
-        <strong id="meet-relay-counter">0</strong> / <?= $maxMeetRelay ?> <?= __('relay events across all sessions') ?>
-    </div>
-    <?php endif; ?>
-
-    <!-- Exclusion warnings -->
-    <div id="exclusion-warnings"></div>
+    <?= $limits(null) ?>
 
     <!-- Tabs -->
     <ul class="nav nav-tabs mb-3" id="session-tabs" role="tablist">
@@ -111,7 +114,7 @@ foreach ($ruleGroups as $grp) {
                     aria-selected="<?= $si === 0 ? 'true' : 'false' ?>">
                 <?= h($session->name ?? __('Session {0}', $si + 1)) ?>
                 <?php if ($session->date): ?>
-                <small class="ms-1 text-muted"><?= h($session->date->format('M j')) ?></small>
+                <small class="ms-1 text-muted"><?= h($session->date->i18nFormat(IntlDateFormatter::MEDIUM)) ?></small>
                 <?php endif; ?>
             </button>
         </li>
@@ -124,31 +127,7 @@ foreach ($ruleGroups as $grp) {
              id="panel-<?= $session->id ?>"
              role="tabpanel" aria-labelledby="tab-<?= $session->id ?>">
 
-            <?php
-            $sessMax       = $maxPerSession[$session->id]       ?? null;
-            $sessMaxIndiv  = $maxPerSessionIndiv[$session->id]  ?? null;
-            $sessMaxRelay  = $maxPerSessionRelay[$session->id]  ?? null;
-            ?>
-            <?php if ($sessMax !== null): ?>
-            <div class="alert alert-secondary py-1 small mb-1">
-                <span id="sess-counter-<?= $session->id ?>">0</span> / <?= $sessMax ?>
-                <?= __('events selected in this session') ?>
-            </div>
-            <?php endif; ?>
-            <?php if ($sessMaxIndiv !== null): ?>
-            <div class="alert alert-secondary py-1 small mb-1">
-                <span class="badge text-bg-info me-1"><?= __('Individual') ?></span>
-                <span id="sess-indiv-counter-<?= $session->id ?>">0</span> / <?= $sessMaxIndiv ?>
-                <?= __('individual events in this session') ?>
-            </div>
-            <?php endif; ?>
-            <?php if ($sessMaxRelay !== null): ?>
-            <div class="alert alert-secondary py-1 small mb-1">
-                <span class="badge text-bg-warning me-1"><?= __('Relay') ?></span>
-                <span id="sess-relay-counter-<?= $session->id ?>">0</span> / <?= $sessMaxRelay ?>
-                <?= __('relay events in this session') ?>
-            </div>
-            <?php endif; ?>
+            <?= $limits((int)$session->id) ?>
 
             <?php if (!empty($session->meet_event_combos)): ?>
             <!-- Event Combos -->
@@ -211,25 +190,13 @@ foreach ($ruleGroups as $grp) {
                 if ($isSelected) {
                     $seedTime = $wizardData['step3']['seed_times'][$se->id] ?? 'NT';
                 }
-                // Exclusion targets use swim_event_id (matches item_id stored by rule builder)
                 $swimEventId = (int)$se->swim_event_id;
-                $exclusionTargets = [];
-                foreach ($exclusionSets as $excSet) {
-                    if (in_array($swimEventId, $excSet, true)) {
-                        foreach ($excSet as $otherId) {
-                            if ($otherId !== $swimEventId) {
-                                $exclusionTargets[] = $otherId;
-                            }
-                        }
-                    }
-                }
             ?>
             <div class="d-flex align-items-center gap-2 mb-2 event-row"
                  data-se-id="<?= $se->id ?>"
                  data-swim-event-id="<?= $swimEventId ?>"
                  data-session-id="<?= $session->id ?>"
-                 data-is-relay="<?= $isRelay ? '1' : '0' ?>"
-                 data-exclusions="<?= h(json_encode($exclusionTargets)) ?>">
+                 data-is-relay="<?= $isRelay ? '1' : '0' ?>">
 
                 <input class="form-check-input event-check flex-shrink-0 mt-0"
                        type="checkbox"
@@ -267,7 +234,7 @@ foreach ($ruleGroups as $grp) {
                     <div class="invalid-feedback d-none seed-time-error" style="font-size:.7rem"></div>
                 </div>
 
-                <div id="excl-msg-<?= $swimEventId ?>" class="text-warning small d-none flex-shrink-0"
+                <div id="excl-msg-<?= $se->id ?>" class="text-warning small d-none flex-shrink-0"
                      style="max-width:180px" aria-live="polite"></div>
             </div>
             <?php endforeach; ?>
@@ -275,7 +242,7 @@ foreach ($ruleGroups as $grp) {
             <?php if (!empty($session->event_notes)): ?>
             <div class="alert alert-light border mt-3 mb-0 small">
                 <h4><i class="bi bi-info-circle me-1"></i><?= __('Notes') ?></h4>
-                <?= $session->event_notes ?>
+                <?= $this->RichText->html($session->event_notes) ?>
             </div>
             <?php endif; ?>
         </div>
@@ -299,93 +266,53 @@ foreach ($ruleGroups as $grp) {
 
 <script>
 (function () {
-    var MAX_MEET            = <?= json_encode($maxMeet) ?>;
-    var MAX_MEET_INDIV      = <?= json_encode($maxMeetIndividual) ?>;
-    var MAX_MEET_RELAY      = <?= json_encode($maxMeetRelay) ?>;
-    var MAX_SESSION         = <?= json_encode($maxPerSession) ?>;
-    var MAX_SESSION_INDIV   = <?= json_encode($maxPerSessionIndiv) ?>;
-    var MAX_SESSION_RELAY   = <?= json_encode($maxPerSessionRelay) ?>;
-    var EXCL_SETS           = <?= json_encode($exclusionSets) ?>;
+    var RULES = <?= json_encode($rules) ?>;
 
-    var exclWarningsEl  = document.getElementById('exclusion-warnings');
-
-    function countSelected(sessionId, isRelay) {
-        var sel = '.event-check:checked';
-        if (sessionId !== undefined) sel += '[data-session-id="' + sessionId + '"]';
-        if (isRelay === true)  sel += '[data-is-relay="1"]';
-        if (isRelay === false) sel += '[data-is-relay="0"]';
-        return document.querySelectorAll(sel).length;
-    }
-
-    function updateCounter(elId, count, max) {
-        var el = document.getElementById(elId);
-        if (!el) return;
-        el.textContent = count;
-        var alertEl = el.closest('.alert');
-        if (alertEl && max !== null) {
-            alertEl.classList.toggle('alert-danger',    count > max);
-            alertEl.classList.toggle('alert-info',      count <= max);
-            alertEl.classList.toggle('alert-secondary', false);
-        }
-    }
-
-    function updateSessionCounter(elId, count, max) {
-        var el = document.getElementById(elId);
-        if (!el) return;
-        el.textContent = count;
-        var alertEl = el.closest('.alert');
-        if (alertEl && max !== null) {
-            alertEl.classList.toggle('alert-danger',    count > max);
-            alertEl.classList.toggle('alert-secondary', count <= max);
-        }
-    }
-
-    function updateCounters() {
-        // Meet-wide counters
-        updateCounter('meet-counter',       countSelected(), MAX_MEET);
-        updateCounter('meet-indiv-counter', countSelected(undefined, false), MAX_MEET_INDIV);
-        updateCounter('meet-relay-counter', countSelected(undefined, true),  MAX_MEET_RELAY);
-
-        // Per-session counters
-        var allSids = new Set(
-            Object.keys(MAX_SESSION)
-            .concat(Object.keys(MAX_SESSION_INDIV))
-            .concat(Object.keys(MAX_SESSION_RELAY))
-        );
-        allSids.forEach(function (sid) {
-            var numSid = parseInt(sid);
-            updateSessionCounter('sess-counter-'       + sid, countSelected(numSid),         MAX_SESSION[sid]       || null);
-            updateSessionCounter('sess-indiv-counter-' + sid, countSelected(numSid, false),   MAX_SESSION_INDIV[sid] || null);
-            updateSessionCounter('sess-relay-counter-' + sid, countSelected(numSid, true),    MAX_SESSION_RELAY[sid] || null);
+    // The boxes a rule is about; with no events named, all those of its session and kind.
+    function boxesOf(rule) {
+        var sel = rule.type === 'max_combos' ? '.combo-check' : '.event-check';
+        return Array.from(document.querySelectorAll(sel)).filter(function (cb) {
+            if (rule.session !== null && parseInt(cb.dataset.sessionId) !== rule.session) { return false; }
+            if (rule.type === 'max_combos') { return true; }
+            if (rule.events.length && rule.events.indexOf(parseInt(cb.dataset.swimEventId)) === -1) { return false; }
+            return !rule.category || (cb.dataset.isRelay === '1') === (rule.category === 'relay');
         });
     }
 
-    function applyExclusions(changedSwimEventId, checked) {
-        EXCL_SETS.forEach(function (set) {
-            if (set.indexOf(changedSwimEventId) === -1) { return; }
-            set.forEach(function (swimEventId) {
-                if (swimEventId === changedSwimEventId) { return; }
-                var cb  = document.querySelector('.event-check[data-swim-event-id="' + swimEventId + '"]');
-                var msg = document.getElementById('excl-msg-' + swimEventId);
-                if (!cb || !msg) { return; }
+    function updateCounters() {
+        RULES.forEach(function (rule) {
+            var el = document.getElementById('rule-counter-' + rule.id);
+            if (!el) { return; }
+            var count = boxesOf(rule).filter(function (cb) { return cb.checked; }).length;
+            el.textContent = count;
+            var alertEl = el.closest('.alert');
+            alertEl.classList.toggle('alert-danger',    count > rule.max);
+            alertEl.classList.toggle('alert-info',      count <= rule.max && rule.session === null);
+            alertEl.classList.toggle('alert-secondary', count <= rule.max && rule.session !== null);
+        });
+    }
 
-                if (checked) {
-                    cb.disabled = true;
-                    msg.textContent = '<?= addslashes(__('Excluded')) ?>';
-                    msg.classList.remove('d-none');
-                } else {
-                    // Re-check if any other selected event in the set still excludes this one
-                    var stillExcluded = set.some(function (otherId) {
-                        if (otherId === swimEventId) { return false; }
-                        var otherCb = document.querySelector('.event-check[data-swim-event-id="' + otherId + '"]');
-                        return otherCb && otherCb.checked;
-                    });
-                    if (!stillExcluded) {
-                        cb.disabled = false;
-                        msg.classList.add('d-none');
-                    }
-                }
+    // With one event of a "pick one" rule chosen, the others cannot be. The same event in another
+    // session is the same choice, and a box already ticked can always be unticked.
+    function applyExclusions() {
+        var excluded = new Set();
+        RULES.forEach(function (rule) {
+            if (rule.type !== 'exclusive') { return; }
+            var boxes  = boxesOf(rule);
+            boxes.forEach(function (cb) {
+                var clash = boxes.some(function (other) {
+                    return other.checked && other.dataset.swimEventId !== cb.dataset.swimEventId;
+                });
+                if (clash) { excluded.add(cb); }
             });
+        });
+        document.querySelectorAll('.event-check').forEach(function (cb) {
+            var msg = document.getElementById('excl-msg-' + cb.dataset.seId);
+            cb.disabled = excluded.has(cb) && !cb.checked;
+            if (msg) {
+                msg.textContent = excluded.has(cb) ? <?= json_encode(__('Excluded')) ?> : '';
+                msg.classList.toggle('d-none', !excluded.has(cb));
+            }
         });
     }
 
@@ -422,7 +349,7 @@ foreach ($ruleGroups as $grp) {
             if (!result.ok) {
                 input.classList.add('is-invalid');
                 if (errEl) {
-                    errEl.textContent = '<?= addslashes(__('Use: ss.hh or m:ss.hh')) ?>';
+                    errEl.textContent = <?= json_encode(__('Use: ss.hh or m:ss.hh')) ?>;
                     errEl.classList.remove('d-none');
                     errEl.classList.add('d-block');
                 }
@@ -462,8 +389,7 @@ foreach ($ruleGroups as $grp) {
     }
 
     document.querySelectorAll('.event-check').forEach(function (cb) {
-        var seId         = parseInt(cb.dataset.seId);
-        var swimEventId  = parseInt(cb.dataset.swimEventId);
+        var seId = parseInt(cb.dataset.seId);
 
         // Seed time input toggle
         cb.addEventListener('change', function () {
@@ -474,16 +400,16 @@ foreach ($ruleGroups as $grp) {
                 input.disabled      = !this.checked;
                 if (!this.checked) { input.value = ''; }
             }
-            applyExclusions(swimEventId, this.checked);
+            applyExclusions();
             updateCounters();
         });
-
-        // Apply existing selections on load
-        if (cb.checked) {
-            applyExclusions(swimEventId, true);
-        }
+    });
+    document.querySelectorAll('.combo-check').forEach(function (cb) {
+        cb.addEventListener('change', updateCounters);
     });
 
+    // What was chosen before
+    applyExclusions();
     updateCounters();
 }());
 </script>

@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubWorkoutType $workoutType
  */
-$this->assign('title', __('Edit Workout Type') . ': ' . hd($workoutType->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Workout Type'), hd($workoutType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/workout-types/view/' . $workoutType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/workout-types/view/' . $workoutType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($workoutType, ['url' => $this->request->getRequestTarget()]) ?>

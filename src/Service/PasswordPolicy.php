@@ -40,12 +40,15 @@ final class PasswordPolicy
     public static function apply(Validator $validator, string $field = 'password'): Validator
     {
         $validator
-            ->minLength($field, self::MIN_LENGTH, self::tooShortMessage())
+            // 'last': too short is enough to refuse it, so nobody asks the breach API about it.
+            ->add($field, 'minLength', [
+                'rule' => ['minLength', self::MIN_LENGTH],
+                'message' => self::tooShortMessage(),
+                'last' => true,
+            ])
             ->add($field, 'notBreached', [
                 'rule' => fn($value): bool => !self::isBreached((string)$value),
                 'message' => self::breachedMessage(),
-                // Length first: no point asking a breach API about a password that is too short.
-                'last' => true,
             ]);
 
         return $validator;

@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\SeasonRebateType $rebateType
  */
-$this->assign('title', __('Edit Rebate Type') . ': ' . hd($rebateType->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Rebate Type'), hd($rebateType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/rebate-types/view/' . $rebateType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/rebate-types/view/' . $rebateType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($rebateType, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

@@ -62,7 +62,7 @@ class EventsController extends AppController
         if ($dow !== null && $dow !== '') {
             // ISO N (1=Mon … 7=Sun) → MySQL DAYOFWEEK (1=Sun … 7=Sat)
             $mysqlDow = ((int)$dow % 7) + 1;
-            $query->where(fn($exp, $q) => $exp->eq($q->expr('DAYOFWEEK(ClubEvents.date)'), $mysqlDow));
+            $query->where(fn($exp, $q) => $exp->eq($q->func()->dayOfWeek('ClubEvents.date'), $mysqlDow, 'integer'));
         }
         if ($timeFrom) {
             $query->where(['ClubEvents.start_time >=' => $timeFrom]);
@@ -147,10 +147,8 @@ class EventsController extends AppController
             return;
         }
         $event->date = new Date($day);
-        $season = $this->ClubEvents->Seasons->find()
+        $season = $this->ClubEvents->Seasons->find('covering', day: $day)
             ->select(['id'])
-            ->where(['Seasons.start_date <=' => $day, 'Seasons.end_date >=' => $day])
-            ->orderBy(['Seasons.start_date' => 'DESC'])
             ->first();
         if ($season !== null) {
             $event->season_id = (int)$season->get('id');
@@ -206,7 +204,7 @@ class EventsController extends AppController
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set('fromEmail', $fromEmail);
         $seasons             = $this->ClubEvents->Seasons->find('list', limit: 200);
@@ -237,7 +235,7 @@ class EventsController extends AppController
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons             = $this->ClubEvents->Seasons->find('list', limit: 200);
         $eventTypes          = $this->ClubEvents->ClubEventTypes

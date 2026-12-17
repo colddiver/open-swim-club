@@ -54,7 +54,7 @@ $this->assign('title', __('Coaches'));
                         <span class="badge text-bg-primary mb-2"><?= h($roleName) ?></span>
                         <?php endif; ?>
                         <?php if (!empty($bio)): ?>
-                        <div class="coach-bio mt-1"><?= $bio ?></div>
+                        <div class="coach-bio mt-1"><?= $this->RichText->html($bio) ?></div>
                         <?php else: ?>
                         <p class="text-muted small mb-0"><?= __('Biography coming soon.') ?></p>
                         <?php endif; ?>

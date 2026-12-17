@@ -10,8 +10,6 @@ use Cake\Database\Expression\UnaryExpression;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
-use Cake\Validation\Validator;
-use DateTimeImmutable;
 
 /**
  * PaymentItems Model
@@ -94,8 +92,8 @@ class PaymentItemsTable extends Table
      * only when none of them does is the payment placed by the date it was taken. That order
      * matters, because a membership for the coming season is routinely paid during the previous
      * one -- letting the date win would file next year's registration fees under this year.
-     * Where seasons overlap, the date places a payment in the earliest-created of them. The date
-     * is the club's, not UTC's: see seasonAt().
+     * Where seasons overlap, the date places a payment in the one that started last, as everywhere else.
+     * The date is the club's, not UTC's: see SeasonsTable::caseCovering().
      *
      * A payment falling in a gap between seasons and naming none belongs to no season, and is
      * counted in none.
@@ -107,7 +105,9 @@ class PaymentItemsTable extends Table
             'so.season_id' => 'identifier',
             'sgo.season_id' => 'identifier',
         ]));
-        $byDate = $this->seasonAt($query, 'p.created');
+        /** @var \App\Model\Table\SeasonsTable $seasons */
+        $seasons = TableRegistry::getTableLocator()->get('Seasons');
+        $byDate = $seasons->caseCovering($query, 'p.created', isInstant: true);
 
         return $query
             ->select([
@@ -207,42 +207,6 @@ class PaymentItemsTable extends Table
     }
 
     /**
-     * Which season an instant falls in, as a CASE over every season -- or null when there are none.
-     *
-     * A season's dates are the club's days, and an instant column is stored in UTC. Comparing
-     * DATE() of the column with the season's dates therefore put a payment taken at 23:30 on a
-     * season's last evening -- already the next morning in UTC -- into the next season. So each
-     * season's first and last days are turned into the instants they begin and end at in the
-     * club's timezone, and the column is compared with those, bound as UTC.
-     *
-     * The seasons are tried in id order, so where two overlap the earlier-created one wins, as
-     * MIN() over a join to them used to decide.
-     */
-    private function seasonAt(SelectQuery $query, string $instantColumn): ?CaseStatementExpression
-    {
-        $locator  = TableRegistry::getTableLocator();
-        $timezone = $locator->get('SiteSettings')->timezone();
-        $seasons  = $locator->get('Seasons')->unhydratedFind()
-            ->select(['Seasons.id', 'Seasons.start_date', 'Seasons.end_date'])
-            ->orderBy(['Seasons.id' => 'ASC'])
-            ->all();
-
-        $case = null;
-        foreach ($seasons as $season) {
-            $from  = new DateTimeImmutable($season['start_date']->format('Y-m-d'), $timezone);
-            $until = new DateTimeImmutable($season['end_date']->format('Y-m-d') . ' +1 day', $timezone);
-
-            $case ??= $query->expr()->case();
-            $case->when(
-                [$instantColumn . ' >=' => $from, $instantColumn . ' <' => $until],
-                [$instantColumn => 'datetimeutc'],
-            )->then((int)$season['id'], 'integer');
-        }
-
-        return $case;
-    }
-
-    /**
      * Every payment recorded against one record, whatever kind of record it is.
      *
      * payment_items is polymorphic, so a membership, a store order and a meet
@@ -304,7 +268,9 @@ class PaymentItemsTable extends Table
         $history  = [];
         $inbound  = [];
         $refunded = [];   // payment_id => refunded so far
-        $unlinked = 0.0;  // refunds that predate refunded_payment_id
+        $unlinked = [];   // refunds that name no payment, by whose they can be
+        // Many members pay into one group order: a refund to one of them is not out of another's payment.
+        $whose = fn($payment) => $model === 'StoreGroupOrders' ? (string)$payment->user_id : '';
 
         foreach ($rows as $item) {
             $payment = $item->payment;
@@ -321,7 +287,7 @@ class PaymentItemsTable extends Table
                 if ($target !== null) {
                     $refunded[$target] = ($refunded[$target] ?? 0) + $amount;
                 } else {
-                    $unlinked += $amount;
+                    $unlinked[$whose($payment)] = ($unlinked[$whose($payment)] ?? 0.0) + $amount;
                 }
                 continue;
             }
@@ -336,10 +302,11 @@ class PaymentItemsTable extends Table
             $against = round((float)($refunded[$payment->id] ?? 0), 2);
 
             // Oldest first, because $inbound is in ascending date order.
-            if ($entry['settled'] && $unlinked > 0) {
-                $take     = min($unlinked, max(0, $entry['amount'] - $against));
+            $loose = $unlinked[$whose($payment)] ?? 0.0;
+            if ($entry['settled'] && $loose > 0) {
+                $take     = min($loose, max(0, $entry['amount'] - $against));
                 $against  = round($against + $take, 2);
-                $unlinked = round($unlinked - $take, 2);
+                $unlinked[$whose($payment)] = round($loose - $take, 2);
             }
 
             $refundable[] = [

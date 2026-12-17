@@ -11,6 +11,7 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Season $season
  * @var ?\App\Model\Entity\SeasonMembership $membership
+ * @var bool $maySeePartners Member view only: whether this reader really is a member of the season
  * @var ?int $totalSeasonPractices
  * @var ?int $groupPractices
  * @var ?int $attendedPractices
@@ -135,7 +136,7 @@ $denom = ($membership ?? null) ? (($groupPractices ?? 0) ?: ($totalSeasonPractic
 
     <?php endif; /* membership card + attendance card */ ?>
 
-    <?php if ($membership): ?>
+    <?php if ($membership && $maySeePartners): ?>
     <?php /* ── Swimming partners (member view) ────────────────────────── */ ?>
     <div class="card shadow-sm">
         <div class="card-header fw-semibold d-flex align-items-center">

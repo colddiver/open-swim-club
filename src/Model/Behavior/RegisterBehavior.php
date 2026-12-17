@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Behavior;
 
+use Cake\Datasource\EntityInterface;
 use CakeDC\Users\Exception\TokenExpiredException;
 use CakeDC\Users\Exception\UserNotFoundException;
 use CakeDC\Users\Model\Behavior\RegisterBehavior as BaseRegisterBehavior;
@@ -22,7 +23,7 @@ class RegisterBehavior extends BaseRegisterBehavior
         $alias = $this->_table->getAlias();
 
         $user = $token ? $this->_table->find()
-            ->select(['token_expires', 'id', 'active', 'token'])
+            ->select(['token_expires', 'id', 'active', 'deactivated_at', 'token'])
             ->where(["{$alias}.token" => $token])
             ->first() : null;
 
@@ -37,5 +38,20 @@ class RegisterBehavior extends BaseRegisterBehavior
         }
 
         return $this->_table->getBehavior('Register')->{$callback}($user);
+    }
+
+    /**
+     * A confirmation link switches on an account that was waiting for it, not one the club switched
+     * off since.
+     *
+     * @inheritDoc
+     */
+    public function activateUser(EntityInterface $user)
+    {
+        if ($user->get('deactivated_at') !== null) {
+            throw new UserNotFoundException(__d('cake_d_c/users', 'User not found for the given token and email.'));
+        }
+
+        return parent::activateUser($user);
     }
 }

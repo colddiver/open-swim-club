@@ -11,6 +11,9 @@
  * @var int $step
  * @var string $wizardBase
  */
+
+use App\Lib\LocalDate;
+
 $d           = $wizardData['step2'] ?? [];
 $assignments = $d['assignments'] ?? [];   // [sessionId] => roleId ('' = nothing selected)
 $comments    = $d['comments'] ?? '';
@@ -55,7 +58,7 @@ foreach ($slotData as $sid => $roleSlots) {
             <?= h($sess->name ?? __('Session {0}', $i + 1)) ?>
             <?php if (!empty($sess->date)): ?>
             <span class="text-muted ms-1" style="font-size:.8em">
-                <?= h(\Cake\I18n\Date::parse($sess->date)->i18nFormat('MMM d')) ?>
+                <?= h(LocalDate::parts(\Cake\I18n\Date::parse($sess->date), 'MMMd')) ?>
             </span>
             <?php endif; ?>
             <?php if ($totals['required'] > 0): ?>
@@ -122,7 +125,7 @@ foreach ($slotData as $sid => $roleSlots) {
             <?php endif; ?>
             <?php if ($hasInstructions): ?>
             <div class="mt-2 border-top pt-2">
-                <?= $sess->additional_instructions ?>
+                <?= $this->RichText->html($sess->additional_instructions) ?>
             </div>
             <?php endif; ?>
         </div>
@@ -186,7 +189,7 @@ foreach ($slotData as $sid => $roleSlots) {
                 <span class="text-success" style="font-size:.7rem"><?= __('Full') ?></span>
                 <?php else: ?>
                 <span class="<?= $isSelected ? 'fw-semibold text-primary' : 'text-muted' ?>" style="font-size:.7rem">
-                    <?= $isSelected ? $avail - 1 : $avail ?> <?= __('open') ?>
+                    <?= __('{0} open', $isSelected ? $avail - 1 : $avail) ?>
                 </span>
                 <?php endif; ?>
             </td>
@@ -203,8 +206,13 @@ foreach ($slotData as $sid => $roleSlots) {
 <?php endif; ?>
 
 <div class="mb-3 mt-2">
-    <label class="form-label" for="comments"><?= __('Comments / Special Requests') ?></label>
-    <textarea name="comments" id="comments" class="form-control" rows="3"><?= h($comments) ?></textarea>
+    <?= $this->Form->control('comments', [
+        'type' => 'textarea',
+        'label' => __('Comments / Special Requests'),
+        'value' => $comments,
+        'id' => 'comments',
+        'rows' => '3',
+    ]) ?>
 </div>
 
 <div class="d-flex gap-2 mt-3">
@@ -258,10 +266,10 @@ foreach ($slotData as $sid => $roleSlots) {
         const barClass = pct >= 100 ? 'bg-success' : (pct >= 60 ? 'bg-warning' : 'bg-danger');
         let barHtml = `<div class="progress" style="height:6px"><div class="progress-bar ${barClass}" style="width:${pct}%"></div></div>`;
         if (showFull) {
-            barHtml += `<span class="text-success" style="font-size:.7rem"><?= addslashes(__('Full')) ?></span>`;
+            barHtml += `<span class="text-success" style="font-size:.7rem">${<?= json_encode(h(__('Full'))) ?>}</span>`;
         } else {
             const openClass = isSelected ? 'fw-semibold text-primary' : 'text-muted';
-            barHtml += `<span class="${openClass}" style="font-size:.7rem">${avail} <?= addslashes(__('open')) ?></span>`;
+            barHtml += `<span class="${openClass}" style="font-size:.7rem">${avail} ${<?= json_encode(h(__('open'))) ?>}</span>`;
         }
         barEl.innerHTML = barHtml;
 

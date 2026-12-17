@@ -115,66 +115,6 @@ parameters:
 			path: src/Command/SmokeTestCommand.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/AssetsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/AssetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/AssetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/AwardRecipientsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/AwardRecipientsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/AwardRecipientsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/AwardsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/AwardsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/AwardsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Controller/Admin/Club/CoachRolesController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -183,98 +123,8 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 3
+			count: 1
 			path: src/Controller/Admin/Club/CoachesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/CommitteeMembersController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/CommitteeMembersController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/CommitteeObjectivesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/CommitteeObjectivesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/CommitteeObjectivesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/CommitteesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/CommitteesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/CommitteesController.php
-
-		-
-			message: '#^Access to an undefined property App\\Model\\Table\\ClubEventParticipantsTable\:\:\$CreatedBy\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Club/EventParticipantsController.php
-
-		-
-			message: '#^Access to an undefined property App\\Model\\Table\\ClubEventParticipantsTable\:\:\$ModifiedBy\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Club/EventParticipantsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/EventParticipantsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/EventParticipantsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/EventTypesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/EventTypesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/EventTypesController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_event_type_id\.$#'
@@ -307,54 +157,6 @@ parameters:
 			path: src/Controller/Admin/Club/EventsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/ExecutiveRolesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/ExecutiveRolesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: src/Controller/Admin/Club/ExecutiveRolesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/ExpenseTypesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/ExpenseTypesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/ExpenseTypesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/FeeTypesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: src/Controller/Admin/Club/FeeTypesController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_fee_type_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -367,124 +169,10 @@ parameters:
 			path: src/Controller/Admin/Club/GoverningBodiesController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
-			path: src/Controller/Admin/Club/GoverningBodiesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/GoverningBodiesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
 			path: src/Controller/Admin/Club/GoverningBodyYearsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/LiabilityWaiversController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/LiabilityWaiversController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/NewsArticlesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/NewsArticlesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/NewsArticlesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/PracticeGroupsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/PracticeGroupsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/PrivacyPoliciesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/RevenueTypesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/RevenueTypesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/RevenueTypesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/WorkoutTypesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/WorkoutTypesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/WorkoutTypesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Club/WorkoutsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Club/WorkoutsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Club/WorkoutsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
@@ -499,69 +187,15 @@ parameters:
 			path: src/Controller/Admin/Cms/PagesController.php
 
 		-
-			message: '#^Call to an undefined method Cake\\Datasource\\ConnectionInterface\:\:begin\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Admin/DatabaseController.php
-
-		-
-			message: '#^Call to an undefined method Cake\\Datasource\\ConnectionInterface\:\:commit\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Admin/DatabaseController.php
-
-		-
 			message: '#^Call to an undefined method Cake\\Datasource\\ConnectionInterface\:\:execute\(\)\.$#'
 			identifier: method.notFound
-			count: 4
-			path: src/Controller/Admin/DatabaseController.php
-
-		-
-			message: '#^Call to an undefined method Cake\\Datasource\\ConnectionInterface\:\:inTransaction\(\)\.$#'
-			identifier: method.notFound
 			count: 1
 			path: src/Controller/Admin/DatabaseController.php
-
-		-
-			message: '#^Call to an undefined method Cake\\Datasource\\ConnectionInterface\:\:rollback\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Admin/DatabaseController.php
-
-		-
-			message: '#^If condition is always true\.$#'
-			identifier: if.alwaysTrue
-			count: 1
-			path: src/Controller/Admin/DatabaseController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$date\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Email/CampaignsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$end_time\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Email/CampaignsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 3
-			path: src/Controller/Admin/Email/CampaignsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_cancelled\.$#'
-			identifier: property.notFound
 			count: 1
-			path: src/Controller/Admin/Email/CampaignsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_time\.$#'
-			identifier: property.notFound
-			count: 2
 			path: src/Controller/Admin/Email/CampaignsController.php
 
 		-
@@ -619,105 +253,33 @@ parameters:
 			path: src/Controller/Admin/ImpersonateController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$age_rule_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$date_of_birth\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$deadline\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$end_datetime\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$has_club_registration\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 26
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_externally_hosted\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 19
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_paid\.$#'
 			identifier: property.notFound
-			count: 4
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_published\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_received\.$#'
 			identifier: property.notFound
-			count: 5
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$max_age\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_fees\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 3
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_registration_events\.$#'
 			identifier: property.notFound
 			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_rule_groups\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_session_events\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_sessions\.$#'
-			identifier: property.notFound
-			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
@@ -729,13 +291,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_swimmer_registration_id\.$#'
 			identifier: property.notFound
-			count: 3
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
@@ -745,31 +301,13 @@ parameters:
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$place\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$quantity\.$#'
-			identifier: property.notFound
-			count: 6
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$received_at\.$#'
 			identifier: property.notFound
 			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$registration_change_deadline\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$registration_deadline\.$#'
+			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$received_at\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
@@ -783,12 +321,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_datetime\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_time\.$#'
-			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
 
@@ -801,19 +333,19 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status_changed_at\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status_notes\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_group_order_id\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
@@ -825,13 +357,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant_id\.$#'
 			identifier: property.notFound
-			count: 6
+			count: 3
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
@@ -847,51 +379,9 @@ parameters:
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\<\(int\|string\)\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Parameter \#1 \$array \(non\-empty\-list\<array\{sort_order\: int, duration_minutes\: int\}\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Parameter \#1 \$session of method App\\Controller\\Admin\\Meet\\MeetsController\:\:_resolveLanesForSession\(\) expects App\\Model\\Entity\\MeetSession, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Parameter \#2 \$callback of function usort contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Parameter \#2 \$meet of method App\\Controller\\Admin\\Meet\\MeetsController\:\:_buildNormalizedHeatSheet\(\) expects App\\Model\\Entity\\Meet, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between mixed~\(0\|0\.0\|''''\|''0''\|array\{\}\|false\|null\) and ''0'' will always evaluate to true\.$#'
 			identifier: notIdentical.alwaysTrue
-			count: 8
+			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
@@ -901,19 +391,7 @@ parameters:
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>club_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>display_order" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
@@ -927,37 +405,19 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>is_relay" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 3
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>lanes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 1
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>last_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Meet/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>meet_session_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>meet_swimmer" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 13
+			count: 6
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
@@ -973,58 +433,10 @@ parameters:
 			path: src/Controller/Admin/Meet/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/RolesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Meet/RolesController.php
-
-		-
-			message: '#^Access to an undefined property App\\Model\\Entity\\MeetSwimmer\:\:\$created_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Meet/SwimmersController.php
-
-		-
-			message: '#^Access to an undefined property App\\Model\\Entity\\MeetSwimmer\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Meet/SwimmersController.php
-
-		-
 			message: '#^Access to an undefined property App\\Model\\Entity\\MeetSwimmer\:\:\$token\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Meet/SwimmersController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Meet/SwimmersController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Payment/PaymentTypesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Payment/PaymentTypesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Payment/PaymentTypesController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$amount\.$#'
@@ -1059,7 +471,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Model\\Entity\\User\:\:\$full_name\.$#'
 			identifier: property.notFound
-			count: 5
+			count: 3
 			path: src/Controller/Admin/Payment/StaffPayoutsController.php
 
 		-
@@ -1099,12 +511,6 @@ parameters:
 			path: src/Controller/Admin/Payment/StaffPayoutsController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/PlaceTypesController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 3
@@ -1114,12 +520,6 @@ parameters:
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$lanes\.$#'
 			identifier: property.notFound
 			count: 2
-			path: src/Controller/Admin/PlacesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
 			path: src/Controller/Admin/PlacesController.php
 
 		-
@@ -1153,12 +553,6 @@ parameters:
 			path: src/Controller/Admin/PlacesController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 4
-			path: src/Controller/Admin/PlacesController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$foreign_key\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1169,42 +563,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Season/ExpensesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/ExpensesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Season/ExpensesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Season/ExpensesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/MembershipPackagesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Season/MembershipPackagesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Season/MembershipPackagesController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$amount\.$#'
@@ -1233,7 +591,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 3
 			path: src/Controller/Admin/Season/MembershipsController.php
 
 		-
@@ -1275,26 +633,14 @@ parameters:
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Season/PracticesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Season/PracticesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
 			count: 1
-			path: src/Controller/Admin/Season/RebateTypesController.php
+			path: src/Controller/Admin/Season/PracticesController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Season/RebateTypesController.php
+			count: 1
+			path: src/Controller/Admin/Season/PracticesController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$foreign_key\.$#'
@@ -1306,24 +652,6 @@ parameters:
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$model\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Controller/Admin/Season/RevenuesController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/RevenuesController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 2
-			path: src/Controller/Admin/Season/RevenuesController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
 			path: src/Controller/Admin/Season/RevenuesController.php
 
 		-
@@ -1351,12 +679,6 @@ parameters:
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$s\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Controller/Admin/Season/SeasonManagerController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$season_membership_package\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1377,7 +699,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$user_id\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-
@@ -1417,49 +739,13 @@ parameters:
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>s" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
-			path: src/Controller/Admin/Season/SeasonManagerController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>start_date" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$amount\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_event_type_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_executive_role_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_fee_schedule\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_fee_type_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_practice_group_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
@@ -1467,67 +753,25 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$date\.$#'
 			identifier: property.notFound
-			count: 10
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$date_of_birth\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$deadline\.$#'
-			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$end_time\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$fee\.$#'
-			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 32
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 5
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 9
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$place_id\.$#'
-			identifier: property.notFound
 			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$place_type_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$season_membership_package_id\.$#'
-			identifier: property.notFound
-			count: 2
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
@@ -1537,19 +781,7 @@ parameters:
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_time\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
@@ -1557,49 +789,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$user_id\.$#'
 			identifier: property.notFound
-			count: 3
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\ORM\\Table\:\:\$StoreProducts\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Anonymous function has an unused use \$expenseTypesTable\.$#'
-			identifier: closure.unusedUse
-			count: 3
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Anonymous function has an unused use \$expensesTable\.$#'
-			identifier: closure.unusedUse
-			count: 3
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Call to an undefined method Cake\\Datasource\\EntityInterface\:\:translation\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Expression on left side of \?\? is not nullable\.$#'
-			identifier: nullCoalesce.expr
-			count: 3
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array\<int\|string, array\<string, mixed\>\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
 			message: '#^Parameter \#1 \$season of method App\\Controller\\Admin\\Season\\SeasonsController\:\:_createSeasonJumbotronWidget\(\) expects App\\Model\\Entity\\Season, Cake\\Datasource\\EntityInterface given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
@@ -1609,38 +805,8 @@ parameters:
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-
-			message: '#^Parameter \#4 \$season of method App\\Controller\\Admin\\Season\\SeasonsController\:\:_createRecurringEvents\(\) expects App\\Model\\Entity\\Season, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 2
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 6
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>sort_order" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Variable \$seasonId on left side of \?\? always exists and is not nullable\.$#'
-			identifier: nullCoalesce.variable
-			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Variable \$seasonId on left side of \?\? is never defined\.$#'
-			identifier: nullCoalesce.variable
 			count: 1
 			path: src/Controller/Admin/Season/SeasonsController.php
 
@@ -1657,33 +823,15 @@ parameters:
 			path: src/Controller/Admin/SettingsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$file_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/SettingsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$file_path\.$#'
 			identifier: property.notFound
 			count: 3
 			path: src/Controller/Admin/SettingsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$file_size\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$mime_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/SettingsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Controller/Admin/SettingsController.php
 
 		-
@@ -1701,43 +849,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$token_key\.$#'
 			identifier: property.notFound
-			count: 5
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Variable \$dir might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Variable \$file might not be defined\.$#'
-			identifier: variable.undefined
-			count: 5
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Variable \$fileName might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Variable \$fullPath might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: src/Controller/Admin/SettingsController.php
-
-		-
-			message: '#^Variable \$typeId might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
+			count: 4
 			path: src/Controller/Admin/SettingsController.php
 
 		-
@@ -1750,18 +862,6 @@ parameters:
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 5
-			path: src/Controller/Admin/Store/GroupOrdersController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_received\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/GroupOrdersController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$received_at\.$#'
-			identifier: property.notFound
-			count: 1
 			path: src/Controller/Admin/Store/GroupOrdersController.php
 
 		-
@@ -1785,12 +885,6 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant_id\.$#'
 			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/GroupOrdersController.php
-
-		-
-			message: '#^Property App\\Model\\Entity\\StoreGroupOrderUserItem\:\:\$received_at \(Cake\\I18n\\DateTime\|null\) does not accept DateTime\|null\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: src/Controller/Admin/Store/GroupOrdersController.php
 
@@ -1827,7 +921,7 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 7
+			count: 5
 			path: src/Controller/Admin/Store/GroupOrdersController.php
 
 		-
@@ -1837,21 +931,9 @@ parameters:
 			path: src/Controller/Admin/Store/GroupOrdersController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$end_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 5
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_paid\.$#'
-			identifier: property.notFound
-			count: 1
 			path: src/Controller/Admin/Store/ManagerController.php
 
 		-
@@ -1861,51 +943,9 @@ parameters:
 			path: src/Controller/Admin/Store/ManagerController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_swimmer_registration_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$quantity\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$received_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status\.$#'
 			identifier: property.notFound
 			count: 2
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status_changed_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status_notes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_group_order_id\.$#'
-			identifier: property.notFound
-			count: 1
 			path: src/Controller/Admin/Store/ManagerController.php
 
 		-
@@ -1927,32 +967,8 @@ parameters:
 			path: src/Controller/Admin/Store/ManagerController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$user\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
 			count: 2
 			path: src/Controller/Admin/Store/ManagerController.php
 
@@ -1971,13 +987,7 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 5
-			path: src/Controller/Admin/Store/ManagerController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>preferred_language" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
+			count: 4
 			path: src/Controller/Admin/Store/ManagerController.php
 
 		-
@@ -2003,12 +1013,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 2
 			path: src/Controller/Admin/Store/OrdersController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$absolute_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ProductPhotosController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_id\.$#'
@@ -2041,12 +1045,6 @@ parameters:
 			path: src/Controller/Admin/Store/ProductsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$modified_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Store/ProductsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2056,12 +1054,6 @@ parameters:
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variants\.$#'
 			identifier: property.notFound
 			count: 1
-			path: src/Controller/Admin/Store/ProductsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 3
 			path: src/Controller/Admin/Store/ProductsController.php
 
 		-
@@ -2119,27 +1111,15 @@ parameters:
 			path: src/Controller/Admin/Swim/EventsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/Admin/Swim/ImportReviewController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$external_id\.$#'
 			identifier: property.notFound
-			count: 5
+			count: 3
 			path: src/Controller/Admin/Swim/ImportReviewController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 3
-			path: src/Controller/Admin/Swim/ImportReviewController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$matched_meet_id\.$#'
-			identifier: property.notFound
-			count: 2
 			path: src/Controller/Admin/Swim/ImportReviewController.php
 
 		-
@@ -2157,7 +1137,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$service_identifier\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: src/Controller/Admin/Swim/ImportReviewController.php
 
 		-
@@ -2175,7 +1155,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 1
 			path: src/Controller/Admin/Swim/ImportReviewController.php
 
 		-
@@ -2205,7 +1185,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$external_id\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Controller/Admin/Swim/MeetImportController.php
 
 		-
@@ -2287,12 +1267,6 @@ parameters:
 			path: src/Controller/Admin/Swim/RecordsController.php
 
 		-
-			message: '#^Property App\\Model\\Entity\\RecordSet\:\:\$last_fetched \(Cake\\I18n\\DateTime\|null\) does not accept DateTimeImmutable\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Controller/Admin/Swim/RecordsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$setting_value\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2347,18 +1321,6 @@ parameters:
 			path: src/Controller/Admin/Swim/SwimmersController.php
 
 		-
-			message: '#^Method App\\Controller\\Admin\\Swim\\SwimmersController\:\:_roster\(\) should return array\<App\\Service\\Swim\\Dto\\ParsedClubRosterEntry\> but returns array\<string, array\<int\<0, max\>\|string, App\\Service\\Swim\\Dto\\ParsedClubRosterEntry\|list\>\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Controller/Admin/Swim/SwimmersController.php
-
-		-
-			message: '#^Method App\\Controller\\Admin\\Swim\\SwimmersController\:\:_roster\(\) should return array\<App\\Service\\Swim\\Dto\\ParsedClubRosterEntry\> but returns array\<string, mixed\>\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Controller/Admin/Swim/SwimmersController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$cms_widget_type_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2389,43 +1351,7 @@ parameters:
 			path: src/Controller/Admin/WidgetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$block_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$end_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$end_datetime\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$file_path\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 6
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$position\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/AppController.php
@@ -2437,36 +1363,6 @@ parameters:
 			path: src/Controller/AppController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$registration_deadline\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$season_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_datetime\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/AppController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$token_key\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Controller/AppController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$user_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2475,7 +1371,7 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: src/Controller/AppController.php
 
 		-
@@ -2539,12 +1435,6 @@ parameters:
 			path: src/Controller/CoachingController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/CoachingController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
@@ -2575,30 +1465,6 @@ parameters:
 			path: src/Controller/ErrorController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$additional_data\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$deadline\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$fee_type\.$#'
-			identifier: property.notFound
-			count: 4
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$first_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$has_club_registration\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2607,7 +1473,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 26
+			count: 11
 			path: src/Controller/MeetsController.php
 
 		-
@@ -2635,12 +1501,6 @@ parameters:
 			path: src/Controller/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$label\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/MeetsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_role_id\.$#'
 			identifier: property.notFound
 			count: 3
@@ -2653,15 +1513,9 @@ parameters:
 			path: src/Controller/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_swimmer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$payment_status\.$#'
 			identifier: property.notFound
-			count: 5
+			count: 1
 			path: src/Controller/MeetsController.php
 
 		-
@@ -2679,17 +1533,11 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$registration_status\.$#'
 			identifier: property.notFound
-			count: 3
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$required_count\.$#'
-			identifier: property.notFound
 			count: 2
 			path: src/Controller/MeetsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$start_datetime\.$#'
+			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$required_count\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/MeetsController.php
@@ -2721,47 +1569,11 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$wizard_step\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Dead catch \- Cake\\Datasource\\Exception\\RecordNotFoundException is never thrown in the try block\.$#'
-			identifier: catch.neverThrown
 			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array\<int\|string, array\<string, mixed\>\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between mixed~\(0\|0\.0\|''''\|''0''\|array\{\}\|false\|null\) and ''0'' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 2
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>base_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 4
 			path: src/Controller/MeetsController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>first_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: src/Controller/MeetsController.php
@@ -2774,12 +1586,6 @@ parameters:
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: src/Controller/MeetsController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>user_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: src/Controller/MeetsController.php
@@ -2797,69 +1603,15 @@ parameters:
 			path: src/Controller/PagesController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$fee\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/PaymentsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$raw_metadata\.$#'
-			identifier: property.notFound
 			count: 1
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 2
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Parameter \#1 \$payment of method App\\Controller\\PaymentsController\:\:_applySucceededIntent\(\) expects App\\Model\\Entity\\Payment, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Parameter \#1 \$payment of method App\\Service\\RefundService\:\:reconcileFromProvider\(\) expects App\\Model\\Entity\\Payment, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 2
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Parameter \#1 \$payment of method App\\Service\\RefundService\:\:recordChargebacks\(\) expects App\\Model\\Entity\\Payment, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/PaymentsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$total_cost\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/SeasonMembershipsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
 			path: src/Controller/SeasonPracticesController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$lane\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/SeasonPracticesController.php
 
 		-
@@ -2881,15 +1633,9 @@ parameters:
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$deadline\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 10
+			count: 6
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
@@ -2901,29 +1647,11 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_complete\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_paid\.$#'
-			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_waiver_accepted\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$offline_payment_requested_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$season\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
@@ -2937,7 +1665,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$season_membership_package\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
@@ -2949,7 +1677,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$season_membership_rebates\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
@@ -2973,18 +1701,12 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$wizard_step\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 2
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
 			message: '#^Parameter \#1 \$array \(list\<array\{dow\: int, day\: string, start\: mixed, end\: mixed, place\: mixed, count\: int\<1, max\>\}\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
-			count: 1
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
-			message: '#^Parameter \#1 \$array of function array_unique expects an array of values castable to string, array\<int\|string, array\<string, mixed\>\> given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
@@ -2997,12 +1719,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$array of function usort contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 1
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
-			message: '#^Parameter \#1 \$membership of method App\\Model\\Table\\SeasonMembershipsTable\:\:amountDue\(\) expects App\\Model\\Entity\\SeasonMembership, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
 			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
@@ -3031,15 +1747,9 @@ parameters:
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>effective_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>fee" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
@@ -3057,13 +1767,13 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 4
+			count: 2
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>season_membership_rebates" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 1
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-
@@ -3099,19 +1809,19 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Controller/StoreController.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$quantity\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: src/Controller/StoreController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 3
+			count: 2
 			path: src/Controller/StoreController.php
 
 		-
@@ -3145,12 +1855,6 @@ parameters:
 			path: src/Controller/UsersController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$display_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/UsersController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 6
@@ -3171,12 +1875,6 @@ parameters:
 		-
 			message: '#^Method App\\Controller\\UsersController\:\:findDuplicateCandidates\(\) should return array\<App\\Model\\Entity\\User\> but returns array\<int, Cake\\Datasource\\EntityInterface\>\.$#'
 			identifier: return.type
-			count: 1
-			path: src/Controller/UsersController.php
-
-		-
-			message: '#^Method App\\Controller\\UsersController\:\:formatUser\(\) is unused\.$#'
-			identifier: method.unused
 			count: 1
 			path: src/Controller/UsersController.php
 
@@ -3233,12 +1931,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: src/Mailer/BrandedUsersMailer.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$token_key\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Mailer/BroadcastMailer.php
 
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
@@ -3439,12 +2131,6 @@ parameters:
 			path: src/Model/Entity/MeetSessionEvent.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>swim_event_definition" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Model/Entity/MeetSessionEvent.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$FullName\.$#'
 			identifier: property.notFound
 			count: 1
@@ -3511,12 +2197,6 @@ parameters:
 			path: src/Model/Entity/StoreProductVariant.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>base_price" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Model/Entity/StoreProductVariant.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>photo_url" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -3537,29 +2217,11 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 7
-			path: src/Model/Entity/User.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$label\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Model/Entity/User.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$name\.$#'
-			identifier: property.notFound
 			count: 1
 			path: src/Model/Entity/User.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>label" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: src/Model/Entity/User.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: src/Model/Entity/User.php
@@ -3619,18 +2281,6 @@ parameters:
 			path: src/Model/Table/SeasonMembershipsTable.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$setting_key\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Model/Table/SiteSettingsTable.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$setting_value\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Model/Table/SiteSettingsTable.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -3647,12 +2297,6 @@ parameters:
 			identifier: parameter.notFound
 			count: 1
 			path: src/Model/Table/StoreProductsTable.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Model/Table/SwimAgeGroupsTable.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_code\.$#'
@@ -3687,7 +2331,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Service/Email/EmailTokenBuilder.php
 
 		-
@@ -3751,12 +2395,6 @@ parameters:
 			path: src/Service/Email/RecipientResolver.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Service/Email/RecipientResolver.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$last_name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -3773,18 +2411,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: src/Service/FinancialLockService.php
-
-		-
-			message: '#^Call to an undefined method Cake\\ORM\\Query\\SelectQuery\<Cake\\Datasource\\EntityInterface\>\:\:extract\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: src/Service/MeetRuleEngineService.php
-
-		-
-			message: '#^Parameter \#1 \$group of method App\\Service\\MeetRuleEngineService\:\:_evaluateGroup\(\) expects App\\Model\\Entity\\MeetRuleGroup, Cake\\Datasource\\EntityInterface given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Service/MeetRuleEngineService.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_fee_schedule\.$#'
@@ -3817,12 +2443,6 @@ parameters:
 			path: src/Service/MembershipRefundService.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Service/PaymentLedgerService.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$code\.$#'
 			identifier: property.notFound
 			count: 2
@@ -3843,37 +2463,19 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$amount\.$#'
 			identifier: property.notFound
-			count: 1
-			path: src/Service/RefundAuditService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
 			count: 2
-			path: src/Service/RefundAuditService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$provider_transaction_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Service/RefundAuditService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$amount\.$#'
-			identifier: property.notFound
-			count: 4
 			path: src/Service/RefundService.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$foreign_key\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Service/RefundService.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$model\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Service/RefundService.php
 
 		-
@@ -3889,67 +2491,25 @@ parameters:
 			path: src/Service/SeasonFinanceService.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$created\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Service/StoreStockService.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 4
-			path: src/Service/StoreStockService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$is_paid\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Service/StoreStockService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_swimmer_registration\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Service/StoreStockService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$quantity\.$#'
 			identifier: property.notFound
 			count: 3
 			path: src/Service/StoreStockService.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$quantity_outstanding\.$#'
+			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_swimmer_registration\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Service/StoreStockService.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_group_order_id\.$#'
+			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$quantity\.$#'
 			identifier: property.notFound
-			count: 2
-			path: src/Service/StoreStockService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_order\.$#'
-			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Service/StoreStockService.php
 
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_order_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Service/StoreStockService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$store_product_variant_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: src/Service/StoreStockService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$user\.$#'
 			identifier: property.notFound
 			count: 1
 			path: src/Service/StoreStockService.php
@@ -4039,15 +2599,9 @@ parameters:
 			path: src/Service/Swim/TimeEntryImporter.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$cumulative_time\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Service/Swim/TimeEntryImporter.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$distance\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Service/Swim/TimeEntryImporter.php
 
 		-
@@ -4065,13 +2619,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 16
-			path: src/Service/Swim/TimeEntryImporter.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$lap_time\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 15
 			path: src/Service/Swim/TimeEntryImporter.php
 
 		-
@@ -4113,7 +2661,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$service_identifier\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: src/Service/Swim/TimeEntryImporter.php
 
 		-
@@ -4125,7 +2673,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$status\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: src/Service/Swim/TimeEntryImporter.php
 
 		-
@@ -4165,43 +2713,7 @@ parameters:
 			path: src/Service/Swim/TimeEntryImporter.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$user_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Service/Swim/TimeEntryImporter.php
-
-		-
 			message: '#^Call to an undefined method Cake\\Datasource\\EntityInterface\:\:translation\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/Service/Swim/TimeEntryImporter.php
-
-		-
-			message: '#^Method App\\Service\\Swim\\TimeEntryImporter\:\:stagedEntryToDto\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: src/Service/Swim/TimeEntryImporter.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_role_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Service/VolunteerAssignmentService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$meet_session_id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Service/VolunteerAssignmentService.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$required_count\.$#'
-			identifier: property.notFound
-			count: 3
-			path: src/Service/VolunteerAssignmentService.php
-
-		-
-			message: '#^Method App\\Service\\VolunteerAssignmentService\:\:assign\(\) should return App\\Model\\Entity\\MeetVolunteerAssignment\|null but returns Cake\\Datasource\\EntityInterface\.$#'
-			identifier: return.type
-			count: 1
-			path: src/Service/VolunteerAssignmentService.php

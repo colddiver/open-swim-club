@@ -4,7 +4,7 @@
  * @var \App\Model\Entity\SeasonMembership $membership
  * @var array $users
  * @var array $seasons
- * @var array $membershipPackages
+ * @var array<string, array<int, string>> $membershipPackages Under the name of their season
  * @var array $rebateTypesData
  * @var float $totalPaid
  * @var string|null $stripeChargeId
@@ -18,6 +18,9 @@
  * @var array<string, string|null> $deleteBlockers
  * @var string $returnTo
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Edit Membership') . ' #' . $membership->id);
 
 $packageFee    = (float)($membership->season_membership_package->fee ?? 0);
@@ -27,7 +30,7 @@ $totalCost     = $membership->total_cost !== null ? (float)$membership->total_co
 $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0;
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/memberships/view/' . $membership->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/memberships/view/' . $membership->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?php if ($refundAmount > 0): ?>
@@ -43,7 +46,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
             '/admin/season/memberships/refund/' . $membership->id,
             [
                 'class'   => 'btn btn-danger btn-sm',
-                'escape'  => false,
+                'escapeTitle'  => false,
                 'confirm' => __('This will issue a REAL refund of {0} back to the member’s original payment method through Stripe. This moves money and cannot be undone. Proceed?', $this->Number->currency($refundAmount)),
             ]
         ) ?>
@@ -55,7 +58,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
             '/admin/season/memberships/refund/' . $membership->id,
             [
                 'class'   => 'btn btn-outline-danger btn-sm',
-                'escape'  => false,
+                'escapeTitle'  => false,
                 'confirm' => __('Confirm you have refunded {0} to the member outside the system. This records the refund so the balance is correct — it does NOT move any money itself. Proceed?', $this->Number->currency($refundAmount)),
             ]
         ) ?>
@@ -90,13 +93,13 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
                             <?php if ($membership->is_cancelled ?? false): ?>
                             <span class="badge text-bg-danger"><?= __('Yes') ?></span>
                             <?php if ($membership->cancelled_at): ?>
-                            <small class="text-muted d-block"><?= h($membership->cancelled_at->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></small>
+                            <small class="text-muted d-block"><?= h(LocalDate::day($membership->cancelled_at)) ?></small>
                             <?php endif; ?>
                             <?php else: ?>
                             <?= $this->Html->link(
                                 '<i class="bi bi-x-octagon me-1" aria-hidden="true"></i>' . __('Cancel this membership'),
                                 '/admin/season/memberships/cancel/' . $membership->id,
-                                ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false]
+                                ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false]
                             ) ?>
                             <small class="text-muted d-block mt-1"><?= __('Handles the refund at the same time.') ?></small>
                             <?php endif; ?>
@@ -106,13 +109,17 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
 
                 <fieldset class="border rounded p-2 mt-3">
                     <legend class="float-none w-auto px-2 fs-6 text-muted mb-0"><?= $governingBodyName
-                        ? __('{0} registration', hd($governingBodyName))
+                        ? __('Registration with {0}', hd($governingBodyName))
                         : __('Governing body registration') ?></legend>
-                    <?= $this->Form->control('is_registered_with_governing_body', ['type' => 'checkbox', 'label' => __('Registered with {0}', $governingBodyName)]) ?>
-                    <p class="form-text mb-0"><?= __('Filed by an admin on the governing body’s portal after the member registers.') ?></p>
-                    <?php if ($membership->is_complete && !$membership->is_registered_with_governing_body): ?>
-                    <span class="badge text-bg-warning mt-1"><i class="bi bi-hourglass-split me-1"></i><?= __('Awaiting governing-body registration') ?></span>
+                    <?php if ($membership->is_registered_with_governing_body): ?>
+                    <span class="badge text-bg-success"><i class="bi bi-check-lg me-1" aria-hidden="true"></i><?= __('Registered') ?></span>
+                    <?php elseif ($membership->is_complete): ?>
+                    <span class="badge text-bg-warning"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i><?= __('Awaiting governing-body registration') ?></span>
+                    <?php else: ?>
+                    <span class="badge text-bg-secondary"><?= __('Not registered') ?></span>
                     <?php endif; ?>
+                    <p class="form-text mb-0"><?= __('Recorded on the membership’s own page, with its date and number.') ?>
+                        <?= $this->Html->link(__('Open it'), ['action' => 'view', $membership->id]) ?></p>
                 </fieldset>
             </div>
         </div>
@@ -141,7 +148,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
                                 <?= $this->Form->postLink(
                                     '<i class="bi bi-trash"></i>',
                                     '/admin/season/memberships/delete-rebate/' . $membership->id . '/' . $rebate->id,
-                                    ['class' => 'btn btn-outline-danger btn-sm', 'escape' => false,
+                                    ['class' => 'btn btn-outline-danger btn-sm', 'escapeTitle' => false,
                                      'confirm' => __('Remove this rebate?')]
                                 ) ?>
                             </td>
@@ -154,11 +161,14 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
                     </tbody>
                 </table>
                 <div class="mb-0">
-                    <label class="form-label" for="total-cost">
-                        <?= __('Final Cost ($)') ?>
-                        <small class="text-muted fw-normal"><?= __('Override if needed') ?></small>
-                    </label>
-                    <input type="number" name="total_cost" id="total-cost" class="form-control" value="<?= h($totalCost) ?>" min="0" step="0.01">
+                    <?= $this->Form->control('total_cost', [
+                        'type' => 'number',
+                        'label' => ['text' => __('Final Cost ($)') . ' <small class="text-muted fw-normal">' . __('Override if needed') . '</small>', 'escape' => false],
+                        'value' => $totalCost,
+                        'id' => 'total-cost',
+                        'min' => '0',
+                        'step' => '0.01',
+                    ]) ?>
                 </div>
             </div>
         </div>

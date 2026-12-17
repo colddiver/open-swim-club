@@ -49,7 +49,7 @@ foreach (FeedbackReportsTable::DECLINE_REASONS as $r) {
     <?php endif; ?>
     <span class="small text-muted ms-2">
         <?= $reporter
-            ? __d('feedback', 'Reported by {0}', $reporter)
+            ? __d('feedback', 'Reported by {0}', h($reporter))
             : __d('feedback', 'Recorded automatically') ?>
         <?= $this->element('Feedback.roles', ['roles' => $report->reporter_roles]) ?>
         &middot; <?= h($report->created?->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]) ?? '') ?>

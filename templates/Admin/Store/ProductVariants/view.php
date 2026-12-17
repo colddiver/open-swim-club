@@ -13,9 +13,9 @@ $parentProduct = $storeProductVariant->store_product ?? null;
 </div>
 <?php endif; ?>
 <div class="mb-3 d-flex gap-2">
-    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/product-variants/edit/' . $storeProductVariant->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/product-variants', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
-    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/product-variants/delete/' . $storeProductVariant->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this record?')]) ?>
+    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/product-variants/edit/' . $storeProductVariant->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/product-variants', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/product-variants/delete/' . $storeProductVariant->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this record?')]) ?>
 </div>
 <div class="card">
     <div class="card-body">

@@ -6,9 +6,11 @@ use App\Service\PasswordPolicy;
 use App\Service\ServableImage;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\I18n\DateTime;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 use CakeDC\Users\Model\Table\UsersTable as CakeDCUsersTable;
 
@@ -48,6 +50,8 @@ use CakeDC\Users\Model\Table\UsersTable as CakeDCUsersTable;
  */
 class UsersTable extends CakeDCUsersTable
 {
+    use OnceOnlyTrait;
+
     public function initialize(array $config): void
     {
         parent::initialize($config);
@@ -85,6 +89,7 @@ class UsersTable extends CakeDCUsersTable
                 'accept'          => [ServableImage::class, 'extensionOfFile'],
                 // Photographs of people: no GPS position, no camera serial, on any route in.
                 'stripMetadata'   => true,
+                'uncleanMessage'  => ServableImage::uncleanMessage(...),
                 'thumbnailSizes'  => [
                     'square' => ['w' => 200, 'h' => 200, 'jpeg_quality' => 100],
                     'portrait' => ['w' => 100, 'h' => 300],
@@ -182,10 +187,10 @@ class UsersTable extends CakeDCUsersTable
 
         $validator
             ->scalar('password')
-            ->maxLength('password', 45)
             ->requirePresence('password', 'create')
             ->allowEmptyString('password', null, 'update')
             ->notEmptyString('password', null, 'create');
+        PasswordPolicy::apply($validator);
 
         $validator
             ->date('date_of_birth')
@@ -290,6 +295,15 @@ class UsersTable extends CakeDCUsersTable
     {
         $rules->add($rules->isUnique(['email']), ['errorField' => 'email']);
         $rules->add($rules->isUnique(['username']), ['errorField' => 'username']);
+        // Nobody takes another's email address for a username: signing in and resetting a password accept
+        // either. One from before the rule stays until it is changed.
+        $rules->add(
+            fn(EntityInterface $user): bool => (
+                !$user->isNew() && $user->getOriginal('username') === $user->get('username')
+            ) || preg_match(User::USERNAME_PATTERN, (string)$user->get('username')) === 1,
+            'usernamePattern',
+            ['errorField' => 'username', 'message' => self::usernameMessage()],
+        );
         // club_privacy_policy_id is nullable; only enforce FK when a value is provided
         $rules->add(
             function ($entity, $options) {
@@ -303,6 +317,26 @@ class UsersTable extends CakeDCUsersTable
         );
 
         return $rules;
+    }
+
+    /** What a username looks like, for whoever typed another. */
+    public static function usernameMessage(): string
+    {
+        return __('A username is 3 to 30 letters or digits, and may use dots, hyphens and underscores. No spaces.');
+    }
+
+    /**
+     * Forget the email address an account asked to move to, if it did: its confirmation link stops working.
+     */
+    public function dropEmailChange(string $userId): void
+    {
+        $row = $this->unhydratedFind()->select(['additional_data'])->where(['id' => $userId])->first();
+        $data = $row['additional_data'] ?? null;
+        if (is_array($data) && isset($data['email_change'])) {
+            unset($data['email_change']);
+            // A link that stops working, not an edit of the account: not in Change History.
+            $this->updateAll(['additional_data' => $data ?: null], ['id' => $userId]);
+        }
     }
 
     /**
@@ -332,7 +366,7 @@ class UsersTable extends CakeDCUsersTable
             ->regex(
                 'username',
                 User::USERNAME_PATTERN,
-                __('A username is 3 to 30 letters or digits, and may use dots, hyphens and underscores. No spaces.'),
+                self::usernameMessage(),
             );
 
         $validator
@@ -357,6 +391,23 @@ class UsersTable extends CakeDCUsersTable
         PasswordPolicy::apply($validator);
 
         return $validator;
+    }
+
+    /**
+     * The plugin's rule for a change from the account page refuses a blank current password, but not
+     * one that was never sent; and the behaviour then compares it only when it is not empty(), which
+     * "0" is. Either way a hand-made request set a new password without knowing the old one.
+     */
+    public function validationCurrentPassword(Validator $validator): Validator
+    {
+        $message = __('Please enter your current password.');
+
+        return parent::validationCurrentPassword($validator)
+            ->requirePresence('current_password', true, $message)
+            ->add('current_password', 'given', [
+                'rule' => fn(mixed $value): bool => !empty($value),
+                'message' => $message,
+            ]);
     }
 
     /**
@@ -395,6 +446,24 @@ class UsersTable extends CakeDCUsersTable
     }
 
     /**
+     * Everybody's name, by id, in the order of a list: for a picker, which needs nothing else of them.
+     *
+     * @param bool $lastFirst "Tremblay, Anne" rather than "Anne Tremblay".
+     * @return array<string, string>
+     */
+    public function names(bool $lastFirst = false): array
+    {
+        return $this->unhydratedFind()
+            ->select(['Users.id', 'Users.first_name', 'Users.last_name'])
+            ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
+            ->all()
+            ->combine('id', fn(array $user): string => $lastFirst
+                ? $user['last_name'] . ', ' . $user['first_name']
+                : $user['first_name'] . ' ' . $user['last_name'])
+            ->toArray();
+    }
+
+    /**
      * Find a user by email, or create a "guest" account if none exists.
      *
      * Guest accounts are User rows with a random unusable password — they exist
@@ -413,7 +482,9 @@ class UsersTable extends CakeDCUsersTable
             return $existing;
         }
 
-        $base = preg_replace('~[^a-z0-9]+~', '', strtolower($firstName . $lastName)) ?: 'guest';
+        // Short of the 30 characters a username has, for the number that may follow.
+        $base = substr((string)preg_replace('~[^a-z0-9]+~', '', strtolower($firstName . $lastName)), 0, 25);
+        $base = strlen($base) < 3 ? 'guest' . $base : $base;
         $username = $base;
         $suffix = 0;
         // Qualify the column — the WhoDidIt behavior adds a self-join (CreatedBy /
@@ -429,13 +500,13 @@ class UsersTable extends CakeDCUsersTable
             'last_name'  => trim($lastName),
             'username'   => $username,
             'password'   => bin2hex(random_bytes(16)),
-            'active'     => true,
-            // Flag used by callers (e.g. MeetsController::requestAccess) to decide
-            // between "send to login" vs "send a magic link" for a returning email.
-            // Cleared when the user later sets a real password via updateAccount /
-            // password-reset / register.
-            'additional_data' => ['is_guest' => true],
         ], ['validate' => 'guest']);
+        $user->set('active', true);
+        // Flag used by callers (e.g. MeetsController::requestAccess) to decide
+        // between "send to login" vs "send a magic link" for a returning email.
+        // Cleared when the user later sets a real password via updateAccount /
+        // password-reset / register.
+        $user->set('additional_data', ['is_guest' => true]);
 
         $this->saveOrFail($user);
         return $user;
@@ -450,6 +521,7 @@ class UsersTable extends CakeDCUsersTable
     public function issueLoginToken(\App\Model\Entity\User $user): string
     {
         $token = bin2hex(random_bytes(16));
+        // A sign-in link, not an edit of the account: not in Change History.
         $this->updateAll(
             [
                 'login_token'          => $token,
@@ -460,6 +532,41 @@ class UsersTable extends CakeDCUsersTable
         );
 
         return $token;
+    }
+
+    /**
+     * Keep `deactivated_at` in step with `active`, whichever screen changed it.
+     *
+     * Only an account that was on is switched off. One waiting for its address to be confirmed is
+     * saved with `active` false too, and may still ask for the email again.
+     *
+     * @param \Cake\Event\EventInterface<\App\Model\Table\UsersTable> $event
+     */
+    public function beforeSave(EventInterface $event, EntityInterface $user): void
+    {
+        if ($user->isNew() || !$user->isDirty('active')) {
+            return;
+        }
+        if ($user->get('active')) {
+            $user->set('deactivated_at', null);
+        } elseif ($user->getOriginal('active')) {
+            $user->set('deactivated_at', DateTime::now());
+        }
+    }
+
+    /**
+     * Who asked not to get the newsletters asked for themselves, whatever their address is now.
+     *
+     * @param \Cake\Event\EventInterface<\App\Model\Table\UsersTable> $event
+     */
+    public function afterSave(EventInterface $event, EntityInterface $user): void
+    {
+        $was = $user->isNew() || !$user->isDirty('email') ? null : $user->getOriginal('email');
+        if (is_string($was) && $was !== '' && (string)$user->get('email') !== '') {
+            /** @var \App\Model\Table\EmailOptOutsTable $optOuts */
+            $optOuts = TableRegistry::getTableLocator()->get('EmailOptOuts');
+            $optOuts->moved($was, (string)$user->get('email'));
+        }
     }
 
     /**
@@ -476,6 +583,14 @@ class UsersTable extends CakeDCUsersTable
         $behavior = $this->getBehavior('OneTimeLoginLink');
 
         return $behavior->loginWithToken($token);
+    }
+
+    /** Email a one-time sign-in link to one account; declared here for the reason loginWithToken() is. */
+    public function sendLoginLink(string $username): void
+    {
+        /** @var \CakeDC\Users\Model\Behavior\OneTimeLoginLinkBehavior $behavior */
+        $behavior = $this->getBehavior('OneTimeLoginLink');
+        $behavior->sendLoginLink($username);
     }
 
     /**
@@ -511,6 +626,7 @@ class UsersTable extends CakeDCUsersTable
         $query
             ->where([
                 'Users.active' => false,
+                'Users.deactivated_at IS' => null,
                 'Users.created <=' => DateTime::now()->subHours($graceHours),
             ])
             ->orderBy(['Users.created' => 'ASC']);
@@ -613,4 +729,9 @@ class UsersTable extends CakeDCUsersTable
         return $query;
     }
 
+    /** Two people registering one name or one address in the same moment: the second is told so. */
+    protected function onceOnlyField(string $message): string
+    {
+        return preg_match("/for key '[^']*username'\$/", $message) === 1 ? 'username' : 'email';
+    }
 }

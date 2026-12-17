@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Lib\PlainText;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 
@@ -47,5 +48,37 @@ class AuditLogsTable extends Table
         return $query
             ->where(['AuditLogs.source' => $options['source'], 'AuditLogs.primary_key' => $options['id']])
             ->orderBy(['AuditLogs.created' => 'DESC', 'AuditLogs.id' => 'DESC']);
+    }
+
+    /**
+     * Give the rows that only have a name the account it belongs to, where one account alone has it.
+     *
+     * From October 2026 to January 2027 the history kept who acted by name only, and the screen's filter
+     * and an account merge both go by the account.
+     *
+     * @return int How many rows.
+     */
+    public function nameTheirAccounts(): int
+    {
+        $accounts = [];
+        $users = (new Table(['table' => 'users', 'alias' => 'People', 'connection' => $this->getConnection()]))
+            ->unhydratedFind()
+            ->select(['id', 'first_name', 'last_name', 'username']);
+        foreach ($users as $user) {
+            $name = trim($user['first_name'] . ' ' . $user['last_name']) ?: (string)$user['username'];
+            $accounts[PlainText::fold($name)][] = $user['id'];
+        }
+
+        $unnamed = ['user_id IS' => null, 'user_name IS NOT' => null];
+        $given = 0;
+        foreach ($this->unhydratedFind()->select(['user_name'])->where($unnamed)->distinct()->all() as $row) {
+            $theirs = $accounts[PlainText::fold($row['user_name'])] ?? [];
+            if (count($theirs) === 1) {
+                // Change History has no history of its own.
+                $given += $this->updateAll(['user_id' => $theirs[0]], ['user_name' => $row['user_name']] + $unnamed);
+            }
+        }
+
+        return $given;
     }
 }

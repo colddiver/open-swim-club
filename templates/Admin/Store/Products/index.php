@@ -12,8 +12,8 @@ $fields = [
 ];
 ?>
 <div class="d-flex justify-content-end gap-2 mb-3">
-    <?= $this->Html->link('<i class="bi bi-magic"></i> ' . __('New Product (Wizard)'), '/admin/store/products/wizard', ['class' => 'btn btn-primary', 'escape' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Quick Add'), '/admin/store/products/add', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-magic"></i> ' . __('New Product (Wizard)'), '/admin/store/products/wizard', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Quick Add'), '/admin/store/products/add', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card"><div class="card-body p-0">
     <?= $this->List->index('StoreProducts', $fields, $products, ['paginate' => true, 'search' => 'name', 'adminPrefix' => true]) ?>

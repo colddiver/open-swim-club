@@ -53,7 +53,7 @@ $rows = array_filter([
         </span>
     <?php endif; ?>
     <span class="small text-muted ms-2">
-        <?= __d('feedback', 'Filed {0}', $report->created?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '') ?>
+        <?= __d('feedback', 'Filed {0}', $report->created?->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE]) ?? '') ?>
     </span>
 </p>
 

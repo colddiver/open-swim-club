@@ -4,10 +4,10 @@
  * @var \App\Model\Entity\ClubGoverningBodyYear $governingBodyYear
  * @var array $governingBodies
  */
-$this->assign('title', __('Edit Governing Body Year') . ': ' . h($governingBodyYear->year_label ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Governing Body Year'), h($governingBodyYear->year_label ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/governing-bodies', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/governing-bodies', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($governingBodyYear, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

@@ -3,13 +3,16 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubRevenue $clubRevenue
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Revenue') . ' #' . $clubRevenue->id);
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/revenues', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/revenues', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/revenues/edit/' . $clubRevenue->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/revenues/delete/' . $clubRevenue->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this revenue?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/revenues/edit/' . $clubRevenue->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/revenues/delete/' . $clubRevenue->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this revenue?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -25,7 +28,7 @@ $this->assign('title', __('Revenue') . ' #' . $clubRevenue->id);
                     <dt class="col-sm-5"><?= __('Amount') ?></dt>
                     <dd class="col-sm-7"><?= $clubRevenue->amount ? $this->Number->currency($clubRevenue->amount) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Date') ?></dt>
-                    <dd class="col-sm-7"><?= h($clubRevenue->date?->format('Y-m-d') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::day($clubRevenue->date) ?: '—') ?></dd>
                 </dl>
             </div>
         </div>
@@ -34,7 +37,7 @@ $this->assign('title', __('Revenue') . ' #' . $clubRevenue->id);
         <div class="card h-100">
             <div class="card-header fw-semibold"><?= __('Description') ?></div>
             <div class="card-body">
-                <div><?= html_entity_decode($clubRevenue->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+                <div><?= $this->RichText->html($clubRevenue->description) ?></div>
             </div>
         </div>
     </div>

@@ -37,7 +37,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
             <?php if ($this->Access->can(['action' => 'delete', $entity->id])): ?>
             <form method="post" class="ms-auto d-inline"
                   action="<?= $this->Url->build(['action' => 'delete', $entity->id]) ?>"
-                  onsubmit="return confirm('<?= h(addslashes(__('Delete {0}?', $entity->name))) ?>')">
+                  onsubmit="return confirm(<?= h(json_encode(__('Delete {0}?', $entity->name))) ?>)">
                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                 <button type="submit" class="btn btn-outline-danger"><?= __('Delete') ?></button>
             </form>

@@ -50,14 +50,11 @@ class RebateTypesController extends AppController
         $rebateType = $this->SeasonRebateTypes->newEmptyEntity();
         if ($this->request->is('post')) {
             $rebateType = $this->SeasonRebateTypes->patchEntity($rebateType, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $rebateType->created_by = $user_id;
-            $rebateType->modified_by = $user_id;
             if ($this->SeasonRebateTypes->save($rebateType)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('rebateType'));
     }
@@ -67,13 +64,11 @@ class RebateTypesController extends AppController
         $rebateType = $this->SeasonRebateTypes->find('translations')->where(['SeasonRebateTypes.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $rebateType = $this->SeasonRebateTypes->patchEntity($rebateType, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $rebateType->modified_by = $user_id;
             if ($this->SeasonRebateTypes->save($rebateType)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('rebateType'));
     }

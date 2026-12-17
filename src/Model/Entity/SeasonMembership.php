@@ -21,7 +21,7 @@ use Cake\Core\Configure;
  * @property \Cake\I18n\DateTime|null $offline_payment_requested_at
  * @property bool|null $is_registered_with_governing_body
  * @property bool|null $is_complete
- * @property bool|null $is_cancelled
+ * @property bool $is_cancelled
  * @property \Cake\I18n\DateTime|null $cancelled_at
  * @property string|null $cancellation_notes
  * @property bool|null $is_coach_membership
@@ -91,7 +91,7 @@ class SeasonMembership extends AppEntity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'user' => true,
+        'user' => false,
         'season' => true,
         'season_membership_rebates' => true,
         'season_membership_group_history' => true,

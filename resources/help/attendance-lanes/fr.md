@@ -5,7 +5,9 @@ d'administration — un entraîneur peut donc les saisir au bord du bassin, depu
 notez deux choses à la fois : que le nageur était présent, et dans quel couloir il se trouvait.
 
 > **Qui peut le faire :** les entraîneurs, les dirigeants du club et les administrateurs. Un nageur
-> qui consulte la même page voit la liste, sans pouvoir la modifier.
+> qui consulte la même page voit la liste, sans pouvoir la modifier. Une personne dont l'inscription
+> n'est pas terminée voit l'entraînement, mais pas qui y nage. Une adhésion à payer par chèque ou par
+> virement est terminée lorsque le club enregistre le paiement.
 
 ## Avant de commencer
 

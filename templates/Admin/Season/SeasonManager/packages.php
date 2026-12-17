@@ -7,11 +7,14 @@
  * @var \Cake\Collection\CollectionInterface $packages
  * @var array $counts  [package_id => members holding it]
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Packages') . ' — ' . hd($season->name));
 $base      = '/admin/season/season-manager';
 $returnUrl = $base . '/packages/' . $season->id;
 
-$d = fn($v) => $this->LocalDate->day($v);
+$d = fn($v) => LocalDate::day($v);
 
 // A pair of dates as one cell: "6 Sep 2026 – 18 Dec 2026", or a single bound
 // when only one is set, or the season itself when neither is.
@@ -40,7 +43,7 @@ $span = function ($from, $to) use ($d) {
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg"></i> ' . __('New Package'),
         '/admin/season/membership-packages/add?season_id=' . $season->id . '&redirect=' . urlencode($returnUrl),
-        ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -105,10 +108,10 @@ $span = function ($from, $to) use ($d) {
                 <td class="text-end text-nowrap">
                     <?= $this->Html->link('<i class="bi bi-eye"></i>',
                         '/admin/season/membership-packages/view/' . $pkg->id . '?redirect=' . urlencode($returnUrl),
-                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
+                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
                     <?= $this->Html->link('<i class="bi bi-pencil"></i>',
                         '/admin/season/membership-packages/edit/' . $pkg->id . '?redirect=' . urlencode($returnUrl),
-                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Edit')]) ?>
+                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                 </td>
             </tr>
             <?php endforeach; ?>

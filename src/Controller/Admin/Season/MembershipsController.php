@@ -3,16 +3,27 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Season;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
+use App\Controller\RefundNoticesTrait;
+use App\Lib\LocalDate;
 use App\Model\Entity\SeasonMembership;
 use App\Model\Table\SeasonMembershipsTable;
 use App\Service\GoverningBodyName;
 use App\Service\MembershipMarginService;
 use App\Service\MembershipPaymentService;
+use App\Service\MembershipRefundService;
 use App\Service\SeasonWarnings;
 use Cake\Http\Response;
+use Cake\I18n\DateTime;
 use Cake\I18n\Number;
+use Cake\Log\Log;
+use Cake\ORM\Exception\PersistenceFailedException;
+use Cake\Routing\Router;
+use Cake\Utility\Text;
+use Cake\Validation\Validation;
 use IntlDateFormatter;
+use Throwable;
 
 /**
  * Memberships Controller
@@ -21,6 +32,8 @@ use IntlDateFormatter;
  */
 class MembershipsController extends AppController
 {
+    use RefundNoticesTrait;
+
     /**
      * Tables this controller reaches for, held as properties so its actions can read
      * `$this->Thing` rather than fetching one each time.
@@ -96,32 +109,26 @@ class MembershipsController extends AppController
             return $this->redirect($back);
         }
 
-        $registrations = $this->fetchTable('ClubGoverningBodyRegistrations');
-        $existing = $registrations->find()
-            ->where(['user_id' => $membership->user_id, 'club_governing_body_year_id' => $year->id])
-            ->first();
-
-        if ($this->request->getData('registered')) {
-            $entity = $existing ?? $registrations->newEntity([
-                'user_id'                     => $membership->user_id,
-                'club_governing_body_year_id' => $year->id,
-                'registered_on'               => date('Y-m-d'),
-            ]);
-            $number = trim((string)$this->request->getData('registration_number'));
-            $entity->set('registration_number', $number !== '' ? $number : null);
-            $registrations->save($entity);
-            $this->Flash->success(__('Recorded as registered with {0}.', $year->club_governing_body?->name ?? __('the governing body')));
-        } elseif ($existing) {
-            $registrations->delete($existing);
-            $this->Flash->success(__('No longer recorded as registered.'));
+        $registered = (bool)$this->request->getData('registered');
+        try {
+            $this->SeasonMemberships->getConnection()->transactional(
+                function () use ($membership, $year, $registered): void {
+                    $filings = $this->fetchTable('ClubGoverningBodyRegistrations');
+                    $filings->record(
+                        $year->id,
+                        (string)$membership->user_id,
+                        $registered,
+                        (string)$this->request->getData('registration_number'),
+                    );
+                    $filings->copyToMemberships($year->id);
+                },
+            );
+            $this->Flash->success($registered
+                ? __('Recorded as registered with {0}.', $year->club_governing_body?->name ?? __('the governing body'))
+                : __('No longer recorded as registered.'));
+        } catch (PersistenceFailedException $e) {
+            $this->Flash->error($this->_formatEntityErrors($e->getEntity()->getErrors()));
         }
-
-        // The membership carries a copy of the answer for the screens that read
-        // it per row; keep it in step with what was just filed.
-        $this->SeasonMemberships->updateAll(
-            ['is_registered_with_governing_body' => (bool)$this->request->getData('registered')],
-            ['user_id' => $membership->user_id, 'season_id' => $membership->season_id]
-        );
 
         return $this->redirect($back);
     }
@@ -223,6 +230,12 @@ class MembershipsController extends AppController
                     $membership = $this->SeasonMemberships->getConnection()->transactional(
                         fn() => $this->_createAdminRegistration($data, $userId, $seasonId, $pkgId, $actorId)
                     );
+                    if (is_string($membership)) {
+                        $this->Flash->error($membership);
+                        $this->_setMembershipFormVars($this->SeasonMemberships->newEmptyEntity());
+
+                        return;
+                    }
 
                     // "Save & invite" sends the branded invitation now; "Save draft"
                     // just creates it. Either way land on the view page (where the
@@ -240,8 +253,8 @@ class MembershipsController extends AppController
                     }
 
                     return $this->redirect(['action' => 'view', $membership->id]);
-                } catch (\Throwable $e) {
-                    \Cake\Log\Log::error('[MembershipAdd] failed: ' . $e->getMessage());
+                } catch (Throwable $e) {
+                    Log::error('[MembershipAdd] failed: ' . $e->getMessage(), ['exception' => $e]);
                     $this->Flash->error(__('The registration could not be created. Please check the details and try again.'));
                 }
             } elseif ($userId !== null) {
@@ -256,17 +269,47 @@ class MembershipsController extends AppController
     /**
      * Persist an admin-created draft membership plus its optional rebate and
      * optional already-received offline payment. Runs inside a transaction.
+     *
+     * @param array<string, mixed> $data
+     * @return \App\Model\Entity\SeasonMembership|string The membership, or why there is none.
      */
-    private function _createAdminRegistration(array $data, string $userId, int $seasonId, int $pkgId, ?string $actorId): \App\Model\Entity\SeasonMembership
-    {
+    private function _createAdminRegistration(
+        array $data,
+        string $userId,
+        int $seasonId,
+        int $pkgId,
+        ?string $actorId,
+    ): SeasonMembership|string {
         $memberships = $this->SeasonMemberships;
-        $pkg = $memberships->SeasonMembershipPackages->find()
-            ->where(['SeasonMembershipPackages.id' => $pkgId])->first();
-        $fee = (float)($pkg->fee ?? 0);
-
+        // Locked, so that the second press of a double click waits here and then finds the first.
         $user = $memberships->Users->find()
-            ->select(['id', 'date_of_birth'])->where(['Users.id' => $userId])->first();
-        $swimAgeGroupId = $this->fetchTable('SwimAgeGroups')->idForDateOfBirth($user?->date_of_birth);
+            ->select(['id', 'date_of_birth'])
+            ->where(['Users.id' => $userId])
+            ->epilog('FOR UPDATE')
+            ->firstOrFail();
+        $season = $memberships->Seasons->get($seasonId);
+        $pkg = $memberships->SeasonMembershipPackages->find()
+            ->where(['SeasonMembershipPackages.id' => $pkgId, 'SeasonMembershipPackages.season_id' => $seasonId])
+            ->first();
+        $refused = match (true) {
+            $pkg === null => __('That package belongs to another season. Choose one of this season’s.'),
+            $memberships->Seasons->financialsLocked($season) =>
+                __('This season’s accounts are closed, so nobody can be registered in it.'),
+            $this->_holdsMembership($userId, $seasonId) =>
+                __('This person is already registered for that season. Open their membership instead.'),
+            !empty($data['payment_received'])
+                && !array_key_exists((string)($data['payment_method'] ?? ''), $this->_offlinePaymentMethods()) =>
+                __('Choose how the payment was received.'),
+            default => null,
+        };
+        if ($refused !== null) {
+            return $refused;
+        }
+        $fee = (float)($pkg->fee ?? 0);
+        $yearId = $season->get('club_governing_body_year_id');
+        $filings = $this->fetchTable('ClubGoverningBodyRegistrations');
+        $swimAgeGroupId = $this->fetchTable('SwimAgeGroups')
+            ->idForDateOfBirth($user->get('date_of_birth'), $season->get('start_date'));
 
         $membership = $memberships->newEntity([
             'user_id'                           => $userId,
@@ -279,7 +322,8 @@ class MembershipsController extends AppController
             'is_cancelled'                      => false,
             'is_coach_membership'               => false,
             'is_admin_created'                  => true,
-            'is_registered_with_governing_body' => !empty($data['is_registered_with_governing_body']),
+            // Filed already, as a coach or for the year's other season.
+            'is_registered_with_governing_body' => $yearId !== null && $filings->isFiled($userId, $yearId),
             'wizard_step'                       => 2,
         ]);
         $membership->set('created_by', $actorId, ['guard' => false]);
@@ -306,7 +350,7 @@ class MembershipsController extends AppController
 
         // Optional payment already received offline (eTransfer / cash / cheque…).
         if (!empty($data['payment_received'])) {
-            $method = (string)($data['payment_method'] ?? 'cash');
+            $method = (string)$data['payment_method'];
             $amount = ($data['payment_amount'] ?? '') !== ''
                 ? (float)$data['payment_amount']
                 : (float)$membership->total_cost;
@@ -327,6 +371,16 @@ class MembershipsController extends AppController
         }
 
         return $membership;
+    }
+
+    /** Whether somebody is in a season already, other than by a membership that was cancelled. */
+    private function _holdsMembership(string $userId, int $seasonId, ?string $otherThan = null): bool
+    {
+        return $this->SeasonMemberships->exists([
+            'SeasonMemberships.user_id' => $userId,
+            'SeasonMemberships.season_id' => $seasonId,
+            'SeasonMemberships.is_cancelled' => false,
+        ] + ($otherThan !== null ? ['SeasonMemberships.id !=' => $otherThan] : []));
     }
 
     /**
@@ -472,8 +526,8 @@ class MembershipsController extends AppController
             return ['status' => 'trigger_disabled', 'email' => $email];
         }
 
-        $Users  = $this->fetchTable('Users');
-        $tokens = [];
+        $path = '/seasons/membership/' . $membership->id;
+        $forThem = [];
 
         try {
             // Embed a one-time magic-login link so the recipient is signed in with
@@ -481,37 +535,50 @@ class MembershipsController extends AppController
             // existing members alike — then routed into the resume flow (which
             // sends a guest through profile completion first). Without this the
             // link would land on /login and require a password.
-            $extra = is_array($user->additional_data) ? $user->additional_data : [];
-            $extra['post_login_redirect'] = '/seasons/membership/' . $membership->id;
-            $user->additional_data = $extra;
-            $user->setDirty('additional_data', true);
-            $Users->saveOrFail($user);
+            //
+            // In their copy only: a trigger can send copies to any address. And for nobody who can
+            // reach the admin area: no one else should be able to have such a link made for them.
+            if (!Staff::is($user)) {
+                $Users = $this->fetchTable('Users');
+                $extra = is_array($user->additional_data) ? $user->additional_data : [];
+                $extra['post_login_redirect'] = $path;
+                $user->additional_data = $extra;
+                $user->setDirty('additional_data', true);
+                $Users->saveOrFail($user);
 
-            $token = $Users->issueLoginToken($user);
-            $tokens['membership.action_url'] = \Cake\Routing\Router::url(
-                '/users/single-token-login?token=' . $token,
-                true
-            );
+                $token = $Users->issueLoginToken($user);
+                $forThem['membership.action_url'] = Router::url(
+                    '/users/single-token-login?token=' . $token,
+                    true,
+                );
 
-            // Tell the member how long the sign-in link lasts and how to get a fresh one.
-            $loginUrl = \Cake\Routing\Router::url('/login', true);
-            $tokens['membership.link_note'] = '<p style="font-size:13px;color:#666;">'
-                . __('For your security, this sign-in link is valid for 24 hours. If it has expired, request a new one from the <a href="{0}">sign-in page</a>.', $loginUrl)
-                . '</p>';
+                // Tell the member how long the sign-in link lasts and how to get a fresh one.
+                $loginUrl = Router::url('/login', true);
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $note = fn(): string => __('For your security, this sign-in link is valid for 24 hours. If it has expired, request a new one from the <a href="{0}">sign-in page</a>.', $loginUrl);
+                $link = $forThem;
+                $forThem = fn(): array => $link + [
+                    'membership.link_note' => '<p style="font-size:13px;color:#666;">' . $note() . '</p>',
+                ];
+            }
 
             (new \App\Service\Email\EmailDispatcher())->dispatch('membership.admin_created', $membership, [
                 'force'   => true,
-                'tokens'  => $tokens,
+                'tokens'  => [
+                    'membership.action_url' => Router::url($path, true),
+                    'membership.link_note' => '',
+                ],
+                'subject_tokens' => $forThem,
                 'subject' => ['email' => $email, 'name' => $user->first_name ?? '', 'locale' => $user->preferred_language ?? null],
             ]);
 
-            $membership->set('invitation_sent_at', \Cake\I18n\DateTime::now(), ['guard' => false]);
+            $membership->set('invitation_sent_at', DateTime::now(), ['guard' => false]);
             $membership->set('modified_by', $this->request->getAttribute('identity')?->id ?? $user->id, ['guard' => false]);
             $this->SeasonMemberships->saveOrFail($membership);
 
             return ['status' => 'sent', 'email' => $email];
-        } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[MembershipInvite] send failed for ' . $id . ': ' . $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[MembershipInvite] send failed for ' . $id . ': ' . $e->getMessage());
 
             return ['status' => 'error', 'email' => $email];
         }
@@ -556,7 +623,22 @@ class MembershipsController extends AppController
             // the money at the same time. Dropping the field here means a stale tab
             // still carrying the old checkbox cannot quietly flip it either way.
             unset($data['is_cancelled'], $data['cancelled_at'], $data['cancellation_notes']);
+            // Who is filed with the governing body is recorded where it is filed, with its date and
+            // number, and this is only a copy of that.
+            unset($data['is_registered_with_governing_body']);
+            if ($membership->season_membership_package_id === null && empty($data['season_membership_package_id'])) {
+                // The club's earliest seasons were sold without packages.
+                unset($data['season_membership_package_id']);
+            }
+            $before = $this->_whatItCosts($membership);
             $membership = $this->SeasonMemberships->patchEntity($membership, $data);
+            assert($membership instanceof SeasonMembership);
+            $refused = $this->_editRefusal($membership, $before);
+            if ($refused !== null) {
+                $this->Flash->error($refused);
+
+                return $this->redirect(['action' => 'edit', $id]);
+            }
 
             // The price can also be typed straight in here, and changing it changes what is owed.
             // Only then is the flag re-derived: leaving it alone otherwise keeps the Paid checkbox
@@ -576,8 +658,17 @@ class MembershipsController extends AppController
 
         $users           = $this->SeasonMemberships->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
         $seasons         = $this->SeasonMemberships->Seasons->find('list')->orderBy(['Seasons.start_date' => 'DESC'])->toArray();
-        $membershipPackages = $this->SeasonMemberships->SeasonMembershipPackages->find('list', limit: 200, keyField: 'id', valueField: 'name');
-        $practices       = $this->SeasonMemberships->SeasonPractices->find('list', limit: 200);
+        // Under the name of their season, the newest first: the season can be changed here as well.
+        $membershipPackages = [];
+        $packagesBySeason = $this->SeasonMemberships->SeasonMembershipPackages
+            ->find('list', keyField: 'id', valueField: 'name', groupField: 'season_id')
+            ->toArray();
+        foreach ($seasons as $seasonId => $seasonName) {
+            if (isset($packagesBySeason[$seasonId])) {
+                $label = (string)$seasonName ?: '#' . $seasonId;
+                $membershipPackages[$label] = ($membershipPackages[$label] ?? []) + $packagesBySeason[$seasonId];
+            }
+        }
 
         $rebateTypesData   = $this->_rebateTypesData();
         $governingBodyName = $this->_governingBodyName($membership->season_id);
@@ -597,7 +688,82 @@ class MembershipsController extends AppController
         $this->set($this->_paymentsCardVars($membership));
         $this->set('returnTo', '/admin/season/memberships/edit/' . $membership->id);
 
-        $this->set(compact('membership', 'users', 'seasons', 'membershipPackages', 'practices', 'rebateTypesData', 'totalPaid', 'stripeChargeId', 'governingBodyName'));
+        $this->set(compact(
+            'membership',
+            'users',
+            'seasons',
+            'membershipPackages',
+            'rebateTypesData',
+            'totalPaid',
+            'stripeChargeId',
+            'governingBodyName',
+        ));
+    }
+
+    /**
+     * The parts of a membership that are in the season's accounts, to see whether an edit moved one.
+     *
+     * @return array<string, mixed>
+     */
+    private function _whatItCosts(SeasonMembership $membership): array
+    {
+        return [
+            'user' => $membership->user_id,
+            'season' => $membership->season_id,
+            'package' => $membership->season_membership_package_id,
+            'cost' => round((float)$membership->total_cost, 2),
+            'paid' => (bool)$membership->is_paid,
+        ];
+    }
+
+    /**
+     * Why an edited membership may not be saved, or null when it may.
+     *
+     * @param array<string, mixed> $before What _whatItCosts() said before the edit.
+     */
+    private function _editRefusal(SeasonMembership $membership, array $before): ?string
+    {
+        $after = $this->_whatItCosts($membership);
+        if ($after === $before) {
+            return null;
+        }
+
+        $seasons = $this->SeasonMemberships->Seasons;
+        $touched = $seasons->find()
+            ->where(['Seasons.id IN' => array_unique([(int)$before['season'], (int)$after['season']])]);
+        foreach ($touched as $season) {
+            $state = $seasons->financialLockState($season);
+            if ($state['locked']) {
+                return __(
+                    'This season’s accounts are closed, so what a membership cost can no longer be changed. {0}',
+                    $state['reason'],
+                );
+            }
+        }
+
+        $package = $after['package'];
+        $moved = $package !== $before['package'] || $after['season'] !== $before['season'];
+        if (
+            $moved && $package !== null && !$this->SeasonMemberships->SeasonMembershipPackages->exists([
+                'SeasonMembershipPackages.id' => $package,
+                'SeasonMembershipPackages.season_id' => $after['season'],
+            ])
+        ) {
+            return __('That package belongs to another season. Choose one of this season’s.');
+        }
+
+        $elsewhere = $after['user'] !== $before['user'] || $after['season'] !== $before['season'];
+        if (
+            $elsewhere && !$membership->is_cancelled && $this->_holdsMembership(
+                (string)$after['user'],
+                (int)$after['season'],
+                (string)$membership->id,
+            )
+        ) {
+            return __('This person is already registered for that season. Open their membership instead.');
+        }
+
+        return null;
     }
 
     /**
@@ -665,14 +831,39 @@ class MembershipsController extends AppController
         $actorId = $this->request->getAttribute('identity')?->id ?? $membership->user_id;
         $notes   = trim((string)$this->request->getData('notes'));
 
-        (new \App\Service\MembershipPaymentService())->record($membership, [
-            'amount'                => $amount,
-            'method'                => $method,
-            'status'                => 'succeeded',
-            'providerTransactionId' => trim((string)$this->request->getData('reference')) ?: 'offline',
-            'actorId'               => $actorId,
-            'notes'                 => $notes !== '' ? $notes : __('Payment received offline, recorded by an administrator.'),
-        ]);
+        // The form names the payment it is about to make, so a second press makes no second one. The
+        // membership is locked for as long as that takes to find out.
+        $entryId = (string)$this->request->getData('entry_id');
+        $entryId = Validation::uuid($entryId) ? $entryId : Text::uuid();
+        $recorded = $this->SeasonMemberships->getConnection()->transactional(
+            function () use ($membership, $entryId, $amount, $method, $actorId, $notes): bool {
+                $this->SeasonMemberships->find()
+                    ->where(['SeasonMemberships.id' => $membership->id])
+                    ->epilog('FOR UPDATE')
+                    ->firstOrFail();
+                if ($this->fetchTable('Payments')->exists(['Payments.id' => $entryId])) {
+                    return false;
+                }
+                (new MembershipPaymentService())->record($membership, [
+                    'id' => $entryId,
+                    'amount' => $amount,
+                    'method' => $method,
+                    'status' => 'succeeded',
+                    'providerTransactionId' => trim((string)$this->request->getData('reference')) ?: 'offline',
+                    'actorId' => $actorId,
+                    'notes' => $notes !== ''
+                        ? $notes
+                        : __('Payment received offline, recorded by an administrator.'),
+                ]);
+
+                return true;
+            },
+        );
+        if (!$recorded) {
+            $this->Flash->success(__('This payment is already recorded.'));
+
+            return $this->redirect($back);
+        }
 
         $money = \Cake\I18n\Number::currency($amount);
         $due   = $this->SeasonMemberships->amountDue($membership);
@@ -781,7 +972,8 @@ class MembershipsController extends AppController
         // The edit screen's overpayment button names neither a payment nor a
         // reason, because there is only one thing it can mean.
         $isOverpayment = $paymentId === null && $this->request->getData('refund_type') === null;
-        $reasonId      = $this->_refundReasonId($this->request->getData('payment_refund_reason_id'))
+        $reasonId      = $this->fetchTable('PaymentRefundReasons')
+                ->chosen($this->request->getData('payment_refund_reason_id'))
             ?? ($isOverpayment ? $this->fetchTable('PaymentRefundReasons')->idForCode('overpayment') : null);
 
         if ($paymentId !== null) {
@@ -801,7 +993,7 @@ class MembershipsController extends AppController
         }
 
         $actorId = $this->request->getAttribute('identity')?->id ?? $membership->user_id;
-        $result  = (new \App\Service\MembershipRefundService())
+        $result  = (new MembershipRefundService())
             ->issue(
                 $membership,
                 $refund,
@@ -812,7 +1004,7 @@ class MembershipsController extends AppController
                 (string)$this->request->getData('refund_method') ?: null,
             );
 
-        $this->_flashRefund($result);
+        $this->_flashRefund($result, toAMember: true);
         $this->_syncPaidFlagAfterRefund($membership, $actorId);
 
         return $this->redirect($back);
@@ -944,28 +1136,57 @@ class MembershipsController extends AppController
             return $this->redirect(['action' => 'cancel', $id]);
         }
 
-        $membership->is_cancelled = true;
-        $membership->set('cancelled_at', \Cake\I18n\DateTime::now(), ['guard' => false]);
-        $membership->set('cancellation_notes', trim((string)$this->request->getData('notes')) ?: null, ['guard' => false]);
-        $membership->set('modified_by', $actorId, ['guard' => false]);
-        $this->SeasonMemberships->saveOrFail($membership);
+        // Once: the second press of a double click finds it cancelled, and refunds nothing.
+        $connection = $this->SeasonMemberships->getConnection();
+        $first = $connection->transactional(function () use ($membership, $actorId): bool {
+            $already = $this->SeasonMemberships->find()
+                ->where(['SeasonMemberships.id' => $membership->id])
+                ->epilog('FOR UPDATE')
+                ->firstOrFail()
+                ->get('is_cancelled');
+            if ($already) {
+                return false;
+            }
+            $this->SeasonMemberships->saveOrFail($membership->patch([
+                'is_cancelled' => true,
+                'cancelled_at' => DateTime::now(),
+                'cancellation_notes' => trim((string)$this->request->getData('notes')) ?: null,
+                'modified_by' => $actorId,
+            ], ['guard' => false]));
 
-        $this->_announceCancellation($membership, $refund);
+            return true;
+        });
+        if (!$first) {
+            $this->Flash->error(__('This membership is already cancelled.'));
 
+            return $this->redirect(['action' => 'view', $id]);
+        }
+
+        $refunded = 0.0;
         if ($refund > 0) {
-            $result = (new \App\Service\MembershipRefundService())->issue(
-                $membership,
-                $refund,
-                $this->_refundReasonId($this->request->getData('payment_refund_reason_id'))
-                    ?? $this->fetchTable('PaymentRefundReasons')->idForCode('membership_cancelled'),
-                $actorId
-            );
             $this->Flash->success(__('The membership has been cancelled.'));
-            $this->_flashRefund($result);
-            $this->_syncPaidFlagAfterRefund($membership, $actorId);
+            try {
+                $result = (new MembershipRefundService())->issue(
+                    $membership,
+                    $refund,
+                    $this->fetchTable('PaymentRefundReasons')
+                        ->chosen($this->request->getData('payment_refund_reason_id'))
+                        ?? $this->fetchTable('PaymentRefundReasons')->idForCode('membership_cancelled'),
+                    $actorId,
+                    formToken: $this->_refundFormToken(),
+                );
+                $refunded = $result['refunded'];
+                $this->_flashRefund($result, toAMember: true);
+                $this->_syncPaidFlagAfterRefund($membership, $actorId);
+            } catch (Throwable $e) {
+                Log::error('[MembershipCancel] refund failed for ' . $id, ['exception' => $e]);
+                // phpcs:ignore Generic.Files.LineLength.TooLong
+                $this->Flash->error(__('Something went wrong while refunding. Check this membership’s payments before trying again: some of the money may already have gone back.'));
+            }
         } else {
             $this->Flash->success(__('The membership has been cancelled. No refund was issued.'));
         }
+        $this->_announceCancellation($membership, $refunded);
 
         return $this->redirect($this->_membershipRedirect($id));
     }
@@ -973,26 +1194,29 @@ class MembershipsController extends AppController
     /**
      * Tell the member (and the executives) that the membership is cancelled.
      *
-     * Sent before the refund is attempted, and separately from it: the
-     * cancellation is a fact whether or not money moves, and a refund that fails
-     * at Stripe must not also swallow the notice that the swimmer is no longer
-     * registered. The refund gets its own generic notice from
-     * MembershipPaymentService.
+     * Sent after the refund is attempted, so that it says what really went back, and whether or not
+     * it worked: the swimmer is no longer registered either way. The refund has a notice of its own,
+     * from PaymentLedgerService.
+     *
+     * @param float $refund What went back, not what was asked for.
      */
     private function _announceCancellation(\App\Model\Entity\SeasonMembership $membership, float $refund): void
     {
         try {
             (new \App\Service\Email\EmailDispatcher())->dispatch('season_membership.cancelled', $membership, [
-                'tokens' => [
-                    'membership.cancelled_on'  => $membership->cancelled_at?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '',
+                'tokens' => fn(): array => [
+                    'membership.cancelled_on'  => LocalDate::day($membership->cancelled_at),
                     'membership.refund_amount' => $refund > 0
                         ? \Cake\I18n\Number::currency($refund)
                         : (string)__('none'),
                     'membership.notes'         => (string)($membership->cancellation_notes ?? ''),
                 ],
             ]);
-        } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[MembershipCancel] Could not send the cancellation notice for ' . $membership->id . ': ' . $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error(
+                '[MembershipCancel] Could not send the cancellation notice for ' . $membership->id,
+                ['exception' => $e],
+            );
         }
     }
 
@@ -1072,26 +1296,13 @@ class MembershipsController extends AppController
         $this->Flash->error(
             __('This season’s accounts are closed, so its payments can no longer be changed. {0} {1}',
                 $state['reason'],
-                (bool)$this->request->getAttribute('identity')?->get('is_superuser')
+                Staff::isSuperuser($this->request->getAttribute('identity'))
                     ? __('Reopen them from the season’s Finances tab if this really needs correcting.')
                     : __('Ask an administrator to reopen them if this really needs correcting.')
             )
         );
 
         return $this->redirect($this->_membershipRedirect((string)$membership->id));
-    }
-
-    /** A submitted refund reason id, or null when none/unknown was chosen. */
-    private function _refundReasonId(mixed $submitted): ?int
-    {
-        $id = (int)$submitted;
-        if ($id <= 0) {
-            return null;
-        }
-
-        // Qualified: the Translate behaviour joins content_translations, which has
-        // an `id` of its own, and an unqualified one is ambiguous in SQL.
-        return $this->fetchTable('PaymentRefundReasons')->exists(['PaymentRefundReasons.id' => $id]) ? $id : null;
     }
 
     /**
@@ -1109,38 +1320,6 @@ class MembershipsController extends AppController
         $token = (string)$this->request->getData('refund_form_token');
 
         return $token !== '' ? $token : ($this->request->getAttribute('csrfToken') ?: null);
-    }
-
-    /**
-     * Report what actually went back. A refund can be part Stripe and part
-     * recorded-by-hand, and the two mean different things to the registrar: one
-     * is done, the other is a reminder to go and do it.
-     *
-     * @param array{refunded: float, stripe: float, manual: float, error: ?string, alreadyRefunded: bool, manualMethod: ?string} $result
-     */
-    private function _flashRefund(array $result): void
-    {
-        if ($result['stripe'] > 0) {
-            $this->Flash->success(__('A Stripe refund of {0} has been issued to the member.',
-                \Cake\I18n\Number::currency($result['stripe'])));
-        }
-        if ($result['manual'] > 0) {
-            $byWhat = [
-                'etransfer' => __('by e-Transfer'),
-                'cheque'    => __('by cheque'),
-                'cash'      => __('in cash'),
-            ][$result['manualMethod'] ?? ''] ?? '';
-            // Naming the method matters: this is a promise the registrar has just made on the
-            // club's behalf, and the ledger now says so.
-            $this->Flash->success(__('A refund of {0} {1} has been recorded — pay it to the member yourself.',
-                \Cake\I18n\Number::currency($result['manual']),
-                $byWhat));
-        }
-        if ($result['error'] !== null) {
-            $this->Flash->error($result['error']);
-        } elseif ($result['refunded'] <= 0) {
-            $this->Flash->error(__('No refund could be issued.'));
-        }
     }
 
     /**
@@ -1168,11 +1347,9 @@ class MembershipsController extends AppController
      */
     private function _membershipRedirect(string $id): string|array
     {
-        $to = (string)($this->request->getData('redirect') ?? $this->request->getQuery('redirect'));
+        $to = $this->request->getData('redirect') ?? $this->request->getQuery('redirect');
 
-        return $to !== '' && str_starts_with($to, '/') && !str_starts_with($to, '//')
-            ? $to
-            : ['action' => 'view', $id];
+        return $this->_localPath($to) ?? ['action' => 'view', $id];
     }
 
     /**
@@ -1335,7 +1512,6 @@ class MembershipsController extends AppController
         $rebates   = $membership->season_membership_rebates ?? [];
         $totalReb  = (float)array_sum(array_column($rebates, 'amount'));
         $due       = $this->SeasonMemberships->amountDue($membership);
-        $rebateRow = $this->fetchTable('SeasonMembershipRebates')->get($rebate->id, contain: ['SeasonRebateTypes' => fn($q) => $q->find('translations')]);
 
         $payStep = $this->_payStepForSeason((int)$membership->season_id);
         $payUrl  = \Cake\Routing\Router::url([
@@ -1359,12 +1535,10 @@ class MembershipsController extends AppController
                         'name'   => $membership->user->first_name ?? '',
                         'locale' => $membership->user->preferred_language ?? null,
                     ],
-                    'tokens'  => [
-                        'rebate.name'          => (string)($rebateRow->season_rebate_type->name
-                                                   ?? $rebateRow->season_rebate_type->code ?? __('Rebate')),
+                    'tokens'  => fn(): array => [
+                        'rebate.name'          => $this->_rebateName((int)$rebate->get('season_rebate_type_id')),
                         'rebate.amount'        => $this->_money((float)$rebate->amount),
                         'rebate.notes'         => (string)($rebate->notes ?? ''),
-                        'membership.package'   => (string)($membership->season_membership_package->name ?? ''),
                         'membership.fee'       => $this->_money($fee),
                         'membership.rebates'   => $this->_money($totalReb),
                         'membership.amount_due' => $this->_money($due),
@@ -1372,11 +1546,19 @@ class MembershipsController extends AppController
                     ],
                 ]
             );
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // The rebate is saved and the total already reduced; a mail failure
             // must not roll that back or block the registrar.
-            \Cake\Log\Log::error('[Membership] rebate notification failed: ' . $e->getMessage());
+            Log::error('[Membership] rebate notification failed: ' . $e->getMessage());
         }
+    }
+
+    /** A kind of rebate, named in the language now set. */
+    private function _rebateName(int $id): string
+    {
+        $type = $this->fetchTable('SeasonRebateTypes')->find()->where(['SeasonRebateTypes.id' => $id])->first();
+
+        return (string)($type?->get('name') ?: $type?->get('code') ?: __('Rebate'));
     }
 
     /**
@@ -1410,11 +1592,31 @@ class MembershipsController extends AppController
 
         $SeasonMembershipRebates = $this->fetchTable('SeasonMembershipRebates');
 
-        $rebate = $SeasonMembershipRebates->get($rebateId);
-        $SeasonMembershipRebates->deleteOrFail($rebate);
+        $rebate = $SeasonMembershipRebates->find()
+            ->where([
+                'SeasonMembershipRebates.id' => $rebateId,
+                'SeasonMembershipRebates.season_membership_id' => $membershipId,
+            ])
+            ->firstOrFail();
+        $membership = $this->SeasonMemberships->get($membershipId);
+        assert($membership instanceof SeasonMembership);
+        $blocked = $this->_blockedByClosedBooks($membership);
+        if ($blocked) {
+            return $blocked;
+        }
 
-        $membership = $this->SeasonMemberships->get($membershipId, contain: ['SeasonMembershipPackages', 'SeasonMembershipRebates']);
-        $this->_recalculateMembershipCost($membership);
+        $rebates = $SeasonMembershipRebates;
+        $this->SeasonMemberships->getConnection()->transactional(
+            function () use ($rebates, $rebate, $membershipId): void {
+                $rebates->deleteOrFail($rebate);
+                $membership = $this->SeasonMemberships->get(
+                    $membershipId,
+                    contain: ['SeasonMembershipPackages', 'SeasonMembershipRebates'],
+                );
+                assert($membership instanceof SeasonMembership);
+                $this->_recalculateMembershipCost($membership);
+            },
+        );
 
         $this->Flash->success(__('Rebate removed.'));
         return $this->redirect(['action' => 'edit', $membershipId]);
@@ -1442,7 +1644,7 @@ class MembershipsController extends AppController
         $membership->is_paid = $this->SeasonMemberships->amountDue($membership) <= 0;
 
         $membership->modified_by = $this->request->getAttribute('identity')?->id ?? 0;
-        $this->SeasonMemberships->save($membership);
+        $this->SeasonMemberships->saveOrFail($membership);
     }
 
     public function resendNotification(string $id): \Cake\Http\Response
@@ -1464,8 +1666,8 @@ class MembershipsController extends AppController
                 'subject' => ['email' => $user->email, 'name' => $user->first_name ?? '', 'locale' => $user->preferred_language ?? null],
             ]);
             $this->Flash->success(__('Notification email sent to {0}.', $user->email));
-        } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[MembershipNotify] dispatch failed for membership ' . $id . ': ' . $e->getMessage());
+        } catch (Throwable $e) {
+            Log::error('[MembershipNotify] dispatch failed for membership ' . $id . ': ' . $e->getMessage());
             $this->Flash->error(__('The email could not be sent. Please try again later.'));
         }
 

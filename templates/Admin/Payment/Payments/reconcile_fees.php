@@ -4,7 +4,10 @@
  * @var array $result
  * @var bool $all
  * @var bool $apply
+ * @var string|null $after The payment the pass before this one ended on.
  */
+$address = fn(?string $after): string => '/admin/payment/payments/reconcile-fees'
+    . rtrim('?' . http_build_query(array_filter(['all' => $all ? 1 : null, 'after' => $after])), '?');
 $this->assign('title', __('Reconcile processing fees'));
 
 $money = fn(?float $v): string => $v === null
@@ -15,7 +18,7 @@ $money = fn(?float $v): string => $v === null
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left"></i> ' . __('Back'),
         '/admin/payment/payments',
-        ['class' => 'btn btn-outline-secondary', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false],
     ) ?>
     <div class="btn-group btn-group-sm" role="group">
         <?= $this->Html->link(
@@ -74,9 +77,14 @@ $money = fn(?float $v): string => $v === null
     </div>
 </div>
 
-<?php if ($result['remaining'] > $result['checked']): ?>
-<div class="alert alert-info py-2 small">
-    <?= __('{0} more beyond this page — run it again when this one is done.', $result['remaining'] - $result['checked']) ?>
+<?php if ($result['next'] !== null): ?>
+<div class="alert alert-info py-2 small d-flex align-items-center gap-2">
+    <span><?= __('{0} more after these.', $result['remaining'] - $result['checked']) ?></span>
+    <?= $this->Html->link(
+        $apply ? __('Go on to the next ones') : __('Skip to the next ones'),
+        $address($result['next']),
+        ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'data-osc-busy' => true],
+    ) ?>
 </div>
 <?php endif; ?>
 
@@ -122,11 +130,11 @@ $money = fn(?float $v): string => $v === null
 <?php if (!$apply && $result['costed'] > 0): ?>
 <?= $this->Form->postLink(
     '<i class="bi bi-check2 me-1" aria-hidden="true"></i>'
-        . __('Record these {0} fee(s)', $result['costed']),
-    '/admin/payment/payments/reconcile-fees' . ($all ? '?all=1' : ''),
+        . __n('Record this fee', 'Record these {0} fees', $result['costed'], $result['costed']),
+    $address($after),
     [
         'class' => 'btn btn-primary',
-        'escape' => false,
+        'escapeTitle' => false,
         'confirm' => __('Write these fees to the books?'),
     ],
 ) ?>

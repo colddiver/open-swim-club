@@ -5,10 +5,10 @@
  * @var array $committees
  * @var array $seasons
  */
-$this->assign('title', __('Edit Objective') . ': ' . hd($committeeObjective->title ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Objective'), hd($committeeObjective->title ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committee-objectives/view/' . $committeeObjective->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committee-objectives/view/' . $committeeObjective->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($committeeObjective, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Lib\Sdif;
 
 use App\Lib\SwimTime;
+use App\Lib\ZipBytes;
 use Cake\I18n\Date;
 use RuntimeException;
-use ZipArchive;
 
 /**
  * The entries in an SDIF file -- what a club, or a governing body's entry system, sends a meet's host.
@@ -39,7 +39,8 @@ final class SdifReader
     public static function read(string $bytes, string $fileName = ''): array
     {
         if (str_starts_with($bytes, 'PK')) {
-            [$bytes, $fileName] = self::fromZip($bytes);
+            [$bytes, $fileName] = ZipBytes::first($bytes, ['sd3', 'cl2'], self::MAX_BYTES)
+                ?? throw new RuntimeException(__('That zip has no entry file (.sd3 or .cl2) in it.'));
         }
         if (strlen($bytes) > self::MAX_BYTES) {
             throw new RuntimeException(__('That file is too big to be a meet’s entries.'));
@@ -213,47 +214,5 @@ final class SdifReader
         }
 
         return new Date(sprintf('%04d-%02d-%02d', $m[3], $m[1], $m[2]));
-    }
-
-    /**
-     * The `.sd3` from a zip, or else the `.cl2`.
-     *
-     * @return array{0: string, 1: string}
-     */
-    private static function fromZip(string $bytes): array
-    {
-        $tmp = tempnam(sys_get_temp_dir(), 'sd3');
-        if ($tmp === false) {
-            throw new RuntimeException(__('The zip could not be opened.'));
-        }
-        try {
-            file_put_contents($tmp, $bytes);
-            $zip = new ZipArchive();
-            if ($zip->open($tmp) !== true) {
-                throw new RuntimeException(__('That is not a zip file that can be opened.'));
-            }
-            $found = [];
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $stat = $zip->statIndex($i);
-                $name = (string)($stat['name'] ?? '');
-                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                if (in_array($ext, ['sd3', 'cl2'], true) && (int)($stat['size'] ?? 0) <= self::MAX_BYTES) {
-                    $found[$ext] ??= $name;
-                }
-            }
-            $name = $found['sd3'] ?? $found['cl2'] ?? null;
-            if ($name === null) {
-                $zip->close();
-                throw new RuntimeException(__('That zip has no entry file (.sd3 or .cl2) in it.'));
-            }
-            $content = (string)$zip->getFromName($name);
-            $zip->close();
-
-            return [$content, $name];
-        } finally {
-            if (is_file($tmp)) {
-                unlink($tmp);
-            }
-        }
     }
 }

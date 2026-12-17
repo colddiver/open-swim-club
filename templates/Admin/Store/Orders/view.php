@@ -8,6 +8,14 @@
  * @var array{locked: bool, reason: string, source: string} $lockState
  * @var \App\Service\RefundService $refundService
  */
+
+use App\Lib\LocalDate;
+
+// Each piece goes back on the shelf once, however many refunds the order gets.
+$canRestock = false;
+foreach ($order->store_order_items ?? [] as $line) {
+    $canRestock = $canRestock || (int)$line->quantity_received > (int)$line->quantity_returned;
+}
 $this->assign('title', __('Order') . ' #' . substr($order->id, 0, 8) . '…');
 
 $statusBadge = match ($order->store_order_status_id ?? 1) {
@@ -18,10 +26,10 @@ $statusBadge = match ($order->store_order_status_id ?? 1) {
 };
 ?>
 <div class="mb-3 d-flex justify-content-between align-items-center">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/orders', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/orders', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/orders/edit/' . $order->id, ['class' => 'btn btn-warning btn-sm', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/orders/delete/' . $order->id, ['class' => 'btn btn-danger btn-sm', 'escape' => false, 'confirm' => __('Delete this order?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/orders/edit/' . $order->id, ['class' => 'btn btn-warning btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/orders/delete/' . $order->id, ['class' => 'btn btn-danger btn-sm', 'escapeTitle' => false, 'confirm' => __('Delete this order?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -46,7 +54,7 @@ $statusBadge = match ($order->store_order_status_id ?? 1) {
                     <dt class="col-sm-5"><?= __('Total') ?></dt>
                     <dd class="col-sm-7"><?= $order->total ? $this->Number->currency($order->total) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Date') ?></dt>
-                    <dd class="col-sm-7"><?= h($order->created?->format('Y-m-d') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::day($order->created) ?: '—') ?></dd>
                 </dl>
             </div>
         </div>
@@ -72,7 +80,7 @@ $statusBadge = match ($order->store_order_status_id ?? 1) {
                             <td>
                                 <?php $product = $item->store_product_variant?->store_product ?>
                                 <?= $product
-                                    ? $this->Html->link(hd($product->name), '/admin/store/products/view/' . $product->id, ['escape' => false])
+                                    ? $this->Html->link(hd($product->name), '/admin/store/products/view/' . $product->id, ['escapeTitle' => false])
                                     : '—' ?>
                             </td>
                             <td><?= h($item->store_product_variant?->label ?? '—') ?></td>
@@ -177,6 +185,7 @@ $stillOwed   = round((float)array_sum(array_column($refundable, 'refundable')), 
             <?php endif; ?>
         </div>
 
+        <?php if ($canRestock): ?>
         <div class="form-check mt-3">
             <input class="form-check-input" type="checkbox" name="restock" value="1" id="restock" checked>
             <label class="form-check-label" for="restock">
@@ -184,6 +193,7 @@ $stillOwed   = round((float)array_sum(array_column($refundable, 'refundable')), 
             </label>
             <div class="form-text"><?= __('Untick if the goods came back damaged, or never left.') ?></div>
         </div>
+        <?php endif; ?>
 
         <button type="submit" class="btn btn-danger mt-3" data-by-api="<?= $byApi ? '1' : '0' ?>">
             <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><?= __('Issue Refund') ?>

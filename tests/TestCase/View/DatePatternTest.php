@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\View;
 
+use App\Lib\LocalDate;
 use App\Test\TestCase\AppTestCase;
 use Cake\I18n\Date;
+use Cake\I18n\DateTime;
+use Cake\I18n\I18n;
+use Cake\I18n\Time;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
@@ -57,6 +61,69 @@ class DatePatternTest extends AppTestCase
         }
 
         $this->assertSame([], $offenders, "Use 'y' (calendar year), not 'Y' (week-based year), in ICU date patterns");
+    }
+
+    /**
+     * The same parts, each language in its own order and with its own clock.
+     */
+    public function testEachLanguageHasItsOrderAndItsClock(): void
+    {
+        $was = I18n::getLocale();
+        $day = new Date('2026-02-03');
+        $moment = new DateTime('2026-02-03 19:30:45');
+        try {
+            I18n::setLocale('en');
+            $this->assertSame('Feb 3, 2026', LocalDate::parts($day, 'yMMMd'));
+            $this->assertSame('Tue, Feb 3', LocalDate::parts($day, 'MMMEd'));
+            $this->assertSame('Feb 3, 2026', LocalDate::day($moment));
+            $this->assertSame('Feb 3, 2026, 7:30 PM', $this->plain(LocalDate::moment($moment)));
+            $this->assertSame('7:30 PM', $this->plain(LocalDate::time(new Time('19:30:00'))));
+
+            I18n::setLocale('fr');
+            $this->assertSame('3 févr. 2026', LocalDate::parts($day, 'yMMMd'));
+            $this->assertSame('mar. 3 févr.', LocalDate::parts($day, 'MMMEd'));
+            $this->assertSame('3 févr. 2026', LocalDate::day($moment));
+            $this->assertSame('3 févr. 2026, 19:30', $this->plain(LocalDate::moment($moment)));
+            $this->assertSame('19:30', LocalDate::time(new Time('19:30:00')));
+        } finally {
+            I18n::setLocale($was);
+        }
+        $this->assertSame('', LocalDate::day(null) . LocalDate::moment(null) . LocalDate::time(null));
+    }
+
+    /**
+     * A pattern that puts the month before the day is English, whatever words it prints; and a time
+     * printed with `format('H:i')` is the French clock in both languages.
+     */
+    public function testNoTemplateWritesTheOrderOrTheClockItself(): void
+    {
+        $offenders = [];
+        foreach ([ROOT . DS . 'templates', ROOT . DS . 'plugins'] as $dir) {
+            $files = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS),
+            );
+            foreach ($files as $file) {
+                if ($file->getExtension() !== 'php') {
+                    continue;
+                }
+                foreach (file($file->getPathname()) ?: [] as $number => $line) {
+                    $order = preg_match("/i18nFormat\\('[^']*(?:MMM[^']*d|d[^']*MMM|h:mm|HH)/", $line) === 1;
+                    $clock = preg_match("/<\\?=(?:(?!value=|\\?>).)*->format\\('H:i'\\)/", $line) === 1
+                        && !preg_match('/(?:value|data-[\w-]+)="<\\?=/', $line);
+                    if ($order || $clock) {
+                        $offenders[] = substr($file->getPathname(), strlen(ROOT) + 1) . ':' . ($number + 1);
+                    }
+                }
+            }
+        }
+
+        $this->assertSame([], $offenders, 'App\Lib\LocalDate puts a date in the order of the language');
+    }
+
+    /** Some languages put a narrow space before "PM". */
+    private function plain(string $text): string
+    {
+        return str_replace("\u{202F}", ' ', $text);
     }
 
     /**

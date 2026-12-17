@@ -11,6 +11,9 @@
  * @var array<string|int, mixed> $backUrl Where Back, Cancel and Save return: the dashboard or the practice.
  * @var int $chosenPhotoId The board photograph to preselect, 0 for none.
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $title ?? __('Workout'));
 $isEdit = !$workout->isNew();
 ?>
@@ -19,7 +22,7 @@ $isEdit = !$workout->isNew();
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> '
         . (isset($backUrl['controller']) ? __('Back to the practice') : __('Back to Dashboard')),
         $backUrl,
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <div class="d-flex align-items-start gap-3 mb-4">
@@ -30,9 +33,9 @@ $isEdit = !$workout->isNew();
         </h1>
         <p class="text-muted mb-0 small">
             <i class="bi bi-calendar3 me-1"></i>
-            <?= h($practice->date->i18nFormat('EEEE, MMMM d, y')) ?>
+            <?= h(LocalDate::parts($practice->date, 'yMMMMEEEEd')) ?>
             &middot;
-            <?= h($practice->start_time->format('H:i')) ?> – <?= h($practice->end_time->format('H:i')) ?>
+            <?= h(LocalDate::time($practice->start_time)) ?> – <?= h(LocalDate::time($practice->end_time)) ?>
             <?php if (!empty($practice->place)): ?>
             &middot; <i class="bi bi-geo-alt me-1"></i><?= h($practice->place->name ?? '') ?>
             <?php endif; ?>

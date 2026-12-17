@@ -65,6 +65,16 @@ $v = fn(string $field, string $locale): string =>
             <?php endforeach; ?>
         </div>
 
+        <!-- ── Address ───────────────────────────────────────────────────── -->
+        <?= $this->Form->control('full_base_url', [
+            'type' => 'url',
+            'label' => ['text' => __('Address of the site') . ' <span class="text-danger" aria-hidden="true">*</span>', 'escape' => false],
+            'value' => $formData['full_base_url'] ?? '',
+            'id' => 'full_base_url',
+            'required' => true,
+            'help' => __('What people type to open it, e.g. https://www.yourclub.ca. The links in emails are built on it.'),
+        ]) ?>
+
         <!-- ── Browser Tab Title ─────────────────────────────────────────── -->
         <div class="mb-3">
             <label class="form-label fw-semibold">
@@ -146,13 +156,14 @@ $v = fn(string $field, string $locale): string =>
                 </select>
             </div>
             <div class="col-md-6">
-                <label for="site_creator" class="form-label fw-semibold">
-                    <?= __('Creator / Author') ?>
-                </label>
-                <input type="text" name="site_creator" id="site_creator" class="form-control"
-                       value="<?= h($formData['site_creator'] ?? '') ?>"
-                       maxlength="150"
-                       placeholder="<?= __('Your name or organization') ?>">
+                <?= $this->Form->control('site_creator', [
+                    'type' => 'text',
+                    'label' => __('Creator / Author'),
+                    'value' => $formData['site_creator'] ?? '',
+                    'id' => 'site_creator',
+                    'maxlength' => '150',
+                    'placeholder' => __('Your name or organization'),
+                ]) ?>
             </div>
         </div>
     </fieldset>

@@ -9,6 +9,9 @@
  * @var \App\Model\Entity\ClubPracticeGroup[] $practiceGroups
  * @var string $lang
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Coaching Dashboard'));
 $csrfToken = $this->request->getAttribute('csrfToken');
 
@@ -46,7 +49,7 @@ unset($mp);
         </h1>
         <p class="text-muted mb-0 small">
             <?= __('Season') ?>:
-            <strong><?= h($season->start_date->i18nFormat('MMM d, y')) ?> – <?= h($season->end_date->i18nFormat('MMM d, y')) ?></strong>
+            <strong><?= h(LocalDate::parts($season->start_date, 'yMMMd')) ?> – <?= h(LocalDate::parts($season->end_date, 'yMMMd')) ?></strong>
             <?php if (!empty($coach->club_coach_role)): ?>
             &middot; <span class="badge bg-secondary fw-normal"><?= h($coach->club_coach_role->name ?? '') ?></span>
             <?php endif; ?>
@@ -305,7 +308,7 @@ unset($mp);
                             <?= $p->date->i18nFormat($lang === 'fr' ? 'EEE d MMM' : 'EEE, MMM d') ?>
                         </td>
                         <td class="text-muted small text-nowrap">
-                            <?= $p->start_time->format('H:i') ?> – <?= $p->end_time->format('H:i') ?>
+                            <?= LocalDate::time($p->start_time) ?> – <?= LocalDate::time($p->end_time) ?>
                         </td>
                         <td>
                             <?php foreach ($p->club_practice_groups as $pg): ?>
@@ -332,7 +335,7 @@ unset($mp);
                             </a>
                             <form method="post" class="d-inline"
                                   action="<?= $this->Url->build(['controller' => 'Coaching', 'action' => 'unassign', $p->id]) ?>"
-                                  onsubmit="return confirm('<?= h(addslashes(__('Remove yourself from this practice?'))) ?>')">
+                                  onsubmit="return confirm(<?= h(json_encode(__('Remove yourself from this practice?'))) ?>)">
                                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                                 <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2"
                                         title="<?= __('Remove myself') ?>">
@@ -371,7 +374,7 @@ unset($mp);
                         <tr>
                             <td class="text-nowrap"><?= $p->date->i18nFormat($lang === 'fr' ? 'EEE d MMM y' : 'EEE, MMM d, y') ?></td>
                             <td class="text-muted small text-nowrap">
-                                <?= $p->start_time->format('H:i') ?> – <?= $p->end_time->format('H:i') ?>
+                                <?= LocalDate::time($p->start_time) ?> – <?= LocalDate::time($p->end_time) ?>
                             </td>
                             <td>
                                 <?php foreach ($p->club_practice_groups as $pg): ?>
@@ -452,7 +455,7 @@ unset($mp);
                 <?php else: ?>
                 <span class="badge bg-secondary"><?= __('No Practice Group') ?></span>
                 <?php endif; ?>
-                <span class="text-muted small"><?= count($groupSwimmers) ?> <?= __('swimmers') ?></span>
+                <span class="text-muted small"><?= __n('{0} swimmer', '{0} swimmers', count($groupSwimmers), count($groupSwimmers)) ?></span>
             </div>
             <div class="card-body p-2">
 

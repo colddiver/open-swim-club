@@ -73,15 +73,11 @@ class PlacesController extends AppController
                 'associated' => ['SwimCourses'],
             ]);
 
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $place->created_by  = $userId;
-            $place->modified_by = $userId;
-
             if ($this->Places->save($place)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $courses    = $this->Places->SwimCourses->find('translations')->find('list', keyField: 'id', valueField: 'name')->toArray();
         $placeTypes = $this->Places->PlaceTypes->find('list', keyField: 'id', valueField: 'name')->toArray();
@@ -99,14 +95,11 @@ class PlacesController extends AppController
                 'associated' => ['SwimCourses'],
             ]);
 
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $place->modified_by = $userId;
-
             if ($this->Places->save($place)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $courses    = $this->Places->SwimCourses->find('translations')->find('list', keyField: 'id', valueField: 'name')->toArray();
         $placeTypes = $this->Places->PlaceTypes->find('list', keyField: 'id', valueField: 'name')->toArray();
@@ -185,9 +178,7 @@ class PlacesController extends AppController
             usort($results, fn(array $a, array $b): int => ($b[$key] <=> $a[$key]));
         }
 
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode($results));
+        return $this->_json($results);
     }
 
     /**
@@ -284,10 +275,7 @@ class PlacesController extends AppController
                 ($data['location_id'] ?? '') !== '' ? (int)$data['location_id'] : null,
             );
             if ($duplicates) {
-                return $this->response
-                    ->withType('application/json')
-                    ->withStatus(409)
-                    ->withStringBody(json_encode(['success' => false, 'duplicates' => $duplicates]));
+                return $this->_json(['success' => false, 'duplicates' => $duplicates], 409);
             }
         }
 
@@ -300,11 +288,6 @@ class PlacesController extends AppController
         }
 
         $place = $this->Places->newEntity($data, ['associated' => ['SwimCourses']]);
-        $userId   = $this->request->getAttribute('identity')?->id ?? null;
-        $place->set('created_by',  $userId, ['guard' => false]);
-        $place->set('modified_by', $userId, ['guard' => false]);
-
-        $this->response = $this->response->withType('application/json');
 
         if ($this->Places->save($place)) {
             // Reload with translations so $saved->name is populated via the EAV virtual field
@@ -313,7 +296,8 @@ class PlacesController extends AppController
                 ->where(['Places.id' => $place->id])
                 ->firstOrFail();
             $courses = array_map(fn($c) => ['id' => $c->id, 'name' => $c->name], $saved->swim_courses ?? []);
-            return $this->response->withStringBody(json_encode([
+
+            return $this->_json([
                 'success'          => true,
                 'id'               => $saved->id,
                 'name'             => $saved->name,
@@ -322,13 +306,13 @@ class PlacesController extends AppController
                 'pool_length_unit' => $saved->pool_length_unit,
                 'lanes'            => $saved->lanes,
                 'swim_courses'     => $courses,
-            ]));
+            ]);
         }
 
-        return $this->response->withStatus(422)->withStringBody(json_encode([
+        return $this->_json([
             'success' => false,
             'errors'  => $place->getErrors(),
-        ]));
+        ], 422);
     }
 
     /**
@@ -351,14 +335,12 @@ class PlacesController extends AppController
         $locationId = (string)$this->request->getQuery('location_id');
         $names = array_map('strval', (array)$this->request->getQuery('name', []));
 
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode([
-                'duplicates' => (new DuplicatePlaces())->like(
-                    $names,
-                    $locationId !== '' ? (int)$locationId : null,
-                ),
-            ]));
+        return $this->_json([
+            'duplicates' => (new DuplicatePlaces())->like(
+                $names,
+                $locationId !== '' ? (int)$locationId : null,
+            ),
+        ]);
     }
 
     /**
@@ -375,7 +357,6 @@ class PlacesController extends AppController
     public function adoptForUsage(): Response
     {
         $this->request->allowMethod(['post']);
-        $this->response = $this->response->withType('application/json');
 
         $place = $this->Places->find('translations')
             ->contain(['SwimCourses'])
@@ -383,8 +364,7 @@ class PlacesController extends AppController
             ->first();
 
         if ($place === null) {
-            return $this->response->withStatus(404)
-                ->withStringBody(json_encode(['success' => false]));
+            return $this->_json(['success' => false], 404);
         }
 
         $usage = (string)$this->request->getData('usage');
@@ -395,13 +375,12 @@ class PlacesController extends AppController
         };
         if ($field !== null && !$place->get($field)) {
             $place->set($field, true);
-            $place->set('modified_by', $this->request->getAttribute('identity')?->id, ['guard' => false]);
             $this->Places->save($place, ['checkRules' => false]);
         }
 
         $courses = array_map(fn($c) => ['id' => $c->id, 'name' => $c->name], $place->swim_courses ?? []);
 
-        return $this->response->withStringBody(json_encode([
+        return $this->_json([
             'success' => true,
             'id' => $place->get('id'),
             'name' => $place->get('name'),
@@ -410,7 +389,7 @@ class PlacesController extends AppController
             'pool_length_unit' => $place->get('pool_length_unit'),
             'lanes' => $place->get('lanes'),
             'swim_courses' => $courses,
-        ]));
+        ]);
     }
 
     /**
@@ -423,23 +402,21 @@ class PlacesController extends AppController
         $data = $this->request->getData();
         $placeTypesTable = $this->fetchTable('PlaceTypes');
         $placeType = $placeTypesTable->newEntity($data);
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
-        $placeType->set('created_by', $userId, ['guard' => false]);
-        $placeType->set('modified_by', $userId, ['guard' => false]);
-        $this->response = $this->response->withType('application/json');
         if ($placeTypesTable->save($placeType)) {
             $saved = $placeTypesTable->find('translations')
                 ->where(['PlaceTypes.id' => $placeType->id])
                 ->firstOrFail();
-            return $this->response->withStringBody(json_encode([
+
+            return $this->_json([
                 'success' => true,
                 'id'      => $saved->id,
                 'name'    => $saved->name,
-            ]));
+            ]);
         }
-        return $this->response->withStatus(422)->withStringBody(json_encode([
+
+        return $this->_json([
             'success' => false,
             'errors'  => $placeType->getErrors(),
-        ]));
+        ], 422);
     }
 }

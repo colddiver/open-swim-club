@@ -19,22 +19,33 @@ $csrfToken = $this->request->getAttribute('csrfToken');
 <form method="post" action="/meets/volunteer-request-access/<?= (int)$meetId ?>" style="max-width:520px">
     <input type="hidden" name="_csrfToken" value="<?= h($csrfToken) ?>">
 
-    <div class="mb-3">
-        <label class="form-label fw-semibold" for="email-input"><?= __('Email address') ?></label>
-        <input type="email" name="email" id="email-input" class="form-control"
-               autocomplete="email" placeholder="you@example.com" required>
-    </div>
+    <?= $this->Form->control('email', [
+        'type' => 'email',
+        'label' => __('Email address'),
+        'id' => 'email-input',
+        'autocomplete' => 'email',
+        'placeholder' => 'you@example.com',
+        'required' => true,
+    ]) ?>
 
     <div class="row g-3 mb-3">
         <div class="col-sm-6">
-            <label class="form-label fw-semibold" for="first-name"><?= __('First Name') ?></label>
-            <input type="text" name="first_name" id="first-name" class="form-control"
-                   autocomplete="given-name" required>
+            <?= $this->Form->control('first_name', [
+                'type' => 'text',
+                'label' => __('First Name'),
+                'id' => 'first-name',
+                'autocomplete' => 'given-name',
+                'required' => true,
+            ]) ?>
         </div>
         <div class="col-sm-6">
-            <label class="form-label fw-semibold" for="last-name"><?= __('Last Name') ?></label>
-            <input type="text" name="last_name" id="last-name" class="form-control"
-                   autocomplete="family-name" required>
+            <?= $this->Form->control('last_name', [
+                'type' => 'text',
+                'label' => __('Last Name'),
+                'id' => 'last-name',
+                'autocomplete' => 'family-name',
+                'required' => true,
+            ]) ?>
         </div>
     </div>
 

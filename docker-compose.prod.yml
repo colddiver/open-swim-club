@@ -51,6 +51,9 @@ services:
       # Feedback → team chat, and the address the link in each message points at. Omit the token
       # and reports are simply never announced; everything else about the plugin is unaffected.
       APP_FULL_BASE_URL: ${APP_FULL_BASE_URL:-}
+      # Optional — the reverse proxy's address or network (172.20.0.0/24). The limits on signing in count
+      # by the address it reports; with nothing here, any private address is believed.
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       # Optional — the topic inside a forum-mode supergroup.
@@ -63,7 +66,9 @@ services:
       LEGACY_BACKUP_APP_NAMES: ${LEGACY_BACKUP_APP_NAMES:-}
       LEGACY_STRIPE_PROBE_KEYS: ${LEGACY_STRIPE_PROBE_KEYS:-}
     ports:
-      - "${HTTP_PORT:-8080}:80"
+      # HTTP_BIND=127.0.0.1 when the proxy runs on this host itself. Open to the network, this port lets
+      # somebody go round the proxy.
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-8080}:80"
     volumes:
       # ── Do NOT mount /var/www/html/webroot/css ────────────────────────────
       # Mounting it once cost a live deployment six months of CSS. A mount over that

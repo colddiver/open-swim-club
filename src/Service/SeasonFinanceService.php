@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Model\Table\PaymentItemsTable;
+use App\Model\Table\SeasonsTable;
 use Cake\Database\Expression\FunctionExpression;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Database\Expression\UnaryExpression;
@@ -96,6 +97,7 @@ class SeasonFinanceService
         $fromLedger         = $this->netReceived($seasonId);
         $revenueMemberships = $fromLedger['memberships'];
         $revenueStore       = $fromLedger['store'];
+        $revenueOther       = round($revenueManual + $storeCosts['revenues'] + $meetTotals['revenues'], 2);
 
         // Memberships the club calls paid but holds no payment for. While revenue was counted from
         // the paid flag this could not show up, because the flag was the revenue.
@@ -103,13 +105,10 @@ class SeasonFinanceService
 
         // Before anything was handed back, for a screen that shows the subtraction rather than
         // only its result.
-        $revenueGross     = round($revenueManual + $fromLedger['received'] + $meetTotals['revenues'], 2);
+        $revenueGross     = round($revenueOther + $fromLedger['received'], 2);
         $refundsCounted   = round($fromLedger['refunded'], 2);
         $revenueActual    = round($revenueGross - $refundsCounted, 2);
-        $revenueProjected = round(
-            $revenueManual + $projectedMemberships + $revenueStore + $meetTotals['revenues'],
-            2,
-        );
+        $revenueProjected = round($revenueOther + $projectedMemberships + $revenueStore, 2);
 
         // Fees are counted once, as an expense. The revenue figures stay gross of
         // them so the surplus cannot subtract the same money twice; `netReceived`
@@ -305,7 +304,7 @@ class SeasonFinanceService
             ])
             ->leftJoin(['u' => 'users'], ['u.id' => $query->identifier('cc.user_id')])
             ->where(['SeasonPractices.season_id' => $seasonId], ['SeasonPractices.season_id' => 'integer'])
-            ->where($this->isOff($query, 'SeasonPractices.is_cancelled'))
+            ->where(['SeasonPractices.is_cancelled' => false])
             ->where($this->isOff($query, 'ClubCoachesSeasonPractices.is_paid'))
             ->toArray();
 
@@ -322,7 +321,7 @@ class SeasonFinanceService
                 'hours' => $this->practiceHours($query),
             ])
             ->where(['SeasonPractices.season_id' => $seasonId])
-            ->where($this->isOff($query, 'SeasonPractices.is_cancelled'))
+            ->where(['SeasonPractices.is_cancelled' => false])
             ->where(fn(QueryExpression $exp) => $exp->notExists($anyCoach))
             ->toArray();
 
@@ -370,7 +369,7 @@ class SeasonFinanceService
                 'p.hourly_rental_rate IS NOT' => null,
             ])
             ->where(['SeasonPractices.season_id' => $seasonId])
-            ->where($this->isOff($pool, 'SeasonPractices.is_cancelled'))
+            ->where(['SeasonPractices.is_cancelled' => false])
             ->toArray();
         $placeNames = $this->placeNames(array_column($poolPractices, 'place_id'));
 
@@ -521,7 +520,7 @@ class SeasonFinanceService
         $swimmers = $this->perHead($query
             ->where(['SeasonMemberships.season_id' => $seasonId])
             ->where($this->isOff($query, 'SeasonMemberships.is_registered_with_governing_body'))
-            ->where($this->isOff($query, 'SeasonMemberships.is_cancelled'))
+            ->where(['SeasonMemberships.is_cancelled' => false])
             ->all()
             ->extract('owed')
             ->toList());
@@ -622,7 +621,7 @@ class SeasonFinanceService
                 'SeasonMemberships.season_id' => $seasonId,
                 'SeasonMemberships.is_registered_with_governing_body' => true,
             ])
-            ->where($this->isOff($query, 'SeasonMemberships.is_cancelled'))
+            ->where(['SeasonMemberships.is_cancelled' => false])
             ->all()
             ->extract('owed')
             ->toList());
@@ -689,43 +688,6 @@ class SeasonFinanceService
             'body_name'       => $bodyName !== null && $bodyName !== '' ? (string)$bodyName : null,
             'total'           => round($seasonOwed + $meetOwed + $coachOwed + $clubOwed, 2),
         ];
-    }
-
-    /**
-     * Money actually received for store purchases in a season.
-     *
-     * Read from the payment ledger rather than from store_orders.total, for two
-     * reasons: it counts what was paid rather than what was ordered, and it
-     * catches all three shapes a store purchase takes -- an individual order, a
-     * group order, and the loose variants bought alongside a meet registration --
-     * under the same season rule that attributes their fees.
-     *
-     * This exists because the finances tab counted memberships and manual
-     * revenue only. Once card fees became an expense, a jacket sale was
-     * contributing its processing fee to the season's costs while its revenue
-     * was counted nowhere, which made every season with a store look worse than
-     * it was.
-     */
-    public function storeRevenue(int $seasonId): float
-    {
-        $items = $this->paymentItems();
-        $query = $items->unhydratedFind();
-
-        $row = $query
-            ->select(['received' => $query->func()->sum('PaymentItems.amount')])
-            ->innerJoin(['p' => 'payments'], ['p.id' => $query->identifier('PaymentItems.payment_id')])
-            ->innerJoin(['ps' => $items->unhydratedFind('paymentSeasons')], [
-                'ps.payment_id' => $query->identifier('p.id'),
-            ])
-            ->where([
-                'p.direction' => 'inbound',
-                'p.status' => 'succeeded',
-                'PaymentItems.model IN' => PaymentItemsTable::STORE_MODELS,
-                'ps.season_id' => $seasonId,
-            ], ['ps.season_id' => 'integer'])
-            ->first() ?? [];
-
-        return round((float)($row['received'] ?? 0), 2);
     }
 
     /**
@@ -890,37 +852,53 @@ class SeasonFinanceService
     }
 
     /**
-     * What the store spent inside a season -- restocking, mostly.
+     * What the store spent in a season, restocking mostly, and what it took in by hand.
      *
-     * Store expenses belong to the store rather than to any season, so they roll
-     * up by their own date the way a meet's do. Store *revenue* is not here: it
-     * reaches the season through the payment ledger, and storeRevenue() reads it.
+     * Those rows belong to the store rather than to any season, so each is placed by its own date the way
+     * a meet is, in one season. What members paid the store is not here: netReceived() reads it.
      *
-     * @return array{expenses: float, orders: int}
+     * @return array{expenses: float, revenues: float, orders: int}
      */
     public function storeCosts(int $seasonId): array
     {
-        $query = TableRegistry::getTableLocator()->get('ClubExpenses')->unhydratedFind();
+        $filed = function (string $tableName) use ($seasonId): array {
+            $query = $this->filedIn(TableRegistry::getTableLocator()->get($tableName)->unhydratedFind(), $seasonId);
 
-        $row = $query
-            ->select([
-                'expenses' => $query->func()->sum('ClubExpenses.amount'),
-                'orders'   => $query->func()->count('*'),
-            ])
-            ->innerJoin(['s' => 'seasons'], [
-                $query->expr()->between(
-                    'ClubExpenses.date',
-                    $query->identifier('s.start_date'),
-                    $query->identifier('s.end_date'),
-                ),
-            ])
-            ->where(['ClubExpenses.model' => 'Store', 's.id' => $seasonId], ['s.id' => 'integer'])
-            ->first() ?? [];
+            return $query
+                ->select([
+                    'total' => $query->func()->sum($tableName . '.amount'),
+                    'times' => $query->func()->count('*'),
+                ])
+                ->first() ?? [];
+        };
+        $expenses = $filed('ClubExpenses');
 
         return [
-            'expenses' => round((float)($row['expenses'] ?? 0), 2),
-            'orders'   => (int)($row['orders'] ?? 0),
+            'expenses' => round((float)($expenses['total'] ?? 0), 2),
+            'revenues' => round((float)($filed('ClubRevenues')['total'] ?? 0), 2),
+            'orders' => (int)($expenses['times'] ?? 0),
         ];
+    }
+
+    /**
+     * The store's rows of an expense or revenue query that fall in a season.
+     */
+    public function filedIn(SelectQuery $query, int $seasonId): SelectQuery
+    {
+        $alias = $query->getRepository()->getAlias();
+        $season = $this->seasons()->caseCovering($query, $alias . '.date');
+
+        return $query
+            ->where([$alias . '.model' => 'Store'])
+            ->where(fn(QueryExpression $exp) => $season === null ? $exp->add('1 = 0') : $exp->eq($season, $seasonId));
+    }
+
+    private function seasons(): SeasonsTable
+    {
+        /** @var \App\Model\Table\SeasonsTable $seasons */
+        $seasons = TableRegistry::getTableLocator()->get('Seasons');
+
+        return $seasons;
     }
 
     /**
@@ -1094,7 +1072,7 @@ class SeasonFinanceService
     }
 
     /**
-     * Join condition: a meet belongs to the season its start date falls inside. There is no
+     * Join condition: a meet belongs to the season its start date falls inside, one only. There is no
      * column saying so, deliberately; see meetTotals().
      *
      * @param string $meet Alias the meets table is joined under.
@@ -1103,14 +1081,10 @@ class SeasonFinanceService
      */
     private function meetInSeason(SelectQuery $query, string $meet, string $season = 's'): array
     {
-        return [
-            $meet . '.start_datetime IS NOT' => null,
-            $query->expr()->between(
-                new FunctionExpression('DATE', [$meet . '.start_datetime' => 'identifier']),
-                $query->identifier($season . '.start_date'),
-                $query->identifier($season . '.end_date'),
-            ),
-        ];
+        $covering = $this->seasons()->caseCovering($query, $meet . '.start_datetime');
+
+        // With no season there is nothing to join to either.
+        return $covering === null ? [] : [$query->expr()->eq($covering, $query->identifier($season . '.id'))];
     }
 
     private function meetsInSeason(int $seasonId): int

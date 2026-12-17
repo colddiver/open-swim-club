@@ -51,19 +51,14 @@ class MenuTree
             ->orderBy(['CmsMenuItems.parent_id' => 'ASC', 'CmsMenuItems.sort_order' => 'ASC'])
             ->all();
 
-        $lang = substr((string)I18n::getLocale(), 0, 2);
+        $wording = new Wording(substr((string)I18n::getLocale(), 0, 2));
         $top = [];
         $children = [];
         foreach ($all as $item) {
             if (!$item instanceof CmsMenuItem) {
                 continue;
             }
-            $translations = (array)($item->get('_translations') ?? []);
-            $label = (string)($translations[$lang]->label ?? '');
-            if ($label === '') {
-                $label = (string)($translations['en']->label ?? $item->label ?? '');
-            }
-            $item->set('label', $label);
+            $item->set('label', $wording->of($item, 'label'));
             $item->setDirty('label', false);
 
             if ($item->parent_id === null) {

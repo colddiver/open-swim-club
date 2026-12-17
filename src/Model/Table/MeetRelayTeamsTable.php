@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
-use Cake\ORM\Table;
 use Cake\ORM\RulesChecker;
+use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 
 /**
@@ -52,6 +53,37 @@ class MeetRelayTeamsTable extends Table
             'cascadeCallbacks' => true,
             'sort'             => ['MeetRelayTeamMembers.position' => 'ASC'],
         ]);
+    }
+
+    /**
+     * Make the team's saved time, if it has one, that of the swimmers now in the team.
+     *
+     * A guest is linked by the registration alone: results are read by the account.
+     */
+    public function updateSavedTime(int $teamId): void
+    {
+        $entries = TableRegistry::getTableLocator()->get('SwimTimeEntries');
+        $entry = $entries->find()->where(['SwimTimeEntries.meet_relay_team_id' => $teamId])->first();
+        if ($entry === null) {
+            return;
+        }
+        $swimmers = $this->MeetRelayTeamMembers->find()
+            ->contain(['MeetSwimmers'])
+            ->where(['MeetRelayTeamMembers.meet_relay_team_id' => $teamId])
+            ->orderBy(['MeetRelayTeamMembers.position' => 'ASC'])
+            ->all();
+
+        $links = TableRegistry::getTableLocator()->get('SwimTimeEntrySwimmers');
+        // Change History has the links that replace them.
+        $links->deleteAll(['swim_time_entry_id' => $entry->get('id')]);
+        foreach ($swimmers as $member) {
+            $links->saveOrFail($links->newEntity([
+                'swim_time_entry_id' => $entry->get('id'),
+                'meet_swimmer_id' => $member->get('meet_swimmer_id'),
+                'user_id' => $member->get('meet_swimmer')->get('user_id'),
+            ]));
+        }
+        $entries->saveOrFail($entry->set('club_code', $this->get($teamId)->get('club_code')));
     }
 
     public function validationDefault(Validator $validator): Validator

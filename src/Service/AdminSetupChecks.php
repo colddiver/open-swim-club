@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Model\Table\SiteSettingsTable;
 use App\Service\Email\CampaignCheck;
 use App\Service\Swim\SwimServiceRegistry;
 use Cake\ORM\TableRegistry;
@@ -14,7 +15,7 @@ use Throwable;
  * These are not validation errors — nothing is broken from the app's point of view.
  * They are settings that are simply absent, where the consequence is a feature that
  * accepts input and discards it. An empty swim_age_groups is the case that prompted
- * this: swim_time_entries.swim_age_group_id is NOT NULL with a foreign key, so every
+ * this: every swimmer's time needs an age group (only a relay has none), so every
  * path that records a time silently dropped everything, and nothing said so.
  *
  * Each check is one cheap indexed count. Add one only when the failure is genuinely
@@ -26,7 +27,7 @@ class AdminSetupChecks
     /**
      * @return array<int, array{id: string, title: string, detail: string, url: string, action: string}>
      */
-    public static function all(): array
+    public static function all(bool $isSuperuser = false): array
     {
         $issues = [];
 
@@ -34,6 +35,8 @@ class AdminSetupChecks
             self::ageGroups(),
             self::ownClubCode(),
             self::announcedEvents(),
+            $isSuperuser ? self::executivesToDecide() : null,
+            $isSuperuser ? self::siteAddress() : null,
         ];
         foreach ($checks as $issue) {
             if ($issue !== null) {
@@ -42,6 +45,58 @@ class AdminSetupChecks
         }
 
         return $issues;
+    }
+
+    /**
+     * An executive asked for somebody to be added to the committee, or removed, and waits. Only a superuser
+     * can answer, so only a superuser is told.
+     *
+     * @return array{id: string, title: string, detail: string, url: string, action: string}|null
+     */
+    private static function executivesToDecide(): ?array
+    {
+        $waiting = TableRegistry::getTableLocator()->get('ClubExecutiveRequests')->find()
+            ->where(['waiting' => true])
+            ->count();
+        if ($waiting === 0) {
+            return null;
+        }
+
+        return [
+            'id' => 'executive_requests_waiting',
+            'title' => __n(
+                '{0} change to the executives waits for you.',
+                '{0} changes to the executives wait for you.',
+                $waiting,
+                $waiting,
+            ),
+            'detail' => __('An executive asked for it, and only a superuser can decide.'),
+            'url' => '/admin/club/executive-requests',
+            'action' => __('Decide'),
+        ];
+    }
+
+    /**
+     * Without its own address, the site builds the link of a password reset on the name the request asked
+     * for, which whoever sends the request chooses.
+     *
+     * @return array{id: string, title: string, detail: string, url: string, action: string}|null
+     */
+    private static function siteAddress(): ?array
+    {
+        $settings = TableRegistry::getTableLocator()->get('SiteSettings');
+        if (!$settings instanceof SiteSettingsTable || $settings->fullBaseUrl() !== null) {
+            return null;
+        }
+
+        return [
+            'id' => 'site_address_missing',
+            'title' => __('The site does not know its own address.'),
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            'detail' => __('Links in emails, a password reset among them, can be made to lead to another site until the Public Base URL is set.'),
+            'url' => '/admin/site-settings',
+            'action' => __('Set the address'),
+        ];
     }
 
     /**

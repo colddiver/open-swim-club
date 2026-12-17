@@ -4,11 +4,15 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Swim;
 
 use App\Controller\AppController;
+use App\Lib\PlainText;
 use App\Model\Table\UserImportSessionsTable;
 use App\Service\AuditTrail;
+use App\Service\Swim\NewMeets;
 use App\Service\Swim\SwimServiceRegistry;
 use App\Service\Swim\TimeEntryImporter;
-use Cake\ORM\TableRegistry;
+use Cake\Database\Expression\QueryExpression;
+use Cake\Http\Response;
+use Cake\Log\Log;
 
 class ImportReviewController extends AppController
 {
@@ -106,7 +110,8 @@ class ImportReviewController extends AppController
                 ->innerJoinWith('SwimTimeEntrySwimmers')
                 ->innerJoin(
                     ['MeetExternalIds' => $this->fetchTable('MeetExternalIds')->getTable()],
-                    ['MeetExternalIds.meet_id = SwimTimeEntries.meet_id']
+                    fn(QueryExpression $on): QueryExpression => $on
+                        ->equalFields('MeetExternalIds.meet_id', 'SwimTimeEntries.meet_id'),
                 )
                 ->where(['SwimTimeEntrySwimmers.user_id IN' => $linkedUserIds])
                 ->groupBy(['SwimTimeEntrySwimmers.user_id', 'MeetExternalIds.service_identifier'])
@@ -160,13 +165,13 @@ class ImportReviewController extends AppController
                 ->all()->toList();
             $nearbyMeets[$sm->id] = $nearby;
 
-            $wanted = $this->_normalizeMeetName((string)$sm->proposed_name);
+            $wanted = PlainText::fold((string)$sm->proposed_name);
             $sameDay = $sm->start_date->format('Y-m-d');
             foreach ($nearby as $candidate) {
                 if ($candidate->start_datetime?->format('Y-m-d') !== $sameDay) {
                     continue;
                 }
-                if ($this->_normalizeMeetName((string)$candidate->name) === $wanted) {
+                if (PlainText::fold((string)$candidate->name) === $wanted) {
                     $autoMatched[$sm->id] = $candidate->id;
                     break;
                 }
@@ -190,12 +195,40 @@ class ImportReviewController extends AppController
     /**
      * POST: update staged meet decisions (match or create_new) then approve session.
      */
-    public function approve(int $id): \Cake\Http\Response
+    public function approve(int $id): Response
     {
         $this->request->allowMethod(['post']);
 
-        $session     = $this->ImportSessions->get($id);
+        if ($this->ImportSessions->get($id)->get('status') !== 'pending_review') {
+            return $this->_alreadyReviewed();
+        }
         $stagedMeets = $this->fetchTable('StagedMeets');
+
+        // The decisions first, and all of them, before anything is written: a meet deleted since
+        // the page was opened is for the person to choose again.
+        $decided = [];
+        $byId = $stagedMeets->find()->where(['import_session_id' => $id])->all()->indexBy('id')->toArray();
+        foreach ((array)$this->request->getData('meet') as $stagedMeetId => $data) {
+            $sm = $byId[(int)$stagedMeetId] ?? null;
+            $action = $data['action'] ?? 'unmatched';
+            if ($sm === null) {
+                continue;
+            }
+            if ($action === 'create_new') {
+                $sm->patch(['status' => 'create_new', 'matched_meet_id' => null], ['guard' => false]);
+            } elseif ($action === 'match' && !empty($data['meet_id'])) {
+                if (!$this->fetchTable('Meets')->exists(['Meets.id' => (int)$data['meet_id']])) {
+                    $this->Flash->error(__(
+                        'The meet chosen for {0} is no longer there. Choose another; nothing was imported.',
+                        $sm->get('proposed_name'),
+                    ));
+
+                    return $this->redirect(['action' => 'review', $id]);
+                }
+                $sm->patch(['status' => 'matched', 'matched_meet_id' => (int)$data['meet_id']], ['guard' => false]);
+            }
+            $decided[] = $sm;
+        }
 
         // The form posts the times to import, not the ones to drop: on an import review a
         // ticked box has to mean "import this". So anything in this session that was not
@@ -213,6 +246,7 @@ class ImportReviewController extends AppController
         $keep = array_values(array_intersect($sessionEntryIds, $keepIds));
         $drop = array_values(array_diff($sessionEntryIds, $keep));
 
+        // A fetch waiting to be reviewed is not in Change History.
         if ($keep) {
             $stagedEntries->updateAll(['is_rejected' => false], ['id IN' => $keep]);
         }
@@ -220,18 +254,7 @@ class ImportReviewController extends AppController
             $stagedEntries->updateAll(['is_rejected' => true], ['id IN' => $drop]);
         }
 
-        // Apply meet decisions from form
-        $decisions = (array)$this->request->getData('meet');
-        foreach ($decisions as $stagedMeetId => $data) {
-            $sm = $stagedMeets->get((int)$stagedMeetId);
-            $action = $data['action'] ?? 'unmatched';
-            if ($action === 'create_new') {
-                $sm->status          = 'create_new';
-                $sm->matched_meet_id = null;
-            } elseif ($action === 'match' && !empty($data['meet_id'])) {
-                $sm->status          = 'matched';
-                $sm->matched_meet_id = (int)$data['meet_id'];
-            }
+        foreach ($decided as $sm) {
             $stagedMeets->saveOrFail($sm);
         }
 
@@ -240,6 +263,10 @@ class ImportReviewController extends AppController
         $adminId  = (string)($this->request->getAttribute('identity')?->id ?? '');
         $importer = new TimeEntryImporter();
         $result   = AuditTrail::silenced(fn() => $importer->approveSession($id, $adminId));
+
+        if ($result === null) {
+            return $this->_alreadyReviewed();
+        }
 
         $this->Flash->success(__(
             'Session approved: {0} entries created, {1} skipped.',
@@ -250,15 +277,29 @@ class ImportReviewController extends AppController
         return $this->redirect(['action' => 'index']);
     }
 
-    public function reject(int $id): \Cake\Http\Response
+    public function reject(int $id): Response
     {
         $this->request->allowMethod(['post']);
 
-        $session = $this->ImportSessions->get($id);
-        $session->status = 'rejected';
-        $this->ImportSessions->saveOrFail($session);
+        // The status is in the condition: one being approved at this moment is not rejected under it.
+        // A fetch waiting to be reviewed is not in Change History.
+        $rejected = $this->ImportSessions->updateAll(
+            ['status' => 'rejected'],
+            ['id' => $id, 'status' => 'pending_review'],
+        );
+        if ($rejected === 0) {
+            return $this->_alreadyReviewed();
+        }
 
         $this->Flash->success(__('Import session rejected.'));
+
+        return $this->redirect(['action' => 'index']);
+    }
+
+    private function _alreadyReviewed(): Response
+    {
+        $this->Flash->error(__('That import was approved or rejected already, so nothing was changed.'));
+
         return $this->redirect(['action' => 'index']);
     }
 
@@ -266,7 +307,7 @@ class ImportReviewController extends AppController
      * POST: link a club member to an external swim service ID.
      * Body: user_id, service_identifier, external_id, display_name
      */
-    public function linkSwimmer(): \Cake\Http\Response
+    public function linkSwimmer(): Response
     {
         $this->request->allowMethod(['post']);
 
@@ -279,30 +320,19 @@ class ImportReviewController extends AppController
             return $this->_jsonError('Missing required fields', 400);
         }
 
-        $table    = $this->fetchTable('UserSwimServices');
-        $existing = $table->find()->where([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-        ])->first();
-        if ($existing === null) {
-            $existing = $table->newEntity([
-                'user_id'            => $userId,
-                'service_identifier' => $serviceId,
-                'external_id'        => $externalId,
-            ]);
-        }
-        $existing->display_name = $displayName ?: null;
-        $table->saveOrFail($existing);
+        /** @var \App\Model\Table\UserSwimServicesTable $links */
+        $links = $this->fetchTable('UserSwimServices');
+        $refused = $links->claim($userId, $serviceId, $externalId, $displayName);
 
-        return $this->_jsonOk(['success' => true]);
+        return $refused === null ? $this->_json(['success' => true]) : $this->_jsonError($refused, 409);
     }
 
     /**
-     * POST: remove a swimmer's service link and delete all entries imported via that link.
-     * Body: user_id, service_identifier
+     * POST: remove one of a swimmer's identities, and the times it brought: this is the screen for
+     * an identity that turns out to be somebody else's. The Swimmers screen removes one and keeps them.
+     * Body: user_id, service_identifier, external_id
      */
-    public function unlinkSwimmer(): \Cake\Http\Response
+    public function unlinkSwimmer(): Response
     {
         $this->request->allowMethod(['post']);
 
@@ -314,32 +344,19 @@ class ImportReviewController extends AppController
             return $this->_jsonError('Missing required fields', 400);
         }
 
-        // Only delete entries when removing the user's last identity on this service.
-        // We can't attribute entries per-identity, so if other identities remain, keep them.
-        $remainingLinks = $this->fetchTable('UserSwimServices')->find()->where([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id !='     => $externalId,
-        ])->count();
+        /** @var \App\Model\Table\UserSwimServicesTable $links */
+        $links = $this->fetchTable('UserSwimServices');
 
-        if ($remainingLinks === 0) {
-            $this->fetchTable('SwimTimeEntries')->deleteForUserAndService($userId, $serviceId);
-        }
-
-        $this->fetchTable('UserSwimServices')->deleteAll([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-        ]);
-
-        return $this->_jsonOk(['success' => true]);
+        return $links->release($userId, $serviceId, $externalId, true)
+            ? $this->_json(['success' => true])
+            : $this->_jsonError(__('That identity was not found.'), 404);
     }
 
     /**
      * POST: fetch and import swim times for a single linked swimmer.
      * Body: user_id
      */
-    public function fetchSwimmerTimes(): \Cake\Http\Response
+    public function fetchSwimmerTimes(): Response
     {
         $this->request->allowMethod(['post']);
         set_time_limit(300);
@@ -357,18 +374,7 @@ class ImportReviewController extends AppController
             return $this->_jsonError('No service links found for this user', 404);
         }
 
-        // Group by service_identifier — assume all links use the same service for now
-        $serviceIdentifier = $serviceLinks[0]->service_identifier;
-        $service = SwimServiceRegistry::getEnabled($serviceIdentifier);
-        if ($service === null) {
-            return $this->_jsonError('Unknown service: ' . $serviceIdentifier, 400);
-        }
-
         try {
-            // Build set of external meet IDs this swimmer already has entries for
-            $alreadyFetched = $this->fetchTable('MeetExternalIds')
-                ->fetchedExternalIdsForUser($userId, $serviceIdentifier);
-
             $totalCreated = 0;
             $totalSkipped = 0;
             $totalMeets   = 0;
@@ -376,39 +382,33 @@ class ImportReviewController extends AppController
             $lastSessionId = null;
             $fetchErrors   = [];
             $importer = new TimeEntryImporter();
+            $newMeets = new NewMeets();
 
             foreach ($serviceLinks as $serviceLink) {
-                $meetStubs = $service->fetchMeets($serviceLink->external_id);
-
-                $meets = [];
-                foreach ($meetStubs as $stub) {
-                    // Only skip meets that are already fully in the DB; do NOT skip
-                    // across identities — each identity may have different entries in
-                    // the same meet (e.g. two MSO IDs for the same swimmer).
-                    if (in_array($stub->externalId, $alreadyFetched, true)) continue;
-                    try {
-                        $fetched = $service->fetchMeet($serviceLink->external_id, $stub->externalId);
-                        $meets[] = new \App\Service\Swim\Dto\ParsedMeet(
-                            externalId: $stub->externalId,
-                            name:       $stub->name ?: $fetched->name,
-                            startDate:  $stub->startDate ?? $fetched->startDate,
-                            location:   $stub->location ?? $fetched->location,
-                            entries:    $fetched->entries,
-                            clubCode:   $stub->clubCode,
-                        );
-                    } catch (\Throwable $e) {
-                        $fetchErrors[] = $serviceLink->external_id . '/' . $stub->externalId . ': ' . $e->getMessage();
-                    }
+                $serviceId = (string)$serviceLink->get('service_identifier');
+                // Each identity is its own service's: another one's id there is another swimmer.
+                $service = SwimServiceRegistry::getEnabled($serviceId);
+                if ($service === null) {
+                    $fetchErrors[] = strtoupper($serviceId) . ': '
+                        . __('That swim-time service is turned off.');
+                    continue;
+                }
+                ['meets' => $meets, 'notRead' => $notRead] = $newMeets
+                    ->of($service, $userId, (string)$serviceLink->external_id);
+                foreach ($notRead as $name) {
+                    $fetchErrors[] = __('{0} could not be read.', $name);
                 }
 
-                if (empty($meets)) continue;
+                if ($meets === []) {
+                    continue;
+                }
 
-                $result = $importer->importAndStageUnmatched(
+                $result = AuditTrail::silenced(fn(): array => $importer->importAndStageUnmatched(
                     $userId,
-                    $serviceLink->service_identifier,
+                    $serviceId,
                     $serviceLink->external_id,
-                    $meets
-                );
+                    $meets,
+                ));
 
                 $totalCreated += $result['direct_created'];
                 $totalSkipped += $result['direct_skipped'];
@@ -417,7 +417,7 @@ class ImportReviewController extends AppController
                 if ($result['session_id'] !== null) $lastSessionId = $result['session_id'];
             }
 
-            return $this->_jsonOk([
+            return $this->_json([
                 'success'        => true,
                 'created'        => $totalCreated,
                 'skipped'        => $totalSkipped,
@@ -426,7 +426,7 @@ class ImportReviewController extends AppController
                 'staged_entries' => 0,
                 'session_id'     => $lastSessionId,
                 'external_id'    => $serviceLinks[0]->external_id,
-                'service'        => strtoupper($serviceIdentifier),
+                'service'        => strtoupper((string)$serviceLinks[0]->get('service_identifier')),
                 'fetch_errors'   => $fetchErrors,
             ]);
         } catch (\Throwable $e) {
@@ -438,19 +438,20 @@ class ImportReviewController extends AppController
      * GET /admin/swim/import-review/search-clubs?service=mso&q=<query>
      * Returns JSON array of {id, name, city}.
      */
-    public function searchClubs(): \Cake\Http\Response
+    public function searchClubs(): Response
     {
         $serviceId = trim((string)$this->request->getQuery('service', 'mso'));
         $query     = trim((string)$this->request->getQuery('q', ''));
 
         $service = SwimServiceRegistry::getEnabled($serviceId);
         if ($service === null || !$service->supportsClubSearch() || $query === '') {
-            return $this->_jsonOk(['clubs' => []]);
+            return $this->_json(['clubs' => []]);
         }
 
         try {
             $clubs = $service->searchClubs($query);
-            return $this->_jsonOk([
+
+            return $this->_json([
                 'clubs' => array_map(fn($c) => [
                     'id'   => $c->externalId,
                     'name' => $c->name,
@@ -458,33 +459,9 @@ class ImportReviewController extends AppController
                 ], $clubs),
             ]);
         } catch (\Throwable $e) {
-            return $this->_jsonError($e->getMessage());
+            Log::error('[Import review] clubs could not be searched: ' . $e->getMessage(), ['exception' => $e]);
+
+            return $this->_jsonError(__('The service did not answer as expected. Try again later.'), 502);
         }
-    }
-
-    /**
-     * A meet name reduced for comparison: case, punctuation and spacing set aside.
-     *
-     * Deliberately strict beyond that — same name, same day, or the admin is asked.
-     * Preselecting a meet that merely looks similar would attach one club's times to
-     * another club's meet, which is far worse than one extra click.
-     */
-    private function _normalizeMeetName(string $name): string
-    {
-        $folded = \Cake\Utility\Text::transliterate($name);
-        $folded = strtolower((string)preg_replace('/[^a-z0-9]+/i', ' ', $folded));
-
-        return trim((string)preg_replace('/\s+/', ' ', $folded));
-    }
-
-    private function _jsonOk(array $data): \Cake\Http\Response
-    {
-        return $this->response->withType('application/json')->withStringBody(json_encode($data));
-    }
-
-    private function _jsonError(string $message, int $status = 500): \Cake\Http\Response
-    {
-        return $this->response->withStatus($status)->withType('application/json')
-            ->withStringBody(json_encode(['error' => $message]));
     }
 }

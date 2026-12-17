@@ -3,11 +3,11 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\MeetRole $meetRole
  */
-$this->assign('title', __('Edit Meet Role') . ': ' . hd($meetRole->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Meet Role'), hd($meetRole->name ?? '')));
 $perPoolLane = (bool)($meetRole->per_pool_lane ?? false);
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/roles/view/' . $meetRole->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/roles/view/' . $meetRole->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($meetRole, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

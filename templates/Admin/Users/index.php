@@ -53,17 +53,17 @@ $fields = [
             <input type="text" name="q" id="user-search" class="form-control" value="<?= h($q) ?>"
                    placeholder="<?= h(__('Search by name or email…')) ?>" autocomplete="off">
             <?php if ($q !== ''): ?>
-            <?= $this->Html->link('<i class="bi bi-x-lg"></i>', '/admin/users', ['class' => 'btn btn-outline-secondary', 'escape' => false, 'title' => __('Clear')]) ?>
+            <?= $this->Html->link('<i class="bi bi-x-lg"></i>', '/admin/users', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Clear')]) ?>
             <?php endif; ?>
         </div>
     </form>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-search"></i> ' . __('Find duplicates'), ['action' => 'duplicates'], ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Merge Duplicates'), '/admin/users/merge', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
-        <?php if ($this->request->getAttribute('identity')?->get('is_superuser')): ?>
-        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete abandoned sign-ups'), ['action' => 'pruneSignups'], ['class' => 'btn btn-outline-danger', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-search"></i> ' . __('Find duplicates'), ['action' => 'duplicates'], ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Merge Duplicates'), '/admin/users/merge', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+        <?php if ($isSuperuser): ?>
+        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete abandoned sign-ups'), ['action' => 'pruneSignups'], ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]) ?>
         <?php endif; ?>
-        <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New User'), '/admin/users/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New User'), '/admin/users/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
     </div>
 </div>
 <?php if ($q !== ''): ?>

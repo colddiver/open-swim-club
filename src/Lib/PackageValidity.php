@@ -101,21 +101,6 @@ final class PackageValidity
     }
 
     /**
-     * The window as `Y-m-d` strings, for binding into raw SQL.
-     *
-     * @return array{start: string, end: string}
-     */
-    public static function sqlWindow(?object $package, object $season): array
-    {
-        $window = self::window($package, $season);
-
-        return [
-            'start' => $window['start']->format('Y-m-d'),
-            'end'   => $window['end']->format('Y-m-d'),
-        ];
-    }
-
-    /**
      * Normalise whatever the ORM or a raw row hands us into a Date.
      */
     private static function toDate(mixed $value): ?Date

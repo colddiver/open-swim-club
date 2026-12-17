@@ -21,7 +21,7 @@
         <?= $this->Html->link(
             '<i class="bi bi-box-arrow-up-right"></i>',
             $claim['url'],
-            ['escape' => false, 'class' => 'text-muted', 'title' => __('Open the order')]
+            ['escapeTitle' => false, 'class' => 'text-muted', 'title' => __('Open the order')]
         ) ?>
     </div>
 <?php endforeach; ?>

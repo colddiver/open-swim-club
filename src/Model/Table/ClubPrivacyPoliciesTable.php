@@ -50,7 +50,7 @@ class ClubPrivacyPoliciesTable extends Table
         $this->addBehavior('Translate', [
             'strategyClass' => \Cake\ORM\Behavior\Translate\EavStrategy::class,
             'defaultLocale'    => '',
-            'translationTable' => 'content_translations',
+            'translationTable' => 'ContentTranslations',
             'fallbackLocale' => true,
             'fields' => ['description'],
         ]);

@@ -2,12 +2,15 @@
 /**
  * @var \App\View\AppView $this
  * @var array<int,array{name:string,size:int,modified:int}> $storedBackups
+ * @var int $maxUpload The largest file the server takes, in megabytes; 0 for no limit.
  */
 $csrfToken   = $this->request->getAttribute('csrfToken');
 $downloadUrl = $this->Url->build(['controller' => 'Database', 'action' => 'downloadBackup']);
 $validateUrl = $this->Url->build(['controller' => 'Database', 'action' => 'validateBackup']);
 $restoreUrl  = $this->Url->build(['controller' => 'Database', 'action' => 'confirmRestore']);
+$discardUrl  = $this->Url->build(['controller' => 'Database', 'action' => 'discardUpload']);
 $storedUrl   = $this->Url->build(['controller' => 'Database', 'action' => 'downloadStoredBackup']);
+$deleteUrl   = $this->Url->build(['controller' => 'Database', 'action' => 'deleteStoredBackup']);
 $storedBackups = $storedBackups ?? [];
 ?>
 
@@ -39,7 +42,7 @@ $storedBackups = $storedBackups ?? [];
     </div>
 </div>
 
-<!-- ===== STORED BACKUPS (e.g. automatic pre-reset) ===== -->
+<!-- ===== STORED BACKUPS (saved before a reset or a restore) ===== -->
 <div class="row mb-4">
     <div class="col-12">
         <div class="card">
@@ -51,8 +54,9 @@ $storedBackups = $storedBackups ?? [];
             </div>
             <div class="card-body">
                 <p class="text-muted small mb-3">
-                    <?= __('Backups saved on the server automatically before a site reset. Download one to keep it safe, then restore it above if needed.') ?>
+                    <?= __('Backups saved on the server automatically before a site reset or a restore. They are kept until you delete them, and each takes about as much room as the site. Download one to keep it somewhere safer.') ?>
                 </p>
+                <div id="stored-error" class="alert alert-danger d-none" role="alert"></div>
                 <?php if (empty($storedBackups)): ?>
                     <p class="text-muted mb-0"><?= __('No stored backups yet.') ?></p>
                 <?php else: ?>
@@ -63,7 +67,7 @@ $storedBackups = $storedBackups ?? [];
                                     <th><?= __('File') ?></th>
                                     <th><?= __('Created') ?></th>
                                     <th class="text-end"><?= __('Size') ?></th>
-                                    <th class="text-end"><?= __('Download') ?></th>
+                                    <th class="text-end"><?= __('Actions') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -72,12 +76,30 @@ $storedBackups = $storedBackups ?? [];
                                         <td class="font-monospace small"><?= h($b['name']) ?></td>
                                         <td class="small"><?= h(date('Y-m-d H:i', $b['modified'])) ?></td>
                                         <td class="text-end small"><?= h(number_format($b['size'] / 1048576, 1)) ?> MB</td>
-                                        <td class="text-end">
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary"
+                                                    data-restore-stored="<?= h($b['name']) ?>"
+                                                    title="<?= h(__('Restore')) ?>"
+                                                    aria-label="<?= h(__('Restore {0}', $b['name'])) ?>">
+                                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                            </button>
                                             <form method="post" action="<?= h($storedUrl) ?>" class="d-inline">
                                                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                                                 <input type="hidden" name="name" value="<?= h($b['name']) ?>">
-                                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary"
+                                                        title="<?= h(__('Download')) ?>"
+                                                        aria-label="<?= h(__('Download {0}', $b['name'])) ?>">
                                                     <i class="bi bi-download" aria-hidden="true"></i>
+                                                </button>
+                                            </form>
+                                            <form method="post" action="<?= h($deleteUrl) ?>" class="d-inline"
+                                                  onsubmit="return confirm(<?= h(json_encode(__('Delete the backup {0}? This cannot be undone.', $b['name']))) ?>)">
+                                                <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
+                                                <input type="hidden" name="name" value="<?= h($b['name']) ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        title="<?= h(__('Delete')) ?>"
+                                                        aria-label="<?= h(__('Delete {0}', $b['name'])) ?>">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
                                                 </button>
                                             </form>
                                         </td>
@@ -118,6 +140,9 @@ $storedBackups = $storedBackups ?? [];
                     <span id="dropzone-label" class="text-muted">
                         <?= __('Drop a .zip backup file here, or click to browse') ?>
                     </span>
+                    <?php if ($maxUpload > 0): ?>
+                    <span class="d-block small text-muted"><?= __('Up to {0} MB', $maxUpload) ?></span>
+                    <?php endif; ?>
                     <input type="file" id="backup-file-input" name="backup_file" accept=".zip"
                            class="d-none" aria-label="<?= __('Select backup ZIP file') ?>">
                 </div>
@@ -173,6 +198,15 @@ $storedBackups = $storedBackups ?? [];
                         </span>
                     </label>
                 </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="restore-save-check" checked>
+                    <label class="form-check-label" for="restore-save-check">
+                        <?= __('Save a backup of the site as it is now first') ?>
+                        <span class="d-block text-muted small">
+                            <?= __('It is kept under Stored Backups. Uncheck only if it cannot be saved and you still need to restore.') ?>
+                        </span>
+                    </label>
+                </div>
                 <div class="mb-2">
                     <label for="restore-confirm-input" class="form-label fw-semibold">
                         <?= __('Type') ?> <code>RESTORE</code> <?= __('to confirm') ?>
@@ -199,18 +233,23 @@ $storedBackups = $storedBackups ?? [];
     <input name="_csrfToken" type="hidden" value="<?= h($csrfToken) ?>">
     <input name="confirm" type="hidden" value="RESTORE">
     <input name="prune_assets" id="restore-prune-input" type="hidden" value="1">
+    <input name="save_first" id="restore-save-input" type="hidden" value="1">
+    <input name="stored" id="restore-stored-input" type="hidden" value="">
 </form>
 
 <script>
 (function () {
     var CSRF        = <?= json_encode($csrfToken) ?>;
     var VALIDATE_URL = <?= json_encode($validateUrl) ?>;
+    var DISCARD_URL = <?= json_encode($discardUrl) ?>;
+    var MAX_UPLOAD  = <?= json_encode($maxUpload) ?>;
 
     var dropzone    = document.getElementById('backup-dropzone');
     var fileInput   = document.getElementById('backup-file-input');
     var dzLabel     = document.getElementById('dropzone-label');
     var validateBtn = document.getElementById('validate-restore-btn');
     var errorBox    = document.getElementById('backup-error');
+    var storedError = document.getElementById('stored-error');
     var selectedFile = null;
 
     // --- Drop zone interactions ---
@@ -239,49 +278,66 @@ $storedBackups = $storedBackups ?? [];
         selectedFile = file;
         dzLabel.textContent = file.name;
         dzLabel.classList.remove('text-muted');
-        validateBtn.disabled = false;
-        hideError();
+        // Said here: past the limit the server refuses the upload without an answer this page can read.
+        var tooLarge = MAX_UPLOAD > 0 && file.size > MAX_UPLOAD * 1048576;
+        validateBtn.disabled = tooLarge;
+        if (tooLarge) {
+            showError(<?= json_encode(__('The file is larger than this server accepts ({0} MB).', $maxUpload)) ?>);
+        } else {
+            hideError();
+        }
     }
 
-    function showError(msg) {
-        errorBox.textContent = msg;
-        errorBox.classList.remove('d-none');
+    function showError(msg, box) {
+        box = box || errorBox;
+        box.textContent = msg;
+        box.classList.remove('d-none');
     }
 
     function hideError() {
-        errorBox.classList.add('d-none');
-        errorBox.textContent = '';
+        [errorBox, storedError].forEach(function (box) {
+            box.classList.add('d-none');
+            box.textContent = '';
+        });
     }
 
     // --- Validate & show modal ---
-    validateBtn.addEventListener('click', function () {
-        if (!selectedFile) { return; }
-
-        validateBtn.disabled = true;
-        validateBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span><?= addslashes(__('Validating…')) ?>';
-        hideError();
-
+    // `stored` is the name of a backup on the server, or '' for the uploaded file.
+    function validate(button, stored, box) {
         var fd = new FormData();
         fd.append('_csrfToken', CSRF);
-        fd.append('backup_file', selectedFile);
+        if (stored) {
+            fd.append('stored', stored);
+        } else {
+            fd.append('backup_file', selectedFile);
+        }
 
+        hideError();
+        oscBusy.button(button, true);
         fetch(VALIDATE_URL, { method: 'POST', body: fd })
             .then(function (r) { return r.json(); })
             .then(function (json) {
-                validateBtn.disabled = false;
-                validateBtn.innerHTML = '<i class="bi bi-upload me-1" aria-hidden="true"></i><?= addslashes(__('Validate & Restore')) ?>';
-
+                oscBusy.button(button, false);
                 if (json.valid) {
+                    document.getElementById('restore-stored-input').value = stored;
                     showModal(json);
                 } else {
-                    showError(json.error || '<?= addslashes(__('Validation failed.')) ?>');
+                    showError(json.error || <?= json_encode(__('Validation failed.')) ?>, box);
                 }
             })
             .catch(function (e) {
-                validateBtn.disabled = false;
-                validateBtn.innerHTML = '<i class="bi bi-upload me-1" aria-hidden="true"></i><?= addslashes(__('Validate & Restore')) ?>';
-                showError('<?= addslashes(__('Network error:')) ?> ' + e.message);
+                oscBusy.button(button, false);
+                showError(<?= json_encode(__('Network error:')) ?> + ' ' + e.message, box);
             });
+    }
+
+    validateBtn.addEventListener('click', function () {
+        if (selectedFile) { validate(validateBtn, '', errorBox); }
+    });
+    document.querySelectorAll('[data-restore-stored]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            validate(button, button.dataset.restoreStored, storedError);
+        });
     });
 
     // --- Modal ---
@@ -310,9 +366,21 @@ $storedBackups = $storedBackups ?? [];
         restoreModal.show();
     }
 
+    // Closed without restoring: the server need not keep the upload, a copy of the whole database.
+    document.getElementById('restoreConfirmModal').addEventListener('hidden.bs.modal', function () {
+        if (document.getElementById('restore-stored-input').value === '') {
+            var fd = new FormData();
+            fd.append('_csrfToken', CSRF);
+            fetch(DISCARD_URL, { method: 'POST', body: fd, keepalive: true }).catch(function () {});
+        }
+    });
+
     modalConfirmBtn.addEventListener('click', function () {
         document.getElementById('restore-prune-input').value =
             document.getElementById('restore-prune-check').checked ? '1' : '0';
+        document.getElementById('restore-save-input').value =
+            document.getElementById('restore-save-check').checked ? '1' : '0';
+        oscBusy.button(modalConfirmBtn, true);
         document.getElementById('restore-confirm-form').submit();
     });
 })();

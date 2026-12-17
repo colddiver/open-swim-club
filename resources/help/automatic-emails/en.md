@@ -32,6 +32,7 @@ change:
 | Actor | Whoever did it, when that is somebody else |
 | Executives | The executive for that season |
 | Coaches | The coaches for that season |
+| Superusers | Those who run the site, whatever the season |
 
 You can also add fixed addresses, for a treasurer's mailbox or a shared inbox that is not a member.
 
@@ -63,8 +64,10 @@ failed, or partial. Start there, because it settles the first question — did t
 If it is in the log as **sent**, the site handed it to the mail server and the rest is outside this
 application: the member's spam folder, a full mailbox, a club address the provider rejects.
 
-If it is in the log as **failed**, the mail server refused it. That is usually the SMTP settings —
-*Admin → Site → Site Settings* — and the admin panel warns when those are missing.
+If it is in the log as **failed**, the mail server refused it, or the address is not one that can be
+written to; the entry says why. If they all fail, it is usually the SMTP settings —
+*Admin → Site → Site Settings* — and the admin panel warns when those are missing. One that fails does
+not stop the same email from going to the others.
 
 If it is **not in the log at all**, nothing was attempted, and there is a short list of reasons:
 

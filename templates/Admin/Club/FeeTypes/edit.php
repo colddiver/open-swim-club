@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubFeeType $feeType
  */
-$this->assign('title', __('Edit Fee Type') . ': ' . hd($feeType->description ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Fee Type'), hd($feeType->description ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/fee-types/view/' . $feeType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/fee-types/view/' . $feeType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($feeType, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

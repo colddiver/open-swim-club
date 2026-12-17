@@ -47,14 +47,11 @@ class LiabilityWaiversController extends AppController
         $liabilityWaiver = $this->ClubLiabilityWaivers->newEmptyEntity();
         if ($this->request->is('post')) {
             $liabilityWaiver = $this->ClubLiabilityWaivers->patchEntity($liabilityWaiver, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $liabilityWaiver->created_by = $user_id;
-            $liabilityWaiver->modified_by = $user_id;
             if ($this->ClubLiabilityWaivers->save($liabilityWaiver)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('liabilityWaiver'));
     }
@@ -64,13 +61,11 @@ class LiabilityWaiversController extends AppController
         $liabilityWaiver = $this->ClubLiabilityWaivers->find('translations')->where(['ClubLiabilityWaivers.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $liabilityWaiver = $this->ClubLiabilityWaivers->patchEntity($liabilityWaiver, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $liabilityWaiver->modified_by = $user_id;
             if ($this->ClubLiabilityWaivers->save($liabilityWaiver)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('liabilityWaiver'));
     }

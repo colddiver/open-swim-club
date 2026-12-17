@@ -14,6 +14,9 @@
  * @var string|null $closureCalendar
  * @var bool $readsNotices
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Practices') . ' — ' . hd($season->name));
 $base = '/admin/season/season-manager';
 
@@ -112,7 +115,7 @@ ksort($activeTimeSlots);
                 <div class="col-md-6">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <h6 class="fw-semibold text-muted mb-0 text-uppercase small"><?= __('Assign by Practice Group') ?></h6>
-                        <?= $this->Html->link('<i class="bi bi-pencil me-1"></i>' . __('Manage Groups'), '/admin/club/practice-groups', ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil me-1"></i>' . __('Manage Groups'), '/admin/club/practice-groups', ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                     </div>
                     <?= $this->Form->create(null, ['url' => $base . '/bulk-assign-coach/' . $season->id . '?redirect=' . urlencode($returnUrl)]) ?>
                     <div class="row g-2 align-items-end">
@@ -164,12 +167,12 @@ ksort($activeTimeSlots);
     <?= $this->Html->link(
         '<i class="bi bi-arrow-repeat"></i> ' . __('Add Recurring Practices'),
         '/admin/season/seasons/add-practices/' . $season->id . '/1?redirect=' . urlencode($returnUrl),
-        ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]
     ) ?>
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg"></i> ' . __('Add Practice'),
         '/admin/season/practices/add?redirect=' . urlencode($returnUrl),
-        ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -188,7 +191,7 @@ ksort($activeTimeSlots);
     </span>
     <?php foreach ($boardWaiting as $waiting): ?>
     <?= $this->Html->link(
-        $waiting->date->i18nFormat('EEE d MMM'),
+        LocalDate::parts($waiting->date, 'MMMEd'),
         ['prefix' => false, 'controller' => 'SeasonPractices', 'action' => 'view', $waiting->id],
         ['class' => 'badge text-bg-light border text-decoration-none']
     ) ?>
@@ -278,7 +281,7 @@ ksort($activeTimeSlots);
                     <?php endforeach; ?>
                     <?php if ($futureNoCoach > 0): ?>
                     <span class="badge bg-warning text-dark ms-2">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i><?= $futureNoCoach ?> <?= __('without coach') ?>
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i><?= __('{0} without a coach', $futureNoCoach) ?>
                     </span>
                     <?php endif; ?>
                 </td>

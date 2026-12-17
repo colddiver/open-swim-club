@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Model\Table;
 
 use Cake\Database\Expression\QueryExpression;
+use Cake\Datasource\EntityInterface;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -51,14 +52,17 @@ class StoreProductsTable extends Table
             'fallbackLocale'   => true,
             'fields'           => ['name', 'description'],
         ]);
+        // Deleted one at a time, so that each photo takes its file with it (StoreProductPhotosTable).
         $this->hasMany('StoreProductPhotos', [
             'foreignKey' => 'store_product_id',
             'dependent'  => true,
+            'cascadeCallbacks' => true,
             'sort'       => ['StoreProductPhotos.display_order' => 'ASC'],
         ]);
         $this->hasMany('StoreProductVariants', [
             'foreignKey' => 'store_product_id',
             'dependent'  => true,
+            'cascadeCallbacks' => true,
         ]);
         $this->belongsToMany('Meets', [
             'joinTable'        => 'store_products_meets',
@@ -194,14 +198,17 @@ class StoreProductsTable extends Table
             \App\Model\Table\StoreProductEntitlementsTable::AUDIENCES
         )));
 
-        $this->StoreProductEntitlements->deleteAll(['store_product_id' => $productId]);
-        foreach ($audiences as $audience) {
-            $this->StoreProductEntitlements->save(
-                $this->StoreProductEntitlements->newEntity([
-                    'store_product_id' => $productId,
-                    'audience'         => $audience,
-                ])
-            );
+        $there = $this->StoreProductEntitlements->find()->where(['store_product_id' => $productId])->all();
+        $this->StoreProductEntitlements->deleteManyOrFail(
+            $there
+                ->reject(fn(EntityInterface $one): bool => in_array($one->get('audience'), $audiences, true))
+                ->toList(),
+        );
+        foreach (array_diff($audiences, $there->extract('audience')->toList()) as $audience) {
+            $this->StoreProductEntitlements->saveOrFail($this->StoreProductEntitlements->newEntity([
+                'store_product_id' => $productId,
+                'audience' => $audience,
+            ]));
         }
     }
 

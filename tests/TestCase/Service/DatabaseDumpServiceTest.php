@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Service;
 use App\Service\DatabaseDumpService;
 use App\Test\TestCase\AppTestCase;
 use Cake\Datasource\ConnectionManager;
+use RuntimeException;
 
 /**
  * The SQL export: which tables it knows about, and what one table's dump looks like.
@@ -47,7 +48,7 @@ class DatabaseDumpServiceTest extends AppTestCase
             'created' => '2026-01-01 12:00:00', 'created_by' => null,
         ]);
 
-        $sql = (new DatabaseDumpService())->partialDump(
+        $sql = $this->dump(
             ['user_duplicate_dismissals', 'users'],
             ['user_duplicate_dismissals' => 'full', 'users' => 'schema'],
         );
@@ -63,11 +64,37 @@ class DatabaseDumpServiceTest extends AppTestCase
         $this->assertStringNotContainsString('INSERT INTO `users`', $sql);
     }
 
+    /** A full disk must not leave the connection unusable: the failure is still to be reported. */
+    public function testADumpThatStopsPartwayLetsGoOfTheConnection(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->execute('CREATE TABLE zz_dump_stops (id INT PRIMARY KEY, body LONGTEXT)');
+        // Takes the header and then not a whole megabyte: nobody reads the other end.
+        [$stream, $unread] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        stream_set_blocking($stream, false);
+        $message = '';
+        try {
+            for ($id = 0; $id < 6; $id++) {
+                $c->insert('zz_dump_stops', ['id' => $id, 'body' => str_repeat('x', 900000)]);
+            }
+            try {
+                (new DatabaseDumpService())->writePartialDump($stream, ['zz_dump_stops'], []);
+            } catch (RuntimeException $e) {
+                $message = $e->getMessage();
+            }
+            $this->assertStringContainsString('Is the disk full?', $message);
+            $this->assertSame(6, (int)$c->execute('SELECT COUNT(*) FROM zz_dump_stops')->fetchColumn(0));
+        } finally {
+            fclose($unread);
+            $c->execute('DROP TABLE zz_dump_stops');
+        }
+    }
+
     public function testATableNameThatIsNotATableIsIgnored(): void
     {
         $injected = 'users` WHERE 1; DROP TABLE `user_duplicate_dismissals';
 
-        $sql = (new DatabaseDumpService())->partialDump(
+        $sql = $this->dump(
             ['no_such_table_9981', $injected, 'user_duplicate_dismissals'],
             ['user_duplicate_dismissals' => 'schema', $injected => 'full'],
         );
@@ -81,6 +108,18 @@ class DatabaseDumpServiceTest extends AppTestCase
             $sql,
         ));
         $this->assertStringNotContainsString('WHERE 1', $sql);
+    }
+
+    /**
+     * @param array<int, string> $tables
+     * @param array<string, string> $modes
+     */
+    private function dump(array $tables, array $modes): string
+    {
+        $stream = fopen('php://temp', 'w+b');
+        (new DatabaseDumpService())->writePartialDump($stream, $tables, $modes);
+
+        return (string)stream_get_contents($stream, null, 0);
     }
 
     private function wipe(): void

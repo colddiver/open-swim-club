@@ -64,6 +64,7 @@ class CampaignRecipientGroupsTest extends AppTestCase
         foreach ([self::SWIMMER => 1, self::SWIMMING_COACH => 2] as $user => $n) {
             $conn->insert('season_memberships', [
                 'id' => '9b953000-0000-4000-8000-00000000010' . $n, 'user_id' => $user, 'season_id' => self::SEASON,
+                'is_complete' => 1,
             ]);
         }
         $conn->insert('club_coaches', ['user_id' => self::COACH, 'season_id' => self::SEASON, 'fee_type' => 'none']);
@@ -143,7 +144,7 @@ class CampaignRecipientGroupsTest extends AppTestCase
         ]);
 
         $this->assertResponseOk();
-        $this->assertSame(['count' => 3], json_decode((string)$this->_response->getBody(), true));
+        $this->assertSame(['count' => 3, 'optedOut' => 0], json_decode((string)$this->_response->getBody(), true));
     }
 
     #[WithoutErrorHandler]

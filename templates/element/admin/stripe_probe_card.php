@@ -86,7 +86,7 @@ $stepLabels = [
         <?= $this->Form->postLink(
             '<i class="bi bi-credit-card me-1"></i>' . __('Make a test payment now'),
             '/admin/settings/run-stripe-probe',
-            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false, 'block' => 'settingsCheckForms'],
+            ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false, 'block' => 'settingsCheckForms'],
         ) ?>
         <?php else: ?>
         <p class="small text-muted mb-0">

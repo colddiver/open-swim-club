@@ -21,7 +21,7 @@ use Cake\ORM\TableRegistry;
  * @property int|null $place_id
  * @property int|null $club_committee_id
  * @property int|null $club_committee_objective_id
- * @property float|null $cost
+ * @property string|null $cost
  * @property bool|null $is_submitted
  * @property bool|null $is_approved
  * @property \Cake\I18n\DateTime|null $created
@@ -75,8 +75,8 @@ class ClubEvent extends AppEntity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'createdBy' => true,
-        'modifiedBy' => true,
+        'createdBy' => false,
+        'modifiedBy' => false,
         'season' => true,
     ];
 

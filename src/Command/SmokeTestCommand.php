@@ -92,6 +92,12 @@ class SmokeTestCommand extends Command
 
     public function execute(Arguments $args, ConsoleIo $io): int
     {
+        // It signs in as a superuser and opens every page there is: for a database nobody minds.
+        if (env('APP_ENV') === 'prod') {
+            $io->error('This is a production site (APP_ENV=prod): the smoke test does not run here.');
+
+            return self::CODE_ERROR;
+        }
         Configure::write('debug', (bool)$args->getOption('debug'));
 
         /*

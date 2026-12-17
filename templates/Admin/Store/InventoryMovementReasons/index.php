@@ -5,7 +5,7 @@ $fields = [
 ];
 ?>
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Reason'), '/admin/store/inventory-movement-reasons/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Reason'), '/admin/store/inventory-movement-reasons/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card"><div class="card-body p-0">
     <?= $this->List->index('StoreInventoryMovementReasons', $fields, $storeInventoryMovementReasons, [

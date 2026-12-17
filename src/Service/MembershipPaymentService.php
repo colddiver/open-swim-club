@@ -32,6 +32,7 @@ class MembershipPaymentService
      *     method: string,                 // payment type code: 'stripe'|'etransfer'|'cash'|'cheque'|...
      *     status?: string,                // 'succeeded' (default) | 'pending' | 'failed'
      *     providerTransactionId?: ?string,// Stripe charge/intent id, or an offline reference
+     *     providerIntentId?: ?string,    // the card payment, when there is one
      *     fee?: ?float,                 // null = the processor could not tell us
      *     rawMetadata?: ?array,          // the processor's own settlement record
      *     notes?: ?string,
@@ -187,6 +188,7 @@ class MembershipPaymentService
             'method'                => (string)($opts['method'] ?? 'stripe'),
             'status'                => (string)($opts['status'] ?? 'succeeded'),
             'providerTransactionId' => $opts['providerTransactionId'] ?? '',
+            'providerIntentId'      => $opts['providerIntentId'] ?? null,
             'notes'                 => $opts['notes'] ?? null,
             'refundedPaymentId'     => $opts['refundedPaymentId'] ?? null,
             'refundReasonId'        => $opts['refundReasonId'] ?? null,
@@ -201,6 +203,9 @@ class MembershipPaymentService
         }
         if (isset($opts['rawMetadata'])) {
             $args['rawMetadata'] = $opts['rawMetadata'];
+        }
+        if (isset($opts['id'])) {
+            $args['id'] = (string)$opts['id'];
         }
 
         return $direction === 'outbound' ? $ledger->refund($args) : $ledger->record($args);

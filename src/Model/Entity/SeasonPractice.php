@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
-use Cake\I18n\DateTime;
+use App\Lib\LocalDate;
 use Cake\ORM\TableRegistry;
 
 /**
@@ -19,7 +19,7 @@ use Cake\ORM\TableRegistry;
  * @property int|null $club_workout_id
  * @property int|null $distance
  * @property int|null $attendance
- * @property bool|null $is_cancelled
+ * @property bool $is_cancelled
  * @property bool|null $is_not_regular_datetime
  * @property \Cake\I18n\DateTime|null $created
  * @property string|null $created_by
@@ -27,6 +27,10 @@ use Cake\ORM\TableRegistry;
  * @property string|null $modified_by
  * @property string|null $lanes
  * @property int|null $lane_capacity
+ * @property \Cake\I18n\Date|null $regular_date
+ * @property \Cake\I18n\Time|null $regular_start_time
+ * @property \Cake\I18n\Time|null $regular_end_time
+ * @property int|null $regular_place_id
  * @property \App\Model\Entity\Season $season
  * @property \App\Model\Entity\Place $place
  * @property \App\Model\Entity\ClubWorkout $club_workout
@@ -66,8 +70,8 @@ class SeasonPractice extends AppEntity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'createdBy' => true,
-        'modifiedBy' => true,
+        'createdBy' => false,
+        'modifiedBy' => false,
         'season' => true,
         'place' => true,
         // The add form's practice groups (club_practice_groups._ids).
@@ -120,23 +124,10 @@ class SeasonPractice extends AppEntity
         return $workout === null ? '' : (string)$workout->workout_type_name;
     }
     public function _getName() {
-        $lang = \Cake\I18n\I18n::getLocale();
+        // "Tuesday (Feb 7) 7:30 PM - 9:00 PM", "Mardi (7 févr.) 19:30 - 21:00"
+        $date = $this->get('date');
 
-        $day = $this->get('date')->format('Y-m-d');
-        $startTime = new DateTime($day . ' ' . $this->get('start_time')->format('H:i:s'), 'America/Halifax');
-        $endTime = new DateTime($day . ' ' . $this->get('end_time')->format('H:i:s'), 'America/Halifax');
-
-        if ($lang == 'fr') {
-            //Outputs Mardi (7 févr.) 19:30 - 21:00
-            $name = ucfirst($startTime->i18nFormat('EEEE (dd MMM) HH:mm'));
-            $name .=' - ';
-            $name .= $endTime->i18nFormat('HH:mm');
-        } else {
-            //Outputs Thuesday (Feb 7) 07:30 PM - 09:00 pm
-            $name = $startTime->i18nFormat('EEEE (MMM dd) h:mm a');
-            $name .=' - ';
-            $name .= $endTime->i18nFormat('h:mm a');
-        }
-        return $name;
+        return ucfirst(LocalDate::parts($date, 'EEEE')) . ' (' . LocalDate::parts($date, 'MMMd') . ') '
+            . LocalDate::time($this->get('start_time')) . ' - ' . LocalDate::time($this->get('end_time'));
     }
 }

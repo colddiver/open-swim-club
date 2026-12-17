@@ -8,12 +8,14 @@ use AuditStash\Event\AuditDeleteEvent;
 use AuditStash\Event\AuditUpdateEvent;
 use AuditStash\Event\BaseEvent;
 use AuditStash\EventInterface as AuditEvent;
+use AuditStash\Model\Behavior\AuditLogBehavior;
 use Cake\Core\Configure;
 use Cake\Event\EventInterface;
 use Cake\Event\EventListenerInterface;
 use Cake\Event\EventManager;
 use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
+use Cake\Utility\Text;
 
 /**
  * Who changed what, and when.
@@ -44,12 +46,14 @@ final class AuditTrail implements EventListenerInterface
 {
     /**
      * Tables the trail leaves alone: the trail itself, the migration ledger, tables that are
-     * logs already, and the staging areas an import fills and empties by the thousand.
+     * logs already, the staging areas an import fills and empties by the thousand, and the
+     * payments people start, most of which are never made.
      */
     private const SKIP = [
         'audit_logs',
         'cake_migrations',
         'cake_seeds',
+        'card_checkouts',
         'email_logs',
         'failed_password_attempts',
         'staged_meets',
@@ -69,8 +73,14 @@ final class AuditTrail implements EventListenerInterface
      */
     private const NEVER_RECORDED = [
         'created', 'modified', 'created_by', 'modified_by',
-        'password', 'token', 'token_expires', 'api_token', 'secret',
+        'password', 'token_expires',
     ];
+
+    /**
+     * A field named like this holds a key, whatever the table: what it opens is open to whoever reads the
+     * history. The end of the name is what counts: `token_key` is the name of a piece of wording.
+     */
+    private const KEY_FIELD = '/(^|_)(password|token|secret)$/';
 
     /**
      * A site setting whose key matches this is a credential: the trail records that it
@@ -154,6 +164,21 @@ final class AuditTrail implements EventListenerInterface
     }
 
     /**
+     * Record a deletion made without the entity, which the behaviour never sees.
+     */
+    public static function deleted(Table $table, string $id, string $name): void
+    {
+        if (!self::recording() || !$table->hasBehavior('AuditLog')) {
+            return;
+        }
+        $event = new AuditDeleteEvent(Text::uuid(), $id, $table->getTable(), null, [], $name);
+        $event->setMetaInfo(self::$meta);
+        $behavior = $table->getBehavior('AuditLog');
+        assert($behavior instanceof AuditLogBehavior);
+        $behavior->persister()->logEvents([$event]);
+    }
+
+    /**
      * Whether anything written right now would be recorded.
      */
     public static function recording(): bool
@@ -178,8 +203,16 @@ final class AuditTrail implements EventListenerInterface
         }
 
         $table->addBehavior('AuditStash.AuditLog', [
-            'blacklist' => self::NEVER_RECORDED,
+            'blacklist' => array_values(array_unique([
+                ...self::NEVER_RECORDED,
+                ...array_filter($table->getSchema()->columns(), self::isKey(...)),
+            ])),
         ]);
+    }
+
+    public static function isKey(string $field): bool
+    {
+        return preg_match(self::KEY_FIELD, $field) === 1;
     }
 
     /**
@@ -288,6 +321,23 @@ final class AuditTrail implements EventListenerInterface
     }
 
     /**
+     * Values with the keys inside them replaced, as in `users.additional_data`.
+     *
+     * @param array<string, mixed>|null $values
+     * @return array<string, mixed>|null
+     */
+    private static function withoutKeys(?array $values): ?array
+    {
+        if ($values !== null) {
+            array_walk_recursive($values, function (mixed &$value, int|string $field): void {
+                $value = $value !== null && self::isKey((string)$field) ? self::REDACTED : $value;
+            });
+        }
+
+        return $values;
+    }
+
+    /**
      * The changed and original values, with a secret site setting's value replaced.
      *
      * @return array{0: array<string, mixed>|null, 1: array<string, mixed>|null}
@@ -297,7 +347,7 @@ final class AuditTrail implements EventListenerInterface
         $original = $log->getOriginal();
         $changed = $log->getChanged();
         if ($source !== 'site_settings') {
-            return [$changed, $original];
+            return [self::withoutKeys($changed), self::withoutKeys($original)];
         }
 
         // An update carries only what changed, which is the value and not the key; the entity

@@ -31,6 +31,6 @@ class SeasonPracticeGuestDismissal extends AppEntity
         'user_id' => true,
         'created_by' => true,
         'season_practice_guest' => true,
-        'user' => true,
+        'user' => false,
     ];
 }

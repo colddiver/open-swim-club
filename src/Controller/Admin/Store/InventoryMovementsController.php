@@ -5,6 +5,7 @@ namespace App\Controller\Admin\Store;
 
 use App\Controller\AppController;
 use App\Model\Table\StoreInventoryMovementsTable;
+use App\Service\StoreStockService;
 use Cake\Core\Configure;
 use Cake\Log\Log;
 
@@ -35,7 +36,6 @@ class InventoryMovementsController extends AppController
     public function adjust($productId = null)
     {
         $productsTable = $this->fetchTable('StoreProducts');
-        $variantsTable = $this->fetchTable('StoreProductVariants');
         $reasonsTable  = $this->fetchTable('StoreInventoryMovementReasons');
 
         $product = $productsTable->find('translations')
@@ -83,23 +83,14 @@ class InventoryMovementsController extends AppController
 
             try {
                 $this->StoreInventoryMovements->getConnection()->transactional(
-                    function () use ($adjustments, $reasonId, $variantsTable): void {
-                        foreach ($adjustments as $variantId => $amount) {
-                            $amount = (int)$amount;
-                            if ($amount === 0) {
-                                continue;
-                            }
-
-                            $movement = $this->StoreInventoryMovements->newEntity([
-                                'store_product_variant_id'           => (int)$variantId,
-                                'change_amount'                      => $amount,
-                                'store_inventory_movement_reason_id' => $reasonId,
-                            ]);
-                            $this->StoreInventoryMovements->saveOrFail($movement);
-
-                            $variant           = $variantsTable->get((int)$variantId);
-                            $variant->quantity = max(0, ($variant->quantity ?? 0) + $amount);
-                            $variantsTable->saveOrFail($variant);
+                    function () use ($adjustments, $reasonId, $product): void {
+                        $stock = new StoreStockService();
+                        $actorId = $this->request->getAttribute('identity')?->id;
+                        // This product's own, whatever was posted, and always in the same order.
+                        $variantIds = array_column($product->get('store_product_variants'), 'id');
+                        sort($variantIds);
+                        foreach ($variantIds as $variantId) {
+                            $stock->adjust((int)$variantId, (int)($adjustments[$variantId] ?? 0), $reasonId, $actorId);
                         }
                     }
                 );

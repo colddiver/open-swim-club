@@ -7,7 +7,7 @@
 $this->assign('title', __('New User'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($user, ['url' => $this->request->getRequestTarget(), 'type' => 'file']) ?>
 <div class="row g-3">
@@ -17,7 +17,7 @@ $this->assign('title', __('New User'));
             <div class="card-body">
                 <?= $this->Form->control('username', ['required' => true, 'maxlength' => 100]) ?>
                 <?= $this->Form->control('email', ['type' => 'email', 'required' => true]) ?>
-                <?= $this->Form->control('password', ['type' => 'password', 'required' => true]) ?>
+                <?= $this->Form->control('password', ['type' => 'password', 'required' => true, 'autocomplete' => 'new-password', 'help' => \App\Service\PasswordPolicy::hint()]) ?>
             </div>
         </div>
     </div>

@@ -3,7 +3,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\WebAddress;
+use App\Model\Entity\User;
+use App\Model\Table\UsersTable;
 use App\Service\PasswordPolicy;
+use App\Service\SetupAccess;
 use Cake\Controller\Controller;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
@@ -32,7 +36,7 @@ class SetupController extends Controller
         $this->viewBuilder()->setLayout('setup');
     }
 
-    public function beforeFilter(EventInterface $event): ?Response
+    public function beforeFilter(EventInterface $event): void
     {
         parent::beforeFilter($event);
         $this->Authentication->allowUnauthenticated([
@@ -41,20 +45,23 @@ class SetupController extends Controller
             'adminUser',
             'run',
             'complete',
+            'unlock',
         ]);
 
-        // Block the entire wizard once the site is live.
-        try {
-            $hasSettings = $this->fetchTable('SiteSettings')->find()->count() > 0;
-            $hasUsers    = $this->fetchTable('Users')->find()->count() > 0;
-            if ($hasSettings && $hasUsers) {
-                return $this->redirect('/');
-            }
-        } catch (\Exception) {
-            // Tables not yet created — allow setup to proceed.
+        // The result is set on the event: one that is returned would not stop the action for long.
+        $to = null;
+        if (!SetupAccess::isOpen()) {
+            $to = '/';
+        } elseif (
+            !in_array($this->request->getParam('action'), ['index', 'unlock'], true)
+            && !SetupAccess::accepts($this->request->getSession()->read(SetupAccess::SESSION))
+        ) {
+            $to = '/setup';
         }
-
-        return null;
+        if ($to !== null) {
+            $event->setResult($this->redirect($to));
+            $event->stopPropagation();
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -63,8 +70,28 @@ class SetupController extends Controller
 
     public function index(): void
     {
+        if (!SetupAccess::accepts($this->request->getSession()->read(SetupAccess::SESSION))) {
+            $this->viewBuilder()->setTemplate('locked');
+            $this->set('title', __('Welcome'));
+
+            return;
+        }
         $this->set('step', 1);
         $this->set('title', __('Welcome'));
+    }
+
+    /** The code of a site that was reset. */
+    public function unlock(): Response
+    {
+        $this->request->allowMethod('post');
+        $code = $this->request->getData('code');
+        if (SetupAccess::accepts($code)) {
+            $this->request->getSession()->write(SetupAccess::SESSION, trim((string)$code));
+        } else {
+            $this->Flash->error(__('That is not the code.'));
+        }
+
+        return $this->redirect('/setup');
     }
 
     /** POST handler for step 1 */
@@ -97,7 +124,17 @@ class SetupController extends Controller
         }
 
         if ($this->request->is('post')) {
-            $this->request->getSession()->write('setup.siteInfo', $this->request->getData());
+            $address = WebAddress::site($this->request->getData('full_base_url'));
+            if ($address === null) {
+                $this->Flash->error(__('Type the address of the site in full, e.g. https://www.yourclub.ca'));
+                $this->_setSiteInfoVars($this->request->getData());
+
+                return null;
+            }
+            $this->request->getSession()->write(
+                'setup.siteInfo',
+                ['full_base_url' => $address] + $this->request->getData(),
+            );
 
             // Run migrations and seed reference data here so that the gender
             // selector (and any other seeded lookups) are populated on step 3.
@@ -110,10 +147,7 @@ class SetupController extends Controller
                 $this->_seedDatabase($locales);
             } catch (\Exception $e) {
                 $this->Flash->error(__('Database initialisation failed: {0}', $e->getMessage()));
-                $this->set('step', 2);
-                $this->set('title', __('Site Information'));
-                $this->set('locales', $this->request->getSession()->read('setup.locales'));
-                $this->set('formData', $this->request->getData());
+                $this->_setSiteInfoVars($this->request->getData());
 
                 return null;
             }
@@ -121,12 +155,24 @@ class SetupController extends Controller
             return $this->redirect(['action' => 'adminUser']);
         }
 
+        $this->_setSiteInfoVars($this->request->getSession()->read('setup.siteInfo') ?? []);
+
+        return null;
+    }
+
+    /**
+     * @param array<string, mixed> $formData What was typed, or nothing yet.
+     */
+    private function _setSiteInfoVars(array $formData): void
+    {
+        // As the browser asked for it, which somebody can put right: behind a proxy the name is the
+        // visitor's and the scheme is what the proxy says.
+        $scheme = $this->request->getHeaderLine('X-Forwarded-Proto') === 'https' ? 'https' : $this->request->scheme();
+        $formData += ['full_base_url' => $scheme . '://' . $this->request->host()];
         $this->set('step', 2);
         $this->set('title', __('Site Information'));
         $this->set('locales', $this->request->getSession()->read('setup.locales'));
-        $this->set('formData', $this->request->getSession()->read('setup.siteInfo') ?? []);
-
-        return null;
+        $this->set('formData', $formData);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -156,6 +202,9 @@ class SetupController extends Controller
             // The first account on the site is a superuser; hold it to the same policy as every
             // other password (audit finding F17). Full validation still runs again in run().
             $policyError = PasswordPolicy::errorFor($data['password'] ?? null);
+            if ($policyError === null && !preg_match(User::USERNAME_PATTERN, (string)($data['username'] ?? ''))) {
+                $policyError = UsersTable::usernameMessage();
+            }
             if ($policyError !== null) {
                 $this->Flash->error($policyError);
                 $this->set('step', 3);
@@ -214,6 +263,8 @@ class SetupController extends Controller
             $this->Authentication->setIdentity($user);
 
             $this->request->getSession()->delete('setup');
+            $this->request->getSession()->delete(SetupAccess::SESSION);
+            SetupAccess::finish();
             $this->Flash->success(__('Setup complete! Welcome to your new site.'));
 
             return $this->redirect('/admin');
@@ -271,6 +322,8 @@ class SetupController extends Controller
             'description' => $primaryDesc,
             'creator'     => $data['site_creator'] ?? '',
             'timezone'    => $data['site_timezone'] ?? 'UTC',
+            // Links in emails are built on it, never on the name a request gives the site.
+            'full_base_url' => $data['full_base_url'] ?? '',
             'locales'     => json_encode(array_values($locales)),
         ];
 

@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Mailer;
 
+use App\Service\Cms\Wording;
 use App\Service\Email\EmailHtml;
 use App\Service\Email\EmailTokenBuilder;
+use App\Service\Email\EmailTokens;
 use Cake\Core\Configure;
 use Cake\Mailer\Mailer;
 use Cake\ORM\TableRegistry;
@@ -25,6 +27,13 @@ use Throwable;
  */
 abstract class AppMailer extends Mailer
 {
+    /**
+     * The site's tokens as already read, by language.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private array $siteTokens = [];
+
     // ── Public API ─────────────────────────────────────────────────────────────
 
     /**
@@ -60,8 +69,10 @@ abstract class AppMailer extends Mailer
     /**
      * Load the system_notification body_html from the email_templates table,
      * inject the inner HTML into {{body}}, then resolve all remaining tokens.
+     *
+     * @param string|null $locale The reader's language.
      */
-    protected function _wrapInSystemNotification(string $innerHtml): string
+    protected function _wrapInSystemNotification(string $innerHtml, ?string $locale = null): string
     {
         $shell = '{{body}}'; // fallback if DB template unavailable
 
@@ -81,7 +92,7 @@ abstract class AppMailer extends Mailer
 
         $html = EmailHtml::imageTokensToTags(str_replace('{{body}}', $innerHtml, $shell));
 
-        return $this->_absoluteUrls($this->_resolveEmailTokens($html));
+        return $this->_absoluteUrls($this->_resolveEmailTokens($html, [], true, $locale));
     }
 
     /**
@@ -99,11 +110,26 @@ abstract class AppMailer extends Mailer
      * Resolve {{token}} placeholders.  Caller tokens take highest priority,
      * then CmsTokens (for color.*), then site.* builtins.
      *
-     * @param array $extra  Additional token map entries from the caller.
+     * @param array<string, string> $extra Additional token map entries from the caller.
+     * @param bool $html Whether the text is HTML, where a value is escaped unless it is HTML itself.
      */
-    protected function _resolveEmailTokens(string $text, array $extra = []): string
-    {
-        $map = array_merge($this->_buildEmailTokenMap(), $extra);
+    protected function _resolveEmailTokens(
+        string $text,
+        array $extra = [],
+        bool $html = false,
+        ?string $locale = null,
+    ): string {
+        $site = $this->_buildEmailTokenMap($locale);
+        if ($html) {
+            // What people and settings say is text; CMS tokens and the rest of the site's are markup.
+            foreach (['site.name', 'site.email'] as $token) {
+                $site[$token] = h($site[$token]);
+            }
+            foreach ($extra as $token => $value) {
+                $extra[$token] = EmailTokens::isHtml($token) ? $value : h((string)$value);
+            }
+        }
+        $map = array_merge($site, $extra);
 
         return (string)preg_replace_callback('/\{\{([^}]+)\}\}/', function ($m) use ($map) {
             return $map[trim($m[1])] ?? $m[0];
@@ -111,9 +137,22 @@ abstract class AppMailer extends Mailer
     }
 
     /**
-     * Build the base token map: site.* builtins + CmsTokens (color.*, etc.).
+     * The base token map: site.* builtins + CmsTokens (color.*, etc.), in one language. Read once for
+     * each language this mailer writes in, however many messages it sends.
+     *
+     * @return array<string, string>
      */
-    protected function _buildEmailTokenMap(): array
+    protected function _buildEmailTokenMap(?string $locale = null): array
+    {
+        $locale ??= Wording::mainLanguage();
+
+        return $this->siteTokens[$locale] ??= $this->_readEmailTokenMap($locale);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function _readEmailTokenMap(string $locale): array
     {
         $map = [];
 
@@ -131,12 +170,9 @@ abstract class AppMailer extends Mailer
                 ->find('translations')
                 ->all();
 
+            $wording = new Wording($locale);
             foreach ($tokens as $token) {
-                $translations = $token->get('_translations') ?? [];
-                $map[$token->token_key] =
-                    $translations['en']->value
-                    ?? $token->value
-                    ?? '';
+                $map[$token->token_key] = $wording->of($token, 'value');
             }
         } catch (\Throwable) {
             // CmsTokens unavailable — site will render without color tokens

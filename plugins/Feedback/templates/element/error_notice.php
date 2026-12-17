@@ -38,7 +38,10 @@ $reference = 'FB-' . str_pad((string)$reportId, 4, '0', STR_PAD_LEFT);
             [
                 'plugin' => 'Feedback', 'prefix' => false, 'controller' => 'Reports',
                 'action' => 'add', 'bug',
-                '?' => ['from' => $this->getRequest()->getRequestTarget(), 'about' => $reportId],
+                '?' => ['from' => $this->getRequest()->getRequestTarget(), 'about' => \Feedback\Service\AboutLink::make(
+                    (int)$reportId,
+                    \Feedback\Service\Access::userId($this->getRequest()->getAttribute('identity')),
+                )],
             ],
             // The page's console and requests travel with the answer — see `recorder.php`.
             ['class' => 'btn btn-primary', 'data-feedback-capture' => true],

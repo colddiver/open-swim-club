@@ -44,7 +44,7 @@ modèle que le club fait tourner lui-même quand le contenu ne doit pas quitter 
 |---|---|---|
 | **Traduction** | Remplir l'autre langue d'un texte | Les champs à traduire et le glossaire du club |
 | **Lecture de documents** | Tirer des renseignements d'un document, comme une trousse de compétition, ou remarquer ce qu'un courriel annonce | Le document, ou l'objet et le texte du courriel, avec le nom de ce que le club a déjà (piscines, nages, groupes d'âge) |
-| **Aide à la rédaction** | Reformuler ou ébaucher un texte | Vos notes et le texte en cours |
+| **Aide à la rédaction** | Reformuler ou rédiger un texte ; modifier le code d'un widget, d'un bloc de thème, des styles du site ou d'un modèle de courriel selon votre description | Vos notes et le texte en cours ; pour le code, votre demande, le code et les textes publics du site (les jetons) |
 | **Assistant** | Répondre à des questions sur la configuration du club | Ce dont la question a besoin; des données de membres seulement si c'est permis ci-dessous |
 
 Chaque écran qui offre l'aide de l'IA le dit sur son bouton, avec un lien *Comment ça fonctionne*

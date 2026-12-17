@@ -5,10 +5,13 @@
  * @var int|null $seasonId
  * @var array $coachSummaries
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Unpaid Practices'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/staff-payouts', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/staff-payouts', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create(null, ['type' => 'get', 'url' => '/admin/payment/staff-payouts/unpaid']) ?>
@@ -29,17 +32,12 @@ $this->assign('title', __('Unpaid Practices'));
 <?php foreach ($coachSummaries as $coachId => $summary):
     $coach = $summary['coach'];
     $user  = $coach->user;
-    $onboarded = !empty($user->provider_payout_account_id) && $user->provider_payout_onboarding_complete;
 ?>
 <div class="card mb-3">
     <div class="d-flex align-items-center card-header">
-        <span><?= h($user->full_name) ?> — <?= h($coach->coach_role->name ?? '') ?></span>
+        <span><?= h($user->full_name) ?> — <?= h($coach->club_coach_role->name ?? '') ?></span>
         <div class="d-flex gap-2 ms-auto">
-            <?php if (!$onboarded): ?>
-            <?= $this->Html->link('<i class="bi bi-stripe"></i> ' . __('Setup Stripe Connect'), '/admin/payment/staff-payouts/onboard/' . $user->id, ['class' => 'btn btn-sm btn-warning', 'escape' => false]) ?>
-            <?php else: ?>
-            <?= $this->Html->link('<i class="bi bi-cash-stack"></i> ' . __('Pay Coach'), '/admin/payment/staff-payouts/pay/' . $coachId, ['class' => 'btn btn-sm btn-success', 'escape' => false]) ?>
-            <?php endif; ?>
+            <?= $this->Html->link('<i class="bi bi-cash-stack"></i> ' . __('Pay Coach'), '/admin/payment/staff-payouts/pay/' . $coachId, ['class' => 'btn btn-sm btn-success', 'escapeTitle' => false]) ?>
         </div>
     </div>
     <div class="card-body p-0">
@@ -54,7 +52,7 @@ $this->assign('title', __('Unpaid Practices'));
             <tbody>
                 <?php foreach ($summary['assignments'] as $a): ?>
                 <tr>
-                    <td><?= $a->season_practice->date?->format('Y-m-d') ?></td>
+                    <td><?= LocalDate::day($a->season_practice->date) ?></td>
                     <td>$<?= number_format((float)$a->default_fee, 2) ?></td>
                     <td><span class="badge bg-warning text-dark"><?= __('Unpaid') ?></span></td>
                 </tr>

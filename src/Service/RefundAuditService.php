@@ -48,6 +48,7 @@ class RefundAuditService
             return $out;
         }
 
+        $ledger = new RefundService();
         $payments = TableRegistry::getTableLocator()->get('Payments');
         $query    = $payments->find()
             ->contain(['Users'])
@@ -62,13 +63,10 @@ class RefundAuditService
             ->orderBy(['Payments.created' => 'DESC'])
             ->limit($limit);
 
+        /** @var \App\Model\Entity\Payment $payment */
         foreach ($query->all() as $payment) {
-            $reference = (string)$payment->provider_transaction_id;
-            $charge    = str_starts_with($reference, 'pi_')
-                ? ($stripe->retrievePaymentIntent($reference)->latest_charge->id ?? null)
-                : $reference;
-
-            $refunds = $charge ? $stripe->refundsForCharge((string)$charge) : null;
+            $charge = $stripe->chargeFor((string)$payment->provider_transaction_id);
+            $refunds = $charge === null ? null : $stripe->refundsForCharge($charge);
             if ($refunds === null) {
                 // Could not ask. Counted separately rather than reported as agreement, because
                 // "we did not check" and "we checked and it was fine" are not the same answer.
@@ -79,11 +77,9 @@ class RefundAuditService
 
             $out['checked']++;
 
-            $atProvider = round(array_sum(array_column($refunds, 'amount')), 2);
-            $onBooks    = round((float)$payments->find()
-                ->where(['refunded_payment_id' => $payment->id])
-                ->all()
-                ->sumOf('amount'), 2);
+            // The same two figures RefundService compares when it records what is missing.
+            $atProvider = round(array_sum(array_column(RefundService::movedMoney($refunds), 'amount')), 2);
+            $onBooks = round((float)$ledger->refundsOnBooks($payment)->all()->sumOf('amount'), 2);
 
             $difference = round($atProvider - $onBooks, 2);
             if (abs($difference) <= self::TOLERANCE) {
@@ -100,7 +96,7 @@ class RefundAuditService
                 'onBooks' => $onBooks,
                 'difference' => $difference,
                 'kind' => $difference > 0 ? 'missing_here' : 'missing_at_provider',
-                'reference' => (string)$charge,
+                'reference' => $charge,
             ];
         }
 

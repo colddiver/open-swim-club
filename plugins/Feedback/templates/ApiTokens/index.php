@@ -129,7 +129,7 @@
                             <?= __d(
                                 'feedback',
                                 'Until {0}',
-                                h($token->expires_at->i18nFormat(\IntlDateFormatter::MEDIUM)),
+                                h($token->expires_at->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE])),
                             ) ?>
                         <?php else: ?>
                             <?= __d('feedback', 'Active') ?>

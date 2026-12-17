@@ -277,6 +277,21 @@ class FeedbackApiTest extends AppTestCase
         }
     }
 
+    /** People put addresses in what they write, and a token is not a person who may read them. */
+    public function testNoAddressIsInWhatATokenReads(): void
+    {
+        $this->reports()->updateAll([
+            'title' => 'Write to kim@example.test', 'decline_reason' => 'Ask kim@example.test',
+            'resolution' => 'Told kim@example.test',
+        ], ['id' => self::REPORT]);
+
+        $this->call('/status', ['status' => 'accepted']);
+
+        $this->assertResponseOk();
+        $this->assertResponseContains('Write to');
+        $this->assertResponseNotContains('kim@example.test');
+    }
+
     /** A reference nobody filed is a 404, not a 500. */
     #[WithoutErrorHandler]
     public function testAnUnknownReferenceIs404(): void

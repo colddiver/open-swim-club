@@ -174,7 +174,7 @@ $filters = [
                             <span class="text-muted font-monospace" style="font-size:.72rem"><?= hd($link->external_id) ?></span>
                             <?= $this->Form->postLink('<i class="bi bi-x"></i>',
                                 '/admin/swim/swimmers/unlink',
-                                ['class' => 'btn btn-sm btn-link text-danger p-0 ms-auto', 'escape' => false,
+                                ['class' => 'btn btn-sm btn-link text-danger p-0 ms-auto', 'escapeTitle' => false,
                                  'title' => __('Remove this identity'),
                                  'data' => ['user_id' => $row['user']->id, 'service_identifier' => $id,
                                             'external_id' => $link->external_id, 'filter' => $filter, 'year' => $season],
@@ -292,14 +292,14 @@ $filters = [
                     if (rows && rows.error) { throw new Error(rows.error); }
                     list.innerHTML = '';
                     if (!rows.length) {
-                        list.innerHTML = '<span class="list-group-item small text-muted"><?= addslashes(__('No matches.')) ?></span>';
+                        list.innerHTML = '<span class="list-group-item small text-muted">' + <?= json_encode(h(__('No matches.'))) ?> + '</span>';
                     } else {
                         rows.forEach(function (row) { list.appendChild(buildRow(row, box)); });
                     }
                     list.style.display = 'block';
                 })
                 .catch(function (e) {
-                    list.innerHTML = '<span class="list-group-item small text-danger">' + e.message + '</span>';
+                    list.innerHTML = '<span class="list-group-item small text-danger">' + escHtml(e.message) + '</span>';
                     list.style.display = 'block';
                 });
         });
@@ -334,8 +334,8 @@ $filters = [
             // so a name containing a script ran here, as the administrator. escHtml() on every
             // field that came from a record, ours or the service's.
             return entry(
-                '<span>' + escHtml(m.name) + (m.active ? '' : ' <span class="text-muted"><?= addslashes(__('(inactive)')) ?></span>') +
-                    (m.links ? ' <span class="badge bg-secondary"><?= addslashes(__('linked')) ?> ' + escHtml(m.links) + '</span>' : '') +
+                '<span>' + escHtml(m.name) + (m.active ? '' : ' <span class="text-muted">' + <?= json_encode(h(__('(inactive)'))) ?> + '</span>') +
+                    (m.links ? ' <span class="badge bg-secondary">' + <?= json_encode(h(__('linked'))) ?> + ' ' + escHtml(m.links) + '</span>' : '') +
                 '</span>' +
                 '<span class="' + (agrees ? 'text-success fw-semibold' : 'text-muted') + '">' +
                     (m.birth_year ? (agrees ? '✓ ' : '') + escHtml(m.birth_year) + ' · ' + escHtml(m.age) : '—') +
@@ -353,8 +353,8 @@ $filters = [
                 return entry(
                     '<span>' + escHtml(s.name) +
                         (s.club_code ? ' <span class="text-muted">(' + escHtml(s.club_code) + ')</span>' : '') +
-                        (s.is_our_club ? ' <span class="badge bg-success"><?= addslashes(__('ours')) ?></span>' : '') +
-                        (s.linked_to ? ' <span class="badge bg-secondary"><?= addslashes(__('already linked')) ?></span>' : '') +
+                        (s.is_our_club ? ' <span class="badge bg-success">' + <?= json_encode(h(__('ours'))) ?> + '</span>' : '') +
+                        (s.linked_to ? ' <span class="badge bg-secondary">' + <?= json_encode(h(__('already linked'))) ?> + '</span>' : '') +
                     '</span>' +
                     '<span class="text-muted font-monospace">' + escHtml(s.external_id) + '</span>',
                     function () { submitLink(box.dataset.userId, box.dataset.service, s.external_id, s.name); }

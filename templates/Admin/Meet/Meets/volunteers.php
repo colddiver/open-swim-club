@@ -7,13 +7,16 @@
  * @var array $bySessionRole   [session_id => [role_id => MeetVolunteer[]]]
  * @var \App\Model\Entity\MeetVolunteer[] $unassigned
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $title ?? '');
 ?>
 
 <?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'volunteers']) ?>
 
 <div class="d-flex align-items-center justify-content-between mb-3">
-    <span class="badge text-bg-secondary"><?= count($volunteers) ?> <?= __('registered') ?></span>
+    <span class="badge text-bg-secondary"><?= __('{0} registered', count($volunteers)) ?></span>
     <a href="/admin/email/campaigns/add?meet_id=<?= $meet->id ?>&amp;recipient_type=volunteers"
        class="btn btn-sm btn-outline-info">
         <i class="bi bi-envelope me-1"></i><?= __('Email Volunteers') ?>
@@ -53,18 +56,18 @@ $this->assign('title', $title ?? '');
         <div>
             <span class="fw-semibold"><?= hd($sess->name ?? '') ?></span>
             <?php if ($sess->date): ?>
-            <span class="text-muted small ms-2"><?= h($sess->date->format('M j, Y')) ?></span>
+            <span class="text-muted small ms-2"><?= h($sess->date->i18nFormat(IntlDateFormatter::MEDIUM)) ?></span>
             <?php endif; ?>
             <?php if ($sess->start_time): ?>
-            <span class="text-muted small ms-1"><?= h($sess->start_time->format('H:i')) ?></span>
+            <span class="text-muted small ms-1"><?= h(LocalDate::time($sess->start_time)) ?></span>
             <?php endif; ?>
         </div>
         <?php if ($totalNeeded > 0): ?>
         <span class="badge text-bg-<?= $badgeClass ?> ms-auto">
-            <?= $totalFilled ?> / <?= $totalNeeded ?> <?= __('filled') ?>
+            <?= __('{0} of {1} filled', $totalFilled, $totalNeeded) ?>
         </span>
         <?php elseif ($totalFilled > 0): ?>
-        <span class="badge text-bg-secondary ms-auto"><?= $totalFilled ?> <?= __('assigned') ?></span>
+        <span class="badge text-bg-secondary ms-auto"><?= __('{0} assigned', $totalFilled) ?></span>
         <?php endif; ?>
     </div>
 
@@ -109,7 +112,7 @@ $this->assign('title', $title ?? '');
                     <?= $roleName ?>
                     <div class="mt-1">
                         <span class="badge text-bg-<?= $roleBadge ?>">
-                            <?= $filledCount ?> <?= __('of') ?> <?= $needed ?> <?= __('needed') ?>
+                            <?= __('{0} of {1} needed', $filledCount, $needed) ?>
                         </span>
                     </div>
                 </td>

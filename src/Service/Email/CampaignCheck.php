@@ -265,7 +265,6 @@ final class CampaignCheck
             ->where(['AiSuggestions.kind IN' => $kinds])
             ->contain(['EmailLogs'])
             ->orderBy(['AiSuggestions.created' => 'DESC'])
-            ->limit(200)
             ->all();
         $out = [];
         foreach ($rows as $row) {
@@ -503,10 +502,8 @@ final class CampaignCheck
             }
         }
         if (is_string($a['date'] ?? null)) {
-            $values['season_id'] = $this->fetchTable('Seasons')->find()
+            $values['season_id'] = $this->fetchTable('Seasons')->find('covering', day: $a['date'])
                 ->select(['id'])
-                ->where(['Seasons.start_date <=' => $a['date'], 'Seasons.end_date >=' => $a['date']])
-                ->orderBy(['Seasons.start_date' => 'DESC'])
                 ->first()?->get('id');
         }
         $places = (array)($a['places'] ?? []);
@@ -560,10 +557,8 @@ final class CampaignCheck
             $values['club_event_type_id'] = $this->byName('ClubEventTypes', $a['event_type']);
         }
         if (is_string($a['date'] ?? null)) {
-            $values['season_id'] = $this->fetchTable('Seasons')->find()
+            $values['season_id'] = $this->fetchTable('Seasons')->find('covering', day: $a['date'])
                 ->select(['id'])
-                ->where(['Seasons.start_date <=' => $a['date'], 'Seasons.end_date >=' => $a['date']])
-                ->orderBy(['Seasons.start_date' => 'DESC'])
                 ->first()?->get('id');
         }
         $places = (array)($a['places'] ?? []);
@@ -740,9 +735,7 @@ final class CampaignCheck
                 ? "{$m['name']} ({$m['from']})"
                 : "{$m['name']} ({$m['from']} to {$m['to']})";
         }
-        $season = $this->fetchTable('Seasons')->find()
-            ->where(['Seasons.start_date <=' => $sent, 'Seasons.end_date >=' => $sent])
-            ->first();
+        $season = $this->fetchTable('Seasons')->find('covering', day: $sent)->first();
 
         return [
             'event_types' => $names('ClubEventTypes'),

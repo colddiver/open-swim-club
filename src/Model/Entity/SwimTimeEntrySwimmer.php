@@ -21,7 +21,7 @@ class SwimTimeEntrySwimmer extends AppEntity
         'user_id'            => true,
         'meet_swimmer_id'    => true,
         'swim_time_entry'    => true,
-        'user'               => true,
+        'user'               => false,
         'meet_swimmer'       => true,
     ];
 }

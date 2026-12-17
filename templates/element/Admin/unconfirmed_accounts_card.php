@@ -18,10 +18,13 @@
  * @var list<\App\Model\Entity\User> $waiting Those stranded, longest wait first.
  * @var bool $overflow Whether more are waiting than are shown.
  */
+
+use App\Lib\LocalDate;
+
 $waiting = $waiting ?? [];
 $overflow = $overflow ?? false;
 // As on the stalled-registrations card: Delete is a superuser's, and goes to its confirmation.
-$canDelete = (bool)$this->request->getAttribute('identity')?->get('is_superuser');
+$canDelete = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity'));
 ?>
 <?php if ($waiting): ?>
 <div class="card mb-4 border-warning">
@@ -84,7 +87,7 @@ $canDelete = (bool)$this->request->getAttribute('identity')?->get('is_superuser'
                             <span class="d-block small text-muted"><?= h($member->email) ?></span>
                         </td>
                         <td class="small text-muted">
-                            <?= h($member->created?->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
+                            <?= h(LocalDate::day($member->created)) ?>
                         </td>
                         <td class="text-end">
                             <?= $this->Html->link(

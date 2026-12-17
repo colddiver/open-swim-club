@@ -7,6 +7,9 @@
  * @var string $activeSection  One of: manage, registrations, governing-body, news, packages, practices, attendance, meets, events, roles, awards, finances
  * @var string|null $navGovBodyName  The season's governing body, when it has one.
  */
+
+use App\Lib\LocalDate;
+
 $base = '/admin/season/season-manager';
 $govBody = $navGovBodyName ?? null;
 $nav = [
@@ -35,12 +38,12 @@ $nav += [
 ?>
 <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
     <div>
-        <?= $this->Html->link('<i class="bi bi-arrow-left"></i>', '/admin/season/seasons', ['class' => 'btn btn-outline-secondary btn-sm me-1', 'escape' => false, 'title' => __('All Seasons')]) ?>
+        <?= $this->Html->link('<i class="bi bi-arrow-left"></i>', '/admin/season/seasons', ['class' => 'btn btn-outline-secondary btn-sm me-1', 'escapeTitle' => false, 'title' => __('All Seasons')]) ?>
         <span class="fw-semibold fs-5"><?= h($season->name) ?></span>
-        <small class="text-muted ms-2"><?= h($season->start_date?->format('Y-m-d')) ?> – <?= h($season->end_date?->format('Y-m-d')) ?></small>
+        <small class="text-muted ms-2"><?= h(LocalDate::day($season->start_date)) ?> – <?= h(LocalDate::day($season->end_date)) ?></small>
     </div>
     <div>
-        <?= $this->Html->link('<i class="bi bi-magic me-1"></i>' . __('Edit Wizard'), '/admin/season/seasons/edit-wizard/' . $season->id . '/1', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-magic me-1"></i>' . __('Edit Wizard'), '/admin/season/seasons/edit-wizard/' . $season->id . '/1', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     </div>
 </div>
 <ul class="nav nav-tabs mb-3">

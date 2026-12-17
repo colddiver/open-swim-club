@@ -9,7 +9,7 @@ $this->assign('title', __('Your Cart'));
 <div class="container py-4" style="max-width:760px">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0"><i class="bi bi-cart3 me-2"></i><?= __('Your Cart') ?></h1>
-        <?= $this->Html->link('<i class="bi bi-arrow-left me-1"></i>' . __('Continue shopping'), '/store', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-arrow-left me-1"></i>' . __('Continue shopping'), '/store', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     </div>
 
     <?php if (empty($lines)): ?>
@@ -34,7 +34,7 @@ $this->assign('title', __('Your Cart'));
                 <td><input type="number" name="qty[<?= (int)$l['variant_id'] ?>]" value="<?= (int)$l['qty'] ?>" min="1" class="form-control form-control-sm"></td>
                 <td class="text-end"><?= $this->Number->currency($l['line_total']) ?></td>
                 <td class="text-end">
-                    <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/store/remove-from-cart', ['data' => ['variant_id' => $l['variant_id']], 'class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Remove')]) ?>
+                    <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/store/remove-from-cart', ['data' => ['variant_id' => $l['variant_id']], 'class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Remove')]) ?>
                 </td>
             </tr>
             <?php endforeach; ?>
@@ -45,7 +45,7 @@ $this->assign('title', __('Your Cart'));
     </table>
     <div class="d-flex gap-2 justify-content-end">
         <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1"></i><?= __('Update cart') ?></button>
-        <?= $this->Html->link('<i class="bi bi-lock-fill me-1"></i>' . __('Checkout'), '/store/checkout', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-lock-fill me-1"></i>' . __('Checkout'), '/store/checkout', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
     </div>
     <?= $this->Form->end() ?>
     <?php endif; ?>

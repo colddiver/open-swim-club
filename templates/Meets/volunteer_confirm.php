@@ -20,7 +20,8 @@ $this->assign('title', __('Volunteer Registration Confirmed — {0}', h($meet->n
     <?php if (!empty($slotFilledErrors)): ?>
     <div class="alert alert-warning small">
         <strong><?= __('Note:') ?></strong>
-        <?= __('One or more of your selected roles was filled by another volunteer just before your submission. The meet coordinator has been notified and will follow up with an alternative assignment.') ?>
+        <?= __('One or more of your selected roles was filled by another volunteer just before your submission. You can choose another one.') ?>
+        <?= $this->Html->link(__('Choose another role'), '/meets/volunteer/' . (int)$meet->id . '/2', ['class' => 'alert-link']) ?>
     </div>
     <?php endif; ?>
 

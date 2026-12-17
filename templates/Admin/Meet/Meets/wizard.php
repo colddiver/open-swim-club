@@ -90,5 +90,5 @@ $skipExternalIndivual = [2, 3, 4, 6, 8];
 </div>
 
 <div class="mt-3">
-    <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Cancel'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Cancel'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>

@@ -90,15 +90,11 @@ class SwimmersController extends AppController
             // Auto-generate registration token
             $meetSwimmer->token = bin2hex(random_bytes(24));
 
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $meetSwimmer->created_by = $userId;
-            $meetSwimmer->modified_by = $userId;
-
             if ($this->MeetSwimmers->save($meetSwimmer)) {
                 $this->Flash->success(__('The swimmer registration has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The swimmer registration could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The swimmer registration could not be saved because errors were found.'));
         }
 
         $meets = $this->MeetSwimmers->Meets->find('list', keyField: 'id', valueField: 'name');
@@ -120,14 +116,11 @@ class SwimmersController extends AppController
         if ($this->request->is(['patch', 'post', 'put'])) {
             $meetSwimmer = $this->MeetSwimmers->patchEntity($meetSwimmer, $this->request->getData());
 
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $meetSwimmer->modified_by = $userId;
-
             if ($this->MeetSwimmers->save($meetSwimmer)) {
                 $this->Flash->success(__('The swimmer registration has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The swimmer registration could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The swimmer registration could not be saved because errors were found.'));
         }
 
         $meets = $this->MeetSwimmers->Meets->find('list', keyField: 'id', valueField: 'name');

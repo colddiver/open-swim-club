@@ -1,8 +1,11 @@
 <?php
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Group Orders'));
 ?>
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Group Order'), '/admin/store/group-orders/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Group Order'), '/admin/store/group-orders/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card"><div class="card-body p-0">
     <table class="table table-sm mb-0">
@@ -19,13 +22,13 @@ $this->assign('title', __('Group Orders'));
             <?php foreach ($storeGroupOrders as $go): ?>
             <tr>
                 <td><?= h($go->meet?->name ?? '—') ?></td>
-                <td><?= h($go->deadline?->format('Y-m-d H:i') ?? '—') ?></td>
+                <td><?= h(LocalDate::moment($go->deadline) ?: '—') ?></td>
                 <td><?= h($go->store_order_status?->name ?? '—') ?></td>
-                <td><?= h($go->created?->format('Y-m-d') ?? '—') ?></td>
+                <td><?= h(LocalDate::day($go->created) ?: '—') ?></td>
                 <td class="text-end text-nowrap">
-                    <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/store/group-orders/view/' . $go->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
-                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/store/group-orders/edit/' . $go->id, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false]) ?>
-                    <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/store/group-orders/delete/' . $go->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this group order?')]) ?>
+                    <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/store/group-orders/view/' . $go->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/store/group-orders/edit/' . $go->id, ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false]) ?>
+                    <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/store/group-orders/delete/' . $go->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this group order?')]) ?>
                 </td>
             </tr>
             <?php endforeach; ?>

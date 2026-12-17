@@ -13,6 +13,7 @@ namespace App\Model\Entity;
  * @property string|null $season_membership_id
  * @property int $store_product_variant_id
  * @property int $quantity
+ * @property string|null $unit_price What each was sold for; null on an item from before it was kept.
  * @property bool $is_paid
  * @property bool $is_received
  * @property \Cake\I18n\DateTime|null $received_at
@@ -36,6 +37,7 @@ class StoreGroupOrderUserItem extends AppEntity
         'user_id'                       => true,
         'store_product_variant_id'      => true,
         'quantity'                      => true,
+        'unit_price'                    => true,
         'is_paid'                       => true,
         'is_received'                   => true,
         'received_at'                   => true,

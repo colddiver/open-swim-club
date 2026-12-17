@@ -19,6 +19,7 @@
  * @var object|null      $identity          Authenticated user identity (or null)
  * @var string           $participateUrl    POST URL for the participate action
  * @var string           $loginRedirectUrl  URL to redirect back to after login
+ * @var bool             $mayReadNames      Whether this reader is told who, or only how many (WhosComing)
  * @var bool             $needsAttendance   Whether explicit "I'm going" is required
  * @var string|null      $attendanceFlag    The field saying a row is going, if the rows have one
  */
@@ -53,19 +54,24 @@ $iAmGoing = $myParticipant && (!$needsAttendance || $attendanceFlag === null || 
     </div>
     <div class="card-body">
 
-        <?php if (!empty($goingList)): ?>
+        <?php if ($goingList !== [] && !$mayReadNames): ?>
+        <p class="small mb-2">
+            <?= __n('{0} person is going.', '{0} people are going.', count($goingList), count($goingList)) ?>
+            <span class="text-muted"><?= __('Club members can see who, and who is sharing a ride.') ?></span>
+        </p>
+        <?php elseif (!empty($goingList)): ?>
         <p class="small mb-2"><?= implode(', ', $goingList) ?></p>
         <?php else: ?>
         <p class="text-muted small mb-2"><?= __("No one has indicated they're going yet.") ?></p>
         <?php endif; ?>
 
-        <?php if (!empty($offerRideList)): ?>
+        <?php if ($mayReadNames && $offerRideList !== []): ?>
         <p class="small mb-1">
             <i class="bi bi-car-front me-1 text-success"></i>
             <strong><?= __('Offering a ride:') ?></strong> <?= implode(', ', $offerRideList) ?>
         </p>
         <?php endif; ?>
-        <?php if (!empty($needRideList)): ?>
+        <?php if ($mayReadNames && $needRideList !== []): ?>
         <p class="small mb-2">
             <i class="bi bi-sign-stop me-1 text-warning"></i>
             <strong><?= __('Looking for a ride:') ?></strong> <?= implode(', ', $needRideList) ?>

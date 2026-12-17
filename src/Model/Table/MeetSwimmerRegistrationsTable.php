@@ -3,7 +3,12 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Service\MeetEntries\HostedEntriesImport;
+use ArrayObject;
+use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 
 /**
@@ -68,16 +73,23 @@ class MeetSwimmerRegistrationsTable extends Table
      * the registration, so they have no payment of their own to consult, and
      * saying they are paid before the money arrives makes the store screens lie
      * about what can be handed over.
+     *
+     * And an entry confirmed here takes the place of the same one from a club's file.
      */
-    public function afterSave(\Cake\Event\EventInterface $event, \Cake\Datasource\EntityInterface $entity, \ArrayObject $options): void
+    public function afterSave(EventInterface $event, EntityInterface $entity, ArrayObject $options): void
     {
+        if ($entity->isDirty('registration_status') && $entity->get('registration_status') === 'confirmed') {
+            HostedEntriesImport::entryTakenBack($entity);
+        }
+
         if (!$entity->isDirty('payment_status')
             || !in_array($entity->get('payment_status'), ['paid', 'not_required'], true)
         ) {
             return;
         }
 
-        \Cake\ORM\TableRegistry::getTableLocator()->get('StoreGroupOrderUserItems')->updateAll(
+        // Change History has the registration being paid, which this follows.
+        TableRegistry::getTableLocator()->get('StoreGroupOrderUserItems')->updateAll(
             ['is_paid' => true],
             ['meet_swimmer_registration_id' => (string)$entity->get('id'), 'is_paid' => false]
         );

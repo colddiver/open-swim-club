@@ -53,6 +53,34 @@ class AiClientTest extends AppTestCase
         $this->assertSame([], FixtureProvider::$received);
     }
 
+    /** A key need not start with `sk-`: an endpoint of one's own has any. */
+    public function testTheConnectionsOwnKeyIsNotLeftInWhatWentWrong(): void
+    {
+        $settings = new AiSettings([
+            'ai_connection_1_type' => 'fixture', 'ai_connection_1_model' => 'm',
+            'ai_connection_1_key' => EncryptedSetting::encrypt('hunter2-of-the-club'),
+            'ai_category_translation' => '{"connection":1}',
+        ]);
+        FixtureProvider::queue('t', new RuntimeException('HTTP 401: bad token hunter2-of-the-club'));
+        try {
+            (new AiClient($settings))->run(new AiRequest('t', 'translation', 'x'));
+            $this->fail('It has to fail.');
+        } catch (AiUnavailableException $e) {
+            $this->assertStringNotContainsString('hunter2', AiClient::describe($e->getPrevious() ?? $e));
+        }
+        $this->assertStringContainsString('bad token', (string)$this->lastRun()->error);
+        $this->assertStringNotContainsString('hunter2', (string)$this->lastRun()->error);
+    }
+
+    /** It held the person's session, so every other page of theirs waited for the model. */
+    public function testTheSessionIsLetGoWhileTheModelThinks(): void
+    {
+        // In a process of its own, where a session can really be open.
+        exec(PHP_BINARY . ' ' . escapeshellarg(ROOT . '/tests/Fixture/ai/session_while_asking.php') . ' 2>&1', $said);
+
+        $this->assertSame(['before: held', 'while asking: free', 'after: kept'], $said);
+    }
+
     public function testAnAnswerIsReturnedAndRecorded(): void
     {
         FixtureProvider::queue('translate_record', 'Hello');

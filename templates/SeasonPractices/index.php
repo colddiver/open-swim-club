@@ -9,6 +9,9 @@
  * @var int $pastCount
  * @var bool $isSuperuser
  */
+
+use App\Lib\LocalDate;
+
 $heading = $showPast ? __('Past Practices') : __('Upcoming Practices');
 $this->assign('title', $heading);
 ?>
@@ -22,7 +25,7 @@ $this->assign('title', $heading);
     <?php if (!empty($isSuperuser)): ?>
     <?= $this->Html->link('<i class="bi bi-gear me-1"></i>' . __('Manage Practices'),
         '/admin/season/practices',
-        ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false]) ?>
+        ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false]) ?>
     <?php endif; ?>
 </div>
 
@@ -75,7 +78,7 @@ if (!empty($season) && ($pastCount > 0 || $showPast)):
                     <?php if ($isCancelled || $isModified): ?>
                     <i class="bi bi-exclamation-triangle me-1"></i>
                     <?php endif; ?>
-                    <?= h($practice->name ?? $practice->date?->i18nFormat('EEE, MMM d')) ?>
+                    <?= h($practice->name ?? LocalDate::parts($practice->date, 'MMMEd')) ?>
                 </div>
                 <?php if (!empty($practice->place)): ?>
                 <div class="small text-muted"><?= h($practice->place->name) ?></div>
@@ -92,18 +95,18 @@ if (!empty($season) && ($pastCount > 0 || $showPast)):
                     foreach ($listCoaches as $coach) {
                         $names[] = h($coach->user->first_name ?? '');
                     }
-                    echo (count($names) > 1 ? __('Coaches') : __('Coach')) . ': ' . implode(', ', $names);
+                    echo __n('Coach: {0}', 'Coaches: {0}', count($names), implode(', ', $names));
                     ?>
                 </div>
                 <?php endif; ?>
             </div>
             <div class="text-end text-muted small ms-3 text-nowrap">
                 <?php if (!empty($practice->date)): ?>
-                <div><?= h($practice->date->i18nFormat('EEE, MMM d')) ?></div>
+                <div><?= h(LocalDate::parts($practice->date, 'MMMEd')) ?></div>
                 <?php endif; ?>
                 <?php if (!empty($practice->start_time)): ?>
-                <div><?= h($practice->start_time->format('H:i')) ?>
-                    <?php if (!empty($practice->end_time)): ?>– <?= h($practice->end_time->format('H:i')) ?><?php endif; ?>
+                <div><?= h(LocalDate::time($practice->start_time)) ?>
+                    <?php if (!empty($practice->end_time)): ?>– <?= h(LocalDate::time($practice->end_time)) ?><?php endif; ?>
                 </div>
                 <?php endif; ?>
             </div>

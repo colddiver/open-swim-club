@@ -40,19 +40,19 @@ $this->assign('title', $title ?? '');
                 <td class="text-center">
                     <?php if ($setM): ?>
                     <a href="/admin/swim/records/view/<?= $rid ?>/M" class="btn btn-sm btn-outline-secondary me-1">
-                        <?= $cntM ?> <?= __('records') ?>
+                        <?= __n('{0} record', '{0} records', $cntM, $cntM) ?>
                     </a>
                     <form method="post" action="/admin/swim/records/fetch" class="d-inline">
                         <?= $this->Form->hidden('region_id', ['value' => $rid]) ?>
                         <?= $this->Form->hidden('gender', ['value' => 'M']) ?>
                         <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
                         <button type="submit" class="btn btn-sm btn-outline-primary"
-                                onclick="return confirm('<?= h(addslashes(__('Re-fetch Men records for {0}?', $reg['name']))) ?>')">
+                                onclick="return confirm(<?= h(json_encode(__('Re-fetch Men records for {0}?', $reg['name']))) ?>)">
                             <i class="bi bi-arrow-clockwise"></i>
                         </button>
                     </form>
                     <div class="text-muted" style="font-size:0.7rem">
-                        <?= __('Updated') ?> <?= h($setM->last_fetched?->format('M j, Y') ?? '—') ?>
+                        <?= __('Updated') ?> <?= h($setM->last_fetched?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE]) ?? '—') ?>
                     </div>
                     <?php else: ?>
                     <form method="post" action="/admin/swim/records/fetch">
@@ -68,19 +68,19 @@ $this->assign('title', $title ?? '');
                 <td class="text-center">
                     <?php if ($setF): ?>
                     <a href="/admin/swim/records/view/<?= $rid ?>/F" class="btn btn-sm btn-outline-secondary me-1">
-                        <?= $cntF ?> <?= __('records') ?>
+                        <?= __n('{0} record', '{0} records', $cntF, $cntF) ?>
                     </a>
                     <form method="post" action="/admin/swim/records/fetch" class="d-inline">
                         <?= $this->Form->hidden('region_id', ['value' => $rid]) ?>
                         <?= $this->Form->hidden('gender', ['value' => 'F']) ?>
                         <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
                         <button type="submit" class="btn btn-sm btn-outline-primary"
-                                onclick="return confirm('<?= h(addslashes(__('Re-fetch Women records for {0}?', $reg['name']))) ?>')">
+                                onclick="return confirm(<?= h(json_encode(__('Re-fetch Women records for {0}?', $reg['name']))) ?>)">
                             <i class="bi bi-arrow-clockwise"></i>
                         </button>
                     </form>
                     <div class="text-muted" style="font-size:0.7rem">
-                        <?= __('Updated') ?> <?= h($setF->last_fetched?->format('M j, Y') ?? '—') ?>
+                        <?= __('Updated') ?> <?= h($setF->last_fetched?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE]) ?? '—') ?>
                     </div>
                     <?php else: ?>
                     <form method="post" action="/admin/swim/records/fetch">

@@ -166,7 +166,7 @@ final class StripeProbe
             'max_network_retries' => 2,
         ]);
         $metadata = [self::METADATA_KEY => '1'];
-        $currency = strtolower((string)Configure::read('App.currency', 'cad'));
+        $currency = StripeService::currency();
         $intent = null;
         $chargeId = null;
 

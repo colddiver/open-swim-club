@@ -6,10 +6,10 @@
 $this->assign('title', hd($workoutType->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/workout-types', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/workout-types', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/workout-types/edit/' . $workoutType->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/workout-types/delete/' . $workoutType->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this workout type?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/workout-types/edit/' . $workoutType->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/workout-types/delete/' . $workoutType->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this workout type?')]) ?>
     </div>
 </div>
 
@@ -29,7 +29,7 @@ $this->assign('title', hd($workoutType->name ?? ''));
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Description') ?></div>
             <div class="card-body">
-                <div><?= html_entity_decode($workoutType->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+                <div><?= $this->RichText->html($workoutType->description) ?></div>
             </div>
         </div>
     </div>
@@ -47,7 +47,7 @@ $this->assign('title', hd($workoutType->name ?? ''));
                     <tbody>
                     <?php foreach ($workoutType->club_workouts as $w): ?>
                     <tr>
-                        <td><?= $this->Html->link(h(strip_tags(html_entity_decode($w->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'))), '/admin/club/workouts/view/' . $w->id, ['escape' => false]) ?></td>
+                        <td><?= $this->Html->link(h(strip_tags(html_entity_decode($w->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'))), '/admin/club/workouts/view/' . $w->id, ['escapeTitle' => false]) ?></td>
                         <td><?= h($w->distance) ?></td>
                     </tr>
                     <?php endforeach; ?>

@@ -6,6 +6,7 @@
  * @var array|null $stripeProbe
  * @var list<string> $internalSettingKeys Bookkeeping rows the webhook handler keeps; not for editing.
  * @var \App\Model\Entity\SiteSetting[] $settings
+ * @var list<string> $withheldKeys Settings only a superuser has: a group left with none is not shown.
  *
  * Renders a single form for all site_settings rows, plus static inputs
  * for well-known keys that may not yet be in the DB.
@@ -58,7 +59,7 @@ $groups = [
             'help'    => __('Determines which age is used to assign swimmers to age groups.'),
             'type'    => 'radio',
             'options' => [
-                'dec31'             => __('Age on December 31 of the current year (most common in masters swimming)'),
+                'dec31'             => __('Age on December 31 of the year the season starts (most common in masters swimming)'),
                 'registration_date' => __('Age at the time of registration'),
             ],
         ],
@@ -119,6 +120,13 @@ if ($storedTimezone !== '' && !isset($timezoneOptions[$storedTimezone])) {
     $timezoneOptions = [$storedTimezone => $storedTimezone] + $timezoneOptions;
 }
 
+foreach ($groups as $groupLabel => $groupFields) {
+    $groups[$groupLabel] = array_diff_key($groupFields, array_flip($withheldKeys));
+    if (array_diff(array_keys($groups[$groupLabel]), ['_note']) === []) {
+        unset($groups[$groupLabel]);
+    }
+}
+
 $supportedLocales = [
     'en' => 'English',
     'fr' => 'Français',
@@ -150,14 +158,15 @@ $tabs = [
     'email' => ['label' => __('Email'), 'icon' => 'bi-envelope', 'groups' => [__('Email (SMTP)')]],
     'maps' => ['label' => __('Maps'), 'icon' => 'bi-geo-alt', 'groups' => [__('Geocoding (HERE API)')]],
 ];
-$placed = array_merge(...array_column($tabs, 'groups'));
+$tabs = array_filter($tabs, fn(array $tab): bool => array_intersect($tab['groups'], array_keys($groups)) !== []);
+$placed = array_merge(...array_values(array_column($tabs, 'groups')));
 $unplaced = array_values(array_diff(array_keys($groups), $placed));
 if ($unplaced !== [] || $otherSettings) {
     $tabs['other'] = ['label' => __('Other'), 'icon' => 'bi-three-dots', 'groups' => $unplaced];
 }
 // The AI settings are superusers' and have their own screen (Admin/AiController); the tab only
 // leads there, so this form never carries them.
-$isSuperuser = (bool)$this->request->getAttribute('identity')?->get('is_superuser');
+$isSuperuser = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity'));
 ?>
 
 <form method="post" id="site-settings-form" action="<?= $this->Url->build(['action' => 'siteSettings']) ?>">
@@ -181,7 +190,7 @@ $isSuperuser = (bool)$this->request->getAttribute('identity')?->get('is_superuse
                 <?= $this->Html->link(
                     '<i class="bi bi-stars me-1" aria-hidden="true"></i>' . h(__('AI assistance')) . ' <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i>',
                     ['controller' => 'Ai', 'action' => 'index'],
-                    ['class' => 'nav-link', 'escape' => false, 'title' => __('Its own page, for superusers')],
+                    ['class' => 'nav-link', 'escapeTitle' => false, 'title' => __('Its own page, for superusers')],
                 ) ?>
             </li>
             <?php endif; ?>
@@ -233,7 +242,7 @@ $isSuperuser = (bool)$this->request->getAttribute('identity')?->get('is_superuse
                         $tzNow = null;
                         if (is_string($value) && $value !== '') {
                             try {
-                                $tzNow = new DateTime('now', new DateTimeZone($value));
+                                $tzNow = new \Cake\I18n\DateTime('now', $value);
                             } catch (\Throwable) {
                                 $tzNow = null;
                             }
@@ -242,10 +251,10 @@ $isSuperuser = (bool)$this->request->getAttribute('identity')?->get('is_superuse
                         <div class="form-text">
                             <?php if ($tzNow !== null): ?>
                                 <i class="bi bi-clock me-1"></i>
-                                <?= __('It is currently {0} here.', h($tzNow->format('D j M Y, g:i a'))) ?>
-                                <?php if ($tzNow->format('H:i') !== (new DateTime('now'))->format('H:i')): ?>
+                                <?= __('It is currently {0} here.', h($tzNow->i18nFormat([IntlDateFormatter::FULL, IntlDateFormatter::SHORT]))) ?>
+                                <?php if ($tzNow->format('H:i') !== date('H:i')): ?>
                                     <span class="text-muted">
-                                        <?= __('The server clock reads {0}.', h((new DateTime('now'))->format('g:i a'))) ?>
+                                        <?= __('The server clock reads {0}.', h((new \Cake\I18n\DateTime('now', date_default_timezone_get()))->i18nFormat([IntlDateFormatter::NONE, IntlDateFormatter::SHORT]))) ?>
                                     </span>
                                 <?php endif; ?>
                             <?php else: ?>

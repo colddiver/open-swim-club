@@ -43,12 +43,7 @@ class MeetSessionEvent extends AppEntity
 
     protected function _getDistance(): string
     {
-        $def = $this->swim_event?->swim_event_definition ?? null;
-        if (!$def) { return '—'; }
-        if ($def->is_custom_distance) {
-            return ($def->custom_distance_original ?? '') . ' ' . ($def->custom_distance_unit ?? '');
-        }
-        return $def->distance ? $def->distance . 'm' : '—';
+        return $this->swim_event?->distance_label ?: '—';
     }
 
     protected function _getStroke(): string

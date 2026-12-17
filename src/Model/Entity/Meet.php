@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use Cake\I18n\Date;
+use Cake\I18n\DateTime;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -103,4 +105,25 @@ class Meet extends AppEntity
         'meet_volunteers'              => true,
         'store_products'               => true,
     ];
+
+    /**
+     * A swimmer's age for this meet, on the day its age rule names: 31 December of the meet's year
+     * (Swimming Canada's rule, and the default), its first day, or a date of its own. Entries, heats
+     * and results all go by this one, so that a swimmer is in one age group throughout.
+     */
+    public function ageOn(?Date $birth): ?int
+    {
+        if ($birth === null) {
+            return null;
+        }
+        $start = $this->start_datetime ?? new DateTime();
+        $dec31 = new Date($start->format('Y') . '-12-31');
+        $on = match ($this->age_rule ?? null) {
+            'age_on_start_date' => new Date($start->format('Y-m-d')),
+            'age_on_specific_date' => $this->age_rule_date ?? $dec31,
+            default => $dec31,
+        };
+
+        return $birth->diffInYears($on);
+    }
 }

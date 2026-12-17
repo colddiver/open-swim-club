@@ -209,7 +209,7 @@ $locales = $configuredLocales ?? ['en'];
 <?php else: ?>
 
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Age Group'), '/admin/swim/age-groups/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Age Group'), '/admin/swim/age-groups/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card"><div class="card-body p-0">
     <?= $this->List->index('SwimAgeGroups', [

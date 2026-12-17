@@ -17,6 +17,8 @@ docs below describe the original. What differs:
   thumbnails, because decoding it would be a fatal out-of-memory error.
 - The commands run again (`proffer cleanup <Table> --dry-run`, `proffer generate <Table>`), from
   the configured `root`, and one unreadable image costs only itself.
+- The host uses two classes besides the behaviour: `Proffer\Lib\ImageTransform` and
+  `Proffer\Lib\ProfferPath`. Nothing here uses the host.
 - Tests live in the host: `tests/TestCase/Plugin/UploadPathConfinementTest.php`.
 
 ![Proffer definition](http://i.imgur.com/OaAqQ6x.png)

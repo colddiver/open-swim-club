@@ -106,7 +106,8 @@ documents are public; nothing about your members is sent.
 <!-- /requires -->
 
 **2. Sessions.** The meet broken into its sittings — Saturday morning, Saturday afternoon. Each has
-its own place and times, so a meet spread across two pools is expressed here.
+its own place and times, so a meet spread across two pools is expressed here. A session in a pool needs
+its course; a new one starts on the meet's.
 
 **3. Events.** What is swum in each session: stroke, distance, gender, age group. Add them per
 session, in the order they will be swum. For a meet somebody else hosts, don't type them in: start
@@ -127,9 +128,13 @@ Offered during registration, and fulfilled through the store like any other orde
 
 **7. Financials.** *Club-hosted meets only.* What entering costs: a base fee per swimmer, per
 individual event, per relay, per combo entry, and a late-registration fee. This is what a swimmer is
-charged when they enter.
+charged when they enter, and a fee's label is the name they see it under on their bill.
 
 **8. Review & Create.** Everything together, with Edit links back to any step.
+
+**The meet is saved whole or not at all.** If something cannot be saved (a label too long, a session
+with no course), nothing is: you are taken back to the step it is in, told what is wrong, and what you
+typed is still there. The editor works the same way, so a save that fails leaves the meet as it was.
 
 <!-- requires: ai:drafting -->
 ## Writing the announcement

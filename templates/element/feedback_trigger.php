@@ -47,8 +47,7 @@ if ($request->getAttribute('identity') === null) {
 $inputFlows = [
     'Users' => ['register', 'completeProfile', 'updateAccount', 'profile', 'profileSection'],
     'SeasonRegistrations' => ['register', 'resumeMembership', 'registerSession', 'registerComplete'],
-    'SeasonMemberships' => ['pay'],
-    'Meets' => ['register', 'registerComplete', 'volunteer', 'alreadyRegistered', 'participate'],
+    'Meets' => ['register', 'registerComplete', 'volunteer', 'participate'],
     'Store' => ['cart', 'checkout'],
     'StoreGroupOrders' => ['order'],
     'ClubEvents' => ['participate'],

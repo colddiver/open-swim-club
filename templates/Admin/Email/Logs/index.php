@@ -7,6 +7,9 @@
  * @var string|null $dateFrom
  * @var string|null $dateTo
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Email Log'));
 
 $statusBadge = function (string $status): string {
@@ -22,8 +25,8 @@ $statusBadge = function (string $status): string {
 <!-- Filters -->
 <form class="row g-2 mb-3 align-items-end" method="get">
     <div class="col-sm-3">
-        <label class="form-label small"><?= __('Group') ?></label>
-        <select name="group" class="form-select form-select-sm">
+        <label class="form-label small" for="group"><?= __('Group') ?></label>
+        <select id="group" name="group" class="form-select form-select-sm">
             <option value=""><?= __('All groups') ?></option>
             <?php foreach ($groups as $key => $label): ?>
             <option value="<?= h($key) ?>" <?= $groupFilter === $key ? 'selected' : '' ?>><?= $label ?></option>
@@ -31,12 +34,12 @@ $statusBadge = function (string $status): string {
         </select>
     </div>
     <div class="col-sm-2">
-        <label class="form-label small"><?= __('From') ?></label>
-        <input type="date" name="date_from" class="form-control form-control-sm" value="<?= h($dateFrom ?? '') ?>">
+        <label class="form-label small" for="date_from"><?= __('From') ?></label>
+        <input id="date_from" type="date" name="date_from" class="form-control form-control-sm" value="<?= h($dateFrom ?? '') ?>">
     </div>
     <div class="col-sm-2">
-        <label class="form-label small"><?= __('To') ?></label>
-        <input type="date" name="date_to" class="form-control form-control-sm" value="<?= h($dateTo ?? '') ?>">
+        <label class="form-label small" for="date_to"><?= __('To') ?></label>
+        <input id="date_to" type="date" name="date_to" class="form-control form-control-sm" value="<?= h($dateTo ?? '') ?>">
     </div>
     <div class="col-auto">
         <button type="submit" class="btn btn-outline-secondary btn-sm"><?= __('Filter') ?></button>
@@ -47,13 +50,13 @@ $statusBadge = function (string $status): string {
         <?= $this->Html->link(
             '<i class="bi bi-calendar-x me-1"></i>' . h(__('Announced but not in the calendar')),
             ['prefix' => 'Admin/Email', 'controller' => 'AnnouncedEvents', 'action' => 'index'],
-            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+            ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
         ) ?>
         <?php endif; ?>
         <?= $this->Html->link(
             '<i class="bi bi-send me-1"></i>' . __('Send Email'),
             ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add'],
-            ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+            ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
         ) ?>
     </div>
 </form>
@@ -75,7 +78,7 @@ $statusBadge = function (string $status): string {
             <tbody>
             <?php foreach ($logs as $log): ?>
             <tr>
-                <td class="text-nowrap"><?= h($log->sent_at?->format('Y-m-d H:i')) ?></td>
+                <td class="text-nowrap"><?= h(LocalDate::moment($log->sent_at)) ?></td>
                 <td><?= h($log->subject) ?></td>
                 <td><?= h(\App\Service\Email\RecipientGroups::describe($log->recipient_group)) ?></td>
                 <td class="text-center"><?= h($log->sent_to_count) ?></td>
@@ -90,7 +93,7 @@ $statusBadge = function (string $status): string {
                     <?= $this->Html->link(
                         '<i class="bi bi-eye"></i>',
                         ['action' => 'view', $log->id],
-                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]
+                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]
                     ) ?>
                 </td>
             </tr>

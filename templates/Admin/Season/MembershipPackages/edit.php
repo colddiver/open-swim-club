@@ -4,7 +4,7 @@
  * @var \App\Model\Entity\SeasonMembershipPackage $membershipPackage
  * @var array $seasons
  */
-$this->assign('title', __('Edit Package') . ': ' . hd($membershipPackage->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Package'), hd($membershipPackage->name ?? '')));
 ?>
 <div class="mb-3">
     <?= $this->element('admin/back_button', ['default' => '/admin/season/membership-packages/view/' . $membershipPackage->id]) ?>

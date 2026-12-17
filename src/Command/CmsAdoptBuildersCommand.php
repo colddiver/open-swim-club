@@ -192,6 +192,9 @@ class CmsAdoptBuildersCommand extends Command
         $state   = $visual->normalise($builder, $state, $locales);
         $write = function () use ($table, $subject, $htmlField, $builder, $owner, $state, $html, $visual): bool {
             $result = $visual->build($builder, $state, $owner, null, $html, $this->locales);
+            if ($result['failed']) {
+                return false;
+            }
             $subject->set($htmlField, $result['html']);
             $subject->set('builder', $builder->slug());
             $subject->set('config', $result['config']);

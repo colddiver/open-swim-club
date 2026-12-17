@@ -3,12 +3,17 @@ declare(strict_types=1);
 
 namespace App\Service\Ai\Provider;
 
+use Anthropic\Beta\Messages\BetaMessage;
 use Anthropic\Client;
+use Anthropic\Core\Exceptions\APIStatusException;
 use Anthropic\Core\Exceptions\BadRequestException;
+use Anthropic\Core\Exceptions\InternalServerException;
+use Anthropic\Core\Exceptions\RateLimitException;
 use App\Service\Ai\AiRefusedException;
 use App\Service\Ai\AiRequest;
 use App\Service\Ai\AiResponse;
 use App\Service\Ai\Connection;
+use Psr\Http\Client\ClientInterface;
 use RuntimeException;
 
 /**
@@ -50,20 +55,17 @@ class AnthropicProvider implements ProviderInterface
      */
     public const MAX_OPTIONAL_PARAMETERS = 24;
 
+    /**
+     * @param \Psr\Http\Client\ClientInterface|null $http What sends the requests (tests)
+     * @param int $pause Seconds to wait before asking a busy service again
+     */
+    public function __construct(private readonly ?ClientInterface $http = null, private readonly int $pause = 2)
+    {
+    }
+
     public function complete(AiRequest $request, Connection $connection, string $model, array $limits): AiResponse
     {
-        $client = $this->client($connection, $limits);
-        try {
-            $message = $client->beta->messages->create(...$this->params($request, $model, $limits));
-        } catch (BadRequestException $e) {
-            // The API refused the schema as a format: past a limit compiles() does not know (the
-            // grammar's size), or a construct it does not take. Once more, with it in the prompt.
-            if ($request->schema === null || !self::schemaRefused($e->getMessage())) {
-                throw $e;
-            }
-            $message = $client->beta->messages->create(...$this->params($request, $model, $limits, true));
-        }
-
+        $message = $this->send($request, $connection, $model, $limits);
         if ($message->stopReason === 'refusal') {
             throw new AiRefusedException('Model refused: ' . ($message->stopDetails->category ?? 'unspecified'));
         }
@@ -99,18 +101,71 @@ class AnthropicProvider implements ProviderInterface
     }
 
     /**
+     * Ask, and where a refusal says how to ask better, ask once more that way: with the schema in the
+     * prompt, without reasoning the API no longer takes back, or after a pause when it is busy. All of it
+     * within the request's time: the SDK's own retry gives a call that ran out of time all of it again.
+     *
+     * @param array{timeout: int, max_tokens: int} $limits
+     */
+    private function send(AiRequest $request, Connection $connection, string $model, array $limits): BetaMessage
+    {
+        $until = microtime(true) + $limits['timeout'];
+        $schemaInPrompt = $withoutReasoning = $again = false;
+        while (true) {
+            $client = $this->client($connection, max(1.0, $until - microtime(true)));
+            try {
+                return $client->beta->messages->create(
+                    ...$this->params($request, $model, $limits, $schemaInPrompt, $withoutReasoning),
+                );
+            } catch (BadRequestException $e) {
+                // The API refused the schema as a format: past a limit compiles() does not know (the
+                // grammar's size), or a construct it does not take.
+                if ($request->schema !== null && !$schemaInPrompt && self::schemaRefused($e->getMessage())) {
+                    $schemaInPrompt = true;
+                } elseif (!$withoutReasoning && self::reasoningRefused($e->getMessage())) {
+                    $withoutReasoning = true;
+                } else {
+                    throw $e;
+                }
+            } catch (APIStatusException $e) {
+                $busy = $e instanceof RateLimitException || $e instanceof InternalServerException;
+                if (!$busy || $again || microtime(true) + $this->pause >= $until) {
+                    throw $e;
+                }
+                $again = true;
+                sleep($this->pause);
+            }
+        }
+    }
+
+    /**
+     * Whether a 400 is the API refusing a piece of the model's earlier reasoning: each is tied to the
+     * instructions, tools and turns before it, so a new version of the site, whose tools are described
+     * otherwise, ends its validity.
+     */
+    public static function reasoningRefused(string $message): bool
+    {
+        return preg_match('/signature.{0,40}thinking|thinking.{0,40}signature/is', $message) === 1;
+    }
+
+    /**
      * The request's parameters, as named arguments of `beta->messages->create()`.
      *
      * @param array{timeout: int, max_tokens: int} $limits
      * @return array<string, mixed>
      */
-    public function params(AiRequest $request, string $model, array $limits, bool $schemaInPrompt = false): array
-    {
+    public function params(
+        AiRequest $request,
+        string $model,
+        array $limits,
+        bool $schemaInPrompt = false,
+        bool $withoutReasoning = false,
+    ): array {
         $params = [
             'model' => $model,
             'maxTokens' => $limits['max_tokens'],
             'messages' => $request->messages !== []
-                ? self::conversation($request->messages)
+                ? self::conversation($request->messages, $withoutReasoning)
                 : [['role' => 'user', 'content' => $this->content($request)]],
         ];
         if ($request->tools !== []) {
@@ -146,15 +201,16 @@ class AnthropicProvider implements ProviderInterface
      * it back with the tool results that answer it.
      *
      * @param list<array<string, mixed>> $messages
+     * @param bool $withoutReasoning Leave the reasoning out: the API no longer takes it back
      * @return list<array<string, mixed>>
      */
-    public static function conversation(array $messages): array
+    public static function conversation(array $messages, bool $withoutReasoning = false): array
     {
         $out = [];
         foreach ($messages as $message) {
             switch ($message['role']) {
                 case 'user':
-                    $out[] = ['role' => 'user', 'content' => (string)$message['text']];
+                    $out[] = ['role' => 'user', 'content' => AiRequest::words($message)];
                     break;
                 case 'assistant':
                     $blocks = $message['raw'][Connection::ANTHROPIC] ?? null;
@@ -169,7 +225,17 @@ class AnthropicProvider implements ProviderInterface
                             ];
                         }
                     }
-                    $out[] = ['role' => 'assistant', 'content' => $blocks];
+                    if ($withoutReasoning) {
+                        $blocks = array_values(array_filter($blocks, fn(array $block): bool => !in_array(
+                            $block['type'],
+                            ['thinking', 'redacted_thinking'],
+                            true,
+                        )));
+                    }
+                    // A turn with nothing in it is refused.
+                    if ($blocks !== []) {
+                        $out[] = ['role' => 'assistant', 'content' => $blocks];
+                    }
                     break;
                 case 'tool':
                     $out[] = ['role' => 'user', 'content' => array_map(fn(array $r): array => [
@@ -273,10 +339,7 @@ class AnthropicProvider implements ProviderInterface
         return $blocks;
     }
 
-    /**
-     * @param array{timeout: int, max_tokens: int} $limits
-     */
-    private function client(Connection $connection, array $limits): Client
+    private function client(Connection $connection, float $timeout): Client
     {
         if (!$connection->key) {
             // Never fall back to credentials found on the server: the key is the one on the screen.
@@ -286,7 +349,8 @@ class AnthropicProvider implements ProviderInterface
         return new Client(
             apiKey: $connection->key,
             baseUrl: $connection->endpoint ?: null,
-            requestOptions: ['timeout' => (float)$limits['timeout'], 'maxRetries' => 1],
+            requestOptions: ['maxRetries' => 0]
+                + ($this->http !== null ? ['transporter' => $this->http] : ['timeout' => $timeout]),
         );
     }
 }

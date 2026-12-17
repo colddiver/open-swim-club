@@ -62,7 +62,7 @@ original record rather than here:
 | Line | Where it comes from |
 |---|---|
 | Memberships | Season registrations that have been paid, net of refunds |
-| Store | Purchases received during the season |
+| Store | Purchases received during the season, restocking, and what is recorded by hand in the store's finances |
 | Meets | The books of every meet inside the season |
 | Governing body — swimmers / coaches / club | Registrations filed with the governing body |
 | Processing fees | What the payment processor charged |

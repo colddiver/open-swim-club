@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Staff;
 use App\Lib\SwimmerStats;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiRefusedException;
@@ -11,18 +12,23 @@ use App\Service\Ai\AiUnavailableException;
 use App\Service\Ai\Drafting\RecordImages;
 use App\Service\Ai\Task\DraftWorkout;
 use App\Service\Ai\Task\WorkoutNotBuilt;
+use App\Service\AuditTrail;
 use App\Service\PracticeTimeComparison;
 use App\Service\RequestThrottle;
+use App\Service\Swim\NewMeets;
 use App\Service\Swim\SwimServiceRegistry;
 use App\Service\Swim\TimeEntryImporter;
 use App\Service\Workouts\WorkoutEditing;
 use Cake\Core\Configure;
 use Cake\Http\Response;
+use Cake\Log\Log;
 use Cake\Routing\Router;
 use Throwable;
 
 class CoachingController extends AppController
 {
+    use SwimServiceSearchTrait;
+
     public function initialize(): void
     {
         parent::initialize();
@@ -52,7 +58,7 @@ class CoachingController extends AppController
     private function _mayCoach(?\App\Model\Entity\ClubCoach $coach): bool
     {
         return $coach !== null
-            || (bool)$this->request->getAttribute('identity')?->get('is_superuser');
+            || Staff::isSuperuser($this->request->getAttribute('identity'));
     }
 
     /**
@@ -127,14 +133,15 @@ class CoachingController extends AppController
             ->orderBy(['ClubPracticeGroups.sort_order' => 'ASC'])
             ->all()->toList();
 
-        // Batch-load attendance data for all swimmers (typical days + lane) in one query
+        // How often each swimmer came on each weekday and in each lane, for their usual ones.
         $attendance = $this->fetchTable('SeasonPracticesSeasonMemberships')->unhydratedFind();
         $attendanceRows = $attendance
             ->select([
                 'user_id'     => 'SeasonMemberships.user_id',
-                // DAYOFWEEK returns 1=Sunday, which the $dayNames map below assumes.
-                'day_of_week' => $attendance->expr('DAYOFWEEK(SeasonPractices.date)'),
+                // 1 is Sunday, which the $dayNames map below assumes.
+                'day_of_week' => $attendance->func()->dayOfWeek('SeasonPractices.date'),
                 'lane'        => 'SeasonPracticesSeasonMemberships.lane',
+                'times'       => $attendance->func()->count('*'),
             ])
             ->innerJoinWith('SeasonPractices')
             ->innerJoinWith('SeasonMemberships')
@@ -144,11 +151,15 @@ class CoachingController extends AppController
                 'SeasonMemberships.season_id'    => $season->id,
                 'SeasonMemberships.is_cancelled' => 0,
             ])
+            ->groupBy(['SeasonMemberships.user_id', 'day_of_week', 'SeasonPracticesSeasonMemberships.lane'])
             ->all()
             ->toList();
 
         // Compute typical days and typical lane per swimmer
-        $dayNames = [1=>'Sun',2=>'Mon',3=>'Tue',4=>'Wed',5=>'Thu',6=>'Fri',7=>'Sat'];
+        $dayNames = [
+            1 => __('Sun'), 2 => __('Mon'), 3 => __('Tue'), 4 => __('Wed'),
+            5 => __('Thu'), 6 => __('Fri'), 7 => __('Sat'),
+        ];
         $swimmerAttendance = []; // user_id => ['days'=>[dow=>count], 'lanes'=>[lane=>count]]
         foreach ($attendanceRows as $row) {
             $uid = $row['user_id'];
@@ -156,10 +167,11 @@ class CoachingController extends AppController
                 $swimmerAttendance[$uid] = ['days' => [], 'lanes' => []];
             }
             $dow = (int)$row['day_of_week'];
-            $swimmerAttendance[$uid]['days'][$dow] = ($swimmerAttendance[$uid]['days'][$dow] ?? 0) + 1;
+            $times = (int)$row['times'];
+            $swimmerAttendance[$uid]['days'][$dow] = ($swimmerAttendance[$uid]['days'][$dow] ?? 0) + $times;
             if (!empty($row['lane'])) {
                 $lane = (int)$row['lane'];
-                $swimmerAttendance[$uid]['lanes'][$lane] = ($swimmerAttendance[$uid]['lanes'][$lane] ?? 0) + 1;
+                $swimmerAttendance[$uid]['lanes'][$lane] = ($swimmerAttendance[$uid]['lanes'][$lane] ?? 0) + $times;
             }
         }
         // Resolve to labels
@@ -309,26 +321,7 @@ class CoachingController extends AppController
         $this->request->allowMethod(['get']);
         $this->viewBuilder()->disableAutoLayout();
 
-        $query     = trim((string)$this->request->getQuery('q'));
-        $serviceId = trim((string)$this->request->getQuery('service'));
-        $service   = SwimServiceRegistry::getEnabled($serviceId);
-
-        if ($service === null || strlen($query) < 2) {
-            return $this->response->withType('application/json')->withStringBody('[]');
-        }
-
-        try {
-            $swimmers = $service->searchSwimmers($query);
-            $result = array_map(fn($s) => [
-                'id'           => $s->externalId,
-                'display_name' => $s->displayName,
-                'club_code'    => $s->clubCode,
-            ], $swimmers);
-            return $this->response->withType('application/json')->withStringBody(json_encode($result));
-        } catch (Throwable $e) {
-            return $this->response->withStatus(502)->withType('application/json')
-                ->withStringBody(json_encode(['error' => $e->getMessage()]));
-        }
+        return $this->_swimmersAtService();
     }
 
     /**
@@ -345,29 +338,24 @@ class CoachingController extends AppController
         $displayName  = trim((string)$this->request->getData('display_name'));
 
         if ($targetUserId === '' || $serviceId === '' || $externalId === '') {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing required fields']));
+            return $this->_jsonError(__('Something is missing from the request. Load the page again.'), 400);
+        }
+        if (!$this->_isSwimmer($targetUserId)) {
+            return $this->_jsonError(__('This person is not a member of the club now.'), 403);
+        }
+        $links = $this->fetchTable('UserSwimServices');
+        $refused = $links->claim($targetUserId, $serviceId, $externalId, $displayName);
+        if ($refused !== null) {
+            return $this->_jsonError($refused, 409);
         }
 
-        $table    = $this->fetchTable('UserSwimServices');
-        $existing = $table->find()->where([
-            'user_id'            => $targetUserId,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-        ])->first();
+        return $this->_json(['success' => true]);
+    }
 
-        if ($existing === null) {
-            $existing = $table->newEntity([
-                'user_id'            => $targetUserId,
-                'service_identifier' => $serviceId,
-                'external_id'        => $externalId,
-            ]);
-        }
-        $existing->display_name = $displayName ?: null;
-        $table->saveOrFail($existing);
-
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['success' => true]));
+    /** Whether somebody is a swimmer of the club today: a coach keeps the times of those, and of nobody else. */
+    private function _isSwimmer(string $userId): bool
+    {
+        return $this->fetchTable('SeasonMemberships')->isMemberNow($userId);
     }
 
     /**
@@ -383,53 +371,43 @@ class CoachingController extends AppController
         $externalId   = trim((string)$this->request->getData('external_id'));
 
         if ($targetUserId === '' || $serviceId === '' || $externalId === '') {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing required fields']));
+            return $this->_jsonError(__('Something is missing from the request. Load the page again.'), 400);
+        }
+        if (!$this->_isSwimmer($targetUserId)) {
+            return $this->_jsonError(__('This person is not a member of the club now.'), 403);
         }
 
         $service = SwimServiceRegistry::getEnabled($serviceId);
         if ($service === null) {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Unknown service']));
+            return $this->_jsonError(__('That swim-time service is turned off.'), 400);
+        }
+        $linked = $this->fetchTable('UserSwimServices')->exists([
+            'user_id' => $targetUserId, 'service_identifier' => $serviceId, 'external_id' => $externalId,
+        ]);
+        if (!$linked) {
+            return $this->_jsonError(__('That identity is not linked to this swimmer.'), 409);
         }
 
         try {
             set_time_limit(300);
 
-            $meetStubs = $service->fetchMeets($externalId);
-
-            $alreadyFetched = empty($meetStubs) ? [] : $this->fetchTable('MeetExternalIds')
-                ->fetchedExternalIdsForUser($targetUserId, $serviceId);
-
-            $meets = [];
-            foreach ($meetStubs as $stub) {
-                if (in_array($stub->externalId, $alreadyFetched, true)) continue;
-                try {
-                    $fetched = $service->fetchMeet($externalId, $stub->externalId);
-                    $meets[] = new \App\Service\Swim\Dto\ParsedMeet(
-                        externalId: $stub->externalId,
-                        name:       $stub->name ?: $fetched->name,
-                        startDate:  $stub->startDate ?? $fetched->startDate,
-                        location:   $stub->location ?? $fetched->location,
-                        entries:    $fetched->entries,
-                        clubCode:   $stub->clubCode,
-                    );
-                } catch (Throwable) {
-                    // Skip meets that fail to load
-                }
-            }
+            ['meets' => $meets, 'notRead' => $notRead] = (new NewMeets())->of($service, $targetUserId, $externalId);
 
             $importer = new TimeEntryImporter();
-            $result   = $importer->importDirect($targetUserId, $serviceId, $meets);
+            $result   = AuditTrail::silenced(
+                fn() => $importer->importDirect($targetUserId, $serviceId, $meets, $externalId),
+            );
 
-            return $this->response->withType('application/json')->withStringBody(json_encode([
+            return $this->_json([
                 'success' => true,
                 'created' => $result['created'],
                 'skipped' => $result['skipped'],
-            ]));
+                'not_read' => $notRead,
+            ]);
         } catch (Throwable $e) {
-            return $this->response->withStatus(502)->withType('application/json')
-                ->withStringBody(json_encode(['error' => $e->getMessage()]));
+            Log::error('[SwimService] times not fetched: ' . $e->getMessage(), ['exception' => $e]);
+
+            return $this->_jsonError(__('The service did not answer as expected. Try again later.'), 502);
         }
     }
 
@@ -533,10 +511,7 @@ class CoachingController extends AppController
     public function workoutDraft(int $practiceId): Response
     {
         $this->request->allowMethod('post');
-        $json = fn(array $body, int $status = 200): Response => $this->response->withStatus($status)
-            ->withType('application/json')
-            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
-        $fail = fn(string $error, int $status): Response => $json(['ok' => false, 'error' => $error], $status);
+        $fail = fn(string $error, int $status): Response => $this->_json(['ok' => false, 'error' => $error], $status);
         $season = $this->_currentSeason();
         $coach = $season ? $this->_currentCoach($season) : null;
         /** @var \App\Model\Entity\SeasonPractice|null $practice */
@@ -582,7 +557,7 @@ class CoachingController extends AppController
             }
 
             // What was read on the board reaches the coach, to correct and build from.
-            return $json([
+            return $this->_json([
                 'ok' => false,
                 // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
                 'error' => __('The workout read from the photograph did not add up, so nothing was filled. What was read is in the shorthand box: compare it with the photograph, correct it, and build again.'),
@@ -594,7 +569,7 @@ class CoachingController extends AppController
             return $fail(__('The writing service did not answer. Try again in a moment.'), 503);
         }
 
-        return $json(['ok' => true] + $draft);
+        return $this->_json(['ok' => true] + $draft);
     }
 
     /**

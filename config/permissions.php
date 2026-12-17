@@ -1,4 +1,7 @@
 <?php
+
+use App\Auth\Staff;
+
 /**
  * CakeDC/Auth RBAC permission rules.
  *
@@ -16,40 +19,39 @@
 
 // ── Shared callables ─────────────────────────────────────────────────────────
 
-// Superuser only — gates destructive delete actions (temporary safeguard until
-// proper cascading + data protections are in place).
-$isSuperuser = fn($user, $role) => $role === 'superuser'
-    || (is_object($user) && !empty($user->is_superuser));
+// Who somebody is, is App\Auth\Staff's to say. Superuser only gates the destructive actions (temporary
+// safeguard until proper cascading + data protections are in place).
+$isSuperuser = fn($user) => Staff::isSuperuser($user);
 
 // A coach for the current season, or a superuser.
-$isCoachOrSuperuser = fn($user, $role) => $isSuperuser($user, $role)
+$isCoachOrSuperuser = fn($user) => $isSuperuser($user)
     || (is_object($user) && $user->is_coach);
 
 // Anyone in a leadership role: a coach or an executive, or a superuser.
-$isLeader = fn($user, $role) => $isSuperuser($user, $role)
-    || (is_object($user) && ($user->is_coach || $user->is_executive));
+$isLeader = fn($user) => Staff::leads($user);
 
 // An elected executive of the club's most recent committee, or a superuser. Club business —
 // registrations, rebates, seasons — is run by the committee, so the admin area is theirs.
 //
-// is_executive is scoped to the current season, the season open for registration,
-// and the latest season anyone was an executive for (see User::_getIsExecutive).
-// That last one is deliberate: without it the committee would lose the admin
-// panel the morning after a season ended, which is precisely when they need it
-// to build the next one. Past committees do not keep access — the moment the new
-// season's executives are entered, the previous ones fall out.
-$isExecutive = fn($user, $role) => $isSuperuser($user, $role)
-    || (is_object($user) && !empty($user->is_executive));
+// For which seasons somebody counts as one is App\Auth\ClubRoles. Between seasons the last committee
+// keeps the admin panel: that is precisely when they need it, to build the next one.
+$isExecutive = fn($user) => Staff::is($user);
 
 // The AI assistant: superusers, coaches and the club's executives, and nobody else. Mirrored by
 // App\Service\Ai\Assistant\Assistant::mayUse() for the header button.
-$mayUseAssistant = fn($user, $role) => $isSuperuser($user, $role)
-    || (is_object($user) && ($user->is_coach || $user->is_executive));
+$mayUseAssistant = $isLeader;
 
 // Request targets the Admin prefix or any of its sub-prefixes (Admin/Club, Admin/Season, …).
 $isAdminPrefix = fn($user, $role, $request) => str_starts_with(
     (string)($request->getAttribute('params')['prefix'] ?? ''), 'Admin'
 );
+
+// What deletes: the actions whose name says so, and three that do not.
+$isDestructive = function ($user, $role, $request): bool {
+    $action = strtolower((string)($request->getAttribute('params')['action'] ?? ''));
+
+    return str_starts_with($action, 'delete') || in_array($action, ['merge', 'prunesignups', 'orphans'], true);
+};
 
 return [
     'CakeDC/Auth.permissions' => [
@@ -62,7 +64,7 @@ return [
             'action'     => [
                 'login', 'logout', 'register', 'validateEmail', 'keepalive', 'confirmEmailChange',
                 'changePassword', 'resetPassword', 'requestResetPassword',
-                'resendTokenValidation', 'requestLoginLink', 'sendLoginLink',
+                'resendTokenValidation', 'requestLoginLink',
                 'singleTokenLogin', 'verify', 'socialLogin', 'socialEmail',
                 'linkSocial', 'webauthn2fa', 'webauthn2faRegister',
                 'webauthn2faRegisterOptions', 'webauthn2faAuthenticate',
@@ -102,7 +104,15 @@ return [
             'prefix'     => false,
             'plugin'     => false,
             'controller' => 'Pages',
-            'action'     => ['display', 'clubRecords', 'coaches', 'contact', 'submitContact'],
+            'action'     => ['display', 'clubRecords', 'coaches', 'submitContact'],
+            'bypassAuth' => true,
+        ],
+        // Stop the newsletters: from a link in an email, whose reader may have no account.
+        [
+            'prefix'     => false,
+            'plugin'     => false,
+            'controller' => 'EmailPreferences',
+            'action'     => ['index'],
             'bypassAuth' => true,
         ],
         [
@@ -197,9 +207,8 @@ return [
             'controller' => 'Meets',
             'action'     => [
                 'index', 'view', 'results',
-                'register', 'requestAccess', 'saveForLater',
+                'register', 'requestAccess',
                 'paymentIntent', 'paymentReturn', 'registerComplete',
-                'alreadyRegistered', 'resendConfirmation',
                 'volunteer', 'volunteerRequestAccess',
                 'participate',
             ],
@@ -215,12 +224,21 @@ return [
             'bypassAuth' => true,
         ],
 
+        // What a browser says the security policy would have refused, sent by itself.
+        [
+            'prefix'     => false,
+            'plugin'     => false,
+            'controller' => 'CspReports',
+            'action'     => ['add'],
+            'bypassAuth' => true,
+        ],
+
         // ── Stripe payment webhooks & return ──────────────────────────────────
         [
             'prefix'     => false,
             'plugin'     => false,
             'controller' => 'Payments',
-            'action'     => ['webhook', 'return'],
+            'action'     => ['webhook'],
             'bypassAuth' => true,
         ],
 
@@ -228,16 +246,53 @@ return [
         // Authenticated users (role = 'user' or higher, any logged-in user)
         // ═════════════════════════════════════════════════════════════════════
 
+        // The assistant (Docs/ai-assistance.md, section 9): superusers, coaches and executives
+        // ($mayUseAssistant). Not under the Admin prefix: coaches use it, and everyone that prefix
+        // admits must use two-factor (App\Auth\Staff). Each tool also checks the rule of the screen
+        // it reads, so a coach sees a coach's share.
+        [
+            'prefix'     => false,
+            'plugin'     => false,
+            'controller' => 'AiAssistant',
+            'action'     => '*',
+            'role'       => '*',
+            'allowed'    => $mayUseAssistant,
+        ],
+
+        // The rich editor's image upload, for whoever has the editor: executives on the site's
+        // pages, coaches on a workout (the description swimmers read). Outside the Admin prefix for
+        // the same reason. The action's own checks still apply (allowed types; an SVG only from a
+        // superuser), and the media library itself stays in the admin area.
+        [
+            'prefix'     => false,
+            'plugin'     => false,
+            'controller' => 'MediaUploads',
+            'action'     => 'add',
+            'role'       => $isLeader,
+            'allowed'    => true,
+        ],
+
         // User profile & account management
         [
             'prefix'     => false,
             'plugin'     => false,
             'controller' => 'Users',
             'action'     => [
-                'profile', 'profileSection', 'updateAccount', 'completeProfile',
+                'profile', 'profileSection', 'updateAccount', 'cancelEmailChange', 'completeProfile',
                 'swimmerSearch', 'updateServiceLink', 'removeServiceLink', 'fetchServiceTimes',
                 'twoFactorSetup', 'resetOneTimePasswordAuthenticator', 'stepUp',
             ],
+            'role'    => '*',
+            'allowed' => true,
+        ],
+
+        // Setting up being paid, for whoever is signed in: it is only ever about themselves, and the
+        // page itself says no to somebody who has never coached.
+        [
+            'prefix'     => false,
+            'plugin'     => false,
+            'controller' => 'PayoutSetup',
+            'action'     => ['index'],
             'role'    => '*',
             'allowed' => true,
         ],
@@ -268,16 +323,6 @@ return [
             'plugin'     => false,
             'controller' => 'Seasons',
             'action'     => ['index', 'view'],
-            'role'    => '*',
-            'allowed' => true,
-        ],
-
-        // Season membership — paying own membership
-        [
-            'prefix'     => false,
-            'plugin'     => false,
-            'controller' => 'SeasonMemberships',
-            'action'     => ['pay'],
             'role'    => '*',
             'allowed' => true,
         ],
@@ -402,9 +447,8 @@ return [
         //    gated on coach-or-admin here, and each time a member could open the stopwatch and
         //    never save a time;
         //  - entering, correcting and deleting times (saveTimeEntries, updateTimeEntry,
-        //    deleteTimeEntry, presentSwimmers): leaders only. Not $isLeader, because that
-        //    reads this season's coaches and PracticeAccess any season's, and a rule here stricter
-        //    than the page is a button that redirects to the home page -- see attendance above.
+        //    deleteTimeEntry, presentSwimmers): leaders only, which the controller says in words; a
+        //    refusal here would be a redirect to the home page -- see attendance above.
         [
             'prefix'     => false,
             'plugin'     => false,
@@ -483,46 +527,60 @@ return [
             'allowed'    => true,
         ],
 
-        // The assistant (Docs/ai-assistance.md, section 9): superusers, coaches and executives
-        // ($mayUseAssistant). Before the admin-area rule below, because coaches are not in the
-        // admin panel. Each tool also checks the rule of the screen it reads, so a coach sees a
-        // coach's share.
+        // Who the executives are decides who can open the admin area: an executive asks, and a superuser
+        // decides (App\Service\ExecutiveChanges). Every screen that changes them asks by itself.
         [
-            'prefix'     => 'Admin',
-            'controller' => 'AiAssistant',
-            'action'     => '*',
-            'role'       => '*',
-            'allowed'    => $mayUseAssistant,
-        ],
-
-        // ═════════════════════════════════════════════════════════════════════
-        // Destructive actions — SUPERUSERS ONLY (temporary safeguard until proper
-        // cascading + data protections exist). Matches any admin `delete` (and the
-        // account `merge`, `pruneSignups` and `orphans`, which permanently delete users
-        // or their data) for any role, and must come BEFORE the admin allow rule
-        // below: a non-superuser is denied here
-        // (first match wins) instead of falling through and being allowed.
-        // ═════════════════════════════════════════════════════════════════════
-        [
-            'prefix'     => $isAdminPrefix,
-            'controller' => '*',
-            'action'     => ['delete', 'merge', 'pruneSignups', 'orphans'],
+            'prefix'     => 'Admin/Club',
+            'plugin'     => false,
+            'controller' => 'ExecutiveRequests',
+            'action'     => ['approve', 'refuse'],
             'role'       => '*',
             'allowed'    => $isSuperuser,
         ],
 
-        // The rich editor's image upload (Admin/Settings::uploadMedia, routed as
-        // /admin/media/upload) for coaches as well: the editor is on the coach's
-        // workout page (the description swimmers read), and a picture pasted or dropped
-        // into it is uploaded here. Only this action: the rest of the media library, and
-        // every other setting, stays with executives below. The action's own
-        // checks still apply (allowed types; an SVG only from a superuser).
+        // The deletes that are the committee's: running a season means taking a coach, a committee
+        // member, a news item or a rebate off again. `deleteExecutive` only asks, as above.
         [
-            'prefix'     => 'Admin',
-            'controller' => 'Settings',
-            'action'     => 'uploadMedia',
-            'role'       => $isCoachOrSuperuser,
+            'prefix'     => 'Admin/Season',
+            'plugin'     => false,
+            'controller' => 'SeasonManager',
+            'action'     => ['deleteCoach', 'deleteCommitteeMember', 'deleteNews', 'deleteExecutive'],
+            'role'       => $isExecutive,
             'allowed'    => true,
+        ],
+        [
+            'prefix'     => 'Admin/Season',
+            'plugin'     => false,
+            'controller' => 'Memberships',
+            'action'     => ['deleteRebate'],
+            'role'       => $isExecutive,
+            'allowed'    => true,
+        ],
+        [
+            'prefix'     => 'Admin/Meet',
+            'plugin'     => false,
+            'controller' => 'Meets',
+            'action'     => ['deleteRelayTeam'],
+            'role'       => $isExecutive,
+            'allowed'    => true,
+        ],
+
+        // ═════════════════════════════════════════════════════════════════════
+        // Destructive actions — SUPERUSERS ONLY (temporary safeguard until proper
+        // cascading + data protections exist). Matches any admin action whose name
+        // starts with `delete` (only the exact name was matched once, and
+        // deletePayment, deleteToken and deleteMedia went by), and the account
+        // `merge`, `pruneSignups` and `orphans`, which permanently delete users or
+        // their data. It must come BEFORE the admin allow rule below: whoever is not
+        // a superuser is denied here (first match wins) instead of falling through
+        // and being allowed. What executives may delete is named above.
+        // ═════════════════════════════════════════════════════════════════════
+        [
+            'prefix'     => $isAdminPrefix,
+            'controller' => '*',
+            'action'     => $isDestructive,
+            'role'       => '*',
+            'allowed'    => $isSuperuser,
         ],
 
         // ═════════════════════════════════════════════════════════════════════

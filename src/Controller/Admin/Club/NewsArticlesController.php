@@ -74,20 +74,13 @@ class NewsArticlesController extends AppController
         $news = $this->ClubNewsArticles->newEmptyEntity();
         if ($this->request->is('post')) {
             $news = $this->ClubNewsArticles->patchEntity($news, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $news->created_by = $user_id;
-            $news->modified_by = $user_id;
-            
+
             if ($this->ClubNewsArticles->save($news)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons = $this->ClubNewsArticles->Seasons->find('list', limit: 200);
         
@@ -106,25 +99,18 @@ class NewsArticlesController extends AppController
         $news = $this->ClubNewsArticles->find('translations')->where(['ClubNewsArticles.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $news = $this->ClubNewsArticles->patchEntity($news, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $news->modified_by = $user_id;
-            
+
             if ($this->ClubNewsArticles->save($news)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons = $this->ClubNewsArticles->Seasons->find('list', limit: 200);
         
         $this->set(compact('news', 'seasons'));
-        
-        
+
     }
 
     /**

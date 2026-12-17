@@ -62,18 +62,28 @@ writes down that you did, marks those practices paid, and puts the expense in th
 Either way the practices are marked paid and the books are updated. The only difference is whether
 this site moved the money.
 
+**If the provider does not answer**, nobody knows yet whether the money went. The payment is kept as
+*pending* and its practices count as paid, so that nobody pays them again. Open it under *Staff
+Payouts* a few minutes later and press **Finish this payment**: if the money went, that is recorded,
+and if it did not, it is sent then. It cannot be sent twice.
+
 ## Setting a coach up for direct payment
 
 Only needed if the club wants to pay coaches straight from the site.
 
-1. On the coach's payment screen, press **Invite … to set this up**.
-2. They get an email from the payment provider — not from the club.
-3. They enter their own banking and tax details with the provider. **The club never sees them**,
-   which is the main reason to do it this way at all.
+1. On the coach's payment screen, press **Invite … to set this up**. The site emails them a link.
+2. The coach opens it, signs in, and presses **Set it up with Stripe**. The site asks for their
+   password once more, because this decides where their money goes.
+3. They enter their own banking and tax details with the provider. **The club never sees them**, and
+   nobody else can enter them in the coach's place.
 4. Until they finish, the club pays them by any other method. Nothing is blocked.
 
-The screen shows what this costs the club before you start. A coach who begins and does not finish
-shows as still needing setup, and **Resume setup** sends them back to where they stopped.
+The screen shows what this costs the club before you start, when the coach was last invited, and
+whether they have started. **Send the invitation again** sends another email. The same link also
+takes a coach who stopped part way back to where they were.
+
+If the site says the email is switched off, turn *Coach payouts — invitation to set them up* on under
+*Admin → Email → Triggers*, or give the coach the address shown.
 
 If the payment provider is not configured for the site, this cannot be set up and the screen says
 so. Cheques and e-Transfers still work.

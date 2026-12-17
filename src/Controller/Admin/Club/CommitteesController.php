@@ -105,20 +105,13 @@ class CommitteesController extends AppController
         $committee = $this->ClubCommittees->newEmptyEntity();
         if ($this->request->is('post')) {
             $committee = $this->ClubCommittees->patchEntity($committee, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $committee->created_by = $user_id;
-            $committee->modified_by = $user_id;
-            
+
             if ($this->ClubCommittees->save($committee)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('committee'));
     }
@@ -136,22 +129,15 @@ class CommitteesController extends AppController
         if ($this->request->is(['patch', 'post', 'put'])) {
             $committee = $this->ClubCommittees->patchEntity($committee, $this->request->getData());
 
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $committee->modified_by = $user_id;
-            
             if ($this->ClubCommittees->save($committee)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('committee'));
-        
-        
+
     }
 
     /**

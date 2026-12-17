@@ -1,4 +1,7 @@
 <?php
+
+use App\Lib\ClockTime;
+
 /**
  * Times session partial — included by times.php.
  * Expects $sess (MeetSession entity with heat_sheet_json + timekeeper_json) in scope.
@@ -10,7 +13,7 @@ $hasHeatSheet = !empty($heatData['events']);
 $timekeepersPerLane = (int)($tkConfig['timekeepers_per_lane'] ?? 3);
 $hasAutoTiming      = !empty($tkConfig['has_automatic_timing']);
 $splitsConfig       = $tkConfig['splits'] ?? [];
-$defaultInterval    = defaultSplitInterval($sess);
+$defaultInterval    = $defaultSplitInterval($sess);
 
 // Collect session events from heat data for the split config form
 $sessionEvents = [];
@@ -34,7 +37,7 @@ if (!empty($heatData['events'])) {
         <div class="row g-3 mb-3">
             <div class="col-sm-4 col-md-3">
                 <label class="form-label fw-semibold"><?= __('Timekeepers per lane') ?></label>
-                <input type="number" name="timekeepers_per_lane" class="form-control"
+                <input aria-label="<?= h(__('Timekeepers per lane')) ?>" type="number" name="timekeepers_per_lane" class="form-control"
                        min="1" max="5" value="<?= $timekeepersPerLane ?>">
             </div>
             <div class="col-sm-4 col-md-3 d-flex align-items-end">
@@ -122,7 +125,7 @@ if (!empty($heatData['events'])) {
         <i class="bi bi-printer me-1"></i><?= __('Print') ?>
     </button>
     <button class="btn btn-sm btn-success no-print"
-            onclick="saveSessionTimes(<?= $meetId ?>, <?= $sess->id ?>)">
+            onclick="saveSessionTimes(this, <?= $meetId ?>, <?= $sess->id ?>)">
         <i class="bi bi-floppy me-1"></i><?= __('Save Times') ?>
     </button>
 </div>
@@ -136,13 +139,13 @@ if (!empty($heatData['events'])) {
         <h5 class="fw-bold">
             <?= hd($sess->name ?? '') ?>
             <?php if ($sess->date): ?>
-            <small class="text-muted fw-normal ms-2"><?= h($sess->date->format('M j, Y')) ?></small>
+            <small class="text-muted fw-normal ms-2"><?= h($sess->date->i18nFormat(IntlDateFormatter::MEDIUM)) ?></small>
             <?php endif; ?>
             — <?= __('Lane {0}', $laneNum) ?>
         </h5>
     </div>
 
-    <div id="times-sheet-<?= $sess->id ?>" class="times-sheet">
+    <div class="times-sheet">
     <?php foreach ($heatData['events'] as $evtData):
         $seId       = $evtData['id'];
         $isRelay    = $evtData['is_relay'];
@@ -202,18 +205,23 @@ if (!empty($heatData['events'])) {
             foreach ($heat['lanes'] as $row) {
                 if ((int)$row['lane'] === (int)$laneNum) { $laneRow = $row; break; }
             }
-            $swimmerId   = $laneRow['swimmer_id'] ?? null;
+            // A relay's time is the team's.
+            $swimmerId   = $isRelay && isset($laneRow['team_id'])
+                ? 'relay-' . (int)$laneRow['team_id']
+                : ($laneRow['swimmer_id'] ?? null);
             $swimmerName = $isRelay
                 ? ($laneRow['team_name'] ?? __('Team'))
                 : trim(($laneRow['first_name'] ?? '') . ' ' . ($laneRow['last_name'] ?? ''));
             $isEmpty = $laneRow === null || ($laneRow['empty'] ?? false);
+            $saved = $savedTimes[$seId . ':' . $swimmerId] ?? null;
+            $savedText = $saved === null ? '' : ($saved['code'] ?? $fmtMsInput($saved['time']));
         ?>
             <tr class="swimmer-row<?= $isEmpty ? ' opacity-50' : '' ?>"
                 <?= $swimmerId ? " data-swimmer-id=\"{$swimmerId}\" data-session-event-id=\"{$seId}\"" : '' ?>>
                 <td class="text-center align-middle">
                     <div class="fw-bold fs-5"><?= $heat['heat_number'] ?></div>
                     <?php if ($heat['start_time']): ?>
-                    <div class="text-muted small"><?= h($heat['start_time']) ?></div>
+                    <div class="text-muted small"><?= h(ClockTime::say($heat['start_time'])) ?></div>
                     <?php endif; ?>
                 </td>
                 <td class="swimmer-name">
@@ -234,7 +242,7 @@ if (!empty($heatData['events'])) {
                         <?= h($laneRow['club_code'] ?? '—') ?>
                         <span class="text-muted ms-1">·</span>
                         <span class="text-muted ms-1 font-monospace">
-                            <?= __('Seed:') ?> <?= $laneRow['seed_time'] ? fmtMsInput($laneRow['seed_time']) : '—' ?>
+                            <?= __('Seed:') ?> <?= $laneRow['seed_time'] ? $fmtMsInput($laneRow['seed_time']) : '—' ?>
                         </span>
                     </div>
                 <?php endif; ?>
@@ -243,24 +251,25 @@ if (!empty($heatData['events'])) {
                 <td>
                     <input type="text" class="t-manual form-control"
                            placeholder="—"
-                           oninput="computeOfficial(this.closest('tr'))">
+                           oninput="timesChanged(this)">
                 </td>
                 <?php endfor; ?>
                 <?php if ($hasAutoTiming): ?>
                 <td>
                     <input type="text" class="t-auto form-control"
                            placeholder="—"
-                           oninput="computeOfficial(this.closest('tr'))">
+                           oninput="timesChanged(this)">
                 </td>
                 <?php endif; ?>
                 <td>
-                    <input type="text" class="t-official form-control bg-light fw-bold text-success"
-                           readonly placeholder="—" data-ms="">
+                    <input type="text" class="t-official form-control bg-light fw-bold <?= isset($saved['code']) ? 'text-danger' : 'text-success' ?>"
+                           readonly placeholder="—"<?= $saved === null ? '' : ' data-saved="' . h($savedText) . '"' ?>
+                           value="<?= h($savedText) ?>">
                 </td>
                 <td class="no-print">
                     <input type="text" class="t-dq form-control text-danger text-uppercase"
-                           placeholder="DQ / NS / DNF"
-                           oninput="computeOfficial(this.closest('tr'))">
+                           placeholder="DQ / NS / DNF" value="<?= h($saved['code'] ?? '') ?>"
+                           oninput="timesChanged(this)">
                 </td>
             </tr>
 
@@ -273,7 +282,10 @@ if (!empty($heatData['events'])) {
                 <td>
                     <input type="text" class="t-split form-control form-control-sm"
                            data-dist="<?= $splitDist ?>"
-                           placeholder="—">
+                           <?php $savedSplit = $t === 1 ? ($saved['splits'][$splitDist] ?? null) : null; ?>
+                           <?= $savedSplit === null ? '' : 'data-saved="' . $fmtMsInput($savedSplit) . '" value="' . $fmtMsInput($savedSplit) . '"' ?>
+                           placeholder="—"
+                           oninput="timesChanged(this)">
                 </td>
                 <?php endfor; ?>
                 <?php if ($hasAutoTiming): ?><td></td><?php endif; ?>

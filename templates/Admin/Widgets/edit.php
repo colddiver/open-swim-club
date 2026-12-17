@@ -8,6 +8,9 @@
  * @var array $tokenRows
  * @var array $tokenLibrary
  */
+
+use App\Service\Cms\Wording;
+
 $csrfToken      = $this->request->getAttribute('csrfToken');
 $monacoBasePath = $this->Url->build('/monaco-editor/min/vs', ['fullBase' => false]);
 ?>
@@ -93,6 +96,13 @@ $monacoBasePath = $this->Url->build('/monaco-editor/min/vs', ['fullBase' => fals
                         <?= __('Select some text in the editor first.') ?>
                     </span>
                 </div>
+                <?= $this->element('ai_code_panel', [
+                    'surface' => \App\Service\Ai\Drafting\CodeSurfaces::WIDGET,
+                    'record'  => $widget->id,
+                    'editor'  => 'widgetEditor',
+                    'help'    => 'front-page-widgets',
+                    'preview' => 'widget',
+                ]) ?>
                 <div class="mb-3">
                     <textarea name="html_content"
                               id="widget-html-editor"
@@ -409,15 +419,18 @@ require(['vs/editor/editor.main'], function () {
 
     // Token autocomplete on {{
     var tokenSuggestions = [
-        <?php foreach ($tokens as $t):
-            $allTrans = $t->get('_translations') ?? [];
-            $enVal    = $allTrans['en']->value ?? $t->value ?? '';
+        <?php
+        $wording = new Wording();
+        $suggestion = fn(string $key, string $detail, string $says): string => json_encode([
+            'label' => '{{' . $key . '}}', 'insertText' => '{{' . $key . '}}', 'detail' => $detail, 'documentation' => $says,
+        ], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE) . ",\n";
+        foreach ($tokens as $t) {
+            echo $suggestion((string)$t->token_key, (string)$t->type, $wording->of($t, 'value'));
+        }
+        foreach ($mediaItems as $m) {
+            echo $suggestion('img.' . $m->name, 'media', (string)$m->file_path);
+        }
         ?>
-        { label: '{{<?= h($t->token_key) ?>}}', insertText: '{{<?= h($t->token_key) ?>}}', detail: '<?= h($t->type) ?>', documentation: '<?= addslashes(h($enVal)) ?>' },
-        <?php endforeach; ?>
-        <?php foreach ($mediaItems as $m): ?>
-        { label: '{{img.<?= h($m->name) ?>}}', insertText: '{{img.<?= h($m->name) ?>}}', detail: 'media', documentation: '<?= addslashes(h($m->file_path)) ?>' },
-        <?php endforeach; ?>
         <?php if (!empty($widget->meet_id)): ?>
         { label: '{{meet.name}}',                  insertText: '{{meet.name}}',                  detail: 'meet' },
         { label: '{{meet.description}}',            insertText: '{{meet.description}}',            detail: 'meet' },

@@ -44,7 +44,7 @@ $spellOut = $spellOut ?? false;
             '/admin/season/memberships/reopen-for-payment/' . $membership->id,
             [
                 'class' => 'btn btn-sm btn-warning mt-2',
-                'escape' => false,
+                'escapeTitle' => false,
                 'confirm' => __('Reopen this registration so the member can pay the balance by '
                     . 'card? Their package and any rebate stay as they are.'),
             ],

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Service\Cms\Wording;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\TableRegistry;
 
@@ -48,6 +49,8 @@ class ContentTokens
     private const WROTE = 'wrote';
     private const UNCHANGED = 'unchanged';
     private const FAILED = 'failed';
+
+    private ?Wording $main = null;
 
     /**
      * The token keys a piece of markup refers to, in order of first appearance.
@@ -156,7 +159,7 @@ class ContentTokens
                 'id'          => $token?->get('id'),
                 'description' => (string)($token?->get('description') ?? ''),
                 'values'      => $token !== null ? $this->valuesOf($token, $locales) : array_fill_keys($locales, ''),
-                'fallback'    => $token !== null ? $this->englishValue($token) : '',
+                'fallback'    => $token !== null ? $this->mainValue($token) : '',
                 'media'       => null,
             ];
         }
@@ -193,7 +196,7 @@ class ContentTokens
                 'id'          => $token->get('id'),
                 'description' => (string)($token->get('description') ?? ''),
                 'values'      => $this->valuesOf($token, $locales),
-                'fallback'    => $this->englishValue($token),
+                'fallback'    => $this->mainValue($token),
                 'media'       => null,
             ];
         }
@@ -408,6 +411,7 @@ class ContentTokens
             return;
         }
 
+        // Translations of a wording that changed, which Change History has.
         TableRegistry::getTableLocator()->get('ContentTranslations')->deleteAll([
             'model'       => 'CmsTokens',
             'foreign_key' => $tokenId,
@@ -439,12 +443,12 @@ class ContentTokens
         return $values;
     }
 
-    /** The English value, which is what every other locale falls back to at render time. */
-    private function englishValue(EntityInterface $token): string
+    /** The club's main language's value, which is what the others fall back to at render time. */
+    private function mainValue(EntityInterface $token): string
     {
-        $translations = $token->get('_translations') ?? [];
+        $this->main ??= new Wording();
 
-        return (string)($translations['en']->value ?? $token->get('value') ?? '');
+        return $this->main->of($token, 'value');
     }
 
     /**

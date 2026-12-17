@@ -57,14 +57,13 @@ class StyleTokens
     private function map(): array
     {
         $map = [];
+        $wording = new Wording();
         foreach ($this->fetchTable('CmsTokens')->find('translations')->all() as $token) {
-            $translations = (array)($token->get('_translations') ?? []);
-            $map[(string)$token->get('token_key')] = (string)($translations['en']->value ?? $token->get('value') ?? '');
+            $map[(string)$token->get('token_key')] = $wording->of($token, 'value');
         }
         foreach ($this->fetchTable('CmsMediaItems')->find('translations')->all() as $item) {
-            $translations = (array)($item->get('_translations') ?? []);
-            $name = $translations['en']->name ?? $item->get('name');
-            if ($name !== null && $name !== '') {
+            $name = $wording->of($item, 'name');
+            if ($name !== '') {
                 $map['img.' . $name] = (string)$item->get('file_path');
             }
         }

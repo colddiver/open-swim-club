@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Service\ServableImage;
 use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
 use Cake\ORM\Behavior\Translate\EavStrategy;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
@@ -88,7 +90,7 @@ class StoreProductPhotosTable extends Table
      * @param string $extension Lower-case, one of self::EXTENSIONS.
      * @param int|null $productId The product, for a product photo.
      * @param int|null $variantId The variant, for a variant photo.
-     * @return \App\Model\Entity\StoreProductPhoto|null Null when the type is refused or nothing was saved.
+     * @return \App\Model\Entity\StoreProductPhoto|null Null when the picture is refused or nothing was saved.
      */
     public function storeFile(string $source, string $extension, ?int $productId, ?int $variantId): ?EntityInterface
     {
@@ -117,6 +119,12 @@ class StoreProductPhotosTable extends Table
 
             return null;
         }
+        // What it is called is not what it is, and a phone writes in it where it was taken.
+        if (!ServableImage::withoutMetadata($absDir . DS . $filename)) {
+            unlink($absDir . DS . $filename);
+
+            return null;
+        }
 
         $photo = $this->newEntity([
             'store_product_id' => $productId,
@@ -131,5 +139,18 @@ class StoreProductPhotosTable extends Table
         }
 
         return $photo;
+    }
+
+    /**
+     * Its file goes with it, whether the photo, its variant or its product was deleted. Only a file
+     * that really is in the photo folder: a stored path can lead out of it.
+     */
+    public function afterDelete(EventInterface $event, EntityInterface $photo): void
+    {
+        $folder = realpath(WWW_ROOT . 'files' . DS . 'store_product_photos');
+        $file = realpath((string)$photo->get('absolute_path'));
+        if ($folder !== false && $file !== false && is_file($file) && str_starts_with($file, $folder . DS)) {
+            unlink($file);
+        }
     }
 }

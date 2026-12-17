@@ -187,11 +187,11 @@ $d2 = $wizardData['step2'] ?? [];
 
     function makeRow(idx) {
         return '<tr class="variant-row">' +
-            '<td><input type="text" name="variants[' + idx + '][size]" class="form-control form-control-sm" placeholder="<?= addslashes(__('e.g. Large')) ?>"></td>' +
+            '<td><input type="text" name="variants[' + idx + '][size]" class="form-control form-control-sm" placeholder="' + <?= json_encode(h(__('e.g. Large'))) ?> + '"></td>' +
             colourCells(idx) +
             '<td><input type="number" name="variants[' + idx + '][price]" class="form-control form-control-sm" min="0" step="0.01" placeholder="' + basePricePlaceholder + '"></td>' +
             '<td><input type="number" name="variants[' + idx + '][quantity]" class="form-control form-control-sm" value="0" min="0"></td>' +
-            '<td><button type="button" class="btn btn-sm btn-outline-danger remove-variant-row" title="<?= addslashes(__('Remove')) ?>"><i class="bi bi-x-lg"></i></button></td>' +
+            '<td><button type="button" class="btn btn-sm btn-outline-danger remove-variant-row" title="' + <?= json_encode(h(__('Remove'))) ?> + '"><i class="bi bi-x-lg"></i></button></td>' +
             '</tr>';
     }
 

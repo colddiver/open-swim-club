@@ -44,7 +44,7 @@ $this->assign('title', $title ?? '');
                 <?= $this->Html->link(
                     h($m['name']) . ($m['birth'] ? ' <span class="text-muted small">' . h($m['birth']->format('Y')) . '</span>' : ''),
                     ['action' => 'swimmer', $meet->id, $m['userId']],
-                    ['class' => 'list-group-item list-group-item-action', 'escape' => false],
+                    ['class' => 'list-group-item list-group-item-action', 'escapeTitle' => false],
                 ) ?>
                 <?php endforeach; ?>
             </div>

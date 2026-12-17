@@ -13,6 +13,8 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property int|null $store_product_variant_id
  * @property string $file_path
  * @property int $display_order
+ * @property-read string $url
+ * @property-read string|null $absolute_path
  * @property string|null $alt_text
  * @property \Cake\I18n\DateTime|null $created
  * @property \Cake\I18n\DateTime|null $modified
@@ -30,9 +32,16 @@ class StoreProductPhoto extends AppEntity
         'display_order'            => true,
         'alt_text'                 => true,
         '_translations'            => true,
-        'store_product'            => true,
-        'store_product_variant'    => true,
     ];
+
+    /**
+     * Where to load the image from, as the photo gallery asks for it (see ContentPhoto). A product's
+     * photo is public, so it is the file itself.
+     */
+    protected function _getUrl(): string
+    {
+        return (string)$this->file_path;
+    }
 
     /** Absolute filesystem path derived from the web file_path. */
     protected function _getAbsolutePath(): ?string

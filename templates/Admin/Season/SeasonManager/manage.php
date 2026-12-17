@@ -10,7 +10,7 @@
  * @var bool $stalledOverflow
  * @var array<int, array<string, mixed>> $guestMatches
  */
-$this->assign('title', __('Season Manager') . ': ' . hd($season->name));
+$this->assign('title', __('{0}: {1}', __('Season Manager'), hd($season->name)));
 $surplusClass = $stats['surplus'] >= 0 ? 'text-success' : 'text-danger';
 $surplusIcon  = $stats['surplus'] >= 0 ? 'bi-graph-up-arrow' : 'bi-graph-down-arrow';
 ?>
@@ -42,8 +42,8 @@ if ($warnings):
         <h2 class="h6 text-uppercase text-muted mb-0">
             <i class="bi bi-exclamation-triangle-fill text-warning me-1" aria-hidden="true"></i>
             <?= $problems
-                ? __('{0} thing(s) to look at, {1} of them a problem', count($warnings), count($problems))
-                : __('{0} thing(s) waiting', count($warnings)) ?>
+                ? __('To look at: {0}, of which problems: {1}', count($warnings), count($problems))
+                : __n('{0} thing waiting', '{0} things waiting', count($warnings), count($warnings)) ?>
         </h2>
     </div>
     <?php foreach ($warnings as $warning):
@@ -116,7 +116,7 @@ if ($warnings):
                         ],
                         [
                             'class' => 'btn btn-sm btn-outline-primary',
-                            'escape' => false,
+                            'escapeTitle' => false,
                             'data' => ['user_ids' => $warning['ids']],
                             // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
                             'confirm' => __('Email them and ask them to check their details? They will be held on their account page at their next sign-in until they have.'),
@@ -197,7 +197,7 @@ if ($guestMatches): ?>
                         <?= $this->Html->link(
                             h(\Cake\I18n\Date::parse($match['date'])->i18nFormat(\IntlDateFormatter::MEDIUM)),
                             '/season-practices/view/' . $match['practice_id'],
-                            ['escape' => false],
+                            ['escapeTitle' => false],
                         ) ?>
                         <?php if ($match['lane'] !== null): ?>
                         <span class="badge text-bg-light border ms-1"><?= __('Lane {0}', $match['lane']) ?></span>
@@ -239,7 +239,7 @@ if ($guestMatches): ?>
                             '/admin/season/season-manager/convert-guest-attendance/' . $season->id,
                             [
                                 'class' => 'btn btn-sm btn-primary',
-                                'escape' => false,
+                                'escapeTitle' => false,
                                 'data' => [
                                     'guest_id' => $match['guest_id'],
                                     'membership_id' => $candidate['membership_id'],
@@ -287,8 +287,8 @@ if ($guestMatches): ?>
                         </div>
                     </div>
                     <div class="text-muted small">
-                        <?= $stats['paidMembers'] ?> <?= __('paid') ?> &middot;
-                        <?= $stats['totalMembers'] - $stats['paidMembers'] ?> <?= __('unpaid') ?>
+                        <?= __('{0} paid', $stats['paidMembers']) ?> &middot;
+                        <?= __('{0} unpaid', $stats['totalMembers'] - $stats['paidMembers']) ?>
                     </div>
                 </div>
             </div>
@@ -310,7 +310,12 @@ if ($guestMatches): ?>
                     <?php if ($stats['futurePracticesNoCoach'] > 0): ?>
                     <div class="text-warning small">
                         <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                        <?= $stats['futurePracticesNoCoach'] ?> <?= __('future practice(s) with no coach') ?>
+                        <?= __n(
+                            '{0} future practice with no coach',
+                            '{0} future practices with no coach',
+                            $stats['futurePracticesNoCoach'],
+                            $stats['futurePracticesNoCoach'],
+                        ) ?>
                     </div>
                     <?php else: ?>
                     <div class="text-success small"><i class="bi bi-check-circle me-1"></i><?= __('All future practices have coaches') ?></div>
@@ -329,14 +334,14 @@ if ($guestMatches): ?>
                         <i class="bi bi-cash-stack fs-3 <?= $surplusClass ?> me-3"></i>
                         <div>
                             <div class="fs-2 fw-bold <?= $surplusClass ?>">
-                                <?= ($stats['surplus'] >= 0 ? '+' : '') . '$' . number_format(abs($stats['surplus']), 0) ?>
+                                <?= ($stats['surplus'] > 0 ? '+' : '') . $this->Number->currency($stats['surplus'], null, ['places' => 0]) ?>
                             </div>
                             <div class="text-muted small"><?= __('Surplus / Deficit') ?></div>
                         </div>
                     </div>
                     <div class="text-muted small">
-                        $<?= number_format($stats['revenueTotal'], 0) ?> <?= __('revenue') ?> &middot;
-                        $<?= number_format($stats['expenseTotal'], 0) ?> <?= __('expenses') ?>
+                        <?= __('{0} revenue', $this->Number->currency($stats['revenueTotal'], null, ['places' => 0])) ?> &middot;
+                        <?= __('{0} expenses', $this->Number->currency($stats['expenseTotal'], null, ['places' => 0])) ?>
                     </div>
                 </div>
             </div>

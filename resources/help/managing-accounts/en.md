@@ -8,7 +8,13 @@
 
 A username, an email address, and whether the account is **active** — which is the only thing that
 decides whether somebody can sign in. Deactivating is how a departed member is retired: they keep
-their history, their registrations and their times, and simply cannot log in.
+their history, their registrations and their times, and simply cannot log in. If they are signed in
+at that moment, they are signed out on the next page they open, and no link we email lets them back
+in. Only switching **Can sign in** on again does.
+
+What somebody may do follows the club's records at once, too. Take a person off the committee or the
+coaching staff, or take away *Superuser*, and it counts from the next page they open. Setting a new
+password for somebody signs them out everywhere.
 
 Deleting is different, and rarely right. A member is attached to registrations, payments, attendance
 and results; the record of a season they swam should not disappear because they left the club.
@@ -63,13 +69,15 @@ Everything else is worked out from what the person *is in the club right now*:
   them.
 
 So the way to give the new treasurer access is to record them as an executive for the season — not
-to find a permissions screen. And it means access follows the club's actual arrangements without
-anybody remembering to revoke anything.
+to find a permissions screen. (An executive who does that is asking: a superuser
+approves it, because it opens everything.) And it means access follows the club's actual arrangements
+without anybody remembering to revoke anything.
 
-The executive check deliberately also covers the most recent season anyone was an executive for.
-Without that, an executive would lose the admin panel the morning after a season ended — which is
-exactly when they need it to build the next one. The moment the new season's executives are
-recorded, the previous ones fall out.
+"This season" is the one running, and the next one from the day it opens for registration. A coach's
+access ends with the season. Between two seasons the last executives keep theirs. Without that, an
+executive would lose the admin panel the morning after a season ended — which is exactly when they
+need it to build the next one. The moment the new season's executives are recorded, the previous ones
+fall out.
 
 **There is a page that sets all of this out:** *Admin → User Management → Roles and Permissions*. It
 lists every role, what each one allows, where it comes from, and — for the three that are not set on

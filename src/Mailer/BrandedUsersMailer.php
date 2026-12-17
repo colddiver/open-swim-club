@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Mailer;
 
+use App\Model\Entity\User;
+use App\Service\Cms\Wording;
 use App\Service\Email\EmailHtml;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\TableRegistry;
@@ -91,6 +93,24 @@ class BrandedUsersMailer extends AppMailer
             $url,
             __('Confirm your account for {0}', '{{site.name}}'),
             $this->_validationContent()
+        );
+    }
+
+    /**
+     * The link to the page where an address's newsletters are stopped, or started again.
+     */
+    public function emailPreferences(string $email, string $url, string $locale): void
+    {
+        // phpcs:disable Generic.Files.LineLength.TooLong -- translatable sentences, not to be split
+        $lead = __('Somebody, probably you, asked to choose which emails {0} sends to this address. Open the page below to stop its newsletters and announcements, or to get them again.', '{{site.name}}');
+        $note = __('If you did not ask for this, you can ignore this message — nothing changes until you choose.');
+        // phpcs:enable Generic.Files.LineLength.TooLong
+        $this->_deliverBranded(
+            new User(['email' => $email, 'preferred_language' => $locale], ['guard' => false]),
+            'email_preferences',
+            $url,
+            __('Which emails you get from {0}', '{{site.name}}'),
+            '<p>' . $lead . '</p><p>' . $note . '</p>' . $this->_button(__('Choose')),
         );
     }
 
@@ -205,7 +225,7 @@ class BrandedUsersMailer extends AppMailer
         // inbox from the club's server (December 2026). Nothing a visitor typed goes out to an
         // address that has not been confirmed.
         $firstName = trim((string)($user['first_name'] ?? ''));
-        $locale    = (string)($user['preferred_language'] ?? 'en') ?: 'en';
+        $locale    = (string)($user['preferred_language'] ?? '') ?: Wording::mainLanguage();
         $extra     = ['action.url' => $url, 'user.first_name' => $firstName];
 
         $subjectRaw = $fallbackSubject;
@@ -223,9 +243,10 @@ class BrandedUsersMailer extends AppMailer
 
         // Resolve caller + site/colour tokens in the copy, then wrap in the site
         // shell (which resolves the shell's own site/colour tokens).
-        $subject = $this->_resolveEmailTokens($subjectRaw, $extra);
+        $subject = $this->_resolveEmailTokens($subjectRaw, $extra, false, $locale);
         $body    = $this->_wrapInSystemNotification(
-            $this->_resolveEmailTokens(EmailHtml::imageTokensToTags($content), $extra),
+            $this->_resolveEmailTokens(EmailHtml::imageTokensToTags($content), $extra, true, $locale),
+            $locale,
         );
 
         $from = $this->_fromAddress();

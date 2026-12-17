@@ -53,11 +53,11 @@ class ApiTokensController extends FeedbackAppController
      */
     public function index(): void
     {
-        $tokens = $this->fetchTable('Feedback.FeedbackApiTokens')
-            ->find()
+        $query = $this->fetchTable('Feedback.FeedbackApiTokens')->find();
+        $tokens = $query
             // Live ones first, then the withdrawn, each newest first. A revoked token is kept
             // rather than deleted because the trail on a report names it.
-            ->orderByAsc('revoked_at IS NOT NULL')
+            ->orderByAsc($query->expr()->isNotNull('revoked_at'))
             ->orderByDesc('id')
             ->all()
             ->toList();

@@ -1,4 +1,7 @@
 <?php
+
+use App\Lib\SwimTime;
+
 /**
  * Heat Sheet — session-aware, normalized array data, JSON storage.
  *
@@ -19,9 +22,7 @@
 $this->assign('title', $title ?? '');
 
 /** A seed time, stored in centiseconds like every time in the application. */
-function fmtMs(?int $cs): string {
-    return \App\Lib\SwimTime::format($cs) ?? 'NT';
-}
+$fmtMs = static fn(?int $cs): string => SwimTime::format($cs) ?? 'NT';
 ?>
 
 <?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'heat_sheet']) ?>
@@ -66,33 +67,33 @@ function fmtMs(?int $cs): string {
         <?= $this->Form->create(null, ['url' => '/admin/meet/meets/heat-sheet/' . $meet->id, 'method' => 'post']) ?>
         <div class="row g-3">
             <div class="col-sm-6 col-md-4">
-                <label class="form-label fw-semibold"><?= __('Optimization') ?></label>
-                <select name="optimization" class="form-select">
+                <label class="form-label fw-semibold" for="optimization"><?= __('Optimization') ?></label>
+                <select id="optimization" name="optimization" class="form-select">
                     <option value="time"      <?= $config['optimization'] === 'time'      ? 'selected' : '' ?>><?= __('By Time (seed all together)') ?></option>
                     <option value="age_group" <?= $config['optimization'] === 'age_group' ? 'selected' : '' ?>><?= __('By Age Group, then Time') ?></option>
                 </select>
                 <div class="form-text"><?= __('Lane count is determined per session.') ?></div>
             </div>
             <div class="col-sm-6 col-md-2">
-                <label class="form-label fw-semibold"><?= __('Break between heats') ?></label>
+                <label class="form-label fw-semibold" for="break_between_heats"><?= __('Break between heats') ?></label>
                 <div class="input-group">
-                    <input type="number" name="break_between_heats" class="form-control" min="0" max="600"
+                    <input id="break_between_heats" type="number" name="break_between_heats" class="form-control" min="0" max="600"
                            value="<?= h($config['break_between_heats']) ?>">
                     <span class="input-group-text">s</span>
                 </div>
             </div>
             <div class="col-sm-6 col-md-2">
-                <label class="form-label fw-semibold"><?= __('Break between events') ?></label>
+                <label class="form-label fw-semibold" for="break_between_events"><?= __('Break between events') ?></label>
                 <div class="input-group">
-                    <input type="number" name="break_between_events" class="form-control" min="0" max="1800"
+                    <input id="break_between_events" type="number" name="break_between_events" class="form-control" min="0" max="1800"
                            value="<?= h($config['break_between_events']) ?>">
                     <span class="input-group-text">s</span>
                 </div>
             </div>
             <div class="col-sm-6 col-md-2">
-                <label class="form-label fw-semibold"><?= __('NT buffer') ?></label>
+                <label class="form-label fw-semibold" for="nt_buffer_percent"><?= __('NT buffer') ?></label>
                 <div class="input-group">
-                    <input type="number" name="nt_buffer_percent" class="form-control" min="0" max="200"
+                    <input id="nt_buffer_percent" type="number" name="nt_buffer_percent" class="form-control" min="0" max="200"
                            value="<?= h($config['nt_buffer_percent']) ?>">
                     <span class="input-group-text">%</span>
                 </div>
@@ -152,7 +153,7 @@ function fmtMs(?int $cs): string {
             <?= $this->Html->link(
                 '<i class="bi bi-file-earmark-pdf me-1"></i>' . __('Download PDF'),
                 '/admin/meet/meets/heat-sheet-pdf/' . $meet->id,
-                ['class' => 'btn btn-outline-danger', 'escape' => false]
+                ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]
             ) ?>
             <?php endif; ?>
         </div>
@@ -183,7 +184,7 @@ function fmtMs(?int $cs): string {
             <?= h($sd['session_name']) ?>
             <?php if ($sd['session_date']): ?>
             <span class="text-muted small ms-1">
-                <?= h((new \Cake\I18n\DateTime($sd['session_date']))->i18nFormat('MMM d')) ?>
+                <?= h((new \Cake\I18n\Date($sd['session_date']))->i18nFormat(IntlDateFormatter::MEDIUM)) ?>
             </span>
             <?php endif; ?>
             <span class="badge text-bg-secondary ms-1">

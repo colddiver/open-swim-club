@@ -6,6 +6,7 @@ namespace App\Controller\Admin\Email;
 use App\Controller\AppController;
 use App\Service\Email\EmailEventRegistry;
 use App\Service\Email\RecipientResolver;
+use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
 
 /**
@@ -116,7 +117,10 @@ class TriggersController extends AppController
 
         $active   = $this->request->getData('active') === '1';
         $triggers = $this->fetchTable('EmailTriggers');
-        $changed  = $triggers->updateAll(['is_active' => $active], ['is_active !=' => $active]);
+        $others   = $triggers->find()->where(['is_active !=' => $active])->all()
+            ->each(fn(EntityInterface $trigger) => $trigger->set('is_active', $active));
+        $triggers->saveManyOrFail($others);
+        $changed = $others->count();
 
         if ($changed > 0) {
             $this->Flash->success($active
@@ -287,13 +291,21 @@ class TriggersController extends AppController
             'trim',
             preg_split('/[,;\s]+/', (string)($data['recipient_emails_raw'] ?? '')) ?: []
         )));
+        $wrong = array_filter($emails, fn(string $email): bool => !filter_var($email, FILTER_VALIDATE_EMAIL));
         $data['recipient_emails'] = empty($emails) ? null : json_encode($emails);
         unset($data['recipient_emails_raw']);
 
         $cond = trim((string)($data['conditions'] ?? ''));
         $data['conditions'] = $cond === '' ? null : $cond;
 
-        return $this->fetchTable('EmailTriggers')->patchEntity($trigger, $data);
+        $trigger = $this->fetchTable('EmailTriggers')->patchEntity($trigger, $data);
+        if ($wrong !== []) {
+            $trigger->setError('recipient_emails', [
+                'email' => __('Not an email address: {0}', implode(', ', $wrong)),
+            ]);
+        }
+
+        return $trigger;
     }
 
     private function _setFormVars(\Cake\Datasource\EntityInterface $trigger): void
@@ -336,6 +348,7 @@ class TriggersController extends AppController
         $rolePreviews = (new RecipientResolver())->preview([
             EmailEventRegistry::ROLE_EXECUTIVES,
             EmailEventRegistry::ROLE_COACHES,
+            EmailEventRegistry::ROLE_SUPERUSERS,
         ]);
 
         $selectedRoles = $trigger->isNew() ? [] : (array)$trigger->recipient_roles_list;

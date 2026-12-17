@@ -29,7 +29,7 @@ class ClubExecutive extends AppEntity
         'modified'          => false,
         'modified_by'       => false,
         'club_executive_role' => true,
-        'user'              => true,
+        'user'              => false,
         'season'            => true,
     ];
 }

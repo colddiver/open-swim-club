@@ -9,6 +9,9 @@
  * @var int $paidCount
  * @var float $orderTotal
  */
+
+use App\Lib\LocalDate;
+
 $linkedName = $storeGroupOrder->season?->name
     ?? $storeGroupOrder->meet?->name
     ?? null;
@@ -26,11 +29,11 @@ $isPastDeadline = $storeGroupOrder->deadline && $storeGroupOrder->deadline->getT
 $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems * 100) : 0;
 ?>
 <div class="mb-3 d-flex justify-content-between align-items-center">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/group-orders', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/group-orders', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-megaphone"></i> ' . __('Create jumbotron'), '/admin/store/group-orders/jumbotron/' . $storeGroupOrder->id, ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/group-orders/edit/' . $storeGroupOrder->id, ['class' => 'btn btn-warning btn-sm', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/group-orders/delete/' . $storeGroupOrder->id, ['class' => 'btn btn-danger btn-sm', 'escape' => false, 'confirm' => __('Delete this group order?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-megaphone"></i> ' . __('Create jumbotron'), '/admin/store/group-orders/jumbotron/' . $storeGroupOrder->id, ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/group-orders/edit/' . $storeGroupOrder->id, ['class' => 'btn btn-warning btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/group-orders/delete/' . $storeGroupOrder->id, ['class' => 'btn btn-danger btn-sm', 'escapeTitle' => false, 'confirm' => __('Delete this group order?')]) ?>
     </div>
 </div>
 
@@ -55,17 +58,17 @@ $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems *
                     <dd class="col-sm-7">
                         <?php if ($storeGroupOrder->season): ?>
                             <span class="badge text-bg-info me-1"><?= __('Season') ?></span>
-                            <?= $this->Html->link(hd($storeGroupOrder->season->name), '/admin/season/seasons/view/' . $storeGroupOrder->season->id, ['escape' => false]) ?>
+                            <?= $this->Html->link(hd($storeGroupOrder->season->name), '/admin/season/seasons/view/' . $storeGroupOrder->season->id, ['escapeTitle' => false]) ?>
                         <?php elseif ($storeGroupOrder->meet): ?>
                             <span class="badge text-bg-info me-1"><?= __('Meet') ?></span>
-                            <?= $this->Html->link(hd($storeGroupOrder->meet->name), '/admin/meet/meets/view/' . $storeGroupOrder->meet->id, ['escape' => false]) ?>
+                            <?= $this->Html->link(hd($storeGroupOrder->meet->name), '/admin/meet/meets/view/' . $storeGroupOrder->meet->id, ['escapeTitle' => false]) ?>
                         <?php else: ?>
                             <span class="text-muted"><?= __('Standalone (not linked)') ?></span>
                         <?php endif; ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('Deadline') ?></dt>
                     <dd class="col-sm-7">
-                        <?= h($storeGroupOrder->deadline?->format('Y-m-d H:i') ?? '—') ?>
+                        <?= h(LocalDate::moment($storeGroupOrder->deadline) ?: '—') ?>
                         <?php if ($storeGroupOrder->deadline): ?>
                             <?php if ($isPastDeadline): ?>
                                 <span class="badge text-bg-secondary ms-1"><?= __('closed') ?></span>
@@ -75,7 +78,7 @@ $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems *
                         <?php endif; ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('Created') ?></dt>
-                    <dd class="col-sm-7"><?= h($storeGroupOrder->created?->format('Y-m-d') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::day($storeGroupOrder->created) ?: '—') ?></dd>
                 </dl>
             </div>
         </div>
@@ -90,7 +93,7 @@ $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems *
                     '<i class="bi bi-truck me-1"></i>' . __('Order from supplier'),
                     '/admin/store/purchase-orders/add?group_order=' . $storeGroupOrder->id,
                     [
-                        'escape' => false,
+                        'escapeTitle' => false,
                         'class'  => 'btn btn-sm ms-auto ' . ($isPastDeadline ? 'btn-primary' : 'btn-outline-primary'),
                         'title'  => $isPastDeadline
                             ? __('Raise a restock from these quantities')
@@ -176,7 +179,7 @@ $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems *
                         <?= $this->Html->link(
                             hd($po->supplier ?: ($po->reference ?: __('Restock'))),
                             '/admin/store/purchase-orders/view/' . $po->id,
-                            ['escape' => false]
+                            ['escapeTitle' => false]
                         ) ?>
                         <span class="badge <?= $po->received_on ? 'text-bg-success' : 'text-bg-secondary' ?>">
                             <?= $po->received_on
@@ -203,21 +206,21 @@ $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems *
         <?= $this->Form->postLink(
             '<i class="bi bi-envelope me-1"></i>' . __('Notify members for pickup'),
             '/admin/store/group-orders/notify-pickup/' . $storeGroupOrder->id,
-            ['escape' => false, 'class' => 'btn btn-sm btn-outline-primary',
+            ['escapeTitle' => false, 'class' => 'btn btn-sm btn-outline-primary',
              'confirm' => __('Email every member with an item not yet picked up?')]
         ) ?>
         <?php if ($receivedCount < $totalUserItems): ?>
         <?= $this->Form->postLink(
             '<i class="bi bi-check2-all me-1"></i>' . __('Mark all picked up'),
             '/admin/store/group-orders/mark-all-received/' . $storeGroupOrder->id,
-            ['escape' => false, 'class' => 'btn btn-sm btn-outline-success',
+            ['escapeTitle' => false, 'class' => 'btn btn-sm btn-outline-success',
              'confirm' => __('Mark all remaining items as picked up?')]
         ) ?>
         <?php endif; ?>
         <?= $this->Html->link(
             '<i class="bi bi-printer me-1"></i>' . __('Print checklist'),
             '/admin/store/group-orders/pickup-checklist/' . $storeGroupOrder->id,
-            ['escape' => false, 'class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank']
+            ['escapeTitle' => false, 'class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank']
         ) ?>
     </div>
     <?php endif; ?>
@@ -292,10 +295,10 @@ $pickupPct = $totalUserItems > 0 ? (int)round($receivedCount / $totalUserItems *
                                 ? '<i class="bi bi-check-circle-fill text-success fs-5"></i>'
                                 : '<i class="bi bi-circle text-secondary fs-5"></i>',
                             '/admin/store/group-orders/toggle-received/' . $storeGroupOrder->id . '/' . $ui->id,
-                            ['escape' => false, 'class' => 'btn btn-link p-0 border-0', 'title' => $ui->is_received ? __('Mark as not picked up') : __('Mark as picked up')]
+                            ['escapeTitle' => false, 'class' => 'btn btn-link p-0 border-0', 'title' => $ui->is_received ? __('Mark as not picked up') : __('Mark as picked up')]
                         ) ?>
                         <?php if ($ui->is_received && $ui->received_at): ?>
-                            <small class="text-muted d-block"><?= h($ui->received_at->format('Y-m-d')) ?></small>
+                            <small class="text-muted d-block"><?= h(LocalDate::day($ui->received_at)) ?></small>
                         <?php endif; ?>
                     </td>
                 </tr>

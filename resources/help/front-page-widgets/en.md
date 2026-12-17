@@ -67,4 +67,25 @@ edited in HTML, and its markup is yours. The visual editor still opens it, as it
 saving there takes it back — rebuilding the markup and replacing the hand edits. Both screens say
 which state a widget is in before you press anything.
 
+<!-- requires: ai:drafting -->
+## Asking for a change in words
+
+If your club has connected a model for writing (see [AI assistance](/help/ai-assistance)), the HTML
+editor has an **Edit with AI** box, so you can change the markup without reading it. Say what you
+want — *add a button that says "Join us" and goes to /seasons*, *put the photo beside the text* —
+and press **Show me the change**.
+
+You get a sentence on what is different, a preview in each language, and, if you want it, the exact
+difference in the code. Nothing has changed yet. **Use this change** puts it in the editor, where
+Ctrl+Z takes it out again; **Save** is still what publishes it. New wording is written in every
+language the club uses and stored as tokens of the widget when you use the change, so read both.
+
+- Give what it cannot know: the date, the amount, the full address of a page or a video. It is told
+  not to invent them, and a change that links to another site you did not name is refused.
+- It adds no scripts or forms, for anybody.
+- Ask for one thing at a time. What you did not ask about stays exactly as it was.
+
+The same box is in the widget template, theme block, site style and email template editors.
+<!-- /requires -->
+
 See also *Tokens and the media library* and *Pages and the menu*.

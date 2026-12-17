@@ -27,10 +27,10 @@
     {%~ endfor %}
 {% endif %}
  */
-$this->assign('title', __('Edit {{ singularHumanName }}') . ': ' . hd(${{ singularVar }}->{{ displayField }} ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit {{ singularHumanName }}'), hd(${{ singularVar }}->{{ displayField }} ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/{{ urlSlug }}/view/' . ${{ singularVar }}->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/{{ urlSlug }}/view/' . ${{ singularVar }}->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create(${{ singularVar }}, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

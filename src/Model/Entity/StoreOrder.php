@@ -40,7 +40,7 @@ class StoreOrder extends AppEntity
         'modified'               => false,
         'modified_by'            => false,
         'season'                 => true,
-        'user'                   => true,
+        'user'                   => false,
         'store_order_status'     => true,
         'store_order_items'      => true,
         'meet_swimmer_registration' => true,

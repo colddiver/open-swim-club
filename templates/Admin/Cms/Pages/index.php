@@ -3,10 +3,13 @@
  * @var \App\View\AppView $this
  * @var \Cake\ORM\ResultSet $cmsPages
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Pages'));
 ?>
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Page'), '/admin/cms/pages/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Page'), '/admin/cms/pages/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 
 <div class="card">
@@ -26,7 +29,7 @@ $this->assign('title', __('Pages'));
             <?php foreach ($cmsPages as $page): ?>
             <tr>
                 <td>
-                    <?= $this->Html->link(h($page->title ?: __('(untitled)')), '/admin/cms/pages/view/' . $page->id, ['escape' => false]) ?>
+                    <?= $this->Html->link(h($page->title ?: __('(untitled)')), '/admin/cms/pages/view/' . $page->id, ['escapeTitle' => false]) ?>
                 </td>
                 <td>
                     <code><?= h($page->slug) ?></code>
@@ -49,27 +52,27 @@ $this->assign('title', __('Pages'));
                     <?php endif; ?>
                 </td>
                 <td class="text-muted small">
-                    <?= $page->published_at ? h($page->published_at->i18nFormat('MMM d, y')) : '—' ?>
+                    <?= $page->published_at ? h(LocalDate::parts($page->published_at, 'yMMMd')) : '—' ?>
                 </td>
                 <td class="text-muted small">
-                    <?= $page->modified ? h($page->modified->i18nFormat('MMM d, y')) : '—' ?>
+                    <?= $page->modified ? h(LocalDate::parts($page->modified, 'yMMMd')) : '—' ?>
                 </td>
                 <td class="text-end text-nowrap">
                     <?php // A fixed page is served at its own route, not under /content. ?>
                     <?= $this->Html->link(
                         '<i class="bi bi-eye"></i>',
                         (in_array($page->slug, \App\Controller\PagesController::CMS_BACKED, true) ? '/' : '/content/') . $page->slug,
-                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'target' => '_blank'],
+                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'target' => '_blank'],
                     ) ?>
-                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/cms/pages/edit/' . $page->id, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false]) ?>
+                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/cms/pages/edit/' . $page->id, ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false]) ?>
                     <?= $this->Form->postLink(
                         $page->status === 'published' ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-send"></i>',
                         '/admin/cms/pages/toggle-status/' . $page->id,
-                        ['class' => 'btn btn-sm ' . ($page->status === 'published' ? 'btn-outline-warning' : 'btn-outline-success'), 'escape' => false,
+                        ['class' => 'btn btn-sm ' . ($page->status === 'published' ? 'btn-outline-warning' : 'btn-outline-success'), 'escapeTitle' => false,
                          'title' => $page->status === 'published' ? __('Set to draft') : __('Publish')]
                     ) ?>
                     <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/cms/pages/delete/' . $page->id, [
-                        'class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                        'class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                         'confirm' => __('Delete "{0}"?', $page->title ?: $page->slug),
                     ]) ?>
                 </td>

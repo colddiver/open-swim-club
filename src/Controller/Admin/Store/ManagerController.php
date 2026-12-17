@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Store;
 
 use App\Controller\AppController;
+use App\Service\Email\StoreNotices;
+use App\Service\SeasonFinanceService;
+use App\Service\StoreCostingService;
 use App\Service\StoreStockService;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
@@ -297,11 +300,9 @@ class ManagerController extends AppController
             $season = $seasons->find()->where(['Seasons.id' => (int)$chosen])->first();
         }
 
-        $from = $season?->start_date?->format('Y-m-d');
-        $to   = $season?->end_date?->format('Y-m-d');
-
-        $costing = new \App\Service\StoreCostingService();
-        $totals  = $costing->periodTotals($from, $to);
+        $costing = new StoreCostingService();
+        $seasonId = $season?->get('id');
+        $totals = $costing->totals($seasonId);
         $landed  = $costing->latestLandedCostByVariant();
 
         // Every sellable variant against what its stock last cost. A variant the
@@ -318,7 +319,7 @@ class ManagerController extends AppController
             if ($product === null || !empty($product->is_discontinued)) {
                 continue;
             }
-            $price = (float)($variant->price ?? $product->base_price ?? 0);
+            $price = (float)$variant->get('effective_price');
             $cost  = $landed[$variant->id]['landed_unit'] ?? null;
 
             $products[] = [
@@ -333,8 +334,8 @@ class ManagerController extends AppController
 
         // The lines behind the totals, so the report can list them the way the
         // season and meet screens list theirs.
-        $expenseRows = $this->_storeLedgerRows('ClubExpenses', $from, $to);
-        $revenueRows = $this->_storeLedgerRows('ClubRevenues', $from, $to);
+        $expenseRows = $this->_storeLedgerRows('ClubExpenses', $seasonId);
+        $revenueRows = $this->_storeLedgerRows('ClubRevenues', $seasonId);
 
         $restocks = $this->fetchTable('StorePurchaseOrders')->find()
             ->orderBy(['StorePurchaseOrders.ordered_on' => 'DESC'])
@@ -356,20 +357,18 @@ class ManagerController extends AppController
      *
      * @return \Cake\Datasource\ResultSetInterface
      */
-    private function _storeLedgerRows(string $table, ?string $from, ?string $to): iterable
+    private function _storeLedgerRows(string $table, ?int $seasonId): iterable
     {
         $rows = $this->fetchTable($table);
         $type = $table === 'ClubExpenses' ? 'ClubExpenseTypes' : 'ClubRevenueTypes';
 
-        $query = $rows->find('forOwner', model: 'Store')
+        // A restock's expense names its order, so it is the model that says whose the row is.
+        $query = $rows->find()
+            ->where([$table . '.model' => 'Store'])
             ->contain([$type])
             ->orderBy([$table . '.date' => 'DESC']);
 
-        if ($from !== null && $to !== null) {
-            $query->where([$table . '.date >=' => $from, $table . '.date <=' => $to]);
-        }
-
-        return $query->all();
+        return ($seasonId === null ? $query : (new SeasonFinanceService())->filedIn($query, $seasonId))->all();
     }
 
     public function toggleDiscontinued(int $id): \Cake\Http\Response
@@ -385,9 +384,8 @@ class ManagerController extends AppController
             // restoring from discontinued makes the product active again.
             $product->is_active = !$product->is_discontinued;
             $productsTable->saveOrFail($product, ['validate' => false]);
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['ok' => true, 'is_discontinued' => $product->is_discontinued]));
+
+            return $this->_json(['ok' => true, 'is_discontinued' => $product->is_discontinued]);
         } catch (\Throwable $e) {
             // Always log: the response body is a bare {ok:false}, so without this
             // a failure here leaves no trace anywhere to diagnose from.
@@ -433,57 +431,18 @@ class ManagerController extends AppController
             return $this->_jsonError('Item has already been fulfilled and cannot be cancelled');
         }
 
-        $notes  = trim($this->request->getData('notes') ?? '');
-        $status = $item->is_paid ? 'refunded' : 'cancelled';
-
-        // Issue Stripe refund before persisting anything
-        if ($item->is_paid && $item->meet_swimmer_registration_id) {
-            $amount = $this->_variantRefundAmount($item->store_product_variant, (int)$item->quantity);
-            if ($amount > 0) {
-                // Booked against the group order, which is what the original
-                // charge's payment_item named.
-                $refundId = $this->_issueStripeRefundForRegistration(
-                    $item->meet_swimmer_registration_id,
-                    $amount,
-                    [[
-                        'model'       => 'StoreGroupOrders',
-                        'foreign_key' => (string)$item->store_group_order_id,
-                        'amount'      => $amount,
-                    ]],
-                    __('your group order'),
-                    $this->_refundMethodChoice(),
-                );
-                if ($refundId === null) {
-                    return $this->_jsonError('Stripe refund could not be issued. Check logs. Item not cancelled.');
-                }
-            }
-        }
-
-        $item->status            = $status;
-        $item->status_changed_at = new \DateTime();
-        $item->status_notes      = $notes ?: null;
-        if (!$itemsTable->save($item)) {
-            // A Stripe refund may already have been issued above, so a silent
-            // failure here would leave the buyer refunded with the item still
-            // active. Log loudly and tell the operator rather than reporting ok.
-            Log::error(sprintf(
-                '[Store] cancelGroupItem could not save item %d (order %s) after a %s: %s',
-                $itemId,
-                $orderId,
-                $status,
-                json_encode($item->getErrors())
-            ));
-
-            return $this->_jsonError(
-                __('The item could not be updated. If a refund was issued it may need reconciling — check the logs.'),
-                500
-            );
+        $notes = trim($this->request->getData('notes') ?? '');
+        $result = $this->_cancelGroupItem($item, $notes, __('your group order'));
+        $status = $result['status'];
+        if ($status === null) {
+            return $this->_json([
+                'ok' => false, 'error' => $result['error'], 'needs_method' => $result['needsMethod'],
+            ], 400);
         }
 
         $this->_sendGroupItemNotification($status, $item, $notes);
 
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['ok' => true, 'status' => $status]));
+        return $this->_json(['ok' => true, 'status' => $status]);
     }
 
     /**
@@ -516,30 +475,15 @@ class ManagerController extends AppController
             return $this->_jsonError('Item has already been handed over');
         }
 
-        $item->is_received = true;
-        $item->received_at = new \DateTime();
-        if (!$itemsTable->save($item)) {
-            Log::error(sprintf(
-                '[Store] fulfillGroupItem could not save item %d (order %s): %s',
-                $itemId,
-                $orderId,
-                json_encode($item->getErrors())
-            ));
-
+        // The member has their item now, so it comes off the shelf rather than staying reserved.
+        $stock = new StoreStockService();
+        if (!$stock->handOverGroupItem($item, $this->request->getAttribute('identity')?->id)) {
             return $this->_jsonError(__('The item could not be marked as fulfilled.'), 500);
         }
 
-        // The member has their item now, so it comes off the shelf rather than
-        // staying reserved for them.
-        (new \App\Service\StoreStockService())->recordSale(
-            [(int)$item->store_product_variant_id => (int)$item->quantity],
-            $this->request->getAttribute('identity')?->id
-        );
-
         $this->_sendGroupItemNotification('fulfilled', $item);
 
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['ok' => true]));
+        return $this->_json(['ok' => true]);
     }
 
     /**
@@ -579,10 +523,7 @@ class ManagerController extends AppController
         $stock = new \App\Service\StoreStockService();
         if ($wasFulfilled) {
             // Already handed over, so the goods come back to the shelf.
-            $stock->returnToStock(
-                $this->_receivedLines($order),
-                $this->request->getAttribute('identity')?->id
-            );
+            $stock->takeBack($order, $this->request->getAttribute('identity')?->id);
         }
         // Whatever was still owed is written off either way.
         $stock->releaseOutstanding($order);
@@ -596,8 +537,7 @@ class ManagerController extends AppController
                 'qty'        => (int)$oi->quantity,
                 'variant_id' => (int)$oi->store_product_variant_id,
             ], $order->store_order_items ?? []);
-            $this->_dispatchStoreTrigger('store_order.cancelled', $order, $user->email,
-                $user->first_name ?? '', $user->preferred_language ?? null, '', $itemLines, $notes);
+            StoreNotices::send('store_order.cancelled', $order, $user, $itemLines, null, $notes);
         }
 
         $this->Flash->success(__('Order cancelled. A notification has been sent to the buyer.'));
@@ -651,8 +591,7 @@ class ManagerController extends AppController
                 'qty'        => (int)$oi->quantity,
                 'variant_id' => (int)$oi->store_product_variant_id,
             ], $order->store_order_items ?? []);
-            $this->_dispatchStoreTrigger('store_order.fulfilled', $order, $user->email,
-                $user->first_name ?? '', $user->preferred_language ?? null, '', $itemLines);
+            StoreNotices::send('store_order.fulfilled', $order, $user, $itemLines);
         }
 
         $this->Flash->success(__('Order marked as fulfilled. A notification has been sent to the buyer.'));
@@ -660,26 +599,6 @@ class ManagerController extends AppController
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────
-
-    /**
-     * What a buyer actually received, by variant -- what a cancellation has to
-     * put back on the shelf.
-     *
-     * @return array<int, int>
-     */
-    private function _receivedLines(\Cake\Datasource\EntityInterface $order): array
-    {
-        $lines = [];
-        foreach ($order->get('store_order_items') ?? [] as $item) {
-            $qty = (int)$item->quantity_received;
-            if ($qty > 0) {
-                $lines[(int)$item->store_product_variant_id] =
-                    ($lines[(int)$item->store_product_variant_id] ?? 0) + $qty;
-            }
-        }
-
-        return $lines;
-    }
 
     /**
      * Send a store notification email for a group order user item.
@@ -695,18 +614,8 @@ class ManagerController extends AppController
      */
     private function _sendGroupItemNotification(string $type, object $item, string $notes = ''): void
     {
-        // Resolve purchaser — prefer meet_swimmer, fall back to site user
-        $swimmer   = $item->meet_swimmer_registration?->meet_swimmer ?? null;
-        $user      = $item->user ?? null;
-        $toEmail   = $swimmer?->email ?? $user?->email ?? null;
-        $firstName = $swimmer?->first_name ?? $user?->first_name ?? '';
-
-        if (empty($toEmail)) {
-            return;
-        }
-
-        $meet    = $item->store_group_order?->meet ?? null;
-        $context = $meet?->name ?? '';
+        // The swimmer it was ordered for with an entry, or the account that bought it.
+        $buyer = $item->meet_swimmer_registration?->meet_swimmer ?? $item->user ?? null;
 
         $variant   = $item->store_product_variant ?? null;
         $product   = $variant?->store_product ?? null;
@@ -717,44 +626,7 @@ class ManagerController extends AppController
             'variant_id' => (int)$item->store_product_variant_id,
         ]];
 
-        $this->_dispatchStoreTrigger('store_order.' . $type, $item, $toEmail, $firstName,
-            $user?->preferred_language ?? null, $context, $itemLines, $notes);
-    }
-
-    /**
-     * Fire a configurable store/group email trigger. The buyer + their specific
-     * items are passed via context since they aren't derivable from a generic
-     * entity (the store_order.* token builder is context-driven).
-     */
-    private function _dispatchStoreTrigger(
-        string $event, \Cake\Datasource\EntityInterface $entity,
-        ?string $email, string $firstName, ?string $locale,
-        string $contextName, array $itemLines, string $notes = ''
-    ): void {
-        if (empty($email)) {
-            return;
-        }
-        try {
-            (new \App\Service\Email\EmailDispatcher())->dispatch($event, $entity, [
-                'subject' => ['email' => $email, 'name' => $firstName ?: $email, 'locale' => $locale],
-                'tokens'  => [
-                    'user.first_name' => $firstName,
-                    'context.name'    => $contextName !== '' ? ' for ' . $contextName : '',
-                    'order.items'     => \App\Service\Email\EmailTokenBuilder::itemsHtml($itemLines),
-                    'order.notes'     => $notes !== '' ? '<p style="color:#6c757d"><em>' . h($notes) . '</em></p>' : '',
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('[Store] trigger dispatch failed for ' . $event . ': ' . $e->getMessage());
-        }
-    }
-
-    /** Helper: return a JSON error response. */
-    private function _jsonError(string $message, int $status = 400): \Cake\Http\Response
-    {
-        return $this->response
-            ->withStatus($status)
-            ->withType('application/json')
-            ->withStringBody(json_encode(['ok' => false, 'error' => $message]));
+        $for = $item->store_group_order?->meet ?? null;
+        StoreNotices::send('store_order.' . $type, $item, $buyer, $itemLines, $for, $notes);
     }
 }

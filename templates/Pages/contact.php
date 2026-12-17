@@ -15,13 +15,14 @@
  */
 
 use App\Service\ContactFormGuard;
+use App\Service\HtmlSanitizer;
 
 $this->assign('title', __('Contact'));
 // The words above the form are a CMS page with the slug `contact`, edited at *Admin → Content →
 // Pages*. The form is not content and stays in this template. The old `page.contact` token is read
 // when there is no CMS page, so an installation that created one keeps working.
 $content = (string)$cmsPage?->get('content')
-    ?: ($siteStringMap[$lang]['page.contact'] ?? $siteStringMap['en']['page.contact'] ?? '');
+    ?: HtmlSanitizer::cleanCode($siteStringMap[$lang]['page.contact'] ?? $siteStringMap['en']['page.contact'] ?? '');
 
 $draft = fn(string $field): string => (string)($contactDraft[$field] ?? '');
 ?>
@@ -46,28 +47,39 @@ $draft = fn(string $field): string => (string)($contactDraft[$field] ?? '');
                     'method' => 'post',
                 ]) ?>
 
-                <div class="mb-3">
-                    <label for="contact-name" class="form-label"><?= __('Your Name') ?> <span class="text-danger">*</span></label>
-                    <input type="text" id="contact-name" name="name" class="form-control" required
-                           value="<?= h($draft('name')) ?>">
-                </div>
+                <?= $this->Form->control('name', [
+                    'type' => 'text',
+                    'label' => ['text' => __('Your Name') . ' <span class="text-danger">*</span>', 'escape' => false],
+                    'value' => $draft('name'),
+                    'id' => 'contact-name',
+                    'required' => true,
+                ]) ?>
 
-                <div class="mb-3">
-                    <label for="contact-email" class="form-label"><?= __('Your Email') ?> <span class="text-danger">*</span></label>
-                    <input type="email" id="contact-email" name="email" class="form-control" required
-                           value="<?= h($draft('email')) ?>">
-                </div>
+                <?= $this->Form->control('email', [
+                    'type' => 'email',
+                    'label' => ['text' => __('Your Email') . ' <span class="text-danger">*</span>', 'escape' => false],
+                    'value' => $draft('email'),
+                    'id' => 'contact-email',
+                    'required' => true,
+                ]) ?>
 
-                <div class="mb-3">
-                    <label for="contact-subject" class="form-label"><?= __('Subject') ?> <span class="text-danger">*</span></label>
-                    <input type="text" id="contact-subject" name="subject" class="form-control" required
-                           value="<?= h($draft('subject')) ?>">
-                </div>
+                <?= $this->Form->control('subject', [
+                    'type' => 'text',
+                    'label' => ['text' => __('Subject') . ' <span class="text-danger">*</span>', 'escape' => false],
+                    'value' => $draft('subject'),
+                    'id' => 'contact-subject',
+                    'required' => true,
+                ]) ?>
 
-                <div class="mb-3">
-                    <label for="contact-message" class="form-label"><?= __('Message') ?> <span class="text-danger">*</span></label>
-                    <textarea id="contact-message" name="message" class="form-control" rows="5" required maxlength="5000"><?= h($draft('message')) ?></textarea>
-                </div>
+                <?= $this->Form->control('message', [
+                    'type' => 'textarea',
+                    'label' => ['text' => __('Message') . ' <span class="text-danger">*</span>', 'escape' => false],
+                    'value' => $draft('message'),
+                    'id' => 'contact-message',
+                    'rows' => '5',
+                    'required' => true,
+                    'maxlength' => '5000',
+                ]) ?>
 
                 <?php /*
                      Honeypot. Hidden by CSS rather than type="hidden", because a

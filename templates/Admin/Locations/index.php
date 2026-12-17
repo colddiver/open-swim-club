@@ -17,7 +17,7 @@ $fields = [
     <?= $this->Html->link(
         '<i class="bi bi-building"></i> ' . __('Places'),
         '/admin/places',
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 <div class="card">

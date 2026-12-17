@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Lib\LocalDate;
 use Cake\ORM\TableRegistry;
 
 /**
@@ -90,8 +91,10 @@ class FinancialLockService
         if ($lockedAt !== null) {
             return [
                 'locked' => true,
-                'reason' => (string)__('This meet was marked financially complete on {0}.',
-                    $lockedAt->i18nFormat(\IntlDateFormatter::MEDIUM)),
+                'reason' => (string)__(
+                    'This meet was marked financially complete on {0}.',
+                    LocalDate::day($lockedAt),
+                ),
                 'source' => 'meet',
             ];
         }
@@ -113,9 +116,7 @@ class FinancialLockService
             return $this->open();
         }
 
-        $season = TableRegistry::getTableLocator()->get('Seasons')->find()
-            ->where(['Seasons.start_date <=' => $date, 'Seasons.end_date >=' => $date])
-            ->first();
+        $season = TableRegistry::getTableLocator()->get('Seasons')->find('covering', day: $date)->first();
 
         return $season === null ? $this->open() : $this->forSeasonId($season->id);
     }

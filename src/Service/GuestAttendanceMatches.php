@@ -76,7 +76,7 @@ class GuestAttendanceMatches
             return [];
         }
 
-        $dismissed = $this->dismissedPairs();
+        $dismissed = $this->dismissedPairs($seasonId);
         $matches = [];
 
         foreach ($guests as $guest) {
@@ -124,12 +124,6 @@ class GuestAttendanceMatches
         }
 
         return $matches;
-    }
-
-    /** How many guest rows are waiting, for the overview's badge. */
-    public function countFor(int $seasonId): int
-    {
-        return count($this->forSeason($seasonId));
     }
 
     /**
@@ -193,7 +187,8 @@ class GuestAttendanceMatches
                 'season_membership_id' => $membershipId,
                 'lane' => $guest->get('lane'),
             ]);
-            if (!$attendance->save($present)) {
+            // Refused because they were marked present in the same moment is what was wanted.
+            if (!$attendance->save($present) && !isset($present->getError('season_membership_id')['_isUnique'])) {
                 return false;
             }
         }
@@ -313,10 +308,7 @@ class GuestAttendanceMatches
             ->innerJoinWith('Users')
             ->where([
                 'SeasonMemberships.season_id' => $seasonId,
-                'OR' => [
-                    'SeasonMemberships.is_cancelled IS' => null,
-                    'SeasonMemberships.is_cancelled' => false,
-                ],
+                'SeasonMemberships.is_cancelled' => false,
             ])
             ->orderBy(['SeasonMemberships.created' => 'ASC'])
             ->all()
@@ -388,11 +380,13 @@ class GuestAttendanceMatches
     }
 
     /** @return array<string, true> */
-    private function dismissedPairs(): array
+    private function dismissedPairs(int $seasonId): array
     {
         $pairs = [];
         $rows = $this->fetchTable('SeasonPracticeGuestDismissals')->unhydratedFind()
             ->select(['season_practice_guest_id', 'user_id'])
+            ->innerJoinWith('SeasonPracticeGuests.SeasonPractices')
+            ->where(['SeasonPractices.season_id' => $seasonId])
             ->all();
 
         foreach ($rows as $row) {

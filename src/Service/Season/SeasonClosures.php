@@ -158,6 +158,8 @@ final class SeasonClosures
     /**
      * Cancel the practices a proposal names, and record that it was applied.
      *
+     * Only when all of them were: otherwise it stays proposed, for the practices that are left.
+     *
      * @return int|null How many practices were cancelled; null when the key names no proposal.
      */
     public function apply(Season $season, string $key, ?string $userId, Date $today): ?int
@@ -171,7 +173,9 @@ final class SeasonClosures
         foreach ($proposal['practices'] as $practice) {
             $cancelled += $changes->setCancelled($practice, true, $userId) ? 1 : 0;
         }
-        $this->decide($season, $proposal, AiSuggestionsTable::APPLIED, $userId);
+        if ($cancelled === count($proposal['practices'])) {
+            $this->decide($season, $proposal, AiSuggestionsTable::APPLIED, $userId);
+        }
 
         return $cancelled;
     }
@@ -186,6 +190,12 @@ final class SeasonClosures
         $this->decide($season, $proposal, AiSuggestionsTable::DISMISSED, $userId);
 
         return true;
+    }
+
+    /** Whether a proposal is still open, some of its practices with it. */
+    public function isOpen(Season $season, string $key, Date $today): bool
+    {
+        return $this->find($season, $key, $today) !== null;
     }
 
     /**

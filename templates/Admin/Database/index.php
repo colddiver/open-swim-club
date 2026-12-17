@@ -145,7 +145,7 @@ $csrfToken      = $this->request->getAttribute('csrfToken');
                     <strong><?= __('Warning:') ?></strong>
                     <?= __('Every statement in the uploaded file is executed. A full database dump will replace what is here; a file of INSERT statements will add to it. Only upload files you trust.') ?>
                     <br>
-                    <?= __('It runs as one transaction: either every statement succeeds, or nothing is changed.') ?>
+                    <?= __('If a statement fails, the ones before it are undone, unless the file creates or drops a table: that cannot be undone, and the message says so.') ?>
                 </div>
                 <form method="post" action="<?= $this->Url->build(['action' => 'restore']) ?>"
                       enctype="multipart/form-data"
@@ -206,13 +206,14 @@ $csrfToken      = $this->request->getAttribute('csrfToken');
                 </div>
                 <form method="post" action="<?= $this->Url->build(['action' => 'reset']) ?>">
                     <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
-                    <div class="mb-3">
-                        <label for="confirm" class="form-label fw-semibold">
-                            <?= __('Type') ?> <code>RESET</code> <?= __('to confirm') ?>
-                        </label>
-                        <input type="text" name="confirm" id="confirm" class="form-control"
-                               placeholder="RESET" autocomplete="off" style="max-width:200px">
-                    </div>
+                    <?= $this->Form->control('confirm', [
+                        'type' => 'text',
+                        'label' => ['text' => __('Type {0} to confirm', '<code>RESET</code>'), 'escape' => false],
+                        'id' => 'confirm',
+                        'placeholder' => 'RESET',
+                        'autocomplete' => 'off',
+                        'style' => 'max-width:200px',
+                    ]) ?>
                     <button type="submit" class="btn btn-danger">
                         <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
                         <?= __('Reset Site') ?>
@@ -331,7 +332,7 @@ var require = { paths: { vs: <?= json_encode($monacoBasePath) ?> } };
                 out.push('| ' + cols.map(function (c) { return pad(r[c], widths[c]); }).join(' | ') + ' |');
             });
             out.push(sep);
-            out.push('(' + rows.length + ' row' + (rows.length === 1 ? '' : 's') + ')');
+            out.push(<?= json_encode(__('(rows: {0})')) ?>.replace('{0}', rows.length));
             return out.join('\n');
         }
 

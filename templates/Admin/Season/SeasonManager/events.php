@@ -27,12 +27,12 @@ $backToManager = '/admin/season/season-manager/events/' . $season->id;
             <?= $this->Html->link(
                 '<i class="bi bi-arrow-repeat"></i> ' . __('Add Recurring Events'),
                 '/admin/season/seasons/add-events/' . $season->id . '/1?redirect=' . urlencode($backToManager),
-                ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false]
+                ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]
             ) ?>
             <?= $this->Html->link(
                 '<i class="bi bi-plus-lg"></i> ' . __('Add Event'),
                 '/admin/club/events/add?season_id=' . $season->id . '&redirect=' . urlencode($backToManager),
-                ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+                ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
             ) ?>
         </div>
         <div class="card">
@@ -70,8 +70,8 @@ $backToManager = '/admin/season/season-manager/events/' . $season->id;
                                 <?php endif; ?>
                             </td>
                             <td class="text-end text-nowrap">
-                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/events/edit/' . $event->id . '?redirect=' . urlencode($backToManager), ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
-                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/events/delete/' . $event->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this event?')]) ?>
+                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/events/edit/' . $event->id . '?redirect=' . urlencode($backToManager), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/events/delete/' . $event->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this event?')]) ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -112,7 +112,7 @@ $backToManager = '/admin/season/season-manager/events/' . $season->id;
         <div class="card mt-3">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Event Types') ?></span>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Type'), '/admin/club/event-types/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Type'), '/admin/club/event-types/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
@@ -120,7 +120,7 @@ $backToManager = '/admin/season/season-manager/events/' . $season->id;
                     <tr>
                         <td><?= h($tname) ?></td>
                         <td class="text-end">
-                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/event-types/edit/' . $tid, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/event-types/edit/' . $tid, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

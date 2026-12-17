@@ -1,0 +1,114 @@
+<?php
+/**
+ * The fields of a club event, for adding one and for changing one.
+ *
+ * @var \App\View\AppView $this
+ * @var \App\Model\Entity\ClubEvent $event
+ * @var array $seasons
+ * @var array $eventTypes
+ * @var array $committees
+ * @var array $committeeObjectives
+ * @var array $places id => name (is_used_for_club_events)
+ */
+?>
+<div class="col-12">
+    <div class="card">
+        <div class="card-header fw-semibold"><?= __('Event Information') ?></div>
+        <div class="card-body">
+            <?= $this->element('translation-row', [
+                'entity'    => $event,
+                'field'     => 'name',
+                'label'     => __('Name'),
+                'type'      => 'text',
+                'required'  => true,
+                'maxlength' => 100,
+            ]) ?>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <?= $this->Form->control('season_id', ['options' => $seasons, 'empty' => __('-- Select Season --'), 'label' => __('Season')]) ?>
+                </div>
+                <div class="col-md-6">
+                    <?= $this->Form->control('club_event_type_id', ['options' => $eventTypes, 'empty' => __('-- Select Type --'), 'label' => __('Event Type')]) ?>
+                </div>
+                <div class="col-md-4">
+                    <?= $this->Form->control('date', ['type' => 'date', 'label' => __('Date')]) ?>
+                </div>
+                <div class="col-md-4">
+                    <?= $this->Form->control('start_time', ['type' => 'time', 'label' => __('Start Time')]) ?>
+                </div>
+                <div class="col-md-4">
+                    <?= $this->Form->control('end_time', ['type' => 'time', 'label' => __('End Time')]) ?>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label"><?= __('Place') ?></label>
+                    <div class="d-flex gap-1">
+                        <select name="place_id" id="event-place-select" class="form-select">
+                            <option value=""><?= h(__('— None —')) ?></option>
+                            <?php foreach ($places as $pid => $pname): ?>
+                            <option value="<?= h($pid) ?>" <?= (string)$event->place_id === (string)$pid ? 'selected' : '' ?>><?= h($pname) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" id="btn-new-place"
+                                title="<?= h(__('Add new place')) ?>">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <?= $this->Form->control('cost', [
+                        'type' => 'number',
+                        'label' => __('Cost ($)'),
+                        'min' => 0,
+                        'step' => '0.01',
+                        'default' => $event->isNew() ? 0 : null,
+                    ]) ?>
+                </div>
+                <div class="col-12">
+                    <?= $this->element('translation-row', [
+                        'entity'    => $event,
+                        'field'     => 'url',
+                        'label'     => __('URL'),
+                        'type'      => 'url',
+                        'maxlength' => 200,
+                    ]) ?>
+                </div>
+                <div class="col-md-6">
+                    <?= $this->Form->control('club_committee_id', ['options' => $committees, 'empty' => __('-- None --'), 'label' => __('Committee')]) ?>
+                </div>
+                <div class="col-md-6">
+                    <?= $this->Form->control('club_committee_objective_id', ['options' => $committeeObjectives, 'empty' => __('-- None --'), 'label' => __('Committee Objective')]) ?>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-12">
+    <div class="card">
+        <div class="card-header fw-semibold"><?= __('Flags') ?></div>
+        <div class="card-body">
+            <?php $inline = ['checkboxContainer' => '{{content}}']; ?>
+            <div class="d-flex flex-wrap gap-4">
+                <?= $this->Form->control('requires_travel', ['type' => 'checkbox', 'label' => __('Requires Travel'), 'templates' => $inline]) ?>
+                <?= $this->Form->control('is_tentative', ['type' => 'checkbox', 'label' => __('Tentative'), 'templates' => $inline]) ?>
+                <?= $this->Form->control('is_submitted', ['type' => 'checkbox', 'label' => __('Submitted'), 'templates' => $inline]) ?>
+                <?= $this->Form->control('is_approved', ['type' => 'checkbox', 'label' => __('Approved'), 'templates' => $inline]) ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="col-12">
+    <div class="card">
+        <div class="card-header fw-semibold"><?= __('Descriptions') ?></div>
+        <div class="card-body">
+            <?= $this->element('translation-row', [
+                'entity' => $event,
+                'field'  => 'description',
+                'label'  => __('Description'),
+                'type'   => 'rich',
+                'rows'   => 5,
+            ]) ?>
+        </div>
+    </div>
+</div>

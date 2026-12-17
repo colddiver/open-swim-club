@@ -32,6 +32,8 @@ use Cake\Validation\Validator;
  */
 class ClubCommitteeMembersTable extends Table
 {
+    use OnceOnlyTrait;
+
     /**
      * Initialize method
      *
@@ -120,6 +122,19 @@ class ClubCommitteeMembersTable extends Table
         $rules->add($rules->existsIn('club_committee_id', 'ClubCommittees'), ['errorField' => 'club_committee_id']);
         $rules->add($rules->existsIn('user_id', 'Users'), ['errorField' => 'user_id']);
 
+        $rules->add(
+            $rules->isUnique(
+                ['user_id', 'season_id', 'club_committee_id'],
+                __('This person is already on that committee this season.'),
+            ),
+            ['errorField' => 'user_id'],
+        );
+
         return $rules;
+    }
+
+    protected function onceOnlyField(string $message): string
+    {
+        return 'user_id';
     }
 }

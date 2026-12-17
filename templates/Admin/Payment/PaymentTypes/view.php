@@ -6,10 +6,10 @@
 $this->assign('title', hd($paymentType->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payment-types', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payment-types', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/payment/payment-types/edit/' . $paymentType->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/payment/payment-types/delete/' . $paymentType->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this payment type?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/payment/payment-types/edit/' . $paymentType->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/payment/payment-types/delete/' . $paymentType->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this payment type?')]) ?>
     </div>
 </div>
 <div class="row g-3">

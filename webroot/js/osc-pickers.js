@@ -3,7 +3,7 @@
  *
  * Auto-initialises on:
  *   input[type="date"]            → DatePicker     (calendar)
- *   input[type="time"]            → TimePicker     (hours / minutes / AM-PM)
+ *   input[type="time"]            → TimePicker     (hours / minutes / AM-PM, or 24 hours in French)
  *   input[type="datetime-local"]  → DateTimePicker (calendar → time)
  *
  * Exposes: window.MhPickers.init(container)
@@ -17,6 +17,7 @@
         '.osc-picker-wrap{position:relative}',
         '.osc-picker-wrap .input-group>button.form-control{cursor:pointer;text-align:left;background-color:#fff;color:inherit}',
         '.osc-picker-wrap .input-group>button.form-control:focus{box-shadow:0 0 0 .25rem rgba(13,110,253,.25);border-color:#86b7fe}',
+        '.osc-trigger{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
         '.osc-drop{position:absolute;top:calc(100% + 2px);left:0;z-index:1055;min-width:280px}',
         '.osc-drop.drop-up{top:auto;bottom:calc(100% + 2px)}',
         '.osc-cal{border-collapse:collapse}',
@@ -37,11 +38,17 @@ window.MhPickers = (function () {
     'use strict';
 
     // ── Constants ─────────────────────────────────────────────────────────────
-    const MONTHS = [
-        'January','February','March','April','May','June',
-        'July','August','September','October','November','December'
-    ];
-    const DAYS_ABBR = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+    // In the language of the page. The words come from the page (templates/element/script_text.php);
+    // the names of months and days, the order of a date and the clock are the browser's own.
+    const LANG = document.documentElement.lang || 'en';
+    const said = window.oscText || {};
+    const T = function (text) { return said[text] || text; };
+    const shows = function (options) { return new Intl.DateTimeFormat(LANG, options); };
+    const MONTHS = Array.from({ length: 12 }, (_, m) => shows({ month: 'long' }).format(new Date(2023, m, 1)));
+    // 1 January 2023 was a Sunday.
+    const DAYS_ABBR = Array.from({ length: 7 }, (_, d) =>
+        shows({ weekday: 'short' }).format(new Date(2023, 0, 1 + d)).slice(0, 2));
+    const H24 = !shows({ hour: 'numeric' }).resolvedOptions().hour12;
 
     // Inline SVG icons — avoids reliance on Bootstrap Icons font loading
     const SVG_CAL = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M14 0H2a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zM1 3.857C1 3.384 1.448 3 2 3h12c.552 0 1 .384 1 .857v10.286c0 .473-.448.857-1 .857H2c-.552 0-1-.384-1-.857V3.857z"/><path d="M6.5 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-9 3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-9 3a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm3 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>';
@@ -55,12 +62,10 @@ window.MhPickers = (function () {
     function pad(n) { return String(n).padStart(2, '0'); }
 
     function fmtDateDisp(y, m, d) {
-        return MONTHS[m] + ' ' + d + ', ' + y;
+        return shows({ year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(y, m, d));
     }
     function fmtTimeDisp(h24, min) {
-        const ampm = h24 >= 12 ? 'PM' : 'AM';
-        const h12  = h24 % 12 || 12;
-        return h12 + ':' + pad(min) + '\u00a0' + ampm;
+        return shows({ hour: H24 ? '2-digit' : 'numeric', minute: '2-digit' }).format(new Date(2023, 0, 1, h24, min));
     }
 
     // ── Global close ──────────────────────────────────────────────────────────
@@ -180,8 +185,8 @@ window.MhPickers = (function () {
         return '<div class="d-flex justify-content-between align-items-center mb-2 px-1 gap-1">' +
                '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 cal-prev">&lsaquo;</button>' +
                '<div class="d-flex gap-1 flex-grow-1 justify-content-center">' +
-               '<select class="form-select form-select-sm cal-month" style="width:auto" aria-label="Month">' + monthOpts + '</select>' +
-               '<select class="form-select form-select-sm cal-year" style="width:auto" aria-label="Year">' + yearOpts + '</select>' +
+               '<select class="form-select form-select-sm cal-month" style="width:auto" aria-label="' + T('Month') + '">' + monthOpts + '</select>' +
+               '<select class="form-select form-select-sm cal-year" style="width:auto" aria-label="' + T('Year') + '">' + yearOpts + '</select>' +
                '</div>' +
                '<button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 cal-next">&rsaquo;</button>' +
                '</div>' +
@@ -214,10 +219,11 @@ window.MhPickers = (function () {
         const PRESETS   = [0, 15, 30, 45];
         const isCustom  = selM !== null && !PRESETS.includes(selM);
 
-        // Hour grid 1-12, 4 per row
+        // Hour grid 1-12, 4 per row; 0-23, 6 per row, where the clock has 24 hours
         let hourBtns = '';
-        for (let h = 1; h <= 12; h++) {
-            const act = selH === h ? 'btn-primary' : 'btn-outline-secondary';
+        const chosen = H24 && selH !== null ? (selH % 12) + (selAmPm === 'PM' ? 12 : 0) : selH;
+        for (let h = H24 ? 0 : 1; h <= (H24 ? 23 : 12); h++) {
+            const act = chosen === h ? 'btn-primary' : 'btn-outline-secondary';
             hourBtns += '<button type="button" class="btn btn-sm ' + act + ' time-h" data-h="' + h + '">' + h + '</button>';
         }
 
@@ -241,16 +247,16 @@ window.MhPickers = (function () {
         }
 
         return '<div class="mb-2">' +
-               '<div class="small text-muted fw-semibold mb-1">Hour</div>' +
-               '<div class="osc-hour-grid">' + hourBtns + '</div>' +
+               '<div class="small text-muted fw-semibold mb-1">' + T('Hour') + '</div>' +
+               '<div class="osc-hour-grid"' + (H24 ? ' style="grid-template-columns:repeat(6,1fr)"' : '') + '>' + hourBtns + '</div>' +
                '</div>' +
                '<div class="mb-2">' +
-               '<div class="small text-muted fw-semibold mb-1">Minute</div>' +
+               '<div class="small text-muted fw-semibold mb-1">' + T('Minute') + '</div>' +
                '<div class="d-flex flex-wrap gap-1 align-items-center">' + minBtns +
                '<input type="number" class="form-control form-control-sm time-custom" min="0" max="59"' +
-               ' style="width:4.2rem" placeholder="\u2026" value="' + customVal + '">' +
+               ' style="width:4.2rem" placeholder="…" value="' + customVal + '">' +
                '</div></div>' +
-               '<div class="d-flex gap-2 mb-2">' +
+               '<div class="gap-2 mb-2 ' + (H24 ? 'd-none' : 'd-flex') + '">' +
                '<button type="button" class="btn btn-sm ' + amAct + ' flex-grow-1 time-ap" data-ap="AM">AM</button>' +
                '<button type="button" class="btn btn-sm ' + pmAct + ' flex-grow-1 time-ap" data-ap="PM">PM</button>' +
                '</div>' +
@@ -258,8 +264,8 @@ window.MhPickers = (function () {
                '<div class="d-flex justify-content-between align-items-center">' +
                '<div class="small">' + preview + '</div>' +
                '<div class="d-flex gap-2">' +
-               '<button type="button" class="btn btn-sm btn-outline-secondary time-clear">Clear</button>' +
-               '<button type="button" class="btn btn-sm btn-primary time-ok">OK</button>' +
+               '<button type="button" class="btn btn-sm btn-outline-secondary time-clear">' + T('Clear') + '</button>' +
+               '<button type="button" class="btn btn-sm btn-primary time-ok">' + T('OK') + '</button>' +
                '</div></div>';
     }
 
@@ -270,7 +276,12 @@ window.MhPickers = (function () {
 
         drop.querySelectorAll('.time-h').forEach(function (btn) {
             btn.addEventListener('click', function () {
-                state.h = parseInt(btn.dataset.h);
+                const h = parseInt(btn.dataset.h, 10);
+                state.h = h;
+                if (H24) {
+                    state.h = h % 12 || 12;
+                    state.ampm = h >= 12 ? 'PM' : 'AM';
+                }
                 onChange(state);
             });
         });
@@ -313,7 +324,7 @@ window.MhPickers = (function () {
     // DatePicker
     // ══════════════════════════════════════════════════════════════════════════
     function DatePicker(input) {
-        const shell = buildShell(input, SVG_CAL, 'Select date\u2026');
+        const shell = buildShell(input, SVG_CAL, T('Select date…'));
         const { group, trigger, drop } = shell;
 
         let vy = new Date().getFullYear(), vm = new Date().getMonth();
@@ -326,7 +337,7 @@ window.MhPickers = (function () {
                 el.textContent = fmtDateDisp(sy, sm, sd);
                 el.classList.remove('text-muted');
             } else {
-                el.textContent = 'Select date\u2026';
+                el.textContent = T('Select date…');
                 el.classList.add('text-muted');
             }
         }
@@ -392,7 +403,7 @@ window.MhPickers = (function () {
     // TimePicker
     // ══════════════════════════════════════════════════════════════════════════
     function TimePicker(input) {
-        const shell = buildShell(input, SVG_CLK, 'Select time\u2026');
+        const shell = buildShell(input, SVG_CLK, T('Select time…'));
         const { group, trigger, drop } = shell;
 
         const state = { h: null, m: null, ampm: 'AM' };
@@ -404,7 +415,7 @@ window.MhPickers = (function () {
                 el.textContent = fmtTimeDisp(h24, state.m);
                 el.classList.remove('text-muted');
             } else {
-                el.textContent = 'Select time\u2026';
+                el.textContent = T('Select time…');
                 el.classList.add('text-muted');
             }
         }
@@ -473,7 +484,7 @@ window.MhPickers = (function () {
     // DateTimePicker
     // ══════════════════════════════════════════════════════════════════════════
     function DateTimePicker(input) {
-        const shell = buildShell(input, SVG_DT, 'Select date & time\u2026');
+        const shell = buildShell(input, SVG_DT, T('Select date & time…'));
         const { group, trigger, drop } = shell;
 
         // Parsed state
@@ -504,7 +515,7 @@ window.MhPickers = (function () {
                 dispEl.classList.remove('text-muted');
             } else {
                 input.value = '';
-                dispEl.textContent = 'Select date & time\u2026';
+                dispEl.textContent = T('Select date & time…');
                 dispEl.classList.add('text-muted');
             }
             input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -519,13 +530,13 @@ window.MhPickers = (function () {
                 '<div class="p-2">' +
                 '<div class="d-flex gap-1 mb-3 osc-dt-tabs">' +
                 '<button type="button" class="btn btn-sm btn-primary flex-grow-1 dt-tab-date">' +
-                SVG_CAL_SM + 'Date</button>' +
+                SVG_CAL_SM + T('Date') + '</button>' +
                 '<button type="button" class="' + timeBtnCls + '">' +
-                SVG_CLK_SM + 'Time</button>' +
+                SVG_CLK_SM + T('Time') + '</button>' +
                 '</div>' +
                 renderCalHTML(vy, vm, sy, sm, sd, bounds) +
                 '<div class="d-flex justify-content-end mt-2">' +
-                '<button type="button" class="btn btn-sm btn-outline-secondary dt-clear">Clear</button>' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary dt-clear">' + T('Clear') + '</button>' +
                 '</div></div>';
 
             drop.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -561,14 +572,14 @@ window.MhPickers = (function () {
 
         // ── Time tab ─────────────────────────────────────────────────────────
         function renderTimeTab() {
-            const dateLabel = sy !== null ? fmtDateDisp(sy, sm, sd) : 'Date';
+            const dateLabel = sy !== null ? fmtDateDisp(sy, sm, sd) : T('Date');
             drop.innerHTML =
                 '<div class="p-3" style="min-width:240px">' +
                 '<div class="d-flex gap-1 mb-3 osc-dt-tabs">' +
                 '<button type="button" class="btn btn-sm btn-outline-secondary flex-grow-1 dt-tab-date">' +
                 SVG_CAL_SM + dateLabel + '</button>' +
                 '<button type="button" class="btn btn-sm btn-primary flex-grow-1 dt-tab-time">' +
-                SVG_CLK_SM + 'Time</button>' +
+                SVG_CLK_SM + T('Time') + '</button>' +
                 '</div>' +
                 renderTimeHTML(timeState.h, timeState.m, timeState.ampm) +
                 '</div>';

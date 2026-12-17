@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Service;
 
 use App\Service\SeasonFinanceService;
+use App\Service\StoreCostingService;
 use App\Test\TestCase\AppTestCase;
 use Cake\Datasource\ConnectionManager;
 
@@ -312,8 +313,8 @@ class SeasonFinanceFiguresTest extends AppTestCase
 
     public function testStoreRevenueCountsEveryShapeOfStorePurchase(): void
     {
-        $this->assertSame(180.0, $this->finance->storeRevenue(self::A));
-        $this->assertSame(0.0, $this->finance->storeRevenue(self::B));
+        $this->assertSame(160.0, $this->finance->netReceived(self::A)['store']);
+        $this->assertSame(0.0, $this->finance->netReceived(self::B)['store']);
     }
 
     public function testNetReceivedAndRefunds(): void
@@ -387,8 +388,8 @@ class SeasonFinanceFiguresTest extends AppTestCase
     public function testMeetTotalsAndStoreCosts(): void
     {
         $this->assertSame(['expenses' => 120.0, 'revenues' => 40.0, 'meets' => 1], $this->finance->meetTotals(self::A));
-        $this->assertSame(['expenses' => 75.5, 'orders' => 1], $this->finance->storeCosts(self::A));
-        $this->assertSame(['expenses' => 10.0, 'orders' => 1], $this->finance->storeCosts(self::B));
+        $this->assertSame(['expenses' => 75.5, 'revenues' => 0.0, 'orders' => 1], $this->finance->storeCosts(self::A));
+        $this->assertSame(['expenses' => 10.0, 'revenues' => 0.0, 'orders' => 1], $this->finance->storeCosts(self::B));
     }
 
     public function testProjectedCoaching(): void
@@ -462,10 +463,66 @@ class SeasonFinanceFiguresTest extends AppTestCase
         $this->payment(self::P . '9', 'inbound', 10.00, 0.50, '2026-07-01 03:30:00');
         $this->item(self::P . '9', 'StoreProductVariants', '503', 10.00);
 
-        $this->assertSame(205.0, $this->finance->storeRevenue(self::A));
+        $this->assertSame(185.0, $this->finance->netReceived(self::A)['store']);
         $this->assertSame(4.0, $this->finance->processorFees(self::A)['store']);
-        $this->assertSame(10.0, $this->finance->storeRevenue(self::B));
+        $this->assertSame(10.0, $this->finance->netReceived(self::B)['store']);
         $this->assertSame(0.5, $this->finance->processorFees(self::B)['store']);
+    }
+
+    /**
+     * Bug: where two seasons overlap, a restock and a meet counted in both, and a payment in whichever
+     * had been created first. Every other screen gives the day to the season that started last.
+     */
+    public function testADayTwoSeasonsShareBelongsToOne(): void
+    {
+        $conn = ConnectionManager::get('test');
+        $conn->insert('seasons', ['id' => 98773, 'start_date' => '2026-06-01', 'end_date' => '2026-06-30']);
+        $conn->insert('club_expenses', [
+            'id' => 98779, 'model' => 'Store', 'foreign_key' => 'po-9', 'club_expense_type_id' => 98773,
+            'amount' => 33.00, 'date' => '2026-06-30',
+        ]);
+        $conn->insert('meets', ['id' => 98779, 'start_datetime' => '2026-06-30 19:00:00']);
+        $this->payment(self::P . '8', 'inbound', 25.00, 1.00, '2026-06-20 15:00:00');
+        $this->item(self::P . '8', 'StoreProductVariants', '502', 25.00);
+        $of = fn(int $season): array => [
+            $this->finance->storeCosts($season)['expenses'],
+            $this->finance->meetTotals($season)['meets'],
+            $this->finance->netReceived($season)['store'],
+        ];
+        $this->assertSame([33.0, 1, 25.0], $of(98773));
+        $this->assertSame([75.5, 1, 160.0], $of(self::A));
+    }
+
+    /** Bug: what the store took in by hand was in the store's own figures, and in no season's. */
+    public function testWhatTheStoreTookInByHandIsTheSeasons(): void
+    {
+        $before = $this->finance->summary(self::A);
+        ConnectionManager::get('test')->insert('club_revenues', [
+            'id' => 98779, 'model' => 'Store', 'foreign_key' => null, 'club_revenue_type_id' => 1,
+            'amount' => 15.00, 'date' => '2026-05-20',
+        ]);
+        $after = $this->finance->summary(self::A);
+
+        foreach (['revenueGross', 'revenueActual', 'revenueProjected', 'surplusActual', 'surplusProjected'] as $figure) {
+            $this->assertSame(15.0, round($after[$figure] - $before[$figure], 2), $figure);
+        }
+    }
+
+    /**
+     * Bug: the store's page took the payments dated within the season, and the season's page those that
+     * belong to it: two figures for the same thing.
+     */
+    public function testTheStoresPageAndTheSeasonsSayTheSame(): void
+    {
+        // Paid in July for an order of season A.
+        $this->payment(self::P . '8', 'inbound', 25.00, 1.00, '2026-07-10 15:00:00');
+        $this->item(self::P . '8', 'StoreOrders', self::STORE_ORDER, 25.00);
+        $season = $this->finance->summary(self::A);
+        $store = (new StoreCostingService())->totals(self::A);
+
+        $this->assertSame($season['revenueStore'], $store['sales']);
+        $this->assertSame($season['processorFees']['store'], $store['fees']);
+        $this->assertSame($season['storeCosts']['expenses'], $store['expenses']);
     }
 
     /**

@@ -36,8 +36,12 @@ final class InstantColumns
         'expires_at', 'revoked_at', 'last_used_at',
         // When the club last emailed a member the link to pay for the entries it made for them.
         'payment_requested_at',
+        // When the club switched an account off (users).
+        'deactivated_at',
         // When someone decided what to do with something a model found (ai_suggestions).
         'decided_at',
+        // Until when a checkout holds its goods, and when it was paid for (card_checkouts).
+        'held_until', 'settled_at',
     ];
 
     /**

@@ -7,10 +7,10 @@
 $this->assign('title', hd($coach->user->full_name ?? __('Coach')) . ' — ' . hd($coach->season->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/coaches', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/coaches', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/coaches/edit/' . $coach->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/coaches/delete/' . $coach->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this coach?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/coaches/edit/' . $coach->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/coaches/delete/' . $coach->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this coach?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -20,7 +20,7 @@ $this->assign('title', hd($coach->user->full_name ?? __('Coach')) . ' — ' . hd
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-5"><?= __('Coach') ?></dt>
-                    <dd class="col-sm-7"><?= $this->Html->link(hd($coach->user->full_name ?? '—'), '/admin/users/view/' . $coach->user_id, ['escape' => false]) ?></dd>
+                    <dd class="col-sm-7"><?= $this->Html->link(hd($coach->user->full_name ?? '—'), '/admin/users/view/' . $coach->user_id, ['escapeTitle' => false]) ?></dd>
                     <dt class="col-sm-5"><?= __('Season') ?></dt>
                     <dd class="col-sm-7"><?= hd($coach->season->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Role') ?></dt>
@@ -57,7 +57,7 @@ $this->assign('title', hd($coach->user->full_name ?? __('Coach')) . ' — ' . hd
                 <?php if (!empty($bio)): ?>
                 <div class="mb-3">
                     <span class="badge bg-secondary mb-1"><?= strtoupper(h($locale)) ?></span>
-                    <div><?= $bio ?></div>
+                    <div><?= $this->RichText->html($bio) ?></div>
                 </div>
                 <?php endif; ?>
                 <?php endforeach; ?>

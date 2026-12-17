@@ -5,6 +5,8 @@ namespace App\Test\TestCase\Controller;
 
 use App\Lib\EncryptedSetting;
 use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\QueryLogTrait;
+use App\Test\TestCase\UncachedOrderStatuses;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
@@ -27,6 +29,7 @@ class StoreCheckoutPaymentTest extends AppTestCase
 {
     use EmailTrait;
     use IntegrationTestTrait;
+    use QueryLogTrait;
 
     private const BLOCK = 8462;
     private const MEMBER = '8b462000-0000-4000-8000-000000000001';
@@ -51,6 +54,7 @@ class StoreCheckoutPaymentTest extends AppTestCase
         ]);
         $conn->insert('payment_types', ['id' => self::BLOCK, 'code' => 'stripe', 'is_system_type' => 1]);
         $conn->insert('store_order_statuses', ['id' => self::BLOCK, 'code' => 'paid']);
+        UncachedOrderStatuses::install();
         $conn->insert('seasons', [
             'id' => self::BLOCK,
             'start_date' => date('Y-m-d', strtotime('-1 month')),
@@ -76,7 +80,9 @@ class StoreCheckoutPaymentTest extends AppTestCase
                         'amount' => 5300, 'fee' => 184, 'net' => 5116, 'currency' => 'cad',
                     ]]
                     : ['id' => 'pi_test8462', 'object' => 'payment_intent', 'status' => 'succeeded',
-                        'amount' => 5300, 'latest_charge' => ['id' => 'ch_test8462', 'object' => 'charge']];
+                        'amount' => 5300, 'amount_received' => 5300,
+                        'metadata' => ['kind' => 'store_order', 'user_id' => '8b462000-0000-4000-8000-000000000001'],
+                        'latest_charge' => ['id' => 'ch_test8462', 'object' => 'charge']];
 
                 return [json_encode($body), 200, new CaseInsensitiveArray([])];
             }
@@ -100,11 +106,14 @@ class StoreCheckoutPaymentTest extends AppTestCase
     {
         $this->session([
             'Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::MEMBER),
-            'Store' => ['checkout' => [
-                'intent_id' => self::INTENT,
+        ]);
+        ConnectionManager::get('test')->insert('card_checkouts', [
+            'payment_intent_id' => self::INTENT, 'kind' => 'store', 'user_id' => self::MEMBER,
+            'payload' => json_encode([
                 'season_id' => self::BLOCK,
-                'lines' => [['variant_id' => self::BLOCK, 'qty' => 2, 'unit_price' => 26.50]],
-            ]],
+                'regular' => [['variant_id' => self::BLOCK, 'qty' => 2, 'unit_price' => 26.50]],
+            ]),
+            'created' => gmdate('Y-m-d H:i:s'),
         ]);
 
         $this->get('/store/payment-return?payment_intent=' . self::INTENT . '&redirect_status=succeeded');
@@ -120,6 +129,7 @@ class StoreCheckoutPaymentTest extends AppTestCase
         $this->assertEqualsWithDelta(53.0, (float)$payment->amount, 0.001);
         $this->assertEqualsWithDelta(1.84, (float)$payment->fee, 0.001, "Stripe's fee, from the balance transaction");
         $this->assertSame(self::CHARGE, $payment->provider_transaction_id, 'the charge, which refunds and the webhook look up');
+        $this->assertSame(self::INTENT, $payment->provider_payment_intent_id, 'the card payment, which is booked once');
         $this->assertCount(1, $payment->payment_items);
         $this->assertSame('StoreOrders', $payment->payment_items[0]->model);
         $this->assertSame($order->id, $payment->payment_items[0]->foreign_key);
@@ -139,6 +149,27 @@ class StoreCheckoutPaymentTest extends AppTestCase
         $this->assertResponseCode(404);
     }
 
+    /** What is on the shelf was worked out twice for every line of the cart. */
+    #[WithoutErrorHandler]
+    public function testTheCartReadsTheShelfOnce(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->update('store_products', ['is_active' => 1], ['id' => self::BLOCK]);
+        $c->update('store_product_variants', ['quantity' => 5], ['id' => self::BLOCK]);
+        $c->insert('store_product_variants', ['id' => self::BLOCK + 1, 'store_product_id' => self::BLOCK, 'quantity' => 1]);
+        $this->session([
+            'Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::MEMBER),
+            'Store' => ['cart' => [self::BLOCK => 2, self::BLOCK + 1 => 3]],
+        ]);
+
+        $queries = $this->queriesDuring(fn() => $this->get('/store/cart'));
+
+        $this->assertResponseOk();
+        $this->assertSame([2, 1], array_column((array)$this->viewVariable('lines'), 'qty'), 'no more than there are');
+        $this->assertCount(1, $this->readsOf('store_order_items', $queries));
+        $this->assertCount(1, $this->readsOf('card_checkouts', $queries));
+    }
+
     private function wipe(): void
     {
         $conn = ConnectionManager::get('test');
@@ -147,6 +178,7 @@ class StoreCheckoutPaymentTest extends AppTestCase
             [self::MEMBER],
         );
         $conn->delete('payments', ['user_id' => self::MEMBER]);
+        $conn->delete('card_checkouts', ['user_id' => self::MEMBER]);
         $conn->execute(
             'DELETE FROM store_order_items WHERE store_order_id IN (SELECT id FROM store_orders WHERE user_id = ?)',
             [self::MEMBER],

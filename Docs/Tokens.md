@@ -149,7 +149,7 @@ $meetIds = array_unique(array_filter(
 - **Add**: tabs for Text / Color / URL / Media. Color tokens use a Pickr color-picker widget.
 - **Edit**: `/admin/tokens/edit-token/<id>` — edit value per locale.
 - **Delete**: blocked if the token has any recorded usages.
-- **Usage count**: links to `/admin/tokens/token-usages/<id>` which shows which theme blocks or widgets reference the token.
+- **Usage count**: links to `/admin/tokens/token-usages/<id>` which shows every place that references the token (`TokenUsages`): widgets, their templates, theme blocks, styles, emails, the privacy policy, other tokens.
 
 ### Token picker element
 

@@ -7,7 +7,9 @@ use App\Lib\ProviderAlreadyRefundedException;
 use App\Model\Entity\Payment;
 use Cake\I18n\Number;
 use Cake\Log\Log;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\TableRegistry;
+use Closure;
 use Stripe\Exception\InvalidRequestException;
 
 /**
@@ -53,7 +55,8 @@ class RefundService
      * @param array{
      *   model: string, foreignKey: string, userId: ?string, amount: float,
      *   reasonId?: ?int, actorId?: ?string, paymentId?: ?string,
-     *   subjectLabel?: ?string, notes?: ?string, formToken?: ?string, method?: ?string
+     *   subjectLabel?: ?string, notes?: ?string, formToken?: ?string, method?: ?string,
+     *   paymentIds?: list<string>
      * } $opts
      * @return array{refunded: float, stripe: float, manual: float, error: ?string, alreadyRefunded: bool, manualMethod: ?string}
      */
@@ -76,6 +79,13 @@ class RefundService
             $entries = array_values(array_filter(
                 $entries,
                 fn($e) => (string)$e['payment']->id === (string)$opts['paymentId']
+            ));
+        }
+
+        if (isset($opts['paymentIds'])) {
+            $entries = array_values(array_filter(
+                $entries,
+                fn($e) => in_array((string)$e['payment']->id, $opts['paymentIds'], true),
             ));
         }
 
@@ -134,11 +144,22 @@ class RefundService
                     );
                     break;
                 }
-                $ledger->refund($common + [
+                $recorded = $this->recordOnce($payment, $refund['id'], $common + [
                     'method'                => 'stripe',
                     'providerTransactionId' => $refund['id'],
                     'fee'                   => $refund['fee'],
                 ]);
+                if (!$recorded) {
+                    /*
+                     * The same form, sent twice: the same idempotency key, so the provider sent
+                     * nothing and answered with the first refund again. A second row for it would
+                     * show twice the money gone back.
+                     */
+                    $out['error'] = (string)__(
+                        'This refund had already been sent and recorded. Nothing more was returned.',
+                    );
+                    break;
+                }
                 $out['stripe'] += $slice;
             } else {
                 $ledger->refund($common + [
@@ -163,6 +184,71 @@ class RefundService
         }
 
         return $out;
+    }
+
+    /**
+     * Give one buyer their money back out of something many people paid into: a group order.
+     *
+     * The books hold every member's payment against the same group order, so issue() on its own
+     * would take the newest, whoever's it was. Without a way of paying by hand, only money their
+     * card can be sent is used, and when that does not cover it nothing is sent and the caller is
+     * told to ask. With one, whatever the books do not hold is recorded as paid back that way.
+     *
+     * @param array{
+     *   model: string, foreignKey: string, userId: string, amount: float, reasonId?: ?int,
+     *   actorId?: ?string, subjectLabel?: ?string, formToken?: ?string, method?: ?string
+     * } $opts
+     * @return array{refunded: float, error: ?string, needsMethod: bool}
+     */
+    public function issueToBuyer(array $opts): array
+    {
+        /** @var \App\Model\Table\PaymentItemsTable $items */
+        $items = TableRegistry::getTableLocator()->get('PaymentItems');
+        $method = in_array($opts['method'] ?? null, self::MANUAL_METHODS, true) ? (string)$opts['method'] : null;
+        $theirs = array_values(array_filter(
+            $items->refundableFor($opts['model'], $opts['foreignKey']),
+            fn($e) => (string)$e['payment']->user_id === $opts['userId']
+                && ($method !== null || $this->refundableByApi($e['payment'])),
+        ));
+        $amount = round($opts['amount'], 2);
+        $held = min($amount, round((float)array_sum(array_column($theirs, 'refundable')), 2));
+        if ($method === null && $held < $amount) {
+            return [
+                'refunded' => 0.0,
+                'error' => (string)__(
+                    'This was not paid by card through the site. Choose how the club is paying it back.',
+                ),
+                'needsMethod' => true,
+            ];
+        }
+
+        $refunded = 0.0;
+        if ($held > 0) {
+            $result = $this->issue([
+                'amount' => $held,
+                'paymentIds' => array_map(fn($e) => (string)$e['payment']->id, $theirs),
+            ] + $opts);
+            $refunded = $result['refunded'];
+            if ($result['error'] !== null) {
+                return ['refunded' => $refunded, 'error' => $result['error'], 'needsMethod' => false];
+            }
+        }
+        $rest = round($amount - $held, 2);
+        if ($rest > 0) {
+            (new PaymentLedgerService())->refund([
+                'userId' => $opts['userId'],
+                'amount' => $rest,
+                'method' => (string)$method,
+                'status' => 'succeeded',
+                'providerTransactionId' => 'manual',
+                'refundReasonId' => $opts['reasonId'] ?? null,
+                'actorId' => $opts['actorId'] ?? null,
+                'subjectLabel' => $opts['subjectLabel'] ?? null,
+                'items' => [['model' => $opts['model'], 'foreign_key' => $opts['foreignKey'], 'amount' => $rest]],
+            ]);
+        }
+
+        return ['refunded' => $amount, 'error' => null, 'needsMethod' => false];
     }
 
     /**
@@ -192,12 +278,8 @@ class RefundService
             return $out;
         }
 
-        $reference = (string)$payment->provider_transaction_id;
-        $charge    = str_starts_with($reference, 'pi_')
-            ? ($stripe->retrievePaymentIntent($reference)->latest_charge->id ?? null)
-            : $reference;
-
-        $refunds = $charge ? $stripe->refundsForCharge((string)$charge) : null;
+        $charge = $stripe->chargeFor((string)$payment->provider_transaction_id);
+        $refunds = $charge === null ? null : $stripe->refundsForCharge($charge);
         if ($refunds === null) {
             // Not the same as "no refunds": we could not ask. Recording nothing is right, and so is
             // saying why, because the alternative is an operator believing the books were checked.
@@ -206,43 +288,68 @@ class RefundService
             return $out;
         }
 
-        $payments = TableRegistry::getTableLocator()->get('Payments');
-        $items    = TableRegistry::getTableLocator()->get('PaymentItems');
+        $moved = self::movedMoney($refunds);
+        $out['atProvider'] = round(array_sum(array_column($moved, 'amount')), 2);
 
-        /*
-         * Only refunds that actually moved money, or still will.
-         *
-         * A refund can be created `pending` and fail days later when the bank rejects it, and one
-         * that failed returned nothing. Summing every refund regardless of state would write a
-         * refund into the books that never happened -- the same disagreement this method exists to
-         * remove, pointing the other way.
-         */
-        $moved = array_filter(
+        return $this->whileHeld($payment, fn(): array => $this->recordMoved(
+            $payment,
+            $moved,
+            $actorId,
+            $out,
+        ));
+    }
+
+    /**
+     * The refunds that moved money, or still will. One the bank turns down days later sent nothing back,
+     * and counting it would put a refund in the books that never happened.
+     *
+     * @param list<array{id: string, amount: float, fee: float|null, created: int, status: string}> $refunds
+     * @return list<array{id: string, amount: float, fee: float|null, created: int, status: string}>
+     */
+    public static function movedMoney(array $refunds): array
+    {
+        return array_values(array_filter(
             $refunds,
-            fn(array $r): bool => in_array($r['status'], StripeService::REFUND_MOVED_MONEY, true),
-        );
+            fn(array $refund): bool => in_array($refund['status'], StripeService::REFUND_MOVED_MONEY, true),
+        ));
+    }
 
-        $out['atProvider']   = round(array_sum(array_column($moved, 'amount')), 2);
-        /*
-         * Chargebacks are excluded from this comparison.
-         *
-         * They are recorded the same way -- an outbound row pointing at the payment they reverse --
-         * because from the books' side money leaving is money leaving. But the provider does not
-         * list them among the charge's refunds, so counting them here would make the site look
-         * like it had invented a refund and trip the warning below on every disputed payment.
-         */
-        $chargedBack = TableRegistry::getTableLocator()->get('PaymentRefundReasons')
-            ->idForCode('charged_back');
-
-        $known = $payments->find()->where(['refunded_payment_id' => $payment->id]);
+    /**
+     * What the books say was given back of a payment, to hold against the provider's refunds.
+     *
+     * Chargebacks are left out. They are outbound rows pointing at the payment they reverse too, but the
+     * provider does not list them among a charge's refunds, so every disputed payment would disagree.
+     *
+     * @return \Cake\ORM\Query\SelectQuery<\App\Model\Entity\Payment>
+     */
+    public function refundsOnBooks(Payment $payment): SelectQuery
+    {
+        $chargedBack = TableRegistry::getTableLocator()->get('PaymentRefundReasons')->idForCode('charged_back');
+        $query = TableRegistry::getTableLocator()->get('Payments')->find()
+            ->where(['Payments.refunded_payment_id' => $payment->id]);
         if ($chargedBack !== null) {
-            $known->where(['OR' => [
-                'payment_refund_reason_id IS' => null,
-                'payment_refund_reason_id !=' => $chargedBack,
+            $query->where(['OR' => [
+                'Payments.payment_refund_reason_id IS' => null,
+                'Payments.payment_refund_reason_id !=' => $chargedBack,
             ]]);
         }
 
-        $out['alreadyKnown'] = round((float)$known->all()->sumOf('amount'), 2);
+        return $query;
+    }
+
+    /**
+     * The rest of reconcileFromProvider(), with the payment locked: the provider tells the site about
+     * one refund in two messages at once, and each would find it missing.
+     *
+     * @param list<array{id: string, amount: float, fee: float|null, created: int, status: string}> $moved
+     * @param array{recorded: float, alreadyKnown: float, atProvider: float, error: ?string} $out
+     * @return array{recorded: float, alreadyKnown: float, atProvider: float, error: ?string}
+     */
+    private function recordMoved(Payment $payment, array $moved, ?string $actorId, array $out): array
+    {
+        $known = $this->refundsOnBooks($payment)->all();
+
+        $out['alreadyKnown'] = round((float)$known->sumOf('amount'), 2);
 
         $missing = round($out['atProvider'] - $out['alreadyKnown'], 2);
         if ($missing <= 0) {
@@ -268,57 +375,45 @@ class RefundService
             return $out;
         }
 
-        /*
-         * Spread across whatever the original payment paid for, in the proportions it was split.
-         * A payment can cover a membership and a store order at once, and a refund that landed
-         * wholly on one of them would make both of those ledgers wrong to make the total right.
-         */
-        $lines = $items->find()
-            ->where(['payment_id' => $payment->id])
-            ->all()
-            ->toList();
-
-        $paidTotal = round(array_sum(array_map(fn($l): float => (float)$l->amount, $lines)), 2);
-        $share     = [];
-        if ($lines && $paidTotal > 0) {
-            $running = 0.0;
-            foreach ($lines as $index => $line) {
-                // The last line takes the remainder, so rounding never loses or invents a cent.
-                $amount = $index === count($lines) - 1
-                    ? round($missing - $running, 2)
-                    : round($missing * (float)$line->amount / $paidTotal, 2);
-                $running += $amount;
-                $share[] = ['model' => $line->model, 'foreign_key' => $line->foreign_key, 'amount' => $amount];
+        // One row for each refund that has none, under its own reference. What is missing is the limit:
+        // an older row may hold the money of several under the last one's name, so the newest are
+        // taken first and the rest is already in the books.
+        $recordedIds = $known->extract('provider_transaction_id')->toList();
+        $unrecorded = array_filter($moved, fn(array $r): bool => !in_array($r['id'], $recordedIds, true));
+        $toRecord = [];
+        $left = $missing;
+        foreach (array_reverse($unrecorded ?: array_slice($moved, -1)) as $refund) {
+            $amount = round(min($left, (float)$refund['amount']), 2);
+            if ($amount <= 0) {
+                break;
             }
+            $toRecord[] = ['amount' => $amount] + $refund;
+            $left = round($left - $amount, 2);
+        }
+        $reasonId = $this->atProviderReason();
+        foreach (array_reverse($toRecord) as $refund) {
+            (new PaymentLedgerService())->refund([
+                'userId'                => $payment->user_id,
+                'amount'                => $refund['amount'],
+                'status'                => 'succeeded',
+                'method'                => 'stripe',
+                'providerTransactionId' => $refund['id'],
+                // Read from the refund's own balance transaction rather than assumed to be nothing.
+                'fee'                   => $refund['fee'],
+                'refundedPaymentId'     => $payment->id,
+                'refundReasonId'        => $reasonId,
+                'actorId'               => $actorId,
+                'notes'                 => (string)__('Refunded at the payment provider, recorded here afterwards.'),
+                'items'                 => $this->sharedOut($payment, $refund['amount']),
+            ]);
         }
 
-        // The newest provider refund is the one being recorded, so its own reference is kept.
-        $moved     = array_values($moved);
-        $latest    = $moved[count($moved) - 1];
-        $reasonId  = TableRegistry::getTableLocator()->get('PaymentRefundReasons')
-            ->idForCode('refunded_at_provider');
-
-        (new PaymentLedgerService())->refund([
-            'userId'                => $payment->user_id,
-            'amount'                => $missing,
-            'status'                => 'succeeded',
-            'method'                => 'stripe',
-            'providerTransactionId' => $latest['id'],
-            // Read from the refund's own balance transaction rather than assumed to be nothing.
-            'fee'                   => $latest['fee'],
-            'refundedPaymentId'     => $payment->id,
-            'refundReasonId'        => $reasonId,
-            'actorId'               => $actorId,
-            'notes'                 => (string)__('Refunded at the payment provider, recorded here afterwards.'),
-            'items'                 => $share,
-        ]);
-
-        $out['recorded'] = $missing;
+        $out['recorded'] = round($missing - $left, 2);
 
         Log::info(sprintf(
             '[Refund] Recorded %.2f refunded at the provider for payment %s (provider holds %.2f, '
                 . 'site already had %.2f).',
-            $missing,
+            $out['recorded'],
             $payment->id,
             $out['atProvider'],
             $out['alreadyKnown'],
@@ -380,12 +475,8 @@ class RefundService
             return $out;
         }
 
-        $reference = (string)$payment->provider_transaction_id;
-        $charge    = str_starts_with($reference, 'pi_')
-            ? ($stripe->retrievePaymentIntent($reference)->latest_charge->id ?? null)
-            : $reference;
-
-        $disputes = $charge ? $stripe->disputesForCharge((string)$charge) : null;
+        $charge = $stripe->chargeFor((string)$payment->provider_transaction_id);
+        $disputes = $charge === null ? null : $stripe->disputesForCharge($charge);
         if ($disputes === null) {
             $out['error'] = (string)__('The payment provider could not be reached, so nothing was checked.');
 
@@ -394,13 +485,28 @@ class RefundService
 
         $reasons  = TableRegistry::getTableLocator()->get('PaymentRefundReasons');
         $reasonId = $reasons->idForCode('charged_back');
-        $payments = TableRegistry::getTableLocator()->get('Payments');
-        $items    = TableRegistry::getTableLocator()->get('PaymentItems');
-
         // What the club is out, across every dispute on this charge.
         $out['atProvider'] = round(array_sum(array_column($disputes, 'cost')), 2);
 
-        $already = $payments->find()
+        return $this->whileHeld($payment, fn(): array => $this->recordTaken(
+            $payment,
+            $disputes,
+            $reasonId,
+            $actorId,
+            $out,
+        ));
+    }
+
+    /**
+     * The rest of recordChargebacks(), with the payment locked.
+     *
+     * @param list<array<string, mixed>> $disputes Oldest first.
+     * @param array{recorded: float, alreadyKnown: float, atProvider: float, error: ?string} $out
+     * @return array{recorded: float, alreadyKnown: float, atProvider: float, error: ?string}
+     */
+    private function recordTaken(Payment $payment, array $disputes, ?int $reasonId, ?string $actorId, array $out): array
+    {
+        $already = TableRegistry::getTableLocator()->get('Payments')->find()
             ->where(['refunded_payment_id' => $payment->id, 'payment_refund_reason_id' => $reasonId])
             ->all();
         $out['alreadyKnown'] = round((float)$already->sumOf('amount'), 2);
@@ -420,20 +526,6 @@ class RefundService
             return $out;
         }
 
-        $lines = $items->find()->where(['payment_id' => $payment->id])->all()->toList();
-        $paid  = round(array_sum(array_map(fn($l): float => (float)$l->amount, $lines)), 2);
-        $share = [];
-        if ($lines && $paid > 0) {
-            $running = 0.0;
-            foreach ($lines as $index => $line) {
-                $amount = $index === count($lines) - 1
-                    ? round($missing - $running, 2)
-                    : round($missing * (float)$line->amount / $paid, 2);
-                $running += $amount;
-                $share[] = ['model' => $line->model, 'foreign_key' => $line->foreign_key, 'amount' => $amount];
-            }
-        }
-
         $latest = $disputes[count($disputes) - 1];
 
         (new PaymentLedgerService())->refund([
@@ -450,7 +542,7 @@ class RefundService
                 'Charged back by the cardholder’s bank ({0}). Includes the provider’s dispute fee.',
                 $latest['reason'],
             ),
-            'items' => $share,
+            'items' => $this->sharedOut($payment, $missing),
         ]);
 
         $out['recorded'] = $missing;
@@ -507,11 +599,8 @@ class RefundService
         }
 
         try {
-            $reference = (string)$payment->provider_transaction_id;
-            $charge    = str_starts_with($reference, 'pi_')
-                ? ($stripe->retrievePaymentIntent($reference)->latest_charge->id ?? null)
-                : $reference;
-            if (!$charge) {
+            $charge = $stripe->chargeFor((string)$payment->provider_transaction_id);
+            if ($charge === null) {
                 throw new \RuntimeException('No charge id available for refund.');
             }
 
@@ -566,6 +655,113 @@ class RefundService
         $token = (string)($opts['formToken'] ?? '');
 
         return $token === '' ? null : 'refund_' . sha1($token . '|' . $payment->id);
+    }
+
+    /**
+     * Write down a refund the provider has just made for us, unless it is in the books already.
+     *
+     * The provider also tells the webhook, which can be the first to arrive and then records it as made
+     * over there. That row is this refund, and becomes ours: the reason and what it was for are known
+     * here.
+     *
+     * @param array<string, mixed> $refund As PaymentLedgerService::refund() takes it.
+     * @return bool False when this same request had been made and recorded before.
+     */
+    private function recordOnce(Payment $payment, string $refundId, array $refund): bool
+    {
+        return $this->whileHeld($payment, function () use ($payment, $refundId, $refund): bool {
+            $payments = TableRegistry::getTableLocator()->get('Payments');
+            $known = $payments->find('outbound')
+                ->where(['Payments.provider_transaction_id' => $refundId])
+                ->first();
+            if ($known === null) {
+                (new PaymentLedgerService())->refund($refund);
+
+                return true;
+            }
+            $atProvider = $this->atProviderReason();
+            if (
+                $atProvider === null
+                || $known->get('payment_refund_reason_id') !== $atProvider
+                || $refund['refundReasonId'] === $atProvider
+            ) {
+                return false;
+            }
+
+            $actorId = $refund['actorId'] ?? $payment->user_id;
+            $payments->saveOrFail($known->patch([
+                'payment_refund_reason_id' => $refund['refundReasonId'],
+                'notes' => $refund['notes'],
+                'created_by' => $actorId,
+                'modified_by' => $actorId,
+            ], ['guard' => false]));
+            $items = TableRegistry::getTableLocator()->get('PaymentItems');
+            foreach ($items->find()->where(['payment_id' => $known->get('id')])->all() as $item) {
+                $items->deleteOrFail($item);
+            }
+            foreach ($refund['items'] as $item) {
+                $items->saveOrFail($items->newEntity(['payment_id' => $known->get('id')] + $item));
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Do something about a payment's refunds that nobody else may be doing at the same moment.
+     *
+     * @template T
+     * @param \Closure(): T $work
+     * @return T
+     */
+    private function whileHeld(Payment $payment, Closure $work): mixed
+    {
+        $payments = TableRegistry::getTableLocator()->get('Payments');
+
+        return $payments->getConnection()->transactional(function () use ($payments, $payment, $work): mixed {
+            $payments->find()->where(['Payments.id' => $payment->id])->epilog('FOR UPDATE')->firstOrFail();
+
+            return $work();
+        });
+    }
+
+    /**
+     * An amount spread across whatever a payment paid for, in the proportions it was split.
+     *
+     * A payment can cover a membership and a store order at once, and a refund that landed wholly on
+     * one of them would make both of those ledgers wrong to make the total right.
+     *
+     * @return list<array{model: string, foreign_key: string, amount: float}>
+     */
+    private function sharedOut(Payment $payment, float $amount): array
+    {
+        $lines = TableRegistry::getTableLocator()->get('PaymentItems')->find()
+            ->where(['payment_id' => $payment->id])
+            ->all()
+            ->toList();
+        $paid = round(array_sum(array_map(fn($l): float => (float)$l->amount, $lines)), 2);
+        if ($paid <= 0) {
+            return [];
+        }
+
+        $share = [];
+        $running = 0.0;
+        foreach ($lines as $index => $line) {
+            // The last line takes the remainder, so rounding never loses or invents a cent.
+            $part = $index === count($lines) - 1
+                ? round($amount - $running, 2)
+                : round($amount * (float)$line->amount / $paid, 2);
+            $running += $part;
+            $share[] = ['model' => $line->model, 'foreign_key' => $line->foreign_key, 'amount' => $part];
+        }
+
+        return $share;
+    }
+
+    /** The reason given to a refund made at the provider, and not from here. */
+    private function atProviderReason(): ?int
+    {
+        return TableRegistry::getTableLocator()->get('PaymentRefundReasons')->idForCode('refunded_at_provider');
     }
 
     private function providerReasonFor(?int $reasonId): ?string

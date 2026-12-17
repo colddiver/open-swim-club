@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Ai;
 
+use App\Lib\HeldSession;
 use App\Model\Table\AiRunsTable;
 use App\Service\Ai\Provider\AnthropicProvider;
 use App\Service\Ai\Provider\FixtureProvider;
@@ -25,6 +26,13 @@ class AiClient
      * @var array<string, \App\Service\Ai\Provider\ProviderInterface>
      */
     private array $providers;
+
+    /**
+     * The keys in use, for describe() to leave out of what it says.
+     *
+     * @var array<string, string>
+     */
+    private static array $keys = [];
 
     /**
      * @param array<string, \App\Service\Ai\Provider\ProviderInterface> $providers By connection type (tests)
@@ -186,6 +194,10 @@ class AiClient
         }
 
         $provider = $this->providers[$connection->type] ?? null;
+        if ((string)$connection->key !== '') {
+            self::$keys[$connection->key] = '…';
+        }
+        HeldSession::release(); // A model may take minutes.
         $started = hrtime(true);
         try {
             if ($provider === null) {
@@ -258,6 +270,7 @@ class AiClient
         if ($e->getPrevious() !== null) {
             $message .= ' / ' . $e->getPrevious()->getMessage();
         }
+        $message = strtr($message, self::$keys);
         $message = (string)preg_replace('/((?:sk-ant-|sk-|sk_)[A-Za-z0-9]{4})[A-Za-z0-9_-]+/', '$1…', $message);
 
         return mb_substr($message, 0, 2000);

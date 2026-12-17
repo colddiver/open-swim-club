@@ -93,7 +93,7 @@ class AiTranslationsController extends AppController
         $client = AiClient::fromSettings();
         $task = new TranslateFields($client, $this->fetchTable('AiGlossaryTerms'));
         try {
-            return $this->json(['ok' => true] + $work($task, $from, $to, $userId, $source));
+            return $this->_json(['ok' => true] + $work($task, $from, $to, $userId, $source));
         } catch (AiRefusedException $e) {
             return $this->error(self::refusal($e), 422);
         } catch (AiUnavailableException) {
@@ -145,17 +145,6 @@ class AiTranslationsController extends AppController
 
     private function error(string $message, int $status): Response
     {
-        return $this->json(['ok' => false, 'error' => $message], $status);
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    private function json(array $body, int $status = 200): Response
-    {
-        return $this->response
-            ->withStatus($status)
-            ->withType('application/json')
-            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
+        return $this->_json(['ok' => false, 'error' => $message], $status);
     }
 }

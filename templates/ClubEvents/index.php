@@ -7,6 +7,9 @@
  * @var bool $isSuperuser
  * @var string $lang
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Upcoming Events'));
 ?>
 
@@ -19,7 +22,7 @@ $this->assign('title', __('Upcoming Events'));
     <?php if (!empty($isSuperuser)): ?>
     <?= $this->Html->link('<i class="bi bi-gear me-1"></i>' . __('Manage Events'),
         '/admin/club/events',
-        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
     <?php endif; ?>
 </div>
 
@@ -30,7 +33,7 @@ $this->assign('title', __('Upcoming Events'));
     <?php foreach ($events as $event): ?>
     <?php
         $placeName = $event->place->name ?? null;
-        $placeUrl  = trim((string)($event->place->url ?? ''));
+        $placeUrl  = \App\Lib\WebAddress::safe($event->place->url ?? '');
         $placeText = $placeName ?: trim((string)($event->legacy_location ?? ''));
     ?>
     <?php // A stretched link rather than an enclosing anchor: the place can be
@@ -66,11 +69,7 @@ $this->assign('title', __('Upcoming Events'));
             <div class="text-end text-muted small ms-3 text-nowrap">
                 <?php if (!empty($event->date)): ?>
                 <div>
-                    <?php if ($lang === 'fr'): ?>
-                        <?= h(ucfirst($event->date->i18nFormat('EEEE d MMM'))) ?>
-                    <?php else: ?>
-                        <?= h($event->date->i18nFormat('EEE, MMM d')) ?>
-                    <?php endif; ?>
+                    <?= h(ucfirst(LocalDate::parts($event->date, 'MMMEd'))) ?>
                 </div>
                 <?php endif; ?>
                 <?php if (!empty($event->start_time)): ?>

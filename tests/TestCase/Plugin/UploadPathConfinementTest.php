@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Plugin;
 
 use App\Controller\Admin\Meet\MeetsController;
+use App\Model\Entity\Meet;
 use App\Test\TestCase\AppTestCase;
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
+use Cake\Datasource\ConnectionManager;
 use Cake\Http\ServerRequest;
 use Cake\Http\Session;
 use Cake\ORM\TableRegistry;
@@ -140,7 +142,7 @@ class UploadPathConfinementTest extends AppTestCase
         $this->assertSame([null, null], $fromWizard->invoke($controller, ['_pkg_dir' => '../../../media', '_pkg_file' => 'x.pdf']));
 
         // The meet's own folder, when editing it, and one this session uploaded.
-        $this->assertSame(['Package.pdf', $dir], $fromWizard->invoke($controller, $posted, $dir));
+        $this->assertSame(['Package.pdf', $dir], $fromWizard->invoke($controller, $posted, new Meet(['meet_package_dir' => $dir])));
         $session->write('MeetPackageUploads', [$dir]);
         $this->assertSame(['Package.pdf', $dir], $fromWizard->invoke($controller, $posted));
 
@@ -198,6 +200,50 @@ class UploadPathConfinementTest extends AppTestCase
         $after = (string)file_get_contents($plain);
         $this->assertStringNotContainsString('GPS-position', $after);
         $this->assertNotFalse(getimagesize($plain), 'still a picture');
+    }
+
+    /** Left as it came, a picture too large to decode kept the place it was taken. */
+    public function testAPictureThatCannotBeCleanedIsNotKept(): void
+    {
+        $tmp = TMP . 'huge-' . bin2hex(random_bytes(4)) . '.png';
+        // A PNG whose header says 30,000 by 30,000.
+        $header = 'IHDR' . pack('NN', 30000, 30000) . "\x08\x02\0\0\0";
+        file_put_contents($tmp, "\x89PNG\r\n\x1a\n" . pack('N', 13) . $header . pack('N', crc32($header)));
+        $this->cleanup[] = $tmp;
+        $users = TableRegistry::getTableLocator()->get('Users');
+        $user = $users->newEmptyEntity();
+        $user->set('photo', $this->upload($tmp, 'huge.png'), ['setter' => false]);
+
+        $this->assertFalse($users->save($user, ['checkRules' => false]));
+
+        $this->assertStringContainsString('smaller copy', implode(' ', $user->getError('photo')));
+        $this->assertSame([], glob(WWW_ROOT . 'files/users/photo/' . ($user->get('photo_dir') ?: 'none') . '/*') ?: []);
+    }
+
+    /** The meets' other files are beside the one the meet names, and the cleaning took them all. */
+    public function testCleaningUpKeepsTheOtherFilesOfAMeet(): void
+    {
+        $conn = ConnectionManager::get('test');
+        $root = WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS;
+        $conn->execute('SET FOREIGN_KEY_CHECKS=0');
+        $conn->insert('meet_files', [
+            'id' => 99601, 'meet_id' => 99601, 'kind' => 'events', 'name' => 'events.ev3', 'dir' => 'test-kept-99601',
+            'file' => 'events.ev3', 'sha256' => str_repeat('a', 64), 'created' => '2026-01-01', 'modified' => '2026-01-01',
+        ]);
+        $conn->execute('SET FOREIGN_KEY_CHECKS=1');
+        foreach (['test-kept-99601', 'test-orphan-99601'] as $dir) {
+            mkdir($root . $dir, 0775, true);
+            file_put_contents($root . $dir . DS . 'events.ev3', 'x');
+            $this->cleanup[] = $root . $dir;
+            $this->cleanup[] = $root . $dir . DS . 'events.ev3';
+        }
+
+        $this->exec('proffer cleanup Meets --dry-run');
+        $conn->execute('DELETE FROM meet_files WHERE id = 99601');
+
+        $this->assertExitSuccess();
+        $this->assertOutputContains('test-orphan-99601');
+        $this->assertOutputNotContains('test-kept-99601');
     }
 
     private function upload(string $path, string $name): UploadedFile

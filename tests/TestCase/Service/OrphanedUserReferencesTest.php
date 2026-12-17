@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Service;
 
 use App\Service\OrphanedUserReferences;
 use App\Test\TestCase\AppTestCase;
+use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 
@@ -77,6 +78,19 @@ class OrphanedUserReferencesTest extends AppTestCase
         $this->assertSame([OrphanedUserReferences::KEEP, 1, 0], $found['payments.user_id'] ?? null);
         $this->assertSame([OrphanedUserReferences::DELETE, 1, 1], $found['club_event_participants.user_id'] ?? null);
         $this->assertSame([OrphanedUserReferences::DELETE, 1, 1], $found['user_duplicate_dismissals.user_b_id'] ?? null);
+    }
+
+    /** The count on the admin's first page is kept for an hour, but not past a clean-up. */
+    public function testTheKeptCountIsCountedAgainAfterACleanUp(): void
+    {
+        Cache::clear(OrphanedUserReferences::CACHE_CONFIG);
+        $service = new OrphanedUserReferences();
+        $before = $service->actionable();
+
+        $service->clean(['club_event_participants.user_id']);
+
+        $this->assertSame($before - 1, $service->actionable());
+        Cache::clear(OrphanedUserReferences::CACHE_CONFIG);
     }
 
     public function testCleaningDoesWhatItSaidAndLeavesTheLivingAlone(): void

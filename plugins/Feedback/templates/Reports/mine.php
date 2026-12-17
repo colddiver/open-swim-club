@@ -42,7 +42,7 @@
                         'autoClass' => $report->auto_class,
                     ]) ?></td>
                     <td><?= $this->element('Feedback.status_label', ['status' => $report->status]) ?></td>
-                    <td class="text-nowrap"><?= h($report->created?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '') ?></td>
+                    <td class="text-nowrap"><?= h($report->created?->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE]) ?? '') ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

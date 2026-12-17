@@ -67,6 +67,7 @@ class ClubAssetsTable extends Table
                 'accept'          => [ServableImage::class, 'extensionOfFile'],
                 // Photographs of people: no GPS position, no camera serial, on any route in.
                 'stripMetadata'   => true,
+                'uncleanMessage'  => ServableImage::uncleanMessage(...),
                 'thumbnailSizes'  => [
                     'square' => ['w' => 300, 'h' => 300, 'jpeg_quality' => 90],
                 ],

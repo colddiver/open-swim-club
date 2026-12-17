@@ -19,7 +19,7 @@ if ($photos === []) {
             ($photo->alt_text ? '<i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i>' : '<i class="bi bi-circle me-1" aria-hidden="true"></i>')
                 . h(__('Photo {0}', $i + 1)),
             '/admin/store/product-photos/alt/' . $photo->id,
-            ['escape' => false, 'class' => 'me-3', 'title' => $photo->alt_text ?: __('No alt text yet')],
+            ['escapeTitle' => false, 'class' => 'me-3', 'title' => $photo->alt_text ?: __('No alt text yet')],
         ) ?>
     <?php endforeach; ?>
 </div>

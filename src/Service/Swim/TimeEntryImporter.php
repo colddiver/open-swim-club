@@ -3,11 +3,16 @@ declare(strict_types=1);
 
 namespace App\Service\Swim;
 
+use App\Lib\PlainText;
+use App\Model\Entity\SwimGender;
+use App\Model\Table\SwimCoursesTable;
+use App\Service\MeetEntries\MeetMatches;
 use App\Service\Swim\Dto\ParsedClubMeetResults;
 use App\Service\Swim\Dto\ParsedMeet;
 use App\Service\Swim\Dto\ParsedTimeEntry;
-use Cake\I18n\DateTime;
+use Cake\Chronos\ChronosDate;
 use Cake\ORM\TableRegistry;
+use DateTimeInterface;
 
 /**
  * Handles importing parsed swim data into the database.
@@ -23,21 +28,23 @@ class TimeEntryImporter
     private const STROKE_MAP = [
         'individual medley' => 'IM',
         'medley'            => 'IM',
-        ' im'               => 'IM',
+        'im'                => 'IM',
         'backstroke'        => 'BK',
         'back'              => 'BK',
         'breaststroke'      => 'BR',
         'breast'            => 'BR',
         'butterfly'         => 'FL',
-        ' fly'              => 'FL',
+        'fly'               => 'FL',
         'freestyle'         => 'FR',
         'free'              => 'FR',
     ];
 
+    /** The seeded event type of everything a results service has: a pool event. */
+    private const POOL = 1;
+
     private array $strokeIdByCode   = [];
     private array $eventDefByDistStroke = []; // "dist:strokeId" => def_id
     private array $swimEventByDefGender = []; // "def_id:gender_id" => swim_event_id
-    private array $genderIdByAcronym = [];    // 'M' => 1, 'F' => 2
     private array $ageGroupByRange   = [];    // "min:max" => id
 
     /** Club codes whose times count towards club records, per service identifier. */
@@ -80,6 +87,15 @@ class TimeEntryImporter
      */
     public function stageForUser(string $userId, string $serviceIdentifier, string $externalId, array $meets): array
     {
+        return $this->transactional(fn(): array => $this->stage($userId, $serviceIdentifier, $externalId, $meets));
+    }
+
+    /**
+     * @param array<\App\Service\Swim\Dto\ParsedMeet> $meets
+     * @return array{session_id: int, meets: int, entries: int}
+     */
+    private function stage(string $userId, string $serviceIdentifier, string $externalId, array $meets): array
+    {
         $sessions = TableRegistry::getTableLocator()->get('UserImportSessions');
         $session  = $sessions->newEntity([
             'user_id'            => $userId,
@@ -94,22 +110,11 @@ class TimeEntryImporter
         $stagedEntries = TableRegistry::getTableLocator()->get('StagedSwimTimeEntries');
         $stagedSplits  = TableRegistry::getTableLocator()->get('StagedSwimTimeEntrySplits');
 
-        $existingExtIds = $this->loadExistingExternalMeetIds($serviceIdentifier);
         $entryCount = 0;
 
         foreach ($meets as $parsedMeet) {
-            $matchedId = $existingExtIds[$parsedMeet->externalId] ?? null;
-            $fuzzyId   = $matchedId === null ? $this->fuzzyMatchMeet($parsedMeet) : null;
-
-            $status = 'unmatched';
-            $resolvedMatchId = null;
-            if ($matchedId !== null) {
-                $status = 'matched';
-                $resolvedMatchId = $matchedId;
-            } elseif ($fuzzyId !== null) {
-                $status = 'matched';
-                $resolvedMatchId = $fuzzyId;
-            }
+            $resolvedMatchId = $this->knownMeet($serviceIdentifier, $parsedMeet);
+            $status = $resolvedMatchId === null ? 'unmatched' : 'matched';
 
             $stagedMeet = $stagedMeets->newEntity([
                 'import_session_id'  => $session->id,
@@ -147,46 +152,30 @@ class TimeEntryImporter
      * Write a parsed meet directly to production tables (admin flow).
      * Creates new meets for anything unmatched.
      *
-     * @param ParsedMeet[] $meets
+     * @param array<\App\Service\Swim\Dto\ParsedMeet> $meets
+     * @param string|null $externalId The swimmer's identity on the service, kept with each time.
      * @return array{created: int, skipped: int}
      */
-    public function importDirect(string $userId, string $serviceIdentifier, array $meets): array
-    {
+    public function importDirect(
+        string $userId,
+        string $serviceIdentifier,
+        array $meets,
+        ?string $externalId = null,
+    ): array {
         $created = 0;
         $skipped = 0;
-
-        $meetsTable  = TableRegistry::getTableLocator()->get('Meets');
-        $extIdsTable = TableRegistry::getTableLocator()->get('MeetExternalIds');
-
-        $existingExtIds = $this->loadExistingExternalMeetIds($serviceIdentifier);
-
         foreach ($meets as $parsedMeet) {
-            $meetId = $existingExtIds[$parsedMeet->externalId] ?? $this->fuzzyMatchMeet($parsedMeet);
+            // Meet by meet: one that fails leaves the others, and nothing half-written.
+            [$c, $s] = $this->transactional(function () use ($userId, $serviceIdentifier, $parsedMeet, $externalId) {
+                $meetId = $this->knownMeet($serviceIdentifier, $parsedMeet)
+                    ?? $this->createMeet(
+                        $parsedMeet->name,
+                        $parsedMeet->startDate,
+                        $this->deriveCourseId($parsedMeet->entries),
+                    );
 
-            if ($meetId === null) {
-                $meet = $meetsTable->newEntity([
-                    'start_datetime'       => $parsedMeet->startDate?->format('Y-m-d H:i:s'),
-                    'swim_course_id'       => $this->deriveCourseId($parsedMeet),
-                    'is_externally_hosted' => true,
-                    'is_published'         => true,
-                ]);
-                $this->nameInEveryLocale($meet, (string)$parsedMeet->name);
-                $meetsTable->saveOrFail($meet);
-                $meetId = $meet->id;
-            } else {
-                $this->backfillCourseId($meetsTable, $meetId, $parsedMeet);
-            }
-
-            if (!isset($existingExtIds[$parsedMeet->externalId])) {
-                $extIdsTable->saveOrFail($extIdsTable->newEntity([
-                    'meet_id'            => $meetId,
-                    'service_identifier' => $serviceIdentifier,
-                    'external_id'        => $parsedMeet->externalId,
-                ]));
-                $existingExtIds[$parsedMeet->externalId] = $meetId;
-            }
-
-            [$c, $s] = $this->writeEntries($parsedMeet, $meetId, $userId, null, $serviceIdentifier);
+                return $this->writeMeet($parsedMeet, $meetId, $userId, $serviceIdentifier, $externalId);
+            });
             $created += $c;
             $skipped += $s;
         }
@@ -198,53 +187,37 @@ class TimeEntryImporter
      * For matched meets: import directly. For unmatched: stage for admin review.
      * Used for non-admin users — skips the staging queue whenever a meet is known.
      *
-     * @param ParsedMeet[] $meets
+     * @param array<\App\Service\Swim\Dto\ParsedMeet> $meets
      * @return array{direct_meets: int, direct_created: int, direct_skipped: int,
      *               staged_meets: int, staged_entries: int, session_id: int|null}
      */
-    public function importAndStageUnmatched(string $userId, string $serviceIdentifier, string $externalId, array $meets): array
-    {
-        $extIdsTable    = TableRegistry::getTableLocator()->get('MeetExternalIds');
-        $existingExtIds = $this->loadExistingExternalMeetIds($serviceIdentifier);
-
-        $toImport = []; // [[ParsedMeet, meetId]]
-        $toStage  = [];
-
-        foreach ($meets as $parsedMeet) {
-            $meetId = $existingExtIds[$parsedMeet->externalId] ?? $this->fuzzyMatchMeet($parsedMeet);
-            if ($meetId !== null) {
-                $toImport[] = [$parsedMeet, $meetId];
-            } else {
-                $toStage[] = $parsedMeet;
-            }
-        }
-
+    public function importAndStageUnmatched(
+        string $userId,
+        string $serviceIdentifier,
+        string $externalId,
+        array $meets,
+    ): array {
+        $direct = 0;
         $created = 0;
         $skipped = 0;
-        $meetsTable = TableRegistry::getTableLocator()->get('Meets');
-        foreach ($toImport as [$parsedMeet, $meetId]) {
-            // Persist the external-ID mapping if this was a fuzzy match
-            if (!isset($existingExtIds[$parsedMeet->externalId])) {
-                $extIdsTable->saveOrFail($extIdsTable->newEntity([
-                    'meet_id'            => $meetId,
-                    'service_identifier' => $serviceIdentifier,
-                    'external_id'        => $parsedMeet->externalId,
-                ]));
-                $existingExtIds[$parsedMeet->externalId] = $meetId;
+        $toStage = [];
+        foreach ($meets as $parsedMeet) {
+            $meetId = $this->knownMeet($serviceIdentifier, $parsedMeet);
+            if ($meetId === null) {
+                $toStage[] = $parsedMeet;
+                continue;
             }
-            $this->backfillCourseId($meetsTable, $meetId, $parsedMeet);
-            [$c, $s] = $this->writeEntries($parsedMeet, $meetId, $userId, null, $serviceIdentifier);
+            [$c, $s] = $this->transactional(
+                fn(): array => $this->writeMeet($parsedMeet, $meetId, $userId, $serviceIdentifier, $externalId),
+            );
+            $direct++;
             $created += $c;
             $skipped += $s;
         }
-
-        $staged = null;
-        if (!empty($toStage)) {
-            $staged = $this->stageForUser($userId, $serviceIdentifier, $externalId, $toStage);
-        }
+        $staged = $toStage ? $this->stageForUser($userId, $serviceIdentifier, $externalId, $toStage) : null;
 
         return [
-            'direct_meets'   => count($toImport),
+            'direct_meets'   => $direct,
             'direct_created' => $created,
             'direct_skipped' => $skipped,
             'staged_meets'   => $staged['meets'] ?? 0,
@@ -254,32 +227,37 @@ class TimeEntryImporter
     }
 
     /**
-     * Approve a staged session: write all staged meets/entries to production.
+     * Approve a staged session: write all staged meets/entries to production, or none of it.
      *
-     * @return array{created: int, skipped: int}
-     */
-    /**
      * @param string $adminUserId Who approved it. Accepted but not yet stored —
      *   user_import_sessions has no column for it, so approvals are not attributable.
+     * @return array{created: int, skipped: int}|null Null when it is not waiting for review: it was
+     *   approved or rejected already.
      */
-    public function approveSession(int $sessionId, string $adminUserId): array
+    public function approveSession(int $sessionId, string $adminUserId): ?array
     {
-        $sessions = TableRegistry::getTableLocator()->get('UserImportSessions');
-        $session  = $sessions->get($sessionId);
+        return $this->transactional(fn(): ?array => $this->approve($sessionId));
+    }
 
-        $stagedMeets   = TableRegistry::getTableLocator()->get('StagedMeets');
-        $stagedEntries = TableRegistry::getTableLocator()->get('StagedSwimTimeEntries');
-        $stagedSplits  = TableRegistry::getTableLocator()->get('StagedSwimTimeEntrySplits');
-        $meetsTable    = TableRegistry::getTableLocator()->get('Meets');
-        $extIdsTable   = TableRegistry::getTableLocator()->get('MeetExternalIds');
-        $entriesTable  = TableRegistry::getTableLocator()->get('SwimTimeEntries');
-        $swimmersTable = TableRegistry::getTableLocator()->get('SwimTimeEntrySwimmers');
-        $splitsTable   = TableRegistry::getTableLocator()->get('SwimTimeEntrySplits');
-
+    /**
+     * @return array{created: int, skipped: int}|null
+     */
+    private function approve(int $sessionId): ?array
+    {
+        $locator = TableRegistry::getTableLocator();
+        $sessions = $locator->get('UserImportSessions');
+        // Locked, so that of two presses the second waits, and then finds it done.
+        $session = $sessions->find()->where(['id' => $sessionId])->epilog('FOR UPDATE')->firstOrFail();
+        if ($session->get('status') !== 'pending_review') {
+            return null;
+        }
+        $stagedEntries = $locator->get('StagedSwimTimeEntries');
+        $stagedSplits = $locator->get('StagedSwimTimeEntrySplits');
+        $service = (string)$session->get('service_identifier');
         $created = 0;
         $skipped = 0;
 
-        $meets = $stagedMeets->find()
+        $meets = $locator->get('StagedMeets')->find()
             ->where(['import_session_id' => $sessionId])
             ->contain(['StagedSwimTimeEntries'])
             ->all();
@@ -314,87 +292,44 @@ class TimeEntryImporter
                 continue;
             }
 
-            $meetId = $sm->matched_meet_id;
-            $courseId = $this->deriveCourseIdFromStagedEntries($sm->staged_swim_time_entries ?? []);
+            $courseId = $this->deriveCourseId($sm->staged_swim_time_entries ?? []);
+            $meetId = $sm->status === 'create_new' ? null : $sm->matched_meet_id;
+            // A teammate's session may have made this meet since the times were fetched.
+            $meetId ??= $this->mappedMeet((string)$sm->service_identifier, (string)$sm->external_meet_id);
+            $meetId ??= $this->createMeet((string)$sm->proposed_name, $sm->start_date, $courseId);
+            $this->backfillCourseId((int)$meetId, $courseId);
+            $this->rememberMeet((string)$sm->service_identifier, (string)$sm->external_meet_id, (int)$meetId);
 
-            if ($sm->status === 'create_new' || $meetId === null) {
-                $meet = $meetsTable->newEntity([
-                    'start_datetime'       => $sm->start_date?->format('Y-m-d H:i:s'),
-                    'swim_course_id'       => $courseId,
-                    'is_externally_hosted' => true,
-                    'is_published'         => true,
-                ]);
-                $this->nameInEveryLocale($meet, (string)$sm->proposed_name);
-                $meetsTable->saveOrFail($meet);
-                $meetId = $meet->id;
-            } elseif ($courseId !== null) {
-                $existingMeet = $meetsTable->get($meetId);
-                if ($existingMeet->swim_course_id === null) {
-                    $existingMeet->swim_course_id = $courseId;
-                    $meetsTable->saveOrFail($existingMeet);
+            foreach ($writable as ['entry' => $se, 'event_id' => $eventId]) {
+                $splits = [];
+                foreach ($stagedSplits->find()->where(['staged_swim_time_entry_id' => $se->id]) as $split) {
+                    $splits[] = [
+                        'distance' => (int)$split->get('distance'),
+                        'lap_time' => $split->get('lap_time'),
+                        'cumulative_time' => $split->get('cumulative_time'),
+                    ];
                 }
-            }
-
-            // Ensure external ID mapping exists
-            $exists = $extIdsTable->find()->where([
-                'service_identifier' => $sm->service_identifier,
-                'external_id'        => $sm->external_meet_id,
-            ])->first();
-
-            if ($exists === null) {
-                $extIdsTable->saveOrFail($extIdsTable->newEntity([
-                    'meet_id'            => $meetId,
-                    'service_identifier' => $sm->service_identifier,
-                    'external_id'        => $sm->external_meet_id,
-                ]));
-            }
-
-            foreach ($writable as $resolved) {
-                $se      = $resolved['entry'];
-                $eventId = $resolved['event_id'];
-
-                $isValid = empty($se->invalid_reason_code);
-                $swimEntry = $entriesTable->saveOrFail($entriesTable->newEntity([
-                    'meet_id'             => $meetId,
-                    'swim_event_id'       => $eventId,
-                    'swim_gender_id'      => $se->swim_gender_id,
-                    'swim_age_group_id'   => $se->swim_age_group_id,
-                    'date'                => $sm->start_date?->format('Y-m-d') ?? date('Y-m-d'),
-                    'time'                => $se->time,
-                    'seed_time'           => $se->seed_time,
-                    'place'               => $se->place,
-                    'club_code'           => $sm->club_code,
-                    'is_valid'            => $isValid,
-                    'invalid_reason_code' => $isValid ? null : $se->invalid_reason_code,
-                    'is_personal_best'    => false,
-                    'is_editable'         => true,
-                    'counts_for_club_records' => $this->countsForClubRecords(
-                        $sm->club_code,
-                        (string)$session->service_identifier
-                    ),
-                    'splits_fetched'      => true,
-                ]));
-
-                $swimmersTable->saveOrFail($swimmersTable->newEntity([
-                    'swim_time_entry_id' => $swimEntry->id,
-                    'user_id'            => $session->user_id,
-                ]));
-
-                $splits = $stagedSplits->find()->where(['staged_swim_time_entry_id' => $se->id])->all();
-                foreach ($splits as $ss) {
-                    $splitsTable->saveOrFail($splitsTable->newEntity([
-                        'swim_time_entry_id' => $swimEntry->id,
-                        'distance'           => $ss->distance,
-                        'lap_time'           => $ss->lap_time,
-                        'cumulative_time'    => $ss->cumulative_time,
-                    ]));
-                }
-
-                $created++;
+                $wrote = $this->writeSwim((string)$session->get('user_id'), [
+                    'meet_id' => (int)$meetId,
+                    'swim_event_id' => $eventId,
+                    'swim_gender_id' => $se->swim_gender_id,
+                    'swim_age_group_id' => $se->swim_age_group_id,
+                    'date' => $sm->start_date?->format('Y-m-d') ?? $this->meetDate((int)$meetId),
+                    'time' => $se->time,
+                    'seed_time' => $se->seed_time,
+                    'place' => $se->place,
+                    'club_code' => $sm->club_code,
+                    'invalid_reason_code' => $se->get('invalid_reason_code'),
+                    'counts_for_club_records' => $this->countsForClubRecords($sm->club_code, $service),
+                    'splits_fetched' => true,
+                    'source_service' => $service,
+                    'source_external_id' => $session->get('external_id'),
+                ], $splits);
+                $wrote ? $created++ : $skipped++;
             }
         }
 
-        $session->status = 'imported';
+        $session->set('status', 'imported');
         $sessions->saveOrFail($session);
 
         return compact('created', 'skipped');
@@ -432,9 +367,6 @@ class TimeEntryImporter
         array $userIdByName,
         ?string $clubCode = null
     ): array {
-        $entriesTable  = TableRegistry::getTableLocator()->get('SwimTimeEntries');
-        $swimmersTable = TableRegistry::getTableLocator()->get('SwimTimeEntrySwimmers');
-
         $created    = 0;
         $unmatched  = [];
         $matched    = [];
@@ -466,30 +398,23 @@ class TimeEntryImporter
                 continue;
             }
 
-            if ($this->entryExists($resolved, $meetId, $entry, $userId)) {
-                $duplicate++;
-                continue;
-            }
-
-            $swimEntry = $entriesTable->saveOrFail($entriesTable->newEntity(array_merge($resolved, [
+            $wrote = $this->writeSwim($userId, $resolved + [
                 'meet_id'             => $meetId,
                 'date'                => $this->meetDate($meetId),
                 'time'                => $entry->time,
                 'place'               => $entry->place,
                 'club_code'           => $clubCode,
-                'is_valid'            => $entry->invalidReasonCode === null,
                 'invalid_reason_code' => $entry->invalidReasonCode,
-                'is_personal_best'    => false,
-                'is_editable'         => true,
                 'counts_for_club_records' => $countsForRecords,
                 // This page has no splits; enrichSplits() can add them later.
                 'splits_fetched'      => false,
-            ])));
-
-            $swimmersTable->saveOrFail($swimmersTable->newEntity([
-                'swim_time_entry_id' => $swimEntry->id,
-                'user_id'            => $userId,
-            ]));
+                // Matched by name, by a person: no identity brought it.
+                'source_service'      => $serviceIdentifier,
+            ]);
+            if (!$wrote) {
+                $duplicate++;
+                continue;
+            }
 
             $matched[$userId] = true;
             $created++;
@@ -514,6 +439,7 @@ class TimeEntryImporter
      * are marked regardless of whether splits turned up: plenty of swims simply have
      * none recorded, and re-asking every run would be the hammering this avoids.
      *
+     * @param int|null $meetId Only this meet, or whichever are waiting.
      * @return array{meets: int, entries: int, splits: int}
      */
     public function enrichSplits(
@@ -521,7 +447,8 @@ class TimeEntryImporter
         string $serviceIdentifier,
         string $userId,
         string $externalSwimmerId,
-        int $maxMeets = 10
+        int $maxMeets = 10,
+        ?int $meetId = null,
     ): array {
         $entriesTable = TableRegistry::getTableLocator()->get('SwimTimeEntries');
         $splitsTable  = TableRegistry::getTableLocator()->get('SwimTimeEntrySplits');
@@ -529,12 +456,14 @@ class TimeEntryImporter
 
         // Meets where this swimmer has entries still awaiting splits, newest first —
         // recent swims are the ones anyone is looking at.
-        $pending = $entriesTable->unhydratedFind()
+        $query = $entriesTable->unhydratedFind();
+        $pending = $query
             ->select(['meet_id'])
             ->innerJoinWith('SwimTimeEntrySwimmers', fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId]))
             ->where(['SwimTimeEntries.splits_fetched' => false, 'SwimTimeEntries.meet_id IS NOT' => null])
+            ->where($meetId === null ? [] : ['SwimTimeEntries.meet_id' => $meetId])
             ->groupBy(['SwimTimeEntries.meet_id'])
-            ->orderBy(['SwimTimeEntries.meet_id' => 'DESC'])
+            ->orderByDesc($query->func()->max('SwimTimeEntries.date'))
             ->limit($maxMeets)
             ->all()
             ->extract('meet_id')
@@ -544,17 +473,14 @@ class TimeEntryImporter
         $touched   = 0;
         $splitRows = 0;
 
-        foreach ($pending as $meetId) {
+        foreach ($pending as $pendingId) {
             $externalMeetId = $extIdsTable->find()
-                ->where(['meet_id' => $meetId, 'service_identifier' => $serviceIdentifier])
+                ->where(['meet_id' => $pendingId, 'service_identifier' => $serviceIdentifier])
                 ->first()?->external_id;
 
             if ($externalMeetId === null) {
                 // Nothing to ask the service about; do not keep looking at it.
-                $entriesTable->updateAll(
-                    ['splits_fetched' => true],
-                    ['meet_id' => $meetId, 'splits_fetched' => false]
-                );
+                $this->splitsAskedFor($userId, (int)$pendingId);
                 continue;
             }
 
@@ -567,14 +493,14 @@ class TimeEntryImporter
             $meetsDone++;
 
             foreach ($fetched->entries as $entry) {
-                $resolved = $this->resolveEntry($entry, (int)$meetId);
+                $resolved = $this->resolveEntry($entry, (int)$pendingId);
                 if ($resolved === null) {
                     continue;
                 }
 
                 $target = $entriesTable->find()
                     ->where([
-                        'SwimTimeEntries.meet_id'       => $meetId,
+                        'SwimTimeEntries.meet_id'       => $pendingId,
                         'SwimTimeEntries.swim_event_id' => $resolved['swim_event_id'],
                         'SwimTimeEntries.time'          => $entry->time,
                     ])
@@ -606,17 +532,7 @@ class TimeEntryImporter
 
             // One request covered every entry this swimmer has at this meet, whether or
             // not splits existed for each — so none of them needs asking again.
-            $entriesTable->updateAll(
-                ['splits_fetched' => true],
-                [
-                    'meet_id'        => $meetId,
-                    'splits_fetched' => false,
-                    'id IN' => $entriesTable->find()
-                        ->select(['SwimTimeEntries.id'])
-                        ->innerJoinWith('SwimTimeEntrySwimmers', fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId]))
-                        ->where(['SwimTimeEntries.meet_id' => $meetId]),
-                ]
-            );
+            $this->splitsAskedFor($userId, (int)$pendingId);
         }
 
         return ['meets' => $meetsDone, 'entries' => $touched, 'splits' => $splitRows];
@@ -643,43 +559,96 @@ class TimeEntryImporter
             $name = $first . ' ' . $last;
         }
 
-        $folded = \Cake\Utility\Text::transliterate($name);
-        $folded = strtolower($folded);
-        // Anything that is not a letter, digit or space becomes a space — apostrophes,
-        // hyphens and whatever transliterate() left behind.
-        $folded = preg_replace('/[^a-z0-9 ]+/', ' ', $folded) ?? '';
-
         // Drop single letters: our records carry middle initials the services do not.
         $parts = array_values(array_filter(
-            preg_split('/\s+/', $folded) ?: [],
-            fn($p) => strlen($p) > 1
+            explode(' ', PlainText::fold($name)),
+            fn(string $part): bool => strlen($part) > 1,
         ));
 
         return implode(' ', $parts);
     }
 
-    /** Whether this exact swim is already recorded for this swimmer. */
-    private function entryExists(array $resolved, int $meetId, ParsedTimeEntry $entry, string $userId): bool
+    /** This swimmer's times at this meet need no further look for splits. */
+    private function splitsAskedFor(string $userId, int $meetId): void
     {
-        $entriesTable = TableRegistry::getTableLocator()->get('SwimTimeEntries');
+        $entries = TableRegistry::getTableLocator()->get('SwimTimeEntries');
+        $ids = $entries->unhydratedFind()
+            ->select(['SwimTimeEntries.id'])
+            ->innerJoinWith('SwimTimeEntrySwimmers', fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId]))
+            ->where(['SwimTimeEntries.meet_id' => $meetId, 'SwimTimeEntries.splits_fetched' => false])
+            ->all()
+            ->extract('id')
+            ->toList();
+        if ($ids) {
+            // Marks what was looked at, not an edit: not in Change History.
+            $entries->updateAll(['splits_fetched' => true], ['id IN' => $ids]);
+        }
+    }
 
-        $conditions = [
-            'SwimTimeEntries.meet_id'           => $meetId,
-            'SwimTimeEntries.swim_event_id'     => $resolved['swim_event_id'],
-            'SwimTimeEntries.swim_age_group_id' => $resolved['swim_age_group_id'],
-            'SwimTimeEntries.swim_gender_id'    => $resolved['swim_gender_id'],
-        ];
-        if ($entry->invalidReasonCode !== null) {
-            $conditions['SwimTimeEntries.invalid_reason_code'] = $entry->invalidReasonCode;
-            $conditions['SwimTimeEntries.is_valid']            = false;
-        } else {
-            $conditions['SwimTimeEntries.time'] = $entry->time;
+    /**
+     * Write one swim, unless this swimmer has it already.
+     *
+     * A swim with no time and no reason is one whose status the service wrote in a way nobody here
+     * knows. It is kept as no time ('NT'), never as a valid swim of nothing.
+     *
+     * @param array<string, mixed> $row The columns of the entry.
+     * @param list<array{distance: int, lap_time: int|null, cumulative_time: int|null}> $splits
+     * @return bool False when it was already on file.
+     */
+    private function writeSwim(string $userId, array $row, array $splits = []): bool
+    {
+        $locator = TableRegistry::getTableLocator();
+        $entries = $locator->get('SwimTimeEntries');
+        $code = $row['invalid_reason_code'] ?? null;
+        if (!$code) {
+            $code = $row['time'] === null ? 'NT' : null;
         }
 
-        return $entriesTable->find()
-            ->where($conditions)
+        $same = [
+            'SwimTimeEntries.meet_id' => $row['meet_id'],
+            'SwimTimeEntries.swim_event_id' => $row['swim_event_id'],
+            'SwimTimeEntries.swim_age_group_id' => $row['swim_age_group_id'],
+            'SwimTimeEntries.swim_gender_id' => $row['swim_gender_id'],
+        ] + ($code !== null
+            ? ['SwimTimeEntries.invalid_reason_code' => $code, 'SwimTimeEntries.is_valid' => false]
+            : ['SwimTimeEntries.time' => $row['time']]);
+        $there = $entries->find()
+            ->where($same)
             ->innerJoinWith('SwimTimeEntrySwimmers', fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId]))
-            ->first() !== null;
+            ->count() > 0;
+        if ($there) {
+            return false;
+        }
+
+        $entry = $entries->saveOrFail($entries->newEntity([
+            'is_valid' => $code === null,
+            'invalid_reason_code' => $code,
+            'is_personal_best' => false,
+            'is_editable' => true,
+        ] + $row));
+        $swimmers = $locator->get('SwimTimeEntrySwimmers');
+        $swimmers->saveOrFail($swimmers->newEntity([
+            'swim_time_entry_id' => $entry->get('id'),
+            'user_id' => $userId,
+        ]));
+        $splitsTable = $locator->get('SwimTimeEntrySplits');
+        foreach ($splits as $split) {
+            $splitsTable->saveOrFail($splitsTable->newEntity(['swim_time_entry_id' => $entry->get('id')] + $split));
+        }
+
+        return true;
+    }
+
+    /**
+     * Everything or nothing: a failure half-way leaves no meet, mapping or time behind it.
+     *
+     * @template T
+     * @param callable(): T $work
+     * @return T
+     */
+    private function transactional(callable $work): mixed
+    {
+        return TableRegistry::getTableLocator()->get('SwimTimeEntries')->getConnection()->transactional($work);
     }
 
     /** The meet's date, for the entry's own date column. */
@@ -731,49 +700,81 @@ class TimeEntryImporter
         return is_array($decoded) && $decoded ? $decoded : ['en'];
     }
 
-    private function loadExistingExternalMeetIds(string $serviceIdentifier): array
+    /** The meet a service's meet was linked to, by an earlier import or by a person. */
+    private function mappedMeet(string $serviceIdentifier, string $externalMeetId): ?int
     {
-        return TableRegistry::getTableLocator()->get('MeetExternalIds')
-            ->find()
-            ->where(['service_identifier' => $serviceIdentifier])
-            ->all()
-            ->combine('external_id', 'meet_id')
-            ->toArray();
+        $row = TableRegistry::getTableLocator()->get('MeetExternalIds')->find()
+            ->where(['service_identifier' => $serviceIdentifier, 'external_id' => $externalMeetId])
+            ->first();
+
+        return $row === null ? null : (int)$row->get('meet_id');
     }
 
+    /** The meet here that a fetched meet certainly is, or null when a person has to say. */
+    private function knownMeet(string $serviceIdentifier, ParsedMeet $parsedMeet): ?int
+    {
+        return $this->mappedMeet($serviceIdentifier, $parsedMeet->externalId) ?? $this->fuzzyMatchMeet($parsedMeet);
+    }
+
+    private function rememberMeet(string $serviceIdentifier, string $externalMeetId, int $meetId): void
+    {
+        if ($this->mappedMeet($serviceIdentifier, $externalMeetId) === null) {
+            $table = TableRegistry::getTableLocator()->get('MeetExternalIds');
+            $table->saveOrFail($table->newEntity([
+                'meet_id' => $meetId,
+                'service_identifier' => $serviceIdentifier,
+                'external_id' => $externalMeetId,
+            ]));
+        }
+    }
+
+    /**
+     * A meet held elsewhere that a member swam in. A service gives its day and no hour.
+     */
+    private function createMeet(string $name, DateTimeInterface|ChronosDate|null $day, ?int $courseId): int
+    {
+        $meets = TableRegistry::getTableLocator()->get('Meets');
+        $meet = $meets->newEntity([
+            'start_datetime' => $day === null ? null : $day->format('Y-m-d') . ' 00:00:00',
+            'swim_course_id' => $courseId,
+            'is_externally_hosted' => true,
+            'is_published' => true,
+        ]);
+        $this->nameInEveryLocale($meet, $name);
+
+        return (int)$meets->saveOrFail($meet)->get('id');
+    }
+
+    /**
+     * A meet here on the same day, in the same pool length, whose name says it is the same meet in
+     * either language. Two such meets, or none, is for a person to settle: times put in the wrong
+     * meet look right, and can show as club records nobody swam.
+     */
     private function fuzzyMatchMeet(ParsedMeet $parsedMeet): ?int
     {
         if ($parsedMeet->startDate === null) {
             return null;
         }
-
-        // Full-day bounds: comparing a datetime column against a bare date made the
-        // upper bound midnight, so a meet recorded at 09:00 the next day fell outside a
-        // window that was supposed to include it.
-        $dateMinus = $parsedMeet->startDate->modify('-1 day')->format('Y-m-d 00:00:00');
-        $datePlus  = $parsedMeet->startDate->modify('+1 day')->format('Y-m-d 23:59:59');
-
-        $candidates = TableRegistry::getTableLocator()->get('Meets')
-            ->find()
-            ->where(['start_datetime >=' => $dateMinus, 'start_datetime <=' => $datePlus])
+        $day = $parsedMeet->startDate->format('Y-m-d');
+        $candidates = TableRegistry::getTableLocator()->get('Meets')->find('translations')
+            ->where(['start_datetime >=' => $day . ' 00:00:00', 'start_datetime <=' => $day . ' 23:59:59'])
             ->all();
 
-        // Extract keywords from proposed name (words ≥ 4 chars)
-        $keywords = array_filter(
-            preg_split('/\W+/', strtolower($parsedMeet->name)),
-            fn($w) => strlen($w) >= 4
-        );
-
+        $courseId = $this->deriveCourseId($parsedMeet->entries);
+        $same = [];
         foreach ($candidates as $meet) {
-            $meetName = strtolower($meet->name ?? '');
-            foreach ($keywords as $kw) {
-                if (str_contains($meetName, $kw)) {
-                    return $meet->id;
+            $meetCourse = $meet->get('swim_course_id');
+            if ($courseId !== null && $meetCourse !== null && (int)$meetCourse !== $courseId) {
+                continue;
+            }
+            foreach ((array)$meet->get('_translations') as $translation) {
+                if (MeetMatches::sameName((string)$translation->get('name'), $parsedMeet->name)) {
+                    $same[(int)$meet->get('id')] = true;
                 }
             }
         }
 
-        return null;
+        return count($same) === 1 ? array_key_first($same) : null;
     }
 
     // ── Lookup resolution ─────────────────────────────────────────────────────
@@ -801,10 +802,10 @@ class TimeEntryImporter
         $upper = strtoupper(trim($raw));
         // Accept 'M', 'F', 'MALE', 'FEMALE', 'MEN', 'WOMEN'
         if (in_array($upper, ['M', 'MALE', 'MEN'])) {
-            return $this->genderIdByAcronym['M'] ?? null;
+            return SwimGender::MALE;
         }
         if (in_array($upper, ['W', 'F', 'FEMALE', 'WOMEN', 'WOMAN'])) {
-            return $this->genderIdByAcronym['F'] ?? null;
+            return SwimGender::FEMALE;
         }
         return null;
     }
@@ -844,11 +845,16 @@ class TimeEntryImporter
     private function normalizeStrokeName(string $name): ?string
     {
         $lower = strtolower(trim($name));
+        if (str_contains($lower, 'relay')) {
+            // A team's time is nobody's own, and "Free Relay" reads as freestyle below.
+            return null;
+        }
         foreach (self::STROKE_MAP as $fragment => $code) {
-            if (str_contains($lower, trim($fragment))) {
+            if (str_contains($lower, $fragment)) {
                 return $code;
             }
         }
+
         return null;
     }
 
@@ -872,7 +878,9 @@ class TimeEntryImporter
         // definition. The club records board excludes relays, so those records showed as
         // blank. resolveOrCreateSwimEvent() reads this cache before going to the database,
         // where it does filter relays out, so it inherited the same wrong answer.
-        foreach ($loc->get('SwimEventDefinitions')->find()->where(['is_relay' => false])->all() as $def) {
+        // Pool ones only, for the same reason: 1500 m free is an open-water event too.
+        $pool = ['is_relay' => false, 'swim_event_type_id' => self::POOL];
+        foreach ($loc->get('SwimEventDefinitions')->find()->where($pool)->all() as $def) {
             $dist = (int)$def->distance;
             $key  = "{$dist}:{$def->swim_stroke_id}";
             $this->eventDefByDistStroke[$key] = $def->id;
@@ -883,12 +891,6 @@ class TimeEntryImporter
             $key = "{$ev->swim_event_definition_id}:{$ev->swim_gender_id}";
             $this->swimEventByDefGender[$key] = $ev->id;
         }
-
-        // Genders: acronym → id (seeded: 1=M, 2=F)
-        foreach ($loc->get('SwimGenders')->find()->all() as $g) {
-            // Use seeded IDs directly (1=Male/M, 2=Female/F)
-        }
-        $this->genderIdByAcronym = ['M' => 1, 'F' => 2];
 
         // Age groups: "min:max" → id
         foreach ($loc->get('SwimAgeGroups')->find()->all() as $ag) {
@@ -943,12 +945,17 @@ class TimeEntryImporter
         if ($defId === null) {
             $defsTable = TableRegistry::getTableLocator()->get('SwimEventDefinitions');
             $def = $defsTable->find()
-                ->where(['distance' => $distance, 'swim_stroke_id' => $strokeId, 'is_relay' => false])
+                ->where([
+                    'swim_event_type_id' => self::POOL,
+                    'distance' => $distance,
+                    'swim_stroke_id' => $strokeId,
+                    'is_relay' => false,
+                ])
                 ->first();
 
             if ($def === null) {
                 $def = $defsTable->saveOrFail($defsTable->newEntity([
-                    'swim_event_type_id'  => 1, // Pool
+                    'swim_event_type_id'  => self::POOL,
                     'swim_stroke_id'      => $strokeId,
                     'distance'            => $distance,
                     'is_relay'            => false,
@@ -984,134 +991,85 @@ class TimeEntryImporter
     }
 
     /**
-     * Write all entries from a ParsedMeet into production tables for the given user.
-     * Skips entries that can't be resolved or are duplicates.
+     * One fetched meet's times, into the meet here that it is. Skips entries that can't be
+     * resolved or are on file already.
      *
      * @return array{int, int}  [created, skipped]
      */
-    private function writeEntries(
+    private function writeMeet(
         ParsedMeet $parsedMeet,
         int $meetId,
         string $userId,
-        ?string $clubCode = null,
-        string $serviceIdentifier = ''
+        string $serviceIdentifier,
+        ?string $externalId,
     ): array {
-        $entriesTable  = TableRegistry::getTableLocator()->get('SwimTimeEntries');
-        $swimmersTable = TableRegistry::getTableLocator()->get('SwimTimeEntrySwimmers');
-        $splitsTable   = TableRegistry::getTableLocator()->get('SwimTimeEntrySplits');
+        $this->backfillCourseId($meetId, $this->deriveCourseId($parsedMeet->entries));
+        $this->rememberMeet($serviceIdentifier, $parsedMeet->externalId, $meetId);
 
         $created = 0;
         $skipped = 0;
-        $entryClubCode = $clubCode ?? $parsedMeet->clubCode;
-
+        $countsForRecords = $this->countsForClubRecords($parsedMeet->clubCode, $serviceIdentifier);
         foreach ($parsedMeet->entries as $entry) {
             $resolved = $this->resolveEntry($entry, $meetId);
-            if ($resolved === null) { $skipped++; continue; }
-
-            $dupConditions = [
-                'SwimTimeEntries.meet_id'           => $meetId,
-                'SwimTimeEntries.swim_event_id'     => $resolved['swim_event_id'],
-                'SwimTimeEntries.swim_age_group_id' => $resolved['swim_age_group_id'],
-                'SwimTimeEntries.swim_gender_id'    => $resolved['swim_gender_id'],
-            ];
-            if ($entry->invalidReasonCode !== null) {
-                $dupConditions['SwimTimeEntries.invalid_reason_code'] = $entry->invalidReasonCode;
-                $dupConditions['SwimTimeEntries.is_valid']            = false;
-            } else {
-                $dupConditions['SwimTimeEntries.time'] = $entry->time;
+            if ($resolved === null) {
+                $skipped++;
+                continue;
             }
-
-            $duplicate = $entriesTable->find()
-                ->where($dupConditions)
-                ->innerJoinWith('SwimTimeEntrySwimmers', fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId]))
-                ->first();
-
-            if ($duplicate !== null) { $skipped++; continue; }
-
-            $swimEntry = $entriesTable->saveOrFail($entriesTable->newEntity(array_merge($resolved, [
-                'meet_id'             => $meetId,
-                'date'                => $parsedMeet->startDate?->format('Y-m-d') ?? date('Y-m-d'),
-                'time'                => $entry->time,
-                'seed_time'           => $entry->seedTime,
-                'place'               => $entry->place,
-                'club_code'           => $entryClubCode,
-                'is_valid'            => $entry->invalidReasonCode === null,
+            $wrote = $this->writeSwim($userId, $resolved + [
+                'meet_id' => $meetId,
+                'date' => $parsedMeet->startDate?->format('Y-m-d') ?? $this->meetDate($meetId),
+                'time' => $entry->time,
+                'seed_time' => $entry->seedTime,
+                'place' => $entry->place,
+                'club_code' => $parsedMeet->clubCode,
                 'invalid_reason_code' => $entry->invalidReasonCode,
-                'is_personal_best'    => false,
-                'is_editable'         => true,
-                'counts_for_club_records' => $this->countsForClubRecords($entryClubCode, $serviceIdentifier),
+                'counts_for_club_records' => $countsForRecords,
                 // The per-swimmer pages carry splits, so there is nothing to go back for.
-                'splits_fetched'      => true,
-            ])));
-
-            $swimmersTable->saveOrFail($swimmersTable->newEntity([
-                'swim_time_entry_id' => $swimEntry->id,
-                'user_id'            => $userId,
-            ]));
-
-            foreach ($entry->splits as $split) {
-                $splitsTable->saveOrFail($splitsTable->newEntity([
-                    'swim_time_entry_id' => $swimEntry->id,
-                    'distance'           => $split->distance,
-                    'lap_time'           => $split->lapTime,
-                    'cumulative_time'    => $split->cumulativeTime,
-                ]));
-            }
-
-            $created++;
+                'splits_fetched' => true,
+                'source_service' => $serviceIdentifier,
+                'source_external_id' => $externalId,
+            ], array_map(fn($split): array => [
+                'distance' => $split->distance,
+                'lap_time' => $split->lapTime,
+                'cumulative_time' => $split->cumulativeTime,
+            ], array_values($entry->splits)));
+            $wrote ? $created++ : $skipped++;
         }
 
         return [$created, $skipped];
     }
 
-    private function deriveCourseId(ParsedMeet $parsedMeet): ?int
+    /**
+     * The course most of these swims say they were swum in: SC, a 25 m pool, or LC, a 50 m one.
+     *
+     * @param iterable<\App\Service\Swim\Dto\ParsedTimeEntry|\Cake\Datasource\EntityInterface> $entries
+     */
+    private function deriveCourseId(iterable $entries): ?int
     {
-        $courses = array_filter(array_map(fn($e) => $e->course, $parsedMeet->entries));
-        if (empty($courses)) return null;
-        $dominant = array_search(max(array_count_values($courses)), array_count_values($courses));
-        return match (strtoupper($dominant)) {
-            'SC' => 1,
-            'LC' => 2,
-            default => null,
-        };
-    }
-
-    private function deriveCourseIdFromStagedEntries(array $entries): ?int
-    {
-        $courses = array_filter(array_map(fn($e) => $e->course, $entries));
-        if (empty($courses)) return null;
-        $counts = array_count_values(array_map('strtoupper', $courses));
-        $dominant = array_search(max($counts), $counts);
-        return match ($dominant) {
-            'SC' => 1,
-            'LC' => 2,
-            default => null,
-        };
-    }
-
-    private function backfillCourseId(mixed $meetsTable, int $meetId, ParsedMeet $parsedMeet): void
-    {
-        $courseId = $this->deriveCourseId($parsedMeet);
-        if ($courseId === null) return;
-        $meet = $meetsTable->get($meetId);
-        if ($meet->swim_course_id === null) {
-            $meet->swim_course_id = $courseId;
-            $meetsTable->saveOrFail($meet);
+        $counts = [];
+        foreach ($entries as $entry) {
+            $course = strtoupper((string)$entry->course);
+            if ($course !== '') {
+                $counts[$course] = ($counts[$course] ?? 0) + 1;
+            }
         }
+        if ($counts === []) {
+            return null;
+        }
+        $courses = TableRegistry::getTableLocator()->get('SwimCourses');
+        assert($courses instanceof SwimCoursesTable);
+
+        return $courses->idForLength(['SC' => 25, 'LC' => 50][array_search(max($counts), $counts)] ?? null);
     }
 
-    private function stagedEntryToDto(mixed $se): ParsedTimeEntry
+    /** The pool length, where the meet has none. */
+    private function backfillCourseId(int $meetId, ?int $courseId): void
     {
-        return new ParsedTimeEntry(
-            rawEventString: $se->raw_event_string,
-            course:         $se->course,
-            time:           (int)$se->time,
-            seedTime:       $se->seed_time !== null ? (int)$se->seed_time : null,
-            place:          $se->place !== null ? (int)$se->place : null,
-            distanceMetres: null,
-            strokeName:     null,
-            ageGroupRaw:    null,
-            genderRaw:      null,
-        );
+        $meets = TableRegistry::getTableLocator()->get('Meets');
+        $meet = $courseId === null ? null : $meets->get($meetId);
+        if ($meet !== null && $meet->get('swim_course_id') === null) {
+            $meet->set('swim_course_id', $courseId);
+            $meets->saveOrFail($meet);
+        }
     }
 }

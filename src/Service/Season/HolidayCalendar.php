@@ -42,7 +42,7 @@ final class HolidayCalendar
         'BC' => ['family', 'victoria', 'bc', 'truth', 'thanksgiving', 'remembrance'],
         'MB' => ['louis_riel', 'victoria', 'truth', 'thanksgiving', 'remembrance'],
         'NB' => ['family', 'nb', 'remembrance'],
-        'NL' => [],
+        'NL' => ['remembrance'],
         'NS' => ['heritage_ns'],
         'NT' => ['victoria', 'indigenous', 'civic', 'truth', 'thanksgiving', 'remembrance'],
         'NU' => ['victoria', 'nunavut', 'civic', 'thanksgiving', 'remembrance'],

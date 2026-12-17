@@ -9,6 +9,9 @@
  * @var array $feesByYear  yearId => [feeTypeId => fee schedule]
  * @var array $configuredLocales
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Governing Bodies'));
 $primaryLoc = $configuredLocales[0] ?? 'en';
 ?>
@@ -35,8 +38,8 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
         </span>
         <div class="d-flex gap-1 ms-auto">
             <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#add-year-<?= (int)$body->id ?>"><i class="bi bi-plus-lg"></i> <?= __('Add Year') ?></button>
-            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/governing-bodies/edit/' . $body->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Edit body')]) ?>
-            <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/governing-bodies/delete/' . $body->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete body'), 'confirm' => __('Delete this governing body and all its years?')]) ?>
+            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/governing-bodies/edit/' . $body->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit body')]) ?>
+            <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/governing-bodies/delete/' . $body->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete body'), 'confirm' => __('Delete this governing body and all its years?')]) ?>
         </div>
     </div>
     <div class="card-body">
@@ -49,7 +52,7 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
                 <h2 class="accordion-header">
                     <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#year-<?= (int)$year->id ?>">
                         <strong class="me-2"><?= h($year->year_label) ?></strong>
-                        <span class="text-muted small"><?= h($year->start_date?->format('Y-m-d')) ?> &rarr; <?= h($year->end_date?->format('Y-m-d')) ?></span>
+                        <span class="text-muted small"><?= h(LocalDate::day($year->start_date)) ?> &rarr; <?= h(LocalDate::day($year->end_date)) ?></span>
                     </button>
                 </h2>
                 <div id="year-<?= (int)$year->id ?>" class="accordion-collapse collapse" data-bs-parent="#years-<?= (int)$body->id ?>">
@@ -58,8 +61,8 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
                             <span class="fw-semibold small"><?= __('Registration Fee Structure') ?></span>
                             <span class="d-flex gap-1">
                                 <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#add-fee-type"><i class="bi bi-plus-lg"></i> <?= __('Quick add fee') ?></button>
-                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/governing-body-years/edit/' . $year->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Edit year')]) ?>
-                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/governing-body-years/delete/' . $year->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete year'), 'confirm' => __('Delete this year?')]) ?>
+                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/governing-body-years/edit/' . $year->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit year')]) ?>
+                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/governing-body-years/delete/' . $year->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete year'), 'confirm' => __('Delete this year?')]) ?>
                             </span>
                         </div>
                         <?php if (!count($feeTypes)): ?>
@@ -74,7 +77,7 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
                             <?php $sched = $feesByYear[$year->id][$ft->id] ?? null; ?>
                             <tr>
                                 <td>
-                                    <?= $this->Html->link(hd($ft->description ?? $ft->code ?? ''), '/admin/club/fee-types/view/' . $ft->id, ['escape' => false, 'class' => 'text-decoration-none', 'title' => __('View fee type')]) ?>
+                                    <?= $this->Html->link(hd($ft->description ?? $ft->code ?? ''), '/admin/club/fee-types/view/' . $ft->id, ['escapeTitle' => false, 'class' => 'text-decoration-none', 'title' => __('View fee type')]) ?>
                                     <code class="small text-muted"><?= h($ft->code) ?></code>
                                 </td>
                                 <td><span class="badge text-bg-secondary text-capitalize"><?= h($ft->applies_to) ?></span></td>
@@ -106,18 +109,30 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= __('Close') ?>"></button>
             </div>
             <div class="modal-body">
-                <div class="mb-3">
-                    <label class="form-label" for="yl-<?= (int)$body->id ?>"><?= __('Year Label') ?></label>
-                    <input type="text" class="form-control" id="yl-<?= (int)$body->id ?>" name="year_label" maxlength="20" placeholder="2025-2026" required>
-                </div>
+                <?= $this->Form->control('year_label', [
+                    'type' => 'text',
+                    'label' => __('Year Label'),
+                    'id' => 'yl-' . (int)$body->id,
+                    'maxlength' => '20',
+                    'placeholder' => '2025-2026',
+                    'required' => true,
+                ]) ?>
                 <div class="row">
                     <div class="col-6 mb-2">
-                        <label class="form-label" for="ys-<?= (int)$body->id ?>"><?= __('Start Date') ?></label>
-                        <input type="date" class="form-control" id="ys-<?= (int)$body->id ?>" name="start_date" required>
+                        <?= $this->Form->control('start_date', [
+                            'type' => 'date',
+                            'label' => __('Start Date'),
+                            'id' => 'ys-' . (int)$body->id,
+                            'required' => true,
+                        ]) ?>
                     </div>
                     <div class="col-6 mb-2">
-                        <label class="form-label" for="ye-<?= (int)$body->id ?>"><?= __('End Date') ?></label>
-                        <input type="date" class="form-control" id="ye-<?= (int)$body->id ?>" name="end_date" required>
+                        <?= $this->Form->control('end_date', [
+                            'type' => 'date',
+                            'label' => __('End Date'),
+                            'id' => 'ye-' . (int)$body->id,
+                            'required' => true,
+                        ]) ?>
                     </div>
                 </div>
             </div>
@@ -143,13 +158,14 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
             <div class="modal-body">
                 <?php foreach ($configuredLocales as $loc): ?>
                 <div class="mb-2">
-                    <label class="form-label"><?= __('Name') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
-                    <input type="text" class="form-control" name="_translations[<?= h($loc) ?>][name]" maxlength="100" <?= $loc === $primaryLoc ? 'required' : '' ?>>
+                    <label class="form-label" for="translations-<?= h($loc) ?>-name"><?= __('Name') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
+                    <input id="translations-<?= h($loc) ?>-name" type="text" class="form-control" name="_translations[<?= h($loc) ?>][name]" maxlength="100" <?= $loc === $primaryLoc ? 'required' : '' ?>>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label"><?= __('Website') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
-                    <input type="url" class="form-control" name="_translations[<?= h($loc) ?>][website]" placeholder="https://">
-                </div>
+                <?= $this->Form->control('_translations.' . $loc . '.website', [
+                    'type' => 'url',
+                    'label' => ['text' => __('Website') . ' <span class="badge bg-secondary">' . strtoupper(h($loc)) . '</span>', 'escape' => false],
+                    'placeholder' => 'https://',
+                ]) ?>
                 <?php endforeach; ?>
             </div>
             <div class="modal-footer">
@@ -175,8 +191,8 @@ $primaryLoc = $configuredLocales[0] ?? 'en';
                 <p class="text-muted small"><?= __('Creates a new governing-body fee type. It will appear under every year where you can set its amount.') ?></p>
                 <?php foreach ($configuredLocales as $loc): ?>
                 <div class="mb-3">
-                    <label class="form-label"><?= __('Description') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
-                    <input type="text" class="form-control" name="_translations[<?= h($loc) ?>][description]" maxlength="100" <?= $loc === $primaryLoc ? 'required' : '' ?>>
+                    <label class="form-label" for="translations-<?= h($loc) ?>-description"><?= __('Description') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
+                    <input id="translations-<?= h($loc) ?>-description" type="text" class="form-control" name="_translations[<?= h($loc) ?>][description]" maxlength="100" <?= $loc === $primaryLoc ? 'required' : '' ?>>
                 </div>
                 <?php endforeach; ?>
                 <div>

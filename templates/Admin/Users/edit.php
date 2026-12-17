@@ -4,10 +4,10 @@
  * @var \App\Model\Entity\User $user
  * @var array $genders
  */
-$this->assign('title', __('Edit User') . ': ' . hd($user->full_name ?? $user->username));
+$this->assign('title', __('{0}: {1}', __('Edit User'), hd($user->full_name ?? $user->username)));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users/view/' . $user->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users/view/' . $user->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($user, ['url' => $this->request->getRequestTarget(), 'type' => 'file']) ?>
 <div class="row g-3">
@@ -19,7 +19,11 @@ $this->assign('title', __('Edit User') . ': ' . hd($user->full_name ?? $user->us
                 <?= $this->Form->control('email', ['type' => 'email', 'required' => true]) ?>
                 <div class="mb-3">
                     <label class="form-label" for="password"><?= __('New Password') ?> <small class="text-muted"><?= __('(leave blank to keep current)') ?></small></label>
-                    <input type="password" name="password" id="password" class="form-control">
+                    <input type="password" name="password" id="password" class="form-control<?= $user->getError('password') ? ' is-invalid' : '' ?>" autocomplete="new-password">
+                    <?php if ($user->getError('password')): ?>
+                        <div class="invalid-feedback"><?= h(implode(' ', $user->getError('password'))) ?></div>
+                    <?php endif; ?>
+                    <div class="form-text"><?= \App\Service\PasswordPolicy::hint() ?></div>
                 </div>
 
                 <?php // Self-registration leaves this off until the member confirms

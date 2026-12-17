@@ -23,6 +23,7 @@ class MeetFee extends AppEntity
         'meet_id' => true,
         'fee_type' => true,
         'amount' => true,
+        'label' => true,
         'created_by' => false,
         'modified_by' => false,
         'meet' => true,

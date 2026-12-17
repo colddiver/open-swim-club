@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace App\Mailer;
 
 use App\Model\Entity\EmailTemplate;
+use App\Service\Cms\Wording;
 use App\Service\Email\EmailHtml;
-use Cake\Core\Configure;
-use Cake\ORM\TableRegistry;
+use App\Service\Email\EmailPreferences;
 
 /**
  * BroadcastMailer
@@ -52,6 +52,7 @@ class BroadcastMailer extends AppMailer
      * @param string $locale  Locale key for subject selection ('en', 'fr', …)
      * @param string|null $bodyContent  HTML body to inject; null = use template default_body
      * @param array $extraTokens  Additional token replacements
+     * @param bool $asGroup A test of a group email, which ends as one does.
      */
     public function individual(
         EmailTemplate $template,
@@ -60,12 +61,16 @@ class BroadcastMailer extends AppMailer
         string $locale = 'en',
         ?string $bodyContent = null,
         array $extraTokens = [],
-        ?string $subjectOverride = null
+        ?string $subjectOverride = null,
+        bool $asGroup = false,
     ): self {
         $from = $this->_fromAddress();
         $rawSubject = $subjectOverride ?? $template->subjectForLocale($locale);
         $subject = $this->_resolveTokens($rawSubject, $extraTokens, $locale);
         $body    = $this->_buildBody($template, $bodyContent, $extraTokens, $locale);
+        if ($asGroup) {
+            $body = self::withPreferences($body);
+        }
 
         $this->setFrom($from['email'], $from['name'])
              ->setTo($toEmail, $toName ?: $toEmail)
@@ -102,16 +107,17 @@ class BroadcastMailer extends AppMailer
         }
 
         $from   = $this->_fromAddress();
-        $locale = 'bilingual'; // sentinel — subjectForLocale falls back to default
+        $locale = Wording::mainLanguage();
         $subject = $subjectOverride ?? $template->subject ?? '';
-        $subject = $this->_resolveTokens($subject, $extraTokens, 'en');
-        $body    = $this->_buildBody($template, $bodyContent, $extraTokens, 'en');
+        $subject = $this->_resolveTokens($subject, $extraTokens, $locale);
+        $body    = self::withPreferences($this->_buildBody($template, $bodyContent, $extraTokens, $locale));
 
         // To: the sending address itself (BCC keeps recipients private)
         $this->setFrom($from['email'], $from['name'])
              ->setTo($from['email'], $from['name'])
              ->setSubject($subject)
              ->setEmailFormat('html')
+             ->addHeaders(['List-Unsubscribe' => '<' . EmailPreferences::page() . '>'])
              ->setViewVars(['emailBody' => $body]);
 
         $this->viewBuilder()
@@ -142,6 +148,22 @@ class BroadcastMailer extends AppMailer
         return $this->_resolveTokens($text, $callerTokens, $locale);
     }
 
+    /**
+     * A group email with the way to stop getting them: in its last line, unless the template has its
+     * own link to the page.
+     */
+    public static function withPreferences(string $html): string
+    {
+        if (str_contains($html, EmailPreferences::page())) {
+            return $html;
+        }
+        $end = strripos($html, '</body>');
+
+        return $end === false
+            ? $html . EmailPreferences::footer()
+            : substr_replace($html, EmailPreferences::footer(), $end, 0);
+    }
+
     // ── Private helpers ────────────────────────────────────────────────────────
 
     /**
@@ -149,14 +171,14 @@ class BroadcastMailer extends AppMailer
      * Token map priority: caller tokens > cms_tokens > site.* builtins.
      * Locale-aware: prefers the requested locale's translation when available.
      */
-    private function _resolveTokens(string $text, array $callerTokens, string $locale): string
+    private function _resolveTokens(
+        string $text,
+        array $callerTokens,
+        string $locale,
+        bool $html = false,
+    ): string
     {
-        $tokenMap = $this->_buildTokenMap($locale);
-        $tokenMap = array_merge($tokenMap, $callerTokens);
-
-        return (string)preg_replace_callback('/\{\{([^}]+)\}\}/', function ($m) use ($tokenMap) {
-            return $tokenMap[trim($m[1])] ?? $m[0];
-        }, $text);
+        return $this->_resolveEmailTokens($text, $callerTokens, $html, $locale);
     }
 
     /**
@@ -174,37 +196,6 @@ class BroadcastMailer extends AppMailer
         $html    = str_replace('{{body}}', $content, $template->body_html ?? '');
         $html    = EmailHtml::imageTokensToTags($html);
 
-        return $this->_absoluteUrls($this->_resolveTokens($html, $extraTokens, $locale));
-    }
-
-    /**
-     * Build base token map from cms_tokens + site.* builtins.
-     * Locale-aware version used by BroadcastMailer for multi-locale sends.
-     */
-    private function _buildTokenMap(string $locale): array
-    {
-        // Start from parent's base map (site.*, color.* etc.)
-        $map = $this->_buildEmailTokenMap();
-
-        // Re-resolve CmsTokens with the requested locale (parent uses 'en' only)
-        try {
-            $tokens = TableRegistry::getTableLocator()
-                ->get('CmsTokens')
-                ->find('translations')
-                ->all();
-
-            foreach ($tokens as $token) {
-                $translations = $token->get('_translations') ?? [];
-                $map[$token->token_key] =
-                    $translations[$locale]->value
-                    ?? $translations['en']->value
-                    ?? $token->value
-                    ?? '';
-            }
-        } catch (\Throwable) {
-            // CMS tokens unavailable — continue without them
-        }
-
-        return $map;
+        return $this->_absoluteUrls($this->_resolveTokens($html, $extraTokens, $locale, true));
     }
 }

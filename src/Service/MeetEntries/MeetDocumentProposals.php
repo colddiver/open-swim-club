@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\MeetEntries;
 
+use App\Model\Entity\SwimGender;
 use Cake\I18n\Date;
 use Cake\I18n\I18n;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -31,7 +32,9 @@ final class MeetDocumentProposals
         'free' => 'FR', 'back' => 'BK', 'breast' => 'BR', 'fly' => 'FL', 'im' => 'IM',
         'free_relay' => 'FR', 'medley_relay' => 'MR',
     ];
-    private const GENDER = ['male' => 1, 'female' => 2, 'mixed' => 3];
+    private const GENDER = [
+        'male' => SwimGender::MALE, 'female' => SwimGender::FEMALE, 'mixed' => SwimGender::MIXED,
+    ];
     private const FEE_TYPE = [
         'event' => 'per_event', 'relay' => 'per_relay', 'session' => 'per_session', 'late' => 'late',
     ];
@@ -590,13 +593,11 @@ final class MeetDocumentProposals
 
     private function courseId(string $course): ?string
     {
-        $length = ['25m' => 25, '50m' => 50][$course] ?? null;
-        if ($length === null) {
-            return null; // yards: no course of the club's says yards
-        }
-        $row = $this->fetchTable('SwimCourses')->find()->select(['id'])->where(['distance' => $length])->first();
+        /** @var \App\Model\Table\SwimCoursesTable $courses */
+        $courses = $this->fetchTable('SwimCourses');
+        $id = $courses->idForLength(['25m' => 25, '50m' => 50][$course] ?? null);
 
-        return $row !== null ? (string)$row->get('id') : null;
+        return $id === null ? null : (string)$id;
     }
 
     private function eventLabel(array $event): string

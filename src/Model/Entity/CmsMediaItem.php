@@ -25,16 +25,27 @@ class CmsMediaItem extends AppEntity
 {
     use TranslateTrait;
 
+    /** For `accessibleFields`, where the code itself records a file it has stored. */
+    public const FILE_FIELDS = [
+        'cms_media_item_type_id' => true,
+        'file_name' => true,
+        'file_path' => true,
+        'mime_type' => true,
+        'file_size' => true,
+    ];
+
     protected array $_accessible = [
         '_translations'         => true,
         'name'                  => true,
         'description'           => true,
         'alt_text'              => true,
-        'cms_media_item_type_id' => true,
-        'file_name'             => true,
-        'file_path'             => true,
-        'mime_type'             => true,
-        'file_size'             => true,
+        // Which file it is comes from the upload that stored it, never from a form: the path is
+        // printed into pages, and is what gets deleted with the item.
+        'cms_media_item_type_id' => false,
+        'file_name'             => false,
+        'file_path'             => false,
+        'mime_type'             => false,
+        'file_size'             => false,
         'created'               => false,
         'modified'              => false,
     ];

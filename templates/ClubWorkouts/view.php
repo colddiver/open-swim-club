@@ -4,6 +4,9 @@
  * @var \App\Model\Entity\ClubWorkout $workout
  * @var bool $isSuperuser
  */
+
+use App\Lib\LocalDate;
+
 $title = strip_tags(html_entity_decode($workout->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'));
 $this->assign('title', mb_strimwidth($title, 0, 80, '…') ?: __('Workout'));
 
@@ -19,13 +22,13 @@ if (!empty($workout->workout_json)) {
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('All Workouts'),
         '/workouts',
-        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
     <?php if (!empty($isSuperuser)): ?>
     <?= $this->Html->link(
         '<i class="bi bi-pencil me-1"></i>' . __('Edit'),
         '/admin/club/workouts/edit/' . $workout->id,
-        ['class' => 'btn btn-sm btn-primary', 'escape' => false]
+        ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]
     ) ?>
     <?php endif; ?>
 </div>
@@ -45,7 +48,7 @@ if (!empty($workout->workout_json)) {
             <?php endif; ?>
             <?php if (!empty($workout->created)): ?>
             <span>
-                <i class="bi bi-clock me-1"></i><?= $workout->created->i18nFormat('MMMM d, y') ?>
+                <i class="bi bi-clock me-1"></i><?= LocalDate::parts($workout->created, 'yMMMMd') ?>
             </span>
             <?php endif; ?>
         </div>
@@ -56,7 +59,7 @@ if (!empty($workout->workout_json)) {
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-header fw-semibold"><?= __('Description') ?></div>
     <div class="card-body">
-        <?= html_entity_decode($workout->description, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+        <?= $this->RichText->html($workout->description) ?>
     </div>
 </div>
 <?php endif; ?>

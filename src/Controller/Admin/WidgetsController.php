@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Controller\AppController;
+use App\Controller\CodeEditorTrait;
 use App\Service\Cms\BlockOwner;
 use App\Service\Cms\BuilderRegistry;
 use App\Service\Cms\VisualBlocks;
@@ -13,6 +14,8 @@ use Cake\Http\Response;
 
 class WidgetsController extends AppController
 {
+    use CodeEditorTrait;
+
     /**
      * List all widgets split into active (ordered) and inactive panes.
      */
@@ -128,7 +131,7 @@ class WidgetsController extends AppController
         $html = (string)($widget->html_content ?? '');
 
         if ($this->request->is('post')) {
-            $html = (string)($this->request->getData('html_content') ?? '');
+            $html = $this->_codeToStore((string)($this->request->getData('html_content') ?? ''), $html);
             $widget->html_content = $html;
             // Markup that is not what the visual editor generated hands the widget over to this
             // editor. Its description is kept, so the visual editor can offer to take it back.
@@ -287,15 +290,14 @@ class WidgetsController extends AppController
         $widgetsTable = $this->fetchTable('CmsWidgets');
 
         foreach ($order as $idx => $widgetId) {
+            // The order of the widgets is not one for Change History.
             $widgetsTable->updateAll(
                 ['sort_order' => (int)$idx + 1],
                 ['id' => (int)$widgetId, 'is_active' => true]
             );
         }
 
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode(['success' => true]));
+        return $this->_json(['success' => true]);
     }
 
     /**
@@ -312,8 +314,6 @@ class WidgetsController extends AppController
             ->map(fn($t) => ['id' => $t->id, 'name' => $t->name, 'description' => $t->description ?? ''])
             ->toList();
 
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode($templates));
+        return $this->_json($templates);
     }
 }

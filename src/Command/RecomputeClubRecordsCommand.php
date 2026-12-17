@@ -47,10 +47,9 @@ class RecomputeClubRecordsCommand extends Command
         if (!$ownCodes) {
             $io->warning('No club code is flagged as our own, so every entry counts towards club records.');
             $io->out('Add one under Admin → Swim → Service Clubs, then run this again.');
-
-            return static::CODE_SUCCESS;
+        } else {
+            $io->out(sprintf('Own club code(s): <info>%s</info>', implode(', ', $ownCodes)));
         }
-        $io->out(sprintf('Own club code(s): <info>%s</info>', implode(', ', $ownCodes)));
 
         $result = $this->fetchTable('SwimTimeEntries')->recomputeClubRecordEligibility($dryRun);
 

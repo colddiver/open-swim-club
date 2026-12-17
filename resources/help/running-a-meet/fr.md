@@ -20,6 +20,10 @@ et indispensables pendant.
 **Inscriptions** montre qui s'est inscrit, à quoi, et si le paiement est fait. Les inscriptions
 arrivent depuis la page publique de la compétition ; vous pouvez les consulter et les corriger ici.
 
+Une inscription qui ne respecte pas les règles d'inscription, parce qu'elle a été faite avant la
+règle ou importée, porte le nom de la règle en rouge sous son nombre d'épreuves. Rien n'est changé à
+votre place : demandez au nageur de la corriger, ou laissez-la.
+
 Les compteurs en haut de la page — inscriptions totales, payées, clubs inscrits, bénévoles — sont
 les chiffres à surveiller la dernière semaine. Une compétition avec quarante inscriptions et onze
 bénévoles est une compétition où il faut envoyer un courriel.
@@ -41,7 +45,8 @@ le premier vrai portrait de la compétition, et la dernière occasion de remarqu
 compte deux inscrits, ou soixante.
 
 **Gestion des relais** sert à composer les équipes — une équipe par club et par épreuve, avec les
-nageurs affectés aux relais. Les relais ne se composent pas tout seuls : quelqu'un doit décider qui
+nageurs affectés aux relais. Il faut une inscription confirmée à cette compétition, et on ne peut être
+qu'une fois dans une équipe. Les relais ne se composent pas tout seuls : quelqu'un doit décider qui
 nage.
 
 **Programme de séries** transforme les inscriptions en séries et en couloirs. Vous choisissez le
@@ -56,18 +61,34 @@ nageurs sans temps enregistré. Générez, vérifiez, enregistrez — c'est le p
 sert à diriger la compétition, et il existe un PDF pour le bord du bassin et une feuille de
 chronométrage pour les officiels.
 
+Seules les inscriptions confirmées obtiennent un couloir : une personne qui a commencé à s'inscrire
+sans payer n'est pas au programme. Un nageur ou une équipe de relais sans temps enregistré compte
+comme le plus lent et nage dans les premières séries. L'âge suit la règle d'âge de la compétition,
+ici comme partout ailleurs dans la compétition.
+
 Les programmes de séries valent pour les compétitions en piscine. Une épreuve en eau libre n'a pas
 de séries à composer.
 
 ## Le jour même
 
 Tout est imprimé : c'est l'écran tranquille. Ce qui compte, c'est que le programme enregistré soit
-le bon — régénérez-le si les inscriptions ont changé depuis votre dernier enregistrement.
+le bon. Si une inscription ou une équipe de relais a changé depuis, la page le signale : générez-le de
+nouveau.
 
 ## Après
 
 **Temps** sert à saisir les résultats, session par session. Les temps enregistrés deviennent les
 marques des nageurs : records personnels, et records du club lorsqu'ils s'y qualifient.
+
+Saisissez ce que chaque chronomètre indiquait et le temps officiel se calcule tout seul.
+**Enregistrer les temps** enregistre ce que vous avez changé dans tous les couloirs de la session :
+enregistrez aussi souvent que vous voulez. Les temps enregistrés sont là quand vous revenez sur la
+page ; pour en corriger un, saisissez le nouveau temps, ou un code comme DQ, et enregistrez de
+nouveau. Une ligne qui n'a pas pu être enregistrée devient rouge.
+
+Un relais a un seul temps, celui de l'équipe, et il ne compte comme record personnel de personne. Si
+vous changez l'équipe ensuite sous **Relais**, son temps suit les nageurs qui en font désormais
+partie. Une équipe qui a un temps ne peut pas être supprimée.
 
 **Finances** tient les livres propres à la compétition — ce qu'elle a coûté et ce qu'elle a rapporté
 — et ils se rattachent à la saison dans laquelle tombe sa date de début. Un verrou existe pour le
@@ -84,5 +105,9 @@ compétition*.
 C'est voulu : une inscription vise une épreuve dans une session, et supprimer la session la
 laisserait pointer vers le vide. S'il faut vraiment reconstruire une compétition, annulez d'abord
 les inscriptions et prévenez les nageurs.
+
+Avant toute inscription, enregistrer l'assistant conserve les bénévoles inscrits à chaque session. Une
+session que vous enlevez mais qui a encore des bénévoles ou des équipes de relais n'est pas retirée, et
+l'assistant le dit : déplacez-les ou retirez-les d'abord.
 
 Voyez aussi *Créer une compétition* et *Les composantes d'une compétition*.

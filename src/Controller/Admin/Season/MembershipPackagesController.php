@@ -70,14 +70,7 @@ class MembershipPackagesController extends AppController
         $membershipPackage = $this->SeasonMembershipPackages->newEmptyEntity();
         if ($this->request->is('post')) {
             $membershipPackage = $this->SeasonMembershipPackages->patchEntity($membershipPackage, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $membershipPackage->created_by = $user_id;
-            $membershipPackage->modified_by = $user_id;
-            
+
             if ($this->SeasonMembershipPackages->save($membershipPackage)) {
                 $this->Flash->success(__('The form has been saved.'));
 
@@ -110,13 +103,7 @@ class MembershipPackagesController extends AppController
         $membershipPackage = $this->SeasonMembershipPackages->find('translations')->where(['SeasonMembershipPackages.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $membershipPackage = $this->SeasonMembershipPackages->patchEntity($membershipPackage, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $membershipPackage->modified_by = $user_id;
-            
+
             if ($this->SeasonMembershipPackages->save($membershipPackage)) {
                 $this->Flash->success(__('The form has been saved.'));
 
@@ -127,8 +114,7 @@ class MembershipPackagesController extends AppController
         $seasons = $this->SeasonMembershipPackages->Seasons->find('list', limit: 200);
 
         $this->set(compact('membershipPackage', 'seasons'));
-        
-        
+
     }
 
     /**

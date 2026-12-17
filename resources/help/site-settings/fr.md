@@ -19,14 +19,16 @@ Cette dernière n'a rien de cosmétique. Chaque lien que le site met dans un cou
 : une réinitialisation de mot de passe, une invitation à compléter une inscription, un retour vers un
 paiement. Pointez-la vers la mauvaise adresse et le site continue de fonctionner parfaitement pour
 qui s'y trouve déjà, tandis que chaque lien envoyé par courriel expédie les gens ailleurs. C'est le
-réglage qu'il vaut le plus la peine de vérifier après un déménagement ou un changement de nom.
+réglage qu'il vaut le plus la peine de vérifier après un déménagement ou un changement de nom. Seul un
+superutilisateur le voit.
 
 **Localisation** — fuseau horaire, devise, langues offertes par le site, pays et province du club. La
 liste des langues détermine les traductions offertes aux membres et les champs de langue qui
 apparaissent quand vous modifiez du contenu.
 
 **Courriel (SMTP)** — le serveur de courriel par lequel le site envoie, avec un nom d'utilisateur et
-un mot de passe.
+un mot de passe. Seul un superutilisateur voit cet onglet : les réinitialisations de mot de passe y
+passent, et qui le modifierait pourrait s'emparer de n'importe quel compte.
 
 **Paiements (Stripe)** — la clé publiable, la clé secrète et la clé de signature du webhook.
 

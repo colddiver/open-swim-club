@@ -190,6 +190,7 @@ la liste :
 | **Manquant : numéro d'inscription** — le numéro du nageur auprès de l'organisme dirigeant | Saisissez-le sur la page Fichiers d’inscriptions. Celui d'un membre est aussi enregistré sur son inscription à l'organisme dirigeant pour la saison; la prochaine compétition ne le redemandera pas. |
 | **Aucune date de naissance**, ou **aucun genre** | *Modifier le nageur* sur la même ligne. |
 | **Un relais** comptant l'un de ces nageurs | Corrigez le nageur, et le relais revient. |
+| **Une épreuve** dont le style n'a pas de code dans le format du fichier | Inscrivez-la à la main auprès de l'hôte. |
 
 Le destinataire peut aussi vérifier ce qu'Open Swim Club ne voit pas — que l'adhésion du nageur est
 **active**, et que le nom, la date de naissance et le genre correspondent **exactement** à ce que
@@ -202,6 +203,9 @@ fichier accepté.
 Le fichier porte le temps d'inscription de chaque épreuve, dans le bassin de la compétition. Une
 inscription sans temps part sans temps; beaucoup de compétitions les refusent, et la page les
 compte. Mieux vaut une estimation qu'un champ vide.
+
+Si ni la compétition ni ses séances n'ont de bassin, la page le dit : le fichier doit en nommer un, et
+indiquera le petit bassin (25 m).
 
 ## À vérifier dans la trousse de compétition
 

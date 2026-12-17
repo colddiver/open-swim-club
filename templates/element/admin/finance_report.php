@@ -92,7 +92,7 @@ if ($projections) {
             <?= $this->Html->link(
                 '<i class="bi bi-plus-lg"></i>',
                 $section['addUrl'],
-                ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => $section['addTitle']]
+                ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => $section['addTitle']]
             ) ?>
             <?php endif; ?>
         </div>
@@ -155,11 +155,11 @@ if ($projections) {
                     <td class="text-end text-nowrap">
                         <?php if (!empty($line['edit_url'])): ?>
                         <?= $this->Html->link('<i class="bi bi-pencil"></i>', $line['edit_url'],
-                            ['class' => 'btn btn-xs btn-outline-secondary', 'escape' => false, 'title' => __('Edit')]) ?>
+                            ['class' => 'btn btn-xs btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                         <?php endif; ?>
                         <?php if (!empty($line['delete_url'])): ?>
                         <?= $this->Form->postLink('<i class="bi bi-trash"></i>', $line['delete_url'],
-                            ['class' => 'btn btn-xs btn-outline-danger', 'escape' => false,
+                            ['class' => 'btn btn-xs btn-outline-danger', 'escapeTitle' => false,
                              'title' => __('Delete'), 'confirm' => __('Delete this line?')]) ?>
                         <?php endif; ?>
                         <?php if (empty($line['edit_url']) && empty($line['delete_url'])): ?>

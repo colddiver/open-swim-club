@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\AllowedAddress;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -87,5 +89,19 @@ class CmsMenuItemsTable extends Table
             ->boolean('is_visible');
 
         return $validator;
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add(new AllowedAddress('url'), 'urlIsAnAddress', [
+            'errorField' => 'url',
+            'message' => __('Use a web address that starts with https://.'),
+        ]);
+        $rules->add(new AllowedAddress('localized_url'), 'localized_urlIsAnAddress', [
+            'errorField' => 'localized_url',
+            'message' => __('Use a web address that starts with https://.'),
+        ]);
+
+        return $rules;
     }
 }

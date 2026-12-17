@@ -6,6 +6,8 @@ namespace App\Test\TestCase\Service;
 use App\Service\PasswordPolicy;
 use App\Test\TestCase\AppTestCase;
 use Cake\Core\Configure;
+use Cake\Http\Client;
+use Cake\Http\Client\Response;
 use Cake\Validation\Validator;
 
 /**
@@ -16,6 +18,13 @@ use Cake\Validation\Validator;
  */
 class PasswordPolicyTest extends AppTestCase
 {
+    protected function tearDown(): void
+    {
+        Client::clearMockResponses();
+        Configure::write('Users.breachCheck', false);
+        parent::tearDown();
+    }
+
     public function testShortPasswordsAreRejectedWithACount(): void
     {
         $this->assertNotNull(PasswordPolicy::errorFor('short'));
@@ -43,5 +52,36 @@ class PasswordPolicyTest extends AppTestCase
         // that the switch is honoured and nothing reaches the network.
         Configure::write('Users.breachCheck', false);
         $this->assertFalse(PasswordPolicy::isBreached('password'));
+    }
+
+    /** Too short is enough to refuse it: nobody is asked about it, and nobody waits for the answer. */
+    public function testAPasswordTooShortIsNotLookedUp(): void
+    {
+        Configure::write('Users.breachCheck', true);
+        $hash = strtoupper(sha1('password'));
+        Client::addMockResponse(
+            'GET',
+            'https://api.pwnedpasswords.com/range/' . substr($hash, 0, 5),
+            new Response(['HTTP/1.1 200 OK'], substr($hash, 5) . ':9'),
+        );
+
+        $errors = PasswordPolicy::apply(new Validator())->validate(['password' => 'password']);
+
+        $this->assertSame(['minLength'], array_keys($errors['password']));
+    }
+
+    public function testALongPasswordFromABreachIsRefused(): void
+    {
+        Configure::write('Users.breachCheck', true);
+        $hash = strtoupper(sha1('passwordpassword'));
+        Client::addMockResponse(
+            'GET',
+            'https://api.pwnedpasswords.com/range/' . substr($hash, 0, 5),
+            new Response(['HTTP/1.1 200 OK'], substr($hash, 5) . ':9'),
+        );
+
+        $errors = PasswordPolicy::apply(new Validator())->validate(['password' => 'passwordpassword']);
+
+        $this->assertSame(['notBreached'], array_keys($errors['password']));
     }
 }

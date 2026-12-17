@@ -29,7 +29,7 @@ foreach ($seasons as $s) {
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Back'),
         ['prefix' => 'Admin/Email', 'controller' => 'Logs', 'action' => 'index'],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -60,7 +60,7 @@ foreach ($seasons as $s) {
             <div class="card-header fw-semibold"><i class="bi bi-envelope me-1"></i><?= __('Message') ?></div>
             <div class="card-body">
                 <div class="mb-3">
-                    <label class="form-label fw-semibold"><?= __('Template') ?> <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold" for="campaign-template"><?= __('Template') ?> <span class="text-danger">*</span></label>
                     <select name="email_template_id" id="campaign-template" class="form-select" required>
                         <option value=""><?= __('— Select a template —') ?></option>
                         <?php foreach ($templates as $t): ?>
@@ -154,12 +154,16 @@ foreach ($seasons as $s) {
                     <p class="text-muted small"><?= __('Events, news, and practice changes within this date range will be resolved into the <code>{{period.*}}</code> tokens.') ?></p>
                     <div class="row g-2">
                         <div class="col-sm-6">
-                            <label class="form-label"><?= __('Start Date') ?></label>
-                            <input type="date" name="period_start" class="form-control">
+                            <?= $this->Form->control('period_start', [
+                                'type' => 'date',
+                                'label' => __('Start Date'),
+                            ]) ?>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label"><?= __('End Date') ?></label>
-                            <input type="date" name="period_end" class="form-control">
+                            <?= $this->Form->control('period_end', [
+                                'type' => 'date',
+                                'label' => __('End Date'),
+                            ]) ?>
                         </div>
                     </div>
                 </div>
@@ -210,8 +214,8 @@ foreach ($seasons as $s) {
                         ]) ?>
                     </div>
                     <div class="mb-3" id="filter-swimmer-status">
-                        <label class="form-label"><?= __('Registration Status') ?></label>
-                        <select name="recipient_filter[status]" class="form-select">
+                        <label class="form-label" for="recipient_filter-status"><?= __('Registration Status') ?></label>
+                        <select id="recipient_filter-status" name="recipient_filter[status]" class="form-select">
                             <option value=""><?= __('All statuses') ?></option>
                             <option value="confirmed"><?= __('Confirmed') ?></option>
                             <option value="pending"><?= __('Pending') ?></option>
@@ -425,7 +429,7 @@ $checkConfig = [
 ];
 ?>
 <script type="application/json" id="campaign-check-config"><?= json_encode($checkConfig, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
-<script src="<?= $this->Url->build('/js/campaign-check.js') ?>?v=<?= filemtime(WWW_ROOT . 'js' . DS . 'campaign-check.js') ?>"></script>
+<?= $this->Html->script('campaign-check') ?>
 
 <?= $this->element('user_autocomplete_script', ['users' => $meets]) ?>
 <script>
@@ -445,14 +449,6 @@ $checkConfig = [
     var configuredLocales = <?= json_encode($configuredLocales) ?>;
 
     // ── Helpers ──────────────────────────────────────────────────────────────
-
-    function escHtml(str) {
-        return String(str)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
 
     // The editor of a body textarea. Found within the field, not as the textarea's neighbour: the
     // rich-text element puts a note of its own between them, and a neighbour lookup found nothing,
@@ -536,7 +532,7 @@ $checkConfig = [
 
         if (!groups.length) { countResult.textContent = <?= json_encode(__('Please tick at least one group first.')) ?>; return; }
 
-        countResult.textContent = '<?= addslashes(__('Loading…')) ?>';
+        countResult.textContent = <?= json_encode(__('Loading…')) ?>;
         fetch('<?= $this->Url->build(['action' => 'recipientCount']) ?>', {
             method: 'POST',
             headers: {
@@ -556,9 +552,13 @@ $checkConfig = [
         .then(function (r) { return r.json(); })
         .then(function (data) {
             lastCount = data.count;
-            countResult.textContent = '<?= addslashes(__('{0} recipients found.')) ?>'.replace('{0}', data.count);
+            countResult.textContent = <?= json_encode(__('{0} recipients found.')) ?>.replace('{0}', data.count);
+            if (data.optedOut > 0) {
+                countResult.textContent += ' ' + <?= json_encode(__('{0} in these groups asked not to get newsletters, and are left out.')) ?>
+                    .replace('{0}', data.optedOut);
+            }
         })
-        .catch(function () { countResult.textContent = '<?= addslashes(__('Could not fetch count.')) ?>'; });
+        .catch(function () { countResult.textContent = <?= json_encode(__('Could not fetch count.')) ?>; });
     });
 
     // ── Test send mode toggle ─────────────────────────────────────────────────
@@ -591,7 +591,7 @@ $checkConfig = [
             .then(function (users) {
                 userDropdown.innerHTML = '';
                 if (!users.length) {
-                    userDropdown.innerHTML = '<div class="list-group-item py-1 text-muted small"><?= addslashes(__('No users found.')) ?></div>';
+                    userDropdown.innerHTML = '<div class="list-group-item py-1 text-muted small">' + <?= json_encode(h(__('No users found.'))) ?> + '</div>';
                 } else {
                     users.forEach(function (u) {
                         var btn = document.createElement('button');
@@ -625,7 +625,7 @@ $checkConfig = [
         document.getElementById('test-user-name').textContent         = u.name;
         document.getElementById('test-user-email-display').textContent = u.email;
         document.getElementById('test-user-locale-display').textContent =
-            '<?= addslashes(__('Preferred language:')) ?> ' + u.preferred_language.toUpperCase();
+            <?= json_encode(__('Preferred language:')) ?> + ' ' + u.preferred_language.toUpperCase();
 
         userSelectedDiv.classList.remove('d-none');
         userSearchInput.value = '';
@@ -701,11 +701,11 @@ $checkConfig = [
             return;
         }
         if (!templateSel.value) {
-            resultDiv.innerHTML = '<span class="text-danger"><?= addslashes(__('Please select a template first.')) ?></span>';
+            resultDiv.innerHTML = '<span class="text-danger">' + <?= json_encode(h(__('Please select a template first.'))) ?> + '</span>';
             return;
         }
         btn.disabled = true;
-        resultDiv.innerHTML = '<span class="text-muted"><?= addslashes(__('Sending…')) ?></span>';
+        resultDiv.innerHTML = '<span class="text-muted">' + <?= json_encode(h(__('Sending…'))) ?> + '</span>';
         fetch('<?= $this->Url->build(['action' => 'sendTest']) ?>', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -718,7 +718,7 @@ $checkConfig = [
                 : '<span class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>' + escHtml(data.message) + '</span>';
         })
         .catch(function () {
-            resultDiv.innerHTML = '<span class="text-danger"><?= addslashes(__('Request failed. Check your connection.')) ?></span>';
+            resultDiv.innerHTML = '<span class="text-danger">' + <?= json_encode(h(__('Request failed. Check your connection.'))) ?> + '</span>';
         })
         .finally(function () { btn.disabled = false; });
     }
@@ -728,7 +728,7 @@ $checkConfig = [
         var testEmail = document.getElementById('test-email-input').value.trim();
         var resultDiv = document.getElementById('test-send-result');
         if (!testEmail) {
-            resultDiv.innerHTML = '<span class="text-danger"><?= addslashes(__('Please enter an email address.')) ?></span>';
+            resultDiv.innerHTML = '<span class="text-danger">' + <?= json_encode(h(__('Please enter an email address.'))) ?> + '</span>';
             return;
         }
         var body = buildTestBody();
@@ -741,7 +741,7 @@ $checkConfig = [
         var email     = document.getElementById('selected-user-email').value;
         var resultDiv = document.getElementById('test-send-result');
         if (!email) {
-            resultDiv.innerHTML = '<span class="text-danger"><?= addslashes(__('Please search for and select a user.')) ?></span>';
+            resultDiv.innerHTML = '<span class="text-danger">' + <?= json_encode(h(__('Please search for and select a user.'))) ?> + '</span>';
             return;
         }
         var body = buildTestBody();
@@ -772,7 +772,7 @@ $checkConfig = [
             return;
         }
         confirmLine.textContent = lastCount !== null
-            ? '<?= addslashes(__('Recipients: {0}')) ?>'.replace('{0}', lastCount)
+            ? <?= json_encode(__('Recipients: {0}')) ?>.replace('{0}', lastCount)
             : '';
         window.CampaignCheck.run(buildTestBody());
     });

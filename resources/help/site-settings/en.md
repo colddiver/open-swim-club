@@ -18,13 +18,16 @@ address, and the **Public Base URL**.
 That last one is not cosmetic. Every link the site puts in an email is built from it: a password
 reset, an invitation to complete a registration, a link back to a payment. Point it at the wrong
 address and the site keeps working perfectly for anybody already on it, while every emailed link
-sends people somewhere else. It is the setting most worth checking after a move or a rename.
+sends people somewhere else. It is the setting most worth checking after a move or a rename. Only a
+superuser sees it.
 
 **Localisation** — timezone, currency, the languages the site offers, and the club's country and
 province. The languages list decides which translations the site offers members and which language
 fields appear when you edit content.
 
-**Email (SMTP)** — the mail server the site sends through, with a username and password.
+**Email (SMTP)** — the mail server the site sends through, with a username and password. Only a
+superuser sees this tab: a password reset travels through it, so whoever changes it could take over
+any account.
 
 **Payments (Stripe)** — the publishable key, the secret key, and the webhook signing secret.
 

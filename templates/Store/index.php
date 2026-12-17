@@ -7,6 +7,9 @@
  * @var \Cake\Collection\CollectionInterface $groupOrders
  * @var int $cartCount
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Store'));
 ?>
 <div class="container py-4">
@@ -15,7 +18,7 @@ $this->assign('title', __('Store'));
         <?= $this->Html->link(
             '<i class="bi bi-cart3 me-1"></i>' . __('Cart') . ($cartCount ? ' <span class="badge text-bg-primary">' . (int)$cartCount . '</span>' : ''),
             '/store/cart',
-            ['class' => 'btn btn-outline-primary', 'escape' => false]
+            ['class' => 'btn btn-outline-primary', 'escapeTitle' => false]
         ) ?>
     </div>
 
@@ -30,7 +33,7 @@ $this->assign('title', __('Store'));
                         <div>
                             <div class="fw-semibold"><?= __('Group Order') ?></div>
                             <div class="small text-muted">
-                                <i class="bi bi-clock me-1"></i><?= __('Order by {0}', h($go->deadline->i18nFormat(\IntlDateFormatter::MEDIUM))) ?>
+                                <i class="bi bi-clock me-1"></i><?= __('Order by {0}', h(LocalDate::moment($go->deadline))) ?>
                             </div>
                         </div>
                         <?= $this->Html->link(__('Order now'), '/store/group-order/' . $go->id, ['class' => 'btn btn-warning btn-sm ms-auto']) ?>

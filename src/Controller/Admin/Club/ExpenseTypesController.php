@@ -67,20 +67,13 @@ class ExpenseTypesController extends AppController
         $expenseType = $this->ClubExpenseTypes->newEmptyEntity();
         if ($this->request->is('post')) {
             $expenseType = $this->ClubExpenseTypes->patchEntity($expenseType, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $expenseType->created_by = $user_id;
-            $expenseType->modified_by = $user_id;
-            
+
             if ($this->ClubExpenseTypes->save($expenseType)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('expenseType'));
     }
@@ -97,23 +90,16 @@ class ExpenseTypesController extends AppController
         $expenseType = $this->ClubExpenseTypes->find('translations')->where(['ClubExpenseTypes.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $expenseType = $this->ClubExpenseTypes->patchEntity($expenseType, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $expenseType->modified_by = $user_id;
-            
+
             if ($this->ClubExpenseTypes->save($expenseType)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('expenseType'));
-        
-        
+
     }
 
     /**

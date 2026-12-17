@@ -111,6 +111,9 @@ ENV APP_VERSION=${APP_VERSION}
 # Bake in production PHP settings (dev overrides via volume mount in docker-compose.yml)
 COPY docker/php-prod.ini /usr/local/etc/php/conf.d/zz-custom.ini
 
+# How many requests are answered at once
+COPY docker/php-fpm.conf /usr/local/etc/php-fpm.d/zz-osc.conf
+
 # Dependencies before the application code, so this layer is keyed on the lock file
 # alone. Copying the code first — as this did — meant every edit to a template
 # invalidated the install and re-downloaded all 42 packages from GitHub, so each
@@ -192,6 +195,10 @@ COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/msmtprc.template /etc/msmtprc.template
 
 EXPOSE 80
+
+# Whether nginx, PHP and the database answer together. The first start migrates before it serves.
+HEALTHCHECK --interval=60s --timeout=10s --start-period=10m --retries=3 \
+    CMD curl -fsS -o /dev/null http://127.0.0.1/ || exit 1
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["/usr/bin/supervisord", "-n"]

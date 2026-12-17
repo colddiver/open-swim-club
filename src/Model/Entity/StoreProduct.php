@@ -9,7 +9,7 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * StoreProduct Entity
  *
  * @property int $id
- * @property float $base_price
+ * @property string $base_price
  * @property bool $is_active
  * @property bool $is_discontinued
  * @property string|null $photo
@@ -30,6 +30,10 @@ class StoreProduct extends AppEntity
 {
     use TranslateTrait;
 
+    /*
+     * The variants and photos are not here: each is saved by its own screen. Taken from the product's
+     * form, a photo could name any file on the server, and a variant of another product be changed.
+     */
     protected array $_accessible = [
         '_translations'          => true,
         'name'                   => true,
@@ -37,8 +41,6 @@ class StoreProduct extends AppEntity
         'base_price'             => true,
         'is_active'              => true,
         'is_discontinued'        => true,
-        'store_product_variants' => true,
-        'store_product_photos'   => true,
         'created'                => false,
         'created_by'             => false,
         'modified'               => false,

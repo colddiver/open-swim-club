@@ -51,7 +51,8 @@ class BackfillStripeFeesCommand extends Command
             ->addOption('limit', [
                 'help' => 'How many payments to check in this run.',
                 'default' => (string)StripeFeeReconciliationService::DEFAULT_LIMIT,
-            ]);
+            ])
+            ->addOption('after', ['help' => 'Go on from this payment, the last one the run before looked at.']);
     }
 
     public function execute(Arguments $args, ConsoleIo $io): int
@@ -63,6 +64,7 @@ class BackfillStripeFeesCommand extends Command
             $dryRun,
             (bool)$args->getOption('all'),
             (int)$args->getOption('limit'),
+            (string)$args->getOption('after') ?: null,
         );
 
         if ($result['error'] !== null) {
@@ -109,10 +111,11 @@ class BackfillStripeFeesCommand extends Command
             $result['unknown'],
         ));
 
-        if ($result['remaining'] > $result['checked']) {
+        if ($result['next'] !== null) {
             $io->info(sprintf(
-                '%d more to go — run it again to continue.',
+                '%d more to go — run it again with --after=%s to continue.',
                 $result['remaining'] - $result['checked'],
+                $result['next'],
             ));
         }
 

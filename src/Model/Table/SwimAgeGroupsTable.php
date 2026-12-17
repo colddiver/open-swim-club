@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Entity\SwimAgeGroup;
+use Cake\Core\Configure;
+use Cake\Datasource\EntityInterface;
+use Cake\I18n\Date;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -43,29 +47,69 @@ class SwimAgeGroupsTable extends Table
         ]);
     }
 
-    /**
-     * Resolve the swim age group for a date of birth using the club's Dec 31
-     * policy (age as of December 31 of the current year). Returns null when the
-     * DOB is missing or no group matches.
-     *
-     * @param \DateTimeInterface|\Cake\I18n\Date|\Cake\Chronos\Chronos|null $dob
-     */
-    public function idForDateOfBirth($dob): ?int
+    public function validationDefault(Validator $validator): Validator
     {
-        if (empty($dob)) {
+        return $validator
+            ->nonNegativeInteger('min_age')
+            ->lessThanOrEqual('min_age', 150)
+            ->allowEmptyString('min_age')
+            ->nonNegativeInteger('max_age')
+            ->lessThanOrEqual('max_age', 150)
+            ->allowEmptyString('max_age');
+    }
+
+    /**
+     * The day the club's rule takes somebody's age on (Site Settings, *Age Group Policy*): 31 December
+     * of the season's first year, whichever side of the new year they register, or the day it is asked.
+     * Without a season, 31 December of this year. A meet has a rule of its own: `Meet::ageOn()`.
+     *
+     * @param \Cake\I18n\Date|null $day What is asked about, when it is not today: the day of a practice.
+     */
+    public static function ageIsTakenOn(?Date $seasonStart = null, ?Date $day = null): Date
+    {
+        $day ??= Date::now();
+        if (Configure::read('App.ageGroupPolicy', 'dec31') !== 'dec31') {
+            return $day;
+        }
+
+        return new Date(($seasonStart ?? $day)->format('Y') . '-12-31');
+    }
+
+    /** The group somebody is in by the club's rule, or null when their birthday is not known. */
+    public function forDateOfBirth(?Date $born, ?Date $seasonStart = null, ?Date $day = null): ?SwimAgeGroup
+    {
+        if ($born === null) {
             return null;
         }
-        // $dob may be a Cake\I18n\Date (Chronos 3 no longer implements
-        // DateTimeInterface), so normalise before the native diff().
-        $dobNative = $dob instanceof \DateTimeInterface ? $dob : new \DateTime($dob->format('Y-m-d'));
-        $refDate   = new \DateTime(date('Y') . '-12-31');
-        $age       = (int)$refDate->diff($dobNative)->y;
+        $group = self::groupOf(
+            $this->find()->orderBy(['SwimAgeGroups.min_age' => 'ASC', 'SwimAgeGroups.id' => 'ASC']),
+            $born->diffInYears(self::ageIsTakenOn($seasonStart, $day)),
+        );
+        assert($group === null || $group instanceof SwimAgeGroup);
 
-        $group = $this->find()
-            ->where(['OR' => ['min_age IS' => null, 'min_age <=' => $age]])
-            ->andWhere(['OR' => ['max_age IS' => null, 'max_age >=' => $age]])
-            ->first();
+        return $group;
+    }
 
-        return $group?->id;
+    public function idForDateOfBirth(?Date $born, ?Date $seasonStart = null, ?Date $day = null): ?int
+    {
+        return $this->forDateOfBirth($born, $seasonStart, $day)?->id;
+    }
+
+    /**
+     * The group an age is in, out of groups already loaded, youngest first. Null when the age is not
+     * known or no group has it.
+     *
+     * @param iterable<\Cake\Datasource\EntityInterface> $groups
+     */
+    public static function groupOf(iterable $groups, ?int $age): ?EntityInterface
+    {
+        foreach ($groups as $group) {
+            $max = $group->get('max_age');
+            if ($age !== null && $age >= (int)$group->get('min_age') && ($max === null || $age <= $max)) {
+                return $group;
+            }
+        }
+
+        return null;
     }
 }

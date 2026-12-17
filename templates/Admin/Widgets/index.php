@@ -89,7 +89,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                             <form method="post"
                                   action="<?= $this->Url->build(['action' => 'delete', $w->id]) ?>"
                                   class="d-inline"
-                                  onsubmit="return confirm('<?= h(addslashes(__('Delete widget {0}?', $w->name))) ?>')">
+                                  onsubmit="return confirm(<?= h(json_encode(__('Delete widget {0}?', $w->name))) ?>)">
                                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                                 <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2"
                                         title="<?= __('Delete') ?>">
@@ -166,7 +166,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                             <form method="post"
                                   action="<?= $this->Url->build(['action' => 'delete', $w->id]) ?>"
                                   class="d-inline"
-                                  onsubmit="return confirm('<?= h(addslashes(__('Delete widget {0}?', $w->name))) ?>')">
+                                  onsubmit="return confirm(<?= h(json_encode(__('Delete widget {0}?', $w->name))) ?>)">
                                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                                 <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2"
                                         title="<?= __('Delete') ?>">

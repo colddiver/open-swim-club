@@ -135,7 +135,7 @@ $this->assign('title', __('Complete Your Profile'));
                     'label' => __('Choose a password'),
                     'required' => true,
                     'autocomplete' => 'new-password',
-                    'help' => __('At least 12 characters.'),
+                    'help' => \App\Service\PasswordPolicy::hint(),
                 ]) ?>
                 <?= $this->Form->control('password_confirm', [
                     'type'  => 'password',

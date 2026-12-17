@@ -5,13 +5,10 @@
  * @var array $results  strokeCode → distance → genderName → SwimTimeEntry[]
  * @var array $strokeOrder  strokeCode → label
  */
-$this->assign('title', hd($meet->name) . ' — ' . __('Results'));
 
-$fmtTime = function (int $cs): string {
-    $mins = intdiv($cs, 6000);
-    $secs = ($cs % 6000) / 100.0;
-    return $mins > 0 ? sprintf('%d:%05.2f', $mins, $secs) : sprintf('%.2f', $secs);
-};
+use App\Lib\SwimTime;
+
+$this->assign('title', hd($meet->name) . ' — ' . __('Results'));
 
 $fmtAgeGroup = function ($ag): string {
     if (!$ag) return '—';
@@ -24,13 +21,13 @@ $fmtAgeGroup = function ($ag): string {
     <div>
         <h5 class="mb-0 fw-semibold"><?= hd($meet->name) ?></h5>
         <?php if ($meet->start_datetime): ?>
-        <small class="text-muted"><?= h($meet->start_datetime->i18nFormat(\IntlDateFormatter::LONG)) ?></small>
+        <small class="text-muted"><?= h($meet->start_datetime->i18nFormat([\IntlDateFormatter::LONG, \IntlDateFormatter::NONE])) ?></small>
         <?php endif; ?>
     </div>
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Back to Meets'),
         ['action' => 'index'],
-        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -75,17 +72,27 @@ $fmtAgeGroup = function ($ag): string {
                         $rowId = 'splits-' . $entry->id;
                         $swimmer = $entry->swim_time_entry_swimmers[0] ?? null;
                         $name = $swimmer?->user?->full_name ?? '—';
+                        $legs = [];
+                        if ($entry->swim_event?->swim_event_definition?->is_relay) {
+                            $name = $entry->meet_relay_team?->team_name ?: __('Team');
+                            foreach ($entry->swim_time_entry_swimmers as $leg) {
+                                $legs[] = $leg->user?->full_name;
+                            }
+                        }
                         ?>
                         <tr>
                             <td class="text-center text-muted small"><?= $entry->place ? h($entry->place) : '—' ?></td>
                             <td>
                                 <?= h($name) ?>
+                                <?php if (array_filter($legs)): ?>
+                                <div class="text-muted small"><?= h(implode(', ', array_filter($legs))) ?></div>
+                                <?php endif; ?>
                                 <?php if ($entry->swim_age_group): ?>
                                 <span class="text-muted small">(<?= h($fmtAgeGroup($entry->swim_age_group)) ?>)</span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end font-monospace">
-                                <?= $entry->time ? h($fmtTime((int)$entry->time)) : '—' ?>
+                                <?= $entry->time ? h(SwimTime::format((int)$entry->time)) : '—' ?>
                                 <?php if ($entry->is_personal_best): ?>
                                     <span class="badge text-bg-warning text-dark ms-1" title="<?= __('Personal Best') ?>">PB</span>
                                 <?php endif; ?>
@@ -118,8 +125,8 @@ $fmtAgeGroup = function ($ag): string {
                                     <?php foreach ($entry->swim_time_entry_splits as $split): ?>
                                         <tr class="small">
                                             <td><?= h((int)$split->distance) ?>m</td>
-                                            <td class="text-end font-monospace"><?= h($fmtTime((int)$split->lap_time)) ?></td>
-                                            <td class="text-end font-monospace"><?= h($fmtTime((int)$split->cumulative_time)) ?></td>
+                                            <td class="text-end font-monospace"><?= h(SwimTime::format((int)$split->lap_time)) ?></td>
+                                            <td class="text-end font-monospace"><?= h(SwimTime::format((int)$split->cumulative_time)) ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                     </tbody>

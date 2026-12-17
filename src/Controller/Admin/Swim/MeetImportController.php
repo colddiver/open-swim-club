@@ -4,9 +4,16 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Swim;
 
 use App\Controller\AppController;
+use App\Lib\HeldSession;
 use App\Service\AuditTrail;
+use App\Service\Swim\Dto\ParsedClubMeetResults;
+use App\Service\Swim\SwimServiceInterface;
 use App\Service\Swim\SwimServiceRegistry;
 use App\Service\Swim\TimeEntryImporter;
+use Cake\Datasource\EntityInterface;
+use Cake\Http\Response;
+use DateTimeImmutable;
+use Throwable;
 
 /**
  * Imports one meet's results for our own club, from the external services.
@@ -23,6 +30,9 @@ use App\Service\Swim\TimeEntryImporter;
  */
 class MeetImportController extends AppController
 {
+    /** How long one press of Fetch splits may take: it reads a page for each swimmer. */
+    private const SPLITS_SECONDS = 60;
+
     /** Swimmers whose meet history is read when looking for this meet on the service. */
     private const DISCOVERY_SWIMMERS = 6;
 
@@ -37,7 +47,7 @@ class MeetImportController extends AppController
             ->firstOrFail();
 
         $service    = $this->_service();
-        $externalId = $this->_externalMeetId($meetId);
+        $externalIds = $this->_externalMeetIds($meetId);
         $ourClub    = $this->_ownClub();
 
         $results     = null;
@@ -48,26 +58,21 @@ class MeetImportController extends AppController
         // Nobody knows a service's internal meet id, so it is never asked for: the
         // meets our linked swimmers attended are read instead and matched to this one
         // by date. Only when nothing is linked yet is there nothing to work from.
-        if ($service !== null && $ourClub !== null && $externalId === null) {
+        if ($service !== null && $ourClub !== null && !$externalIds) {
             try {
                 $candidates = $this->_discoverCandidates($meet, $service, $ourClub);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $this->Flash->error(__('Could not look up meets on {0}: {1}',
                     strtoupper($service->getIdentifier()), $e->getMessage()));
             }
         }
 
-        if ($service !== null && $externalId !== null && $ourClub !== null) {
-            try {
-                $results = $service->fetchClubMeetResults((string)$ourClub->external_club_id, $externalId);
-                $rows    = $this->_matchNames($results);
-            } catch (\Throwable $e) {
-                $this->Flash->error(__('Could not read the results from {0}: {1}',
-                    strtoupper($service->getIdentifier()), $e->getMessage()));
-            }
+        if ($service !== null && $externalIds && $ourClub !== null) {
+            $results = $this->_results($service, (string)$ourClub->external_club_id, $externalIds, $meet);
+            $rows = $results === null ? [] : $this->_matchNames($results);
         }
 
-        $this->set(compact('meet', 'externalId', 'results', 'rows', 'candidates', 'alreadyHere', 'ourClub'));
+        $this->set(compact('meet', 'externalIds', 'results', 'rows', 'candidates', 'alreadyHere', 'ourClub'));
         $this->set('linkedSwimmerCount', $service === null ? 0 : $this->_linkedCount($service->getIdentifier()));
         $this->set('serviceId', $service?->getIdentifier());
         $this->set('members', $this->_memberOptions());
@@ -77,10 +82,11 @@ class MeetImportController extends AppController
     /**
      * POST: record which meet on the service this meet is, so results can be read.
      */
-    public function link(int $meetId): \Cake\Http\Response
+    public function link(int $meetId): Response
     {
         $this->request->allowMethod(['post']);
 
+        $this->fetchTable('Meets')->get($meetId);
         $service    = $this->_service();
         $externalId = trim((string)$this->request->getData('external_meet_id'));
 
@@ -116,19 +122,23 @@ class MeetImportController extends AppController
     }
 
     /**
-     * POST: unlink, so a mistyped meet ID can be corrected.
+     * POST: unlink one id, so a mistyped one can be corrected and the meet's others stay.
      */
-    public function unlink(int $meetId): \Cake\Http\Response
+    public function unlink(int $meetId): Response
     {
         $this->request->allowMethod(['post']);
         $service = $this->_service();
-
-        if ($service !== null) {
-            $this->fetchTable('MeetExternalIds')->deleteAll([
-                'meet_id'            => $meetId,
-                'service_identifier' => $service->getIdentifier(),
-            ]);
+        $ids = $this->fetchTable('MeetExternalIds');
+        $theirs = $service === null ? [] : $ids->find()->where([
+            'meet_id'            => $meetId,
+            'service_identifier' => $service->getIdentifier(),
+            'external_id'        => (string)$this->request->getData('external_meet_id'),
+        ])->all()->toList();
+        if ($theirs !== []) {
+            $ids->deleteManyOrFail($theirs);
             $this->Flash->success(__('Unlinked.'));
+        } else {
+            $this->Flash->error(__('That meet ID is not linked to this meet.'));
         }
 
         return $this->redirect(['action' => 'index', $meetId]);
@@ -140,15 +150,15 @@ class MeetImportController extends AppController
      * Only names the admin actually mapped are imported. A name left unmapped is
      * skipped rather than guessed at, and stays listed next time.
      */
-    public function import(int $meetId): \Cake\Http\Response
+    public function import(int $meetId): Response
     {
         $this->request->allowMethod(['post']);
 
         $service    = $this->_service();
-        $externalId = $this->_externalMeetId($meetId);
+        $externalIds = $this->_externalMeetIds($meetId);
         $ourClub    = $this->_ownClub();
 
-        if ($service === null || $externalId === null || $ourClub === null) {
+        if ($service === null || !$externalIds || $ourClub === null) {
             $this->Flash->error(__('This meet is not linked to a service, or no club code is set.'));
 
             return $this->redirect(['action' => 'index', $meetId]);
@@ -169,11 +179,9 @@ class MeetImportController extends AppController
             return $this->redirect(['action' => 'index', $meetId]);
         }
 
-        try {
-            $results = $service->fetchClubMeetResults((string)$ourClub->external_club_id, $externalId);
-        } catch (\Throwable $e) {
-            $this->Flash->error(__('Could not read the results: {0}', $e->getMessage()));
-
+        $meet = $this->fetchTable('Meets')->get($meetId);
+        $results = $this->_results($service, (string)$ourClub->external_club_id, $externalIds, $meet);
+        if ($results === null) {
             return $this->redirect(['action' => 'index', $meetId]);
         }
 
@@ -217,7 +225,7 @@ class MeetImportController extends AppController
      * Costs one request per swimmer, so it is a separate, deliberate step rather than
      * something that happens on every import.
      */
-    public function fetchSplits(int $meetId): \Cake\Http\Response
+    public function fetchSplits(int $meetId): Response
     {
         $this->request->allowMethod(['post']);
 
@@ -243,13 +251,21 @@ class MeetImportController extends AppController
             $linkByUser[$link->user_id][] = $link->external_id;
         }
 
+        HeldSession::release($this->request);
+        $until = microtime(true) + self::SPLITS_SECONDS;
+        $waiting = 0;
         foreach ($pendingUserIds as $userId) {
             if (empty($linkByUser[$userId])) {
                 $skippedUnlinked++;
                 continue;
             }
+            if (microtime(true) > $until) {
+                $waiting++;
+                continue;
+            }
             foreach ($linkByUser[$userId] as $externalSwimmerId) {
-                $r = $importer->enrichSplits($service, $service->getIdentifier(), $userId, $externalSwimmerId, 3);
+                $r = $importer
+                    ->enrichSplits($service, $service->getIdentifier(), $userId, $externalSwimmerId, meetId: $meetId);
                 $meets   += $r['meets'];
                 $entries += $r['entries'];
                 $splits  += $r['splits'];
@@ -257,6 +273,9 @@ class MeetImportController extends AppController
         }
 
         $this->Flash->success(__('Read {0} swimmer page(s); added {1} split time(s).', $meets, $splits));
+        if ($waiting > 0) {
+            $this->Flash->warning(__('{0} swimmer(s) are still to be read. Press Fetch splits again.', $waiting));
+        }
         if ($skippedUnlinked > 0) {
             $this->Flash->error(__(
                 '{0} swimmer(s) have no linked identity on the service, so their splits could not be fetched.',
@@ -287,9 +306,9 @@ class MeetImportController extends AppController
      * @return array<int, array{external_id: string, name: string, date: ?string, days_off: int, taken_by: ?int}>
      */
     private function _discoverCandidates(
-        \Cake\Datasource\EntityInterface $meet,
-        \App\Service\Swim\SwimServiceInterface $service,
-        \Cake\Datasource\EntityInterface $ourClub
+        EntityInterface $meet,
+        SwimServiceInterface $service,
+        EntityInterface $ourClub,
     ): array {
         $meetDate = $meet->start_datetime;
         if ($meetDate === null) {
@@ -308,7 +327,7 @@ class MeetImportController extends AppController
         foreach ($links as $link) {
             try {
                 $meets = $service->fetchMeets((string)$link->external_id);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 continue;
             }
 
@@ -320,7 +339,7 @@ class MeetImportController extends AppController
                 if ($ourCode !== '' && strtoupper((string)$parsed->clubCode) !== $ourCode) {
                     continue;
                 }
-                $daysOff = (int)abs((new \DateTimeImmutable($meetDate->format('Y-m-d')))
+                $daysOff = (int)abs((new DateTimeImmutable($meetDate->format('Y-m-d')))
                     ->diff($parsed->startDate->setTime(0, 0))->days);
                 if ($daysOff > self::DISCOVERY_DAY_WINDOW) {
                     continue;
@@ -366,7 +385,7 @@ class MeetImportController extends AppController
     }
 
     /** The enabled service to use. Only one is supported per meet screen for now. */
-    private function _service(): ?\App\Service\Swim\SwimServiceInterface
+    private function _service(): ?SwimServiceInterface
     {
         foreach (SwimServiceRegistry::enabled() as $service) {
             if ($service->supportsClubMeetResults()) {
@@ -377,20 +396,69 @@ class MeetImportController extends AppController
         return null;
     }
 
-    private function _externalMeetId(int $meetId): ?string
+    /**
+     * The service's ids for this meet. A meet can have several: a service may list each day, or the
+     * men's and women's halves, as a meet of its own.
+     *
+     * @return list<string>
+     */
+    private function _externalMeetIds(int $meetId): array
     {
         $service = $this->_service();
+
         if ($service === null) {
-            return null;
+            return [];
+        }
+        $ids = [];
+        $rows = $this->fetchTable('MeetExternalIds')->find()
+            ->where(['meet_id' => $meetId, 'service_identifier' => $service->getIdentifier()])
+            ->orderBy(['id' => 'ASC']);
+        foreach ($rows as $row) {
+            $ids[] = (string)$row->get('external_id');
         }
 
-        return $this->fetchTable('MeetExternalIds')->find()
-            ->where(['meet_id' => $meetId, 'service_identifier' => $service->getIdentifier()])
-            ->first()?->external_id;
+        return $ids;
+    }
+
+    /**
+     * The club's results under every one of the meet's ids. A page that cannot be read is said, and
+     * the others are used; null when none could be.
+     *
+     * @param list<string> $externalIds
+     */
+    private function _results(
+        SwimServiceInterface $service,
+        string $externalClubId,
+        array $externalIds,
+        EntityInterface $meet,
+    ): ?ParsedClubMeetResults {
+        $entries = [];
+        $relays = [];
+        $read = 0;
+        $lastDay = $meet->get('end_datetime') ?? $meet->get('start_datetime');
+        foreach ($externalIds as $externalId) {
+            try {
+                $page = $service->fetchClubMeetResults($externalClubId, $externalId, $lastDay);
+                $read++;
+                array_push($entries, ...$page->entries);
+                array_push($relays, ...$page->relays);
+            } catch (Throwable $e) {
+                $this->Flash->error(__(
+                    'Could not read the results of meet {0} from {1}: {2}',
+                    $externalId,
+                    strtoupper($service->getIdentifier()),
+                    $e->getMessage(),
+                ));
+            }
+        }
+
+        return $read === 0
+            ? null
+            : new ParsedClubMeetResults(implode(', ', $externalIds), $externalClubId, $entries, $relays);
     }
 
     /** Our own club on the service, which is what makes the club endpoint usable. */
-    private function _ownClub(): ?\Cake\Datasource\EntityInterface
+    private function _ownClub(): ?EntityInterface
     {
         $service = $this->_service();
         if ($service === null) {
@@ -416,7 +484,7 @@ class MeetImportController extends AppController
      *
      * @return array<int, array{key: string, name: string, swims: int, user_id: ?string, existing: int}>
      */
-    private function _matchNames(\App\Service\Swim\Dto\ParsedClubMeetResults $results): array
+    private function _matchNames(ParsedClubMeetResults $results): array
     {
         $byName = [];
         foreach ($results->entries as $entry) {

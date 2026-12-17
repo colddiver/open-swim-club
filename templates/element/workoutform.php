@@ -6,6 +6,9 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubWorkout $workout  (from view scope)
  */
+
+use App\Service\Workouts\WorkoutFormat;
+
 $sections = [
     'warmup'   => __('Warm Up'),
     'mainset'  => __('Main Set'),
@@ -49,4 +52,19 @@ $initJson  = json_encode($initData, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED
 window.workoutInitData = <?= $initJson ?>;
 </script>
 <?php $this->end() ?>
+<?= $this->element('script_text', ['words' => array_combine(WorkoutFormat::STROKES, WorkoutFormat::strokeNames())
+    + array_combine(WorkoutFormat::MODIFIERS, WorkoutFormat::modifierNames())
+    + array_combine(WorkoutFormat::PACES, WorkoutFormat::paceNames())
+    + [
+        'Instructions…' => __('Instructions…'),
+        'Series rest:' => __('Series rest:'),
+        'Reps' => __('Reps'),
+        'Dist.' => __('Dist.'),
+        'Stroke / Mod' => __('Stroke / Mod'),
+        'Pace' => __('Pace'),
+        'Time on' => __('Time on'),
+        'Item rest' => __('Item rest'),
+        'Instructions' => __('Instructions'),
+        'Add Item' => __x('workout', 'Add Item'),
+    ]]) ?>
 <?= $this->Html->script('workout') ?>

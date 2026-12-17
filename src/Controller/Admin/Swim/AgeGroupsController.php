@@ -45,6 +45,15 @@ class AgeGroupsController extends AppController
     {
         $this->request->allowMethod(['post']);
 
+        // Pressed twice, or from the back button: an age in two groups is put in whichever is read first.
+        if ($this->SwimAgeGroups->find()->count() > 0) {
+            $this->Flash->error(
+                __('There are age groups already. Change them below, or delete them all to start over.'),
+            );
+
+            return $this->redirect(['action' => 'index']);
+        }
+
         $style  = $this->request->getData('style');
         $locales = Configure::read('App.configuredLocales', ['en']);
         $groups = [];
@@ -57,15 +66,11 @@ class AgeGroupsController extends AppController
                     continue; // skip blank rows
                 }
                 $maxAge = isset($row['max_age']) && $row['max_age'] !== '' ? (int)$row['max_age'] : null;
-                $translations = [];
+                $labels = [];
                 foreach ($locales as $locale) {
-                    $translations[$locale] = ['label' => trim($row['labels'][$locale] ?? '')];
+                    $labels[$locale] = trim($row['labels'][$locale] ?? '');
                 }
-                $this->SwimAgeGroups->save($this->SwimAgeGroups->newEntity([
-                    'min_age'        => $minAge,
-                    'max_age'        => $maxAge,
-                    '_translations'  => $translations,
-                ]));
+                $groups[] = ['min_age' => $minAge, 'max_age' => $maxAge, 'labels' => $labels];
             }
         } elseif ($style === 'masters') {
             $startAge    = max(1,  (int)($this->request->getData('start_age')     ?: 18));
@@ -74,32 +79,46 @@ class AgeGroupsController extends AppController
             $stopAtAge   = max($firstEndAge + 1, (int)($this->request->getData('stop_at_age') ?: 100));
 
             // First group (custom width)
-            $groups[] = ['min_age' => $startAge, 'max_age' => $firstEndAge, 'label' => "{$startAge}-{$firstEndAge}"];
+            $groups[] = [
+                'min_age' => $startAge,
+                'max_age' => $firstEndAge,
+                'labels' => array_fill_keys($locales, "{$startAge}-{$firstEndAge}"),
+            ];
 
-            // Regular incremental groups until stop_at_age
-            $min = $firstEndAge + 1;
-            while ($min <= $stopAtAge) {
-                $isLast   = ($min >= $stopAtAge);
-                $max      = $isLast ? null : $min + $groupSize - 1;
-                $groups[] = ['min_age' => $min, 'max_age' => $max, 'label' => $isLast ? "{$min}+" : "{$min}-{$max}"];
-                if ($isLast) {
-                    break;
-                }
-                $min += $groupSize;
-            }
-
-            foreach ($groups as $data) {
-                $label = (string)$data['label'];
-                unset($data['label']);
-                $translations = [];
-                foreach ($locales as $locale) {
-                    $translations[$locale] = ['label' => $label];
-                }
-                $data['_translations'] = $translations;
-                $this->SwimAgeGroups->save($this->SwimAgeGroups->newEntity($data));
+            // Regular incremental groups; the one with the stop age in it has no upper limit, so that
+            // nobody is too old for every group.
+            for ($min = $firstEndAge + 1; $min <= $stopAtAge; $min += $groupSize) {
+                $isLast = $min + $groupSize > $stopAtAge;
+                $max = $isLast ? null : $min + $groupSize - 1;
+                $groups[] = [
+                    'min_age' => $min,
+                    'max_age' => $max,
+                    'labels' => array_fill_keys($locales, $isLast ? "{$min}+" : "{$min}-{$max}"),
+                ];
             }
         } else {
             $this->Flash->error(__('Unknown setup style.'));
+
+            return $this->redirect(['action' => 'index']);
+        }
+
+        // All of them or none: a missing group is found at the meet where somebody is in none.
+        $entities = $this->SwimAgeGroups->newEntities(array_map(fn(array $group): array => [
+            'min_age' => $group['min_age'],
+            'max_age' => $group['max_age'],
+            '_translations' => array_map(fn(string $label): array => ['label' => $label], $group['labels']),
+        ], $groups));
+        if ($entities === [] || $this->SwimAgeGroups->saveMany($entities) === false) {
+            $wrong = [];
+            foreach ($entities as $i => $entity) {
+                if ($entity->getErrors()) {
+                    $wrong[] = $i + 1;
+                }
+            }
+            $this->Flash->error($wrong
+                ? __('No age group was created: check row {0}.', implode(', ', $wrong))
+                : __('No age group was created: none was filled in.'));
+
             return $this->redirect(['action' => 'index']);
         }
 
@@ -122,7 +141,7 @@ class AgeGroupsController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $configuredLocales = Configure::read('App.configuredLocales', ['en']);
         $this->set(compact('swimAgeGroup', 'configuredLocales'));
@@ -137,7 +156,7 @@ class AgeGroupsController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $configuredLocales = Configure::read('App.configuredLocales', ['en']);
         $this->set(compact('swimAgeGroup', 'configuredLocales'));

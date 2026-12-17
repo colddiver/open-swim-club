@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\AllowedAddress;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -109,5 +111,15 @@ class PlacesTable extends Table
             ->allowEmptyString('location_id');
 
         return $validator;
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add(new AllowedAddress('url'), 'urlIsAnAddress', [
+            'errorField' => 'url',
+            'message' => __('Use a web address that starts with https://.'),
+        ]);
+
+        return $rules;
     }
 }

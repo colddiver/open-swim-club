@@ -296,7 +296,9 @@ final class CampaignEvents
             $lines[] = '<strong>' . h(__('Where:')) . '</strong> ' . h($placeName);
         }
         if ((float)$event->cost > 0) {
-            $cost = Number::currency((float)$event->cost, null, ['locale' => $locale]);
+            // Named, because a command has no currency of its own: it printed "¤12.50".
+            $currency = $this->fetchTable('SiteSettings')->currency();
+            $cost = Number::currency((float)$event->cost, $currency, ['locale' => $locale]);
             $lines[] = '<strong>' . h(__('Cost:')) . '</strong> ' . h($cost);
         }
         $html = '<p><strong>' . h($name) . '</strong></p><p>' . implode('<br>', $lines) . '</p>';

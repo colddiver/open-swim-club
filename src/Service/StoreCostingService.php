@@ -175,25 +175,28 @@ class StoreCostingService
     }
 
     /**
-     * How the store did over a period: what it sold, what the processor kept,
-     * and what it spent restocking.
+     * How the store did: what it sold, what the processor kept, and what it spent restocking.
      *
-     * The store is not owned by a season -- it sells all year -- so the period
-     * is whatever the caller asks for rather than a season link.
-     *
-     * The period is the club's days. Expenses and revenues are dated in them;
-     * a payment's `created` is an instant stored in UTC, so it is compared with
-     * the instants the first day begins and the last day ends at in the club's
-     * timezone. Comparing its UTC date put a sale made at 23:30 on the last
-     * evening of a period into the next one.
+     * In a season, the figures are the ones on the season's own Finances tab. With none, they are
+     * everything since the store opened, which also counts what no season does.
      *
      * @return array{sales: float, fees: float, expenses: float, manual_revenue: float, net: float}
      */
-    public function periodTotals(?string $from, ?string $to): array
+    public function totals(?int $seasonId = null): array
     {
+        if ($seasonId !== null) {
+            $finance = new SeasonFinanceService();
+            $books = $finance->storeCosts($seasonId);
+
+            return $this->withNet(
+                $finance->netReceived($seasonId)['store'],
+                $finance->processorFees($seasonId)['store'],
+                $books['expenses'],
+                $books['revenues'],
+            );
+        }
+
         $locator = TableRegistry::getTableLocator();
-        $range   = $from !== null && $to !== null;
-        $days    = $range ? [new Date($from), new Date($to)] : null;
 
         // Sales, net of anything refunded, and the processor's share of the
         // payments that carried them.
@@ -211,50 +214,41 @@ class StoreCostingService
             ->innerJoin(['p' => 'payments'], [
                 'p.id' => $query->identifier('PaymentItems.payment_id'),
                 'p.status' => 'succeeded',
-            ])
+                // A test meet is paid for with the sandbox's money.
+                'p.is_test' => false,
+            ], ['p.is_test' => 'boolean'])
             ->innerJoin(['t' => $items->unhydratedFind('itemTotals')], [
                 't.payment_id' => $query->identifier('PaymentItems.payment_id'),
             ])
             ->where(['PaymentItems.model IN' => PaymentItemsTable::STORE_MODELS]);
-        if ($days !== null) {
-            $timezone = $locator->get('SiteSettings')->timezone();
-            $query->where([
-                'p.created >=' => new DateTimeImmutable($days[0]->format('Y-m-d'), $timezone),
-                'p.created <'  => new DateTimeImmutable($days[1]->format('Y-m-d') . ' +1 day', $timezone),
-            ], ['p.created' => 'datetimeutc']);
-        }
         $money = $query->first() ?? [];
 
-        // What the store spent restocking, and anything it took in by hand.
-        $owned = function (string $tableName) use ($locator, $days): float {
-            $table = $locator->get($tableName);
-            $query = $table->unhydratedFind();
-            $query
-                ->select(['total' => $query->func()->sum($table->aliasField('amount'))])
-                ->where([$table->aliasField('model') => 'Store']);
-            if ($days !== null) {
-                $query->where(fn(QueryExpression $exp) => $exp->between(
-                    $table->aliasField('date'),
-                    $days[0],
-                    $days[1],
-                    'date',
-                ));
-            }
+        $owned = function (string $tableName) use ($locator): float {
+            $query = $locator->get($tableName)->unhydratedFind()->where([$tableName . '.model' => 'Store']);
+            $query->select(['total' => $query->func()->sum($tableName . '.amount')]);
 
-            return round((float)($query->first()['total'] ?? 0), 2);
+            return (float)($query->first()['total'] ?? 0);
         };
 
-        $sales    = round((float)($money['sales'] ?? 0), 2);
-        $fees     = round((float)($money['fees'] ?? 0), 2);
-        $expenses = $owned('ClubExpenses');
-        $manual   = $owned('ClubRevenues');
+        return $this->withNet(
+            (float)($money['sales'] ?? 0),
+            (float)($money['fees'] ?? 0),
+            $owned('ClubExpenses'),
+            $owned('ClubRevenues'),
+        );
+    }
 
+    /**
+     * @return array{sales: float, fees: float, expenses: float, manual_revenue: float, net: float}
+     */
+    private function withNet(float $sales, float $fees, float $expenses, float $manual): array
+    {
         return [
-            'sales'          => $sales,
-            'fees'           => $fees,
-            'expenses'       => $expenses,
-            'manual_revenue' => $manual,
-            'net'            => round($sales + $manual - $fees - $expenses, 2),
+            'sales' => round($sales, 2),
+            'fees' => round($fees, 2),
+            'expenses' => round($expenses, 2),
+            'manual_revenue' => round($manual, 2),
+            'net' => round($sales + $manual - $fees - $expenses, 2),
         ];
     }
 
@@ -280,58 +274,69 @@ class StoreCostingService
 
         $locator   = TableRegistry::getTableLocator();
         $orders    = $locator->get('StorePurchaseOrders');
-        $movements = $locator->get('StoreInventoryMovements');
-        $variants  = $locator->get('StoreProductVariants');
+        $stock     = new StoreStockService();
         $expenses  = $locator->get('ClubExpenses');
 
-        $totals = $this->orderTotals($order);
-
-        $itemsTable = $locator->get('StorePurchaseOrderItems');
-        $reasonId   = $locator->get('StoreInventoryMovementReasons')->idForCode('restock_received');
-
-        foreach ($order->store_purchase_order_items ?? [] as $item) {
-            // What the boxes actually held. Defaults to what was ordered, which
-            // is usually right and is what the form pre-fills.
-            $received = array_key_exists($item->id, $receivedByItem)
-                ? max(0, (int)$receivedByItem[$item->id])
-                : (int)$item->quantity;
-
-            $item->set('quantity_received', $received);
-            $itemsTable->saveOrFail($item);
-
-            if ($received === 0) {
-                continue;
+        // All of it or none: stock that arrived without its expense, or half an order that says it was
+        // never received, is put right by nobody. And one at a time, for the double-click.
+        return $orders->getConnection()->transactional(function () use (
+            $order,
+            $actorId,
+            $receivedByItem,
+            $locator,
+            $orders,
+            $stock,
+            $expenses,
+        ): bool {
+            $locked = $orders->find()
+                ->where(['StorePurchaseOrders.id' => $order->id])
+                ->epilog('FOR UPDATE')
+                ->firstOrFail();
+            if ($locked->get('received_on') !== null) {
+                return false;
             }
 
-            $movements->saveOrFail($movements->newEntity([
-                'store_product_variant_id'           => $item->store_product_variant_id,
-                'change_amount'                      => $received,
-                'store_inventory_movement_reason_id' => $reasonId,
-            ]));
+            $totals = $this->orderTotals($order);
 
-            $variant = $variants->get($item->store_product_variant_id);
-            $variant->set('quantity', (int)$variant->quantity + $received);
-            $variants->saveOrFail($variant);
-        }
+            $itemsTable = $locator->get('StorePurchaseOrderItems');
+            $reasonId   = $locator->get('StoreInventoryMovementReasons')->idForCode('restock_received');
 
-        // The whole order is one expense the club actually paid, owned by the
-        // store rather than by any one season -- the season's books pick it up
-        // from its date.
-        $expense = $expenses->newEmptyEntity();
-        $expense->set('model', 'Store');
-        $expense->set('foreign_key', (string)$order->id);
-        $expense->set('club_expense_type_id', $locator->get('ClubExpenseTypes')->idForCode('merchandise'));
-        $expense->set('amount', $totals['total']);
-        $expense->set('date', new Date(date('Y-m-d')));
-        $expense->set('created_by', $actorId, ['guard' => false]);
-        $expense->set('modified_by', $actorId, ['guard' => false]);
-        $expenses->saveOrFail($expense);
+            foreach ($order->store_purchase_order_items ?? [] as $item) {
+                // What the boxes actually held. Defaults to what was ordered, which
+                // is usually right and is what the form pre-fills.
+                $received = array_key_exists($item->id, $receivedByItem)
+                    ? max(0, (int)$receivedByItem[$item->id])
+                    : (int)$item->quantity;
 
-        $order->set('received_on', new Date(date('Y-m-d')));
-        $order->set('club_expense_id', $expense->id, ['guard' => false]);
-        $order->set('modified_by', $actorId, ['guard' => false]);
-        $orders->saveOrFail($order);
+                $item->set('quantity_received', $received);
+                $itemsTable->saveOrFail($item);
 
-        return true;
+                if ($received === 0) {
+                    continue;
+                }
+
+                $stock->adjust((int)$item->store_product_variant_id, $received, $reasonId, $actorId);
+            }
+
+            // The whole order is one expense the club actually paid, owned by the
+            // store rather than by any one season -- the season's books pick it up
+            // from its date.
+            $expense = $expenses->newEmptyEntity();
+            $expense->set('model', 'Store');
+            $expense->set('foreign_key', (string)$order->id);
+            $expense->set('club_expense_type_id', $locator->get('ClubExpenseTypes')->idForCode('merchandise'));
+            $expense->set('amount', $totals['total']);
+            $expense->set('date', new Date(date('Y-m-d')));
+            $expense->set('created_by', $actorId, ['guard' => false]);
+            $expense->set('modified_by', $actorId, ['guard' => false]);
+            $expenses->saveOrFail($expense);
+
+            $order->set('received_on', new Date(date('Y-m-d')));
+            $order->set('club_expense_id', $expense->id, ['guard' => false]);
+            $order->set('modified_by', $actorId, ['guard' => false]);
+            $orders->saveOrFail($order);
+
+            return true;
+        });
     }
 }

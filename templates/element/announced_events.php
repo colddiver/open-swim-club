@@ -78,13 +78,13 @@ $back = $back ?? $this->request->getRequestTarget();
             <?= $this->Html->link(
                 '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' . h(__('Add the practice')),
                 ['prefix' => 'Admin/Season', 'controller' => 'Practices', 'action' => 'add', '?' => ['suggestion' => $a['id'], 'redirect' => $back]],
-                ['class' => 'btn btn-sm btn-primary', 'escape' => false],
+                ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false],
             ) ?>
             <?php else: ?>
             <?= $this->Html->link(
                 '<i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>' . h(__('Create the event')),
                 ['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'add', '?' => ['suggestion' => $a['id'], 'redirect' => $back]],
-                ['class' => 'btn btn-sm btn-primary', 'escape' => false],
+                ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false],
             ) ?>
             <?php endif; ?>
             <?= $this->Form->create(null, [

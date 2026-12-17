@@ -21,7 +21,6 @@ $users = $users ?? [];
     // Case aside, an underscore reads as a space: "new york" finds America/New_York.
     function norm(s) { return (s == null ? '' : String(s)).toLowerCase().replace(/_/g, ' '); }
 
-    function escHtml(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
     // The picker writes the chosen id straight into a hidden input, and assigning
     // a value in script fires nothing. Anything wanting to react to a selection

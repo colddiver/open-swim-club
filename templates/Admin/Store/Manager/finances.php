@@ -26,7 +26,7 @@ $netClass = $totals['net'] >= 0 ? 'text-success' : 'text-danger';
 ?>
 <div class="mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Store Manager'),
-        '/admin/store/manager', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+        '/admin/store/manager', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
@@ -50,7 +50,7 @@ $netClass = $totals['net'] >= 0 ? 'text-success' : 'text-danger';
             'templates' => ['inputContainer' => '<div class="{{type}}{{required}}">{{content}}</div>'],
         ]) ?>
         <?= $this->Form->end() ?>
-        <?= $this->Html->link('<i class="bi bi-box-seam me-1"></i>' . __('Restocking'), '/admin/store/purchase-orders', ['class' => 'btn btn-sm btn-outline-secondary text-nowrap', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-box-seam me-1"></i>' . __('Restocking'), '/admin/store/purchase-orders', ['class' => 'btn btn-sm btn-outline-secondary text-nowrap', 'escapeTitle' => false]) ?>
     </div>
 </div>
 
@@ -176,7 +176,7 @@ if ($totals['fees'] > 0) {
         <div class="card h-100">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Recent restocks') ?></span>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i>', '/admin/store/purchase-orders/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false, 'title' => __('New Restock')]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i>', '/admin/store/purchase-orders/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false, 'title' => __('New Restock')]) ?>
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
@@ -187,7 +187,7 @@ if ($totals['fees'] > 0) {
                                 <?= $this->Html->link(
                                     h($r->supplier ?: __('Restock')),
                                     '/admin/store/purchase-orders/view/' . $r->id,
-                                    ['escape' => false]
+                                    ['escapeTitle' => false]
                                 ) ?>
                                 <small class="text-muted d-block"><?= h($r->ordered_on?->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></small>
                             </td>

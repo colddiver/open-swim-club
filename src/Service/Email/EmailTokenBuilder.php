@@ -3,8 +3,12 @@ declare(strict_types=1);
 
 namespace App\Service\Email;
 
+use App\Lib\LocalDate;
+use App\Model\Entity\ClubExecutiveRequest;
 use Cake\Datasource\EntityInterface;
+use Cake\I18n\Number;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\ORM\TableRegistry;
 use Cake\Routing\Router;
 
 /**
@@ -48,6 +52,7 @@ class EmailTokenBuilder
             return '';
         }
         $variantIds = array_values(array_filter(array_map(fn($l) => (int)($l['variant_id'] ?? 0), $lines)));
+        $names      = self::variantNames($variantIds);
         $photos     = $variantIds ? self::resolveVariantPhotos($variantIds) : [];
         $hasPhotos  = !empty($photos);
 
@@ -68,13 +73,59 @@ class EmailTokenBuilder
                        . ($src !== '' ? '<img src="' . h($src) . '" alt="" width="48" style="width:48px;height:48px;object-fit:contain;border-radius:4px;background:#f8f9fa">' : '')
                        . '</td>';
             }
-            $html .= '<td style="' . $cell . '">' . h($l['product'] ?? '') . '</td>'
-                   . '<td style="' . $cell . '">' . h($l['variant'] ?? '') . '</td>'
+            [$product, $variant] = $names[(int)($l['variant_id'] ?? 0)] ?? [$l['product'] ?? '', $l['variant'] ?? ''];
+            $html .= '<td style="' . $cell . '">' . h($product) . '</td>'
+                   . '<td style="' . $cell . '">' . h($variant) . '</td>'
                    . '<td style="' . $cell . ';text-align:center">' . (int)($l['qty'] ?? 0) . '</td>'
                    . '</tr>';
         }
 
         return $html . '</tbody></table>';
+    }
+
+    /**
+     * What is bought, in the language now set, whatever the one it was chosen or listed in.
+     *
+     * @param list<int> $ids
+     * @return array<int, array{string, string}> Product and variant, by variant.
+     */
+    private static function variantNames(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $names = [];
+        $variants = TableRegistry::getTableLocator()->get('StoreProductVariants')->find()
+            ->contain(['StoreProducts'])
+            ->where(['StoreProductVariants.id IN' => $ids])
+            ->all();
+        /** @var \App\Model\Entity\StoreProductVariant $variant */
+        foreach ($variants as $variant) {
+            $product = trim((string)($variant->store_product->name ?? ''));
+            if ($product !== '') {
+                $names[$variant->id] = [$product, $variant->variant_name];
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * " for the Spring Meet": what something was bought for, to follow a word in a sentence. The name
+     * is read again, in the language now set.
+     */
+    public static function forWhat(?EntityInterface $about): string
+    {
+        $source = (string)$about?->getSource();
+        if ($about === null || $source === '') {
+            return '';
+        }
+        $row = TableRegistry::getTableLocator()->get($source)->find()
+            ->where([$source . '.id' => $about->get('id')])
+            ->first();
+        $name = trim((string)$row?->get('name'));
+
+        return $name === '' ? '' : ' ' . __('for {0}', $name);
     }
 
     /**
@@ -160,7 +211,7 @@ class EmailTokenBuilder
               . '<th style="' . $th . '">' . __('Location') . '</th>'
               . '</tr></thead><tbody>';
         foreach ($practices as $p) {
-            $date = is_object($p->date ?? null) ? h($p->date->i18nFormat('EEE d MMM y')) : h($p->date ?? '');
+            $date = is_object($p->date ?? null) ? h(LocalDate::parts($p->date, 'yMMMEd')) : h($p->date ?? '');
             $time = h($fmtTime($p->start_time ?? null)) . ' – ' . h($fmtTime($p->end_time ?? null));
             $loc  = h($p->place?->name ?? '—');
             $html .= '<tr><td style="' . $cell . '">' . $date . '</td><td style="' . $cell . '">' . $time . '</td><td style="' . $cell . '">' . $loc . '</td></tr>';
@@ -184,7 +235,9 @@ class EmailTokenBuilder
         $rebateTotal = array_sum(array_map(fn($r) => (float)($r['amount'] ?? 0), $rebates));
         $grand       = $regularFee - $rebateTotal
                      + (float)($purchases['regularTotal'] ?? 0) + (float)($purchases['groupTotal'] ?? 0);
-        $money       = fn(float $v): string => \Cake\I18n\Number::currency($v);
+        // Named, because a command has no currency of its own: it printed "¤12.50".
+        $currency    = TableRegistry::getTableLocator()->get('SiteSettings')->currency();
+        $money       = fn(float $v): string => Number::currency($v, $currency);
 
         $cellL = 'padding:8px 12px;border-bottom:1px solid #f1f3f5';
         $cellR = $cellL . ';text-align:right;white-space:nowrap';
@@ -240,8 +293,40 @@ class EmailTokenBuilder
             'MeetVolunteers'           => $this->meetVolunteer($entity, $locale),
             'ClubExecutives'           => $this->seasonRoleAssignment($entity, $locale, 'ClubExecutiveRoles', 'club_executive_role_id'),
             'ClubCoaches'              => $this->seasonRoleAssignment($entity, $locale, 'ClubCoachRoles', 'club_coach_role_id'),
+            'ClubExecutiveRequests'    => $this->executiveRequest($entity, $locale),
             default                    => [],
         };
+    }
+
+    /**
+     * A change to the executives that was asked for, or decided. Whoever decides sees everything that
+     * waits for the season, since what was asked together is announced once.
+     *
+     * @return array<string, string>
+     */
+    private function executiveRequest(EntityInterface $request, string $locale): array
+    {
+        $requests = $this->fetchTable('ClubExecutiveRequests');
+        $with = ['Users', 'ClubExecutiveRoles', 'CreatedBy', 'Seasons' => ['finder' => 'translations']];
+        /** @var \App\Model\Entity\ClubExecutiveRequest $request */
+        $request = $requests->get($request->get('id'), contain: $with);
+        $waiting = $requests->find('waiting')
+            ->where(['ClubExecutiveRequests.season_id' => $request->season_id])
+            ->all();
+        $lines = [];
+        /** @var \App\Model\Entity\ClubExecutiveRequest $one */
+        foreach ($waiting as $one) {
+            $lines[] = '<li>' . h($one->what) . '</li>';
+        }
+
+        return [
+            'requester.name' => (string)($request->createdBy->full_name ?? ''),
+            'season.name' => $this->translated($request->season, 'name', $locale),
+            'request.what' => $request->what,
+            'request.outcome' => $request->status === ClubExecutiveRequest::APPROVED ? __('Approved') : __('Refused'),
+            'request.changes' => $lines === [] ? '' : '<ul>' . implode('', $lines) . '</ul>',
+            'request.url' => Router::url('/admin/club/executive-requests', true),
+        ];
     }
 
     /**
@@ -355,13 +440,12 @@ class EmailTokenBuilder
     private function registrationCta(string $locale): string
     {
         $season = $this->fetchTable('Seasons')->find('translations')
-            ->where(['Seasons.is_closed_for_registration' => 0])
-            ->orderBy(['Seasons.id' => 'DESC'])
+            ->find('currentRegistrationSeason')
             ->first();
 
         if ($season) {
             $name = $this->translated($season, 'name', $locale);
-            $url  = Router::url(['controller' => 'SeasonRegistrations', 'action' => 'register', $season->id], true);
+            $url  = Router::url('/seasons/register/' . $season->get('id'), true);
 
             return '<p>' . __('Registration for the {0} season is open now — we\'d love to have you!', '<strong>' . h($name) . '</strong>') . '</p>'
                  . '<p style="text-align:center;margin:24px 0;">'
@@ -416,11 +500,7 @@ class EmailTokenBuilder
             $this->fetchTable('SeasonMemberships')->amountDue($m),
             2
         );
-        $tokens['membership.view_url'] = Router::url([
-            'controller' => 'SeasonRegistrations',
-            'action'     => 'registerComplete',
-            $seasonId,
-        ], true);
+        $tokens['membership.view_url'] = Router::url('/seasons/registration-complete/' . $seasonId, true);
         // Coach invite "complete my membership" link.
         $tokens['membership.action_url'] = Router::url('/seasons/membership/' . $m->get('id'), true);
         // "Pay by card" link for the pay-later and rebate mails. Deliberately the

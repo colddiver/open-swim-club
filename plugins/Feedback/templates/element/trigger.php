@@ -55,7 +55,7 @@ $here = $request->getRequestTarget();
         ['plugin' => 'Feedback', 'prefix' => false, 'controller' => 'Reports', 'action' => 'choose',
          '?' => ['from' => $here]],
         [
-            'escape' => false,
+            'escapeTitle' => false,
             'class' => 'btn btn-sm btn-secondary rounded-pill shadow',
             'id' => 'fb-trigger',
             'title' => __d('feedback', 'Report a problem or suggest an improvement'),

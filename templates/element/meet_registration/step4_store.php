@@ -17,6 +17,8 @@
  * @var string      $csrfToken
  */
 
+use App\Lib\LocalDate;
+
 $stepStore = $wizardData['step_store'] ?? [];
 
 // Normalise saved data: old format was [productId => variantId]; new format is [productId => [variantId => qty]]
@@ -37,7 +39,7 @@ $savedRegular = $normalise($stepStore['store_regular'] ?? $stepStore['store'] ??
 $savedGroup   = $normalise($stepStore['store_group']   ?? []);
 
 $deadlineDisplay = ($storeGroupOrder !== null && $storeGroupOrder->deadline !== null)
-    ? $storeGroupOrder->deadline->i18nFormat(\IntlDateFormatter::LONG)
+    ? LocalDate::moment($storeGroupOrder->deadline, \IntlDateFormatter::LONG)
     : null;
 
 $hasRegular = !empty($storeProducts);
@@ -109,11 +111,7 @@ $hasGroup   = $storeGroupOrder !== null && !empty($groupOrderProducts);
     </div>
     <?php endif; ?>
 
-    <!-- Running subtotal -->
-    <div class="alert alert-secondary py-2 small mb-3" id="store-subtotal-alert">
-        <?= __('Store subtotal:') ?>
-        <strong id="store-subtotal"><?= $this->Number->currency(0) ?></strong>
-    </div>
+    <?= $this->element('store_subtotal') ?>
 
     <div class="d-flex gap-2 flex-wrap mt-2">
         <button type="submit" name="_wizard_action" value="back" class="btn btn-outline-secondary">
@@ -127,57 +125,3 @@ $hasGroup   = $storeGroupOrder !== null && !empty($groupOrderProducts);
         </button>
     </div>
 </form>
-
-<script>
-(function () {
-    // Show/hide quantity wrapper and manage value when a variant checkbox changes
-    document.querySelectorAll('.variant-cb').forEach(function (cb) {
-        cb.addEventListener('change', function () {
-            var wrapper = document.getElementById(this.dataset.qtyId);
-            if (!wrapper) return;
-            var inp = wrapper.querySelector('.variant-qty');
-            if (this.checked) {
-                wrapper.classList.remove('d-none');
-                // Default to 1 if the field currently holds 0
-                if (inp && (parseInt(inp.value, 10) || 0) < 1) { inp.value = 1; }
-            } else {
-                wrapper.classList.add('d-none');
-                // Zero the input so it submits 0 (controller ignores zeros)
-                if (inp) { inp.value = 0; }
-            }
-            updateSubtotal();
-        });
-    });
-
-    // Update subtotal when a quantity input changes
-    document.querySelectorAll('.variant-qty').forEach(function (inp) {
-        inp.addEventListener('input', updateSubtotal);
-    });
-
-    function computeSubtotal() {
-        var total = 0;
-        document.querySelectorAll('.variant-cb:checked').forEach(function (cb) {
-            var wrapper = document.getElementById(cb.dataset.qtyId);
-            if (!wrapper) return;
-            var inp   = wrapper.querySelector('.variant-qty');
-            var qty   = inp ? (parseInt(inp.value, 10) || 1) : 1;
-            var price = parseFloat(cb.dataset.price) || 0;
-            total += price * qty;
-        });
-        return total;
-    }
-
-    function formatCurrency(amount) {
-        return amount.toLocaleString('<?= $this->request->getParam('lang') ?: 'en-CA' ?>', {
-            style: 'currency', currency: 'CAD', minimumFractionDigits: 2
-        });
-    }
-
-    function updateSubtotal() {
-        var el = document.getElementById('store-subtotal');
-        if (el) { el.textContent = formatCurrency(computeSubtotal()); }
-    }
-
-    updateSubtotal();
-}());
-</script>

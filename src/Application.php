@@ -18,9 +18,11 @@ namespace App;
 
 use App\Middleware\ActivityStampMiddleware;
 use App\Middleware\CanonicalHostMiddleware;
+use App\Middleware\CurrentAccountMiddleware;
 use App\Middleware\JsonUnauthenticatedMiddleware;
 use App\Middleware\PostOnlyRedirectMiddleware;
 use App\Middleware\RoleImpersonationMiddleware;
+use App\Middleware\SignInLockoutMiddleware;
 use App\Service\AuditTrail;
 use App\Service\Swim\SwimServiceRegistry;
 use Authentication\Middleware\AuthenticationMiddleware;
@@ -153,7 +155,10 @@ class Application extends BaseApplication
                         // Unlike the webhook this endpoint changes state, so the token is the whole
                         // of the protection. FeedbackApiTest asserts the matching property: with no
                         // token it answers 401 and moves nothing.
+                        // A browser's report of what the security policy would have refused carries
+                        // nothing either, and only adds a line to the log.
                         return $path === '/payments/webhook'
+                            || $path === '/csp-report'
                             || str_starts_with($path, '/feedback/api/');
                     })
             )
@@ -181,9 +186,13 @@ class Application extends BaseApplication
     public function pluginMiddleware(MiddlewareQueue $middleware): MiddlewareQueue
     {
         $middleware = parent::pluginMiddleware($middleware);
+        // Before the password is checked: see SignInLockoutMiddleware.
+        $middleware->insertBefore(AuthenticationMiddleware::class, new SignInLockoutMiddleware());
         $middleware->insertAfter(AuthenticationMiddleware::class, new RoleImpersonationMiddleware());
         // Needs the identity, so after authentication too. See ActivityStampMiddleware.
         $middleware->insertAfter(AuthenticationMiddleware::class, new ActivityStampMiddleware());
+        // Inserted last, so it comes first: the others go by the account it reads.
+        $middleware->insertAfter(AuthenticationMiddleware::class, new CurrentAccountMiddleware());
 
         return $middleware;
     }

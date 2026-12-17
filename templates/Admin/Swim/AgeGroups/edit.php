@@ -4,7 +4,7 @@ $locales  = $configuredLocales ?? ['en'];
 $allTrans = $swimAgeGroup->get('_translations') ?? [];
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/age-groups', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/age-groups', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($swimAgeGroup, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

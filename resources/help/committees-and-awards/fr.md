@@ -54,6 +54,17 @@ sociales, organise une collecte de fonds ou aide aux compétitions a sa place da
 la liste des dirigeants aux personnes qui dirigent vraiment le club ; l'encadré en haut de l'onglet
 Rôles indique ce que chaque rôle permet.
 
+### Qui décide de qui sont les dirigeants
+
+Comme un dirigeant a accès à tout, en ajouter un ou en retirer un est la décision d'un
+**superutilisateur**. Un dirigeant en fait la demande, dans l'onglet Rôles comme avant (*Demander
+l'ajout*, ou la corbeille à côté d'un nom), et les superutilisateurs reçoivent un courriel. Rien ne
+change tant que l'un d'eux n'a pas approuvé ; ce qui attend est affiché en haut de la section
+Dirigeants, où tout dirigeant peut retirer la demande. Il en va de même des dirigeants saisis dans les
+assistants de saison : la saison est enregistrée, et ses dirigeants attendent.
+
+Donner un autre rôle à quelqu'un qui est déjà dirigeant de la saison ne demande aucune approbation.
+
 ## Les distinctions
 
 *Gestionnaire de saison → Prix.*

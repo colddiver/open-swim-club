@@ -13,6 +13,23 @@ namespace App\Service\Email;
 final class EmailTokens
 {
     /**
+     * The tokens whose value is HTML that the site built. Every other value is text, some of it typed by
+     * whoever signed up, and is escaped in the message (AppMailer::_resolveEmailTokens()).
+     */
+    private const HTML = [
+        'membership.order_recap', 'membership.next_practices', 'membership.link_note',
+        'order.items', 'order.notes', 'registration.cta', 'request.changes',
+    ];
+
+    /** The newsletter's lists, HTML too, each with a variant for every language. */
+    private const HTML_LISTS = '/^period\.(events|news|practice_changes)(\.|$)/';
+
+    public static function isHtml(string $token): bool
+    {
+        return in_array($token, self::HTML, true) || preg_match(self::HTML_LISTS, $token) === 1;
+    }
+
+    /**
      * @param list<string> $locales The configured languages, for the per-language newsletter lists.
      * @return array{system: array<string, string>, user: array<string, string>, meet: array<string, string>,
      *   newsletter: array<string, string>}
@@ -30,6 +47,8 @@ final class EmailTokens
         // Locale-specific variants, so a bilingual template can place each language in its section.
         foreach ($locales as $locale) {
             $tag = strtoupper($locale);
+            $newsletter['period.start_date.' . $locale] = __('Period start date [{0}]', $tag);
+            $newsletter['period.end_date.' . $locale] = __('Period end date [{0}]', $tag);
             $newsletter['period.events.' . $locale] = __('Events list [{0}]', $tag);
             $newsletter['period.news.' . $locale] = __('News list [{0}]', $tag);
             $newsletter['period.practice_changes.' . $locale] = __('Practice changes [{0}]', $tag);

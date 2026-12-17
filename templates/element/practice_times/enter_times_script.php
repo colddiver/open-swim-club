@@ -212,6 +212,7 @@
         }, 300);
     });
 
+    let saveKey = newSaveKey();
     saveBtn.addEventListener('click', function () {
         rowsEl.querySelectorAll('.et-row-msg').forEach(el => { el.innerHTML = ''; });
         topMsg.innerHTML = '';
@@ -222,6 +223,7 @@
         const payload = {
             stroke_code: stroke(), distance: distance(), swim_course_id: courseId(),
             variation: variationValue('et'), note: document.getElementById('et-note').value,
+            save_key: saveKey,
         };
         let filled = 0;
         rows.forEach(r => {
@@ -252,6 +254,7 @@
             if (d.marked_present) said += ' ' + ET.marked.replace('{0}', d.marked_present);
             msgEl.innerHTML = `<span class="text-success">${escHtml(said)}</span>`;
             // Ready for the next event: the same swimmers, empty boxes.
+            saveKey = newSaveKey();
             rows.forEach(r => { r.time = ''; });
             loadPracticeTimes();
             if (d.marked_present) { loadAttPanel(); loadPresent(); } else { renderRows(); }

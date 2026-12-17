@@ -15,6 +15,9 @@
  * @var array    $wizardData
  * @var int      $storeStep  Step number this form posts back to (3 when the season has no waiver)
  */
+
+use App\Lib\LocalDate;
+
 $savedRegular       = $savedRegular ?? [];
 $savedGroup         = $savedGroup ?? [];
 $storeGroupOrder    = $storeGroupOrder ?? null;
@@ -25,7 +28,7 @@ $hasGroup   = $storeGroupOrder !== null && !empty($groupOrderProducts);
 $hasAny     = $hasRegular || $hasGroup;
 
 $deadlineDisplay = ($storeGroupOrder !== null && $storeGroupOrder->deadline !== null)
-    ? $storeGroupOrder->deadline->i18nFormat(\IntlDateFormatter::LONG)
+    ? LocalDate::moment($storeGroupOrder->deadline, \IntlDateFormatter::LONG)
     : null;
 ?>
 <p class="text-muted small mb-4">
@@ -83,11 +86,7 @@ $deadlineDisplay = ($storeGroupOrder !== null && $storeGroupOrder->deadline !== 
 </div>
 <?php endif; ?>
 
-<!-- Running subtotal -->
-<div class="alert alert-secondary py-2 small mb-3" id="store-subtotal-alert">
-    <?= __('Store subtotal:') ?>
-    <strong id="store-subtotal"><?= $this->Number->currency(0) ?></strong>
-</div>
+<?= $this->element('store_subtotal') ?>
 
 <?php endif; ?>
 
@@ -104,55 +103,3 @@ $deadlineDisplay = ($storeGroupOrder !== null && $storeGroupOrder->deadline !== 
 </div>
 
 <?= $this->Form->end() ?>
-
-<?php if ($hasAny): ?>
-<script>
-(function () {
-    document.querySelectorAll('.variant-cb').forEach(function (cb) {
-        cb.addEventListener('change', function () {
-            var wrapper = document.getElementById(this.dataset.qtyId);
-            if (!wrapper) return;
-            var inp = wrapper.querySelector('.variant-qty');
-            if (this.checked) {
-                wrapper.classList.remove('d-none');
-                if (inp && (parseInt(inp.value, 10) || 0) < 1) { inp.value = 1; }
-            } else {
-                wrapper.classList.add('d-none');
-                if (inp) { inp.value = 0; }
-            }
-            updateSubtotal();
-        });
-    });
-
-    document.querySelectorAll('.variant-qty').forEach(function (inp) {
-        inp.addEventListener('input', updateSubtotal);
-    });
-
-    function computeSubtotal() {
-        var total = 0;
-        document.querySelectorAll('.variant-cb:checked').forEach(function (cb) {
-            var wrapper = document.getElementById(cb.dataset.qtyId);
-            if (!wrapper) return;
-            var inp   = wrapper.querySelector('.variant-qty');
-            var qty   = inp ? (parseInt(inp.value, 10) || 1) : 1;
-            var price = parseFloat(cb.dataset.price) || 0;
-            total += price * qty;
-        });
-        return total;
-    }
-
-    function formatCurrency(amount) {
-        return amount.toLocaleString('<?= $this->request->getParam('lang') ?: 'en-CA' ?>', {
-            style: 'currency', currency: 'CAD', minimumFractionDigits: 2
-        });
-    }
-
-    function updateSubtotal() {
-        var el = document.getElementById('store-subtotal');
-        if (el) { el.textContent = formatCurrency(computeSubtotal()); }
-    }
-
-    updateSubtotal();
-}());
-</script>
-<?php endif; ?>

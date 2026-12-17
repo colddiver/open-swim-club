@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 namespace App\Service\Help;
 
+use App\Auth\Staff;
+use App\Lib\LocalPath;
 use App\Service\Ai\AiSettings;
 use Cake\Core\Configure;
 use Cake\I18n\Number;
+use Dom\HTMLDocument;
 use League\CommonMark\CommonMarkConverter;
 use League\CommonMark\Extension\Table\TableExtension;
 use Throwable;
@@ -100,6 +103,21 @@ class HelpTopics
     }
 
     /**
+     * Whether there is anything here for this reader. The menus ask it on every page, so it opens
+     * none of the topics, as forReader() does for their titles.
+     */
+    public static function anyFor(mixed $identity): bool
+    {
+        foreach (self::all() as $topic) {
+            if (self::mayRead($identity, $topic['audience']) && self::applies($topic['requires'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * May this reader open a topic written for this audience?
      *
      * The three audiences map onto what somebody actually does with the application:
@@ -120,13 +138,11 @@ class HelpTopics
 
         // Mirrors AppController's $canAccessAdmin, which mirrors $isExecutive in
         // config/permissions.php — the rule that actually guards the admin panel.
-        $isExecutive = (bool)$identity->get('is_superuser')
-            || $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_executive');
+        $isExecutive = Staff::is($identity);
 
         return match ($audience) {
             'everyone' => true,
-            'coach' => $isExecutive || (bool)$identity->get('is_coach'),
+            'coach' => Staff::leads($identity),
             default => $isExecutive,
         };
     }
@@ -186,12 +202,31 @@ class HelpTopics
     }
 
     /**
-     * Markdown to HTML as a topic is rendered, author HTML stripped and unsafe links dropped: for
-     * the assistant's answers, which are a model's text.
+     * Markdown to HTML for what a model wrote: as a topic is rendered, author HTML stripped, and no
+     * pictures. A browser fetches one by itself, and a text planted where the model reads could have it
+     * put what it read in the address. Links go to this site only, for the same reason; the address of
+     * any other is written out.
      */
-    public static function safeHtml(string $markdown): string
+    public static function safeHtml(string $markdown, bool $outsideLinks = false): string
     {
-        return self::toHtml($markdown);
+        $document = HTMLDocument::createFromString(
+            '<!DOCTYPE html><body>' . self::toHtml($markdown) . '</body>',
+            LIBXML_NOERROR,
+            'UTF-8',
+        );
+        foreach (iterator_to_array($document->querySelectorAll('img')) as $picture) {
+            $picture->replaceWith((string)$picture->getAttribute('alt'));
+        }
+        foreach (iterator_to_array($document->querySelectorAll('a')) as $link) {
+            $address = (string)$link->getAttribute('href');
+            if ($outsideLinks || LocalPath::from($address) !== null) {
+                continue;
+            }
+            $words = $link->textContent;
+            $link->replaceWith($address === '' || $words === $address ? $words : $words . ' (' . $address . ')');
+        }
+
+        return $document->body->innerHTML ?? '';
     }
 
     /** Is this a slug the manifest knows about? */

@@ -1,6 +1,6 @@
 <?php
 /**
- * Re-authentication before a destructive tool (audit finding F12).
+ * Re-authentication before a destructive tool (audit finding F12), or a change to two-factor.
  *
  * @var \App\View\AppView $this
  * @var bool $needsCode Whether an authenticator code is also required.
@@ -16,7 +16,7 @@ $this->assign('title', __('Confirm it is you'));
             <div class="card-body">
                 <?= $this->Flash->render() ?>
                 <?= $this->Flash->render('auth') ?>
-                <p class="text-muted small"><?= __('This is an action that cannot be undone, so please enter your password again to continue.') ?></p>
+                <p class="text-muted small"><?= __('Please enter your password again, so that we know it is you.') ?></p>
                 <?= $this->Form->create() ?>
                 <div class="mb-3">
                     <label class="form-label" for="password"><?= __('Password') ?></label>
@@ -36,6 +36,10 @@ $this->assign('title', __('Confirm it is you'));
                 <?php endif; ?>
                 <?= $this->Form->button(__('Continue'), ['class' => 'btn btn-primary w-100']) ?>
                 <?= $this->Form->end() ?>
+                <p class="small mt-3 mb-0">
+                    <?= __d('cake_d_c/users', 'Forgot your current password?') ?>
+                    <?= $this->Html->link(__d('cake_d_c/users', 'Request a reset link'), '/users/request-reset-password') ?>
+                </p>
             </div>
         </div>
     </div>

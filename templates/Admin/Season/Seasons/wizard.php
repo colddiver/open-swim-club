@@ -11,6 +11,7 @@
  * @var string $wizardBase  Base URL for wizard steps (e.g. /admin/season/seasons/wizard)
  * @var bool   $editMode    True when editing an existing season.
  * @var int|null $seasonId  Season ID in edit mode.
+ * @var list<string> $overtaken What somebody else changed since the edit wizard was opened.
  */
 $editMode = $editMode ?? false;
 $seasonId = $seasonId ?? null;
@@ -78,6 +79,18 @@ $stepHelp = [
     <div class="progress-bar" style="width:<?= round(($step / $totalSteps) * 100) ?>%"></div>
 </div>
 
+<?php if (!empty($overtaken)): ?>
+<div class="alert alert-warning d-flex align-items-center gap-3" role="alert">
+    <span>
+        <strong><?= __('This season was changed elsewhere since you opened the wizard: {0}.', h(implode(', ', $overtaken))) ?></strong>
+        <?= __('It cannot be saved from here, since that would undo those changes. Open it again to see them; what you typed here is lost.') ?>
+    </span>
+    <?= $this->Form->postLink(__('Open it again'), $wizardBase . '/1', [
+        'data' => ['_wizard_action' => 'reload'], 'class' => 'btn btn-warning btn-sm ms-auto text-nowrap',
+    ]) ?>
+</div>
+<?php endif; ?>
+
 <!-- Step card -->
 <div class="card">
     <div class="card-header fw-semibold d-flex align-items-center gap-2">
@@ -96,7 +109,7 @@ $stepHelp = [
             'users', 'wizardBase', 'editMode', 'seasonId', 'storeProducts',
             'liabilityWaivers', 'feeTypes', 'governingBodyYears', 'existingSeasonWidget',
             'govBodyYear', 'govFeeTypes', 'govFeesByType', 'govBody',
-            'eventsLocked', 'eventsLockCounts', 'eventImpact', 'eventGroups',
+            'eventImpact', 'eventGroups',
             'practiceImpact', 'totalPracticeCount', 'pastPracticeCount', 'protectedByAssocCount'
         )) ?>
     </div>
@@ -104,9 +117,9 @@ $stepHelp = [
 
 <div class="mt-3">
     <?php if ($editMode && $seasonId): ?>
-    <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Cancel Edit'), '/admin/season/seasons/view/' . $seasonId, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Form->postLink('<i class="bi bi-x-circle"></i> ' . __('Cancel Edit'), $wizardBase . '/1', ['data' => ['_wizard_action' => 'cancel'], 'class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <?php else: ?>
-    <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Cancel Setup'), '/admin/season/seasons', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Cancel Setup'), '/admin/season/seasons', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <?php endif; ?>
 </div>
 

@@ -49,6 +49,16 @@ Somebody who runs the social calendar, organises a fundraiser or helps at meets 
 committee. Keep the executive list to the people who actually run the club; the panel at the top
 of the Roles tab says what each role grants.
 
+### Who decides who the executives are
+
+Because an executive can open everything, adding one or removing one is a **superuser's** decision.
+An executive asks, from the Roles tab as before (*Ask to add*, or the bin beside a name), and the
+superusers get an email. Until one of them approves, nothing changes; what waits is listed at the top
+of the Executives section, where any executive can withdraw it. The same goes for the executives
+listed in the season wizards: the season is saved, and its executives wait.
+
+Giving another role to somebody who is already on this season's executive needs no asking.
+
 ## Awards
 
 *Season manager → Awards.*

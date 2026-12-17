@@ -5,15 +5,21 @@ namespace App\Test\TestCase\Controller\Admin;
 
 use App\Auth\Staff;
 use App\Auth\TwoFactorRequirement;
+use App\Controller\Admin\DatabaseController;
 use App\Controller\Admin\SettingsController;
 use App\Model\Entity\User;
+use App\Service\SiteBackupService;
 use App\Service\StripeHealth;
 use App\Test\TestCase\AppTestCase;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
+use Cake\Utility\Inflector;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
+use ReflectionClass;
+use ReflectionMethod;
 
 /**
  * What an administrator or executive can do, against what the screens and requests let them do.
@@ -104,7 +110,7 @@ class AdminPowersTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testTheAcceptedKeysAreTheFieldsOnThePage(): void
     {
-        $this->signInAs(self::ADMIN);
+        $this->signInAs(self::SUPERUSER);
         $this->get('/admin/settings/site-settings');
         $this->assertResponseOk();
 
@@ -114,6 +120,76 @@ class AdminPowersTest extends AppTestCase
         $accepted = array_values(array_unique([...SettingsController::FORM_KEYS, 'name']));
         sort($accepted);
         $this->assertSame($accepted, $onPage);
+    }
+
+    // ── The database and its backups are for superusers ───────────────────────────────────────
+
+    /**
+     * Every action there is, read from the controller, so that a new one is covered as it is added.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function databaseActions(): array
+    {
+        $cases = [];
+        foreach ((new ReflectionClass(DatabaseController::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            $own = $method->getDeclaringClass()->getName() === DatabaseController::class;
+            if ($own && !in_array($method->getName(), ['initialize', 'beforeFilter'], true)) {
+                $cases[$method->getName()] = ['/admin/database/' . Inflector::dasherize($method->getName())];
+            }
+        }
+        $pages = ['', '/download', '/stored/download', '/stored/delete', '/validate', '/restore'];
+        foreach ($pages as $page) {
+            $cases['the backup page' . $page] = ['/admin/backup' . $page];
+        }
+
+        return $cases;
+    }
+
+    #[WithoutErrorHandler]
+    #[DataProvider('databaseActions')]
+    public function testAnExecutiveCannotUseTheDatabaseOrItsBackups(string $url): void
+    {
+        $dir = SiteBackupService::dir();
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $backup = $dir . DS . 'zz-powers-' . uniqid() . '.zip';
+        file_put_contents($backup, 'a backup');
+        $before = glob($dir . DS . '*.zip');
+        try {
+            // A recent password does not stand in for being a superuser.
+            $this->session(['stepUpAt' => time()]);
+            $this->signInAs(self::EXECUTIVE);
+            foreach (['get', 'post'] as $method) {
+                $data = ['name' => basename($backup), 'stored' => basename($backup), 'sql' => 'SELECT 1'];
+                $method === 'get' ? $this->get($url) : $this->post($url, $data);
+                // Refused by the rules for a delete, and by the controller for the rest.
+                $this->assertContains($this->_response->getStatusCode(), [302, 403], $method);
+            }
+            $this->assertSame($before, glob($dir . DS . '*.zip'), 'nothing saved, nothing deleted');
+        } finally {
+            if (is_file($backup)) {
+                unlink($backup);
+            }
+        }
+    }
+
+    /** The identity in the session is a copy made at sign-in: what counts is the account now. */
+    #[WithoutErrorHandler]
+    public function testTheDatabaseClosesWhenSuperuserIsTakenAway(): void
+    {
+        $users = TableRegistry::getTableLocator()->get('Users');
+        $this->session(['stepUpAt' => time()]);
+        $this->signInAs(self::SUPERUSER);
+        $this->get('/admin/backup');
+        $this->assertResponseOk();
+
+        $users->updateAll(['is_superuser' => false], ['id' => self::SUPERUSER]);
+        foreach (['/admin/backup', '/admin/database'] as $url) {
+            $this->get($url);
+            $this->assertNotSame(200, $this->_response->getStatusCode(), $url);
+        }
     }
 
     // ── 2. A superuser's account is for superusers to change ──────────────────────────────────

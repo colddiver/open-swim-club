@@ -86,7 +86,7 @@ class GroupOrderWidgetDeadlineTest extends AppTestCase
     {
         $this->get('/');
 
-        $widgets = implode("\n", (array)$this->viewVariable('activeWidgets'));
+        $widgets = implode("\n", $this->viewVariable('widgetZones')['top']);
         $this->assertStringContainsString('fb99-open-order-banner', $widgets, 'The order is still open for an hour.');
         $this->assertStringNotContainsString('fb99-closed-order-banner', $widgets);
         $this->assertStringContainsString('fb99-plain-banner', $widgets, 'A widget with no order is not affected.');

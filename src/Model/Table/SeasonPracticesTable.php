@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\Datasource\EntityInterface;
+use Cake\Event\EventInterface;
+use Cake\I18n\Date;
+use Cake\I18n\Time;
 use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -58,10 +62,8 @@ class SeasonPracticesTable extends Table
             'joinType' => 'INNER',
         ]);
 
-        $this->belongsTo('Places', [
-            'foreignKey' => 'place_id',
-            'joinType'   => 'INNER',
-        ]);
+        // Not an inner join: a practice whose place is not chosen yet is still on the schedule.
+        $this->belongsTo('Places', ['foreignKey' => 'place_id']);
 
         $this->belongsTo('ClubWorkouts', [
             'foreignKey' => 'club_workout_id',
@@ -93,6 +95,69 @@ class SeasonPracticesTable extends Table
             'targetForeignKey' => 'club_practice_group_id',
             'dependent'        => true,
         ]);
+    }
+
+    /**
+     * A practice moved to another day, time or place keeps a note of the slot it had, so that
+     * regenerating the season's schedule neither moves it back nor makes the usual one beside it.
+     * Moved back, it is an ordinary practice again.
+     *
+     * @param \Cake\Event\EventInterface<\Cake\ORM\Table> $event
+     * @param \Cake\Datasource\EntityInterface $practice
+     */
+    public function beforeSave(EventInterface $event, EntityInterface $practice): void
+    {
+        $fields = ['date', 'start_time', 'end_time', 'place_id'];
+        if ($practice->isNew() || array_filter($fields, $practice->isDirty(...)) === []) {
+            return;
+        }
+
+        $text = fn(mixed $value): string => match (true) {
+            $value instanceof Date => $value->format('Y-m-d'),
+            $value instanceof Time => $value->format('H:i'),
+            default => (string)$value,
+        };
+        $wasMoved = $practice->get('regular_date') !== null;
+        $regular = [];
+        $moved = false;
+        foreach ($fields as $field) {
+            $value = $wasMoved ? $practice->get('regular_' . $field) : $practice->getOriginal($field);
+            $regular['regular_' . $field] = $value;
+            $moved = $moved || $text($value) !== $text($practice->get($field));
+        }
+
+        if ($moved || $wasMoved) {
+            $practice->patch($moved ? $regular : array_fill_keys(array_keys($regular), null), ['guard' => false]);
+        }
+    }
+
+    /**
+     * The practices that are not where the schedule puts them: moved, or marked as an irregular time.
+     *
+     * @return array<string, mixed> Conditions
+     */
+    public static function offScheduleConditions(): array
+    {
+        return ['OR' => [
+            'SeasonPractices.regular_date IS NOT' => null,
+            'SeasonPractices.is_not_regular_datetime' => true,
+        ]];
+    }
+
+    /**
+     * The others: the ones the season's schedule can be read back from.
+     *
+     * @return array<string, mixed> Conditions
+     */
+    public static function onScheduleConditions(): array
+    {
+        return [
+            'SeasonPractices.regular_date IS' => null,
+            'OR' => [
+                'SeasonPractices.is_not_regular_datetime IS' => null,
+                'SeasonPractices.is_not_regular_datetime' => false,
+            ],
+        ];
     }
 
     /**
@@ -146,7 +211,7 @@ class SeasonPracticesTable extends Table
 
         $validator
             ->boolean('is_cancelled')
-            ->allowEmptyString('is_cancelled');
+            ->notEmptyString('is_cancelled');
 
         $validator
             ->boolean('is_not_regular_datetime')

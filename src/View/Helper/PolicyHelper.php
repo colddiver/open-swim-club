@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\View\Helper;
 
+use App\Service\Cms\SiteTokens;
 use Cake\View\Helper;
 
 /**
@@ -21,31 +22,33 @@ use Cake\View\Helper;
  * Policy" heading. Every screen that shows it supplies a heading of its own — a page title,
  * a card header, a label above the consent checkbox — so the reader saw the title twice.
  * The document's own leading heading is dropped when it is embedded.
+ *
+ * @property \App\View\Helper\RichTextHelper $RichText
  */
 class PolicyHelper extends Helper
 {
     /**
+     * @var array<string>
+     */
+    protected array $helpers = ['RichText'];
+
+    /**
      * Expands {{token}} placeholders using the current locale's map.
      *
-     * Falls back to the English value for a token that has no translation, matching how
-     * theme blocks resolve, so a policy is never half-empty in French.
+     * A token with no translation is filled in as in the theme blocks (Wording), so a policy is never
+     * half-empty in French.
      */
     public function tokens(?string $html): string
     {
-        $html = (string)$html;
+        $html = $this->RichText->html($html);
         if ($html === '' || !str_contains($html, '{{')) {
             return $html;
         }
 
         $map  = (array)($this->getView()->get('siteStringMap') ?? []);
         $lang = (string)($this->getView()->get('lang') ?? 'en');
-        $tokens = (array)($map[$lang] ?? []) + (array)($map['en'] ?? []);
 
-        return (string)preg_replace_callback(
-            '/\{\{([^}]+)\}\}/',
-            fn(array $m): string => (string)($tokens[trim($m[1])] ?? $m[0]),
-            $html
-        );
+        return SiteTokens::expand($html, (array)($map[$lang] ?? []));
     }
 
     /**

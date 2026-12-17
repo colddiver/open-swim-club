@@ -53,6 +53,11 @@ return [
     'Users.RememberMe.checked' => false,
     'Auth.Authenticators.Cookie.className' => StaffAwareCookieAuthenticator::class,
 
+    // A one-time sign-in link proves that somebody can read the mailbox, and nothing more. The plugin
+    // lets it stand in for the second factor as well; here whoever needs a code is asked for it
+    // (App\Auth\TwoFactorRequirement), so nobody reaches the admin area on an email alone.
+    'Auth.Authenticators.OneTimeToken.skipTwoFactorVerify' => false,
+
     // The plugin marks the cookie HttpOnly and nothing else. Same production-only Secure as the
     // session cookie in app.php.
     'Users.RememberMe.Cookie.Config.secure' => env('APP_ENV') === 'prod',

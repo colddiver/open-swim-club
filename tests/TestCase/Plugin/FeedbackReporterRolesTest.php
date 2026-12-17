@@ -295,7 +295,7 @@ class FeedbackReporterRolesTest extends AppTestCase
             $conn->insert('season_memberships', [
                 'id' => '9bd71000-0000-4000-8000-00000000000' . substr($user, -1),
                 'user_id' => $user, 'season_id' => self::SEASON, 'is_admin_created' => 1,
-                'wizard_step' => 0, 'is_cancelled' => 0, 'is_coach_membership' => $coach,
+                'wizard_step' => 0, 'is_paid' => 1, 'is_cancelled' => 0, 'is_coach_membership' => $coach,
                 'created' => '2026-01-01 00:00:00',
             ]);
         }

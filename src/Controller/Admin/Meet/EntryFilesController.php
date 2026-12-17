@@ -10,6 +10,7 @@ use App\Model\Entity\Meet;
 use App\Model\Entity\MeetFile;
 use App\Model\Table\MeetFilesTable;
 use App\Service\Ai\AiSettings;
+use App\Service\AuditTrail;
 use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\ClubEntryPayments;
@@ -803,7 +804,7 @@ class EntryFilesController extends AppController
         assert($meet instanceof Meet);
         try {
             $file = SdifReader::read((string)file_get_contents($path), (string)$pending['name']);
-            $summary = (new HostedEntriesImport($meet))->apply($file);
+            $summary = AuditTrail::silenced(fn() => (new HostedEntriesImport($meet))->apply($file));
         } catch (RuntimeException $e) {
             $this->Flash->error($e->getMessage());
 
@@ -941,26 +942,29 @@ class EntryFilesController extends AppController
     /**
      * Put a member's registration number on their governing-body registration for the meet's season, when that
      * registration exists and has none. Never creates one: being registered is the registrar's to
-     * record, on the Season Manager's governing-body screen.
+     * record, on the Season Manager's governing-body screen. And not for a member of two bodies: the
+     * number is one's, nothing here says whose, and on the other it would go into that one's files.
      */
     private function fillMemberRegistration(string $userId, int $meetId, string $number): void
     {
         $meet = $this->fetchTable('Meets')->get($meetId);
         $day = $meet->get('start_datetime')?->format('Y-m-d') ?? date('Y-m-d');
 
-        $registration = $this->fetchTable('ClubGoverningBodyRegistrations')->find()
+        $theirs = $this->fetchTable('ClubGoverningBodyRegistrations')->find()
+            ->contain(['ClubGoverningBodyYears'])
             ->innerJoinWith('ClubGoverningBodyYears', fn($q) => $q->where([
                 'ClubGoverningBodyYears.start_date <=' => $day,
                 'ClubGoverningBodyYears.end_date >=' => $day,
             ]))
-            ->where([
-                'ClubGoverningBodyRegistrations.user_id' => $userId,
-                'OR' => [
-                    'ClubGoverningBodyRegistrations.registration_number IS' => null,
-                    'ClubGoverningBodyRegistrations.registration_number' => '',
-                ],
-            ])
-            ->first();
+            ->where(['ClubGoverningBodyRegistrations.user_id' => $userId])
+            ->all();
+        $bodies = $theirs->extract('club_governing_body_year.club_governing_body_id')->toList();
+        if (count(array_unique($bodies)) > 1) {
+            return;
+        }
+        $registration = $theirs->filter(
+            fn($row): bool => trim((string)$row->get('registration_number')) === '',
+        )->first();
         if ($registration !== null) {
             $registration->set('registration_number', $number);
             $this->fetchTable('ClubGoverningBodyRegistrations')->save($registration);

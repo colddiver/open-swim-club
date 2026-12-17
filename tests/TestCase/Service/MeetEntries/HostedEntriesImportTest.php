@@ -10,6 +10,7 @@ use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Sdif\SdifReaderTest;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Another club's entries become this meet's swimmers, entries and relays -- and a corrected file
@@ -143,6 +144,90 @@ class HostedEntriesImportTest extends AppTestCase
         $this->assertSame('1234567', TableRegistry::getTableLocator()->get('MeetSwimmers')->get(self::WEBSITE_SWIMMER)->get('registration_number'), 'the ID she did not give is filled in');
     }
 
+    /** A registration somebody started and left is in no heat: it took the club's entry with it. */
+    public function testARegistrationNobodyFinishedDoesNotWin(): void
+    {
+        $this->onTheWebsite('draft');
+
+        $summary = $this->importer()->apply($this->file());
+
+        $this->assertSame(0, $summary['PECBAC']['websiteWins']);
+        $this->assertSame(16530, $this->seed(self::WEBSITE_SWIMMER, 97901), 'the file’s entry');
+    }
+
+    /** And when they do finish it, they are in one lane, not two. */
+    public function testFinishingTheRegistrationTakesTheFilesEntryBack(): void
+    {
+        $this->onTheWebsite('pending_payment');
+        $this->importer()->apply($this->file());
+        $registrations = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations');
+
+        $registrations->saveOrFail($registrations->get(self::WEBSITE_SWIMMER)->set('registration_status', 'confirmed'));
+
+        $this->assertSame([self::WEBSITE_SWIMMER], array_column(ConnectionManager::get('test')
+            ->selectQuery('meet_swimmer_registration_id', 'meet_registration_events')
+            ->where(['meet_session_event_id' => 97901, 'meet_swimmer_registration_id IN' => $this->registrationIds(self::WEBSITE_SWIMMER)])
+            ->execute()->fetchAll('num'), 0));
+    }
+
+    /** A club with a long code of its own lost its first two letters. */
+    #[DataProvider('teamCodes')]
+    public function testOnlyARegionIsTakenOffATeamCode(string $team, string $club): void
+    {
+        $this->assertSame($club, HostedEntriesImport::clubCode($team));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function teamCodes(): array
+    {
+        return [
+            'a province' => ['PECBAC', 'CBAC'],
+            'another' => ['onrac', 'RAC'],
+            'an American LSC' => ['NEHARB', 'HARB'],
+            'no region' => ['RAC', 'RAC'],
+            'its own long code' => ['HARBOR', 'HARBOR'],
+            'a region and nothing after' => ['ONT', 'ONT'],
+        ];
+    }
+
+    /** Two clubs of two provinces with one short code: the second file took out the first's relays. */
+    public function testAnotherProvincesClubKeepsItsRelays(): void
+    {
+        $this->importer()->apply($this->file());
+        $this->importer()->apply(SdifReader::read(SdifReaderTest::file('ONCBAC', 'Other Club'), 'entries.sd3'));
+        $this->assertSame(['Example Masters Club A', 'Other Club A'], $this->relayNames());
+
+        $this->importer()->apply($this->file());
+        $this->assertSame(['Example Masters Club A', 'Other Club A'], $this->relayNames(), 'its own are replaced, not added to');
+    }
+
+    /** A relay made on the site is the host's, whatever code it was given. */
+    public function testARelayMadeHereIsNotTheFilesToTakeOut(): void
+    {
+        ConnectionManager::get('test')->insert('meet_relay_teams', [
+            'meet_session_event_id' => 97903, 'team_name' => 'Mixed Nuts', 'club_code' => 'CBAC',
+        ]);
+
+        $this->importer()->apply($this->file());
+
+        $this->assertSame(['Example Masters Club A', 'Mixed Nuts'], $this->relayNames());
+    }
+
+    /** @return list<string> */
+    private function relayNames(): array
+    {
+        return array_column(ConnectionManager::get('test')->selectQuery('team_name', 'meet_relay_teams')
+            ->where(['meet_session_event_id' => 97903])->orderBy(['team_name' => 'ASC'])->execute()->fetchAll('num'), 0);
+    }
+
+    private function onTheWebsite(string $status): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('meet_swimmers', ['id' => self::WEBSITE_SWIMMER, 'meet_id' => self::MEET, 'first_name' => 'Hélène', 'last_name' => 'Vasquez', 'date_of_birth' => '1980-03-15', 'swim_gender_id' => 2]);
+        $c->insert('meet_swimmer_registrations', ['id' => self::WEBSITE_SWIMMER, 'meet_swimmer_id' => self::WEBSITE_SWIMMER, 'registration_status' => $status, 'payment_status' => 'pending']);
+        $c->insert('meet_registration_events', ['meet_swimmer_registration_id' => self::WEBSITE_SWIMMER, 'meet_session_event_id' => 97901, 'seed_time' => 17000]);
+    }
+
     /** @return array<string, mixed> */
     private function file(): array
     {
@@ -162,7 +247,7 @@ class HostedEntriesImportTest extends AppTestCase
         $row = ConnectionManager::get('test')->selectQuery(['mre.seed_time'])
             ->from(['mre' => 'meet_registration_events'])
             ->innerJoin(['r' => 'meet_swimmer_registrations'], ['r.id = mre.meet_swimmer_registration_id'])
-            ->where(['r.meet_swimmer_id' => $swimmerId, 'mre.meet_session_event_id' => $eventId])
+            ->where(['r.meet_swimmer_id' => $swimmerId, 'mre.meet_session_event_id' => $eventId, 'r.registration_status' => 'confirmed'])
             ->execute()->fetch('assoc');
 
         return $row ? (int)$row['seed_time'] : null;

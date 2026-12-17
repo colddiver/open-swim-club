@@ -4,7 +4,7 @@
  * @var \HereGeocoding\Model\Entity\Location $location
  * @var string[] $configuredLocales
  */
-$this->assign('title', __('Edit Location') . ': ' . hd($location->title ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Location'), hd($location->title ?? '')));
 $allTrans    = $location->get('_translations') ?? [];
 $transFields = ['title', 'label', 'street', 'district', 'city', 'county', 'state', 'country_name'];
 $transLabels = [
@@ -21,7 +21,7 @@ $hasHereId   = !empty($location->here_id);
 $refetchUrl  = $this->Url->build(['action' => 'refetch', $location->id, 'prefix' => 'Admin']);
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/places', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/places', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <div class="alert alert-info d-flex gap-2 align-items-start mb-3 small">
@@ -213,12 +213,6 @@ $refetchUrl  = $this->Url->build(['action' => 'refetch', $location->id, 'prefix'
     var _modal    = null;
     var _fetched  = null; // { physical: {}, translations: {} }
 
-    function esc(s) {
-        return String(s == null ? '' : s)
-            .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
     function val(s) { return s == null ? '' : String(s); }
 
     function buildDiff(data) {
@@ -230,9 +224,9 @@ $refetchUrl  = $this->Url->build(['action' => 'refetch', $location->id, 'prefix'
             var tr = document.createElement('tr');
             if (changed) tr.classList.add('table-warning');
             tr.innerHTML =
-                '<td class="text-muted">' + (prefix ? '<span class="badge bg-light text-dark me-1">' + esc(prefix) + '</span>' : '') + esc(label) + '</td>' +
-                '<td class="font-monospace">' + esc(val(current) || '—') + '</td>' +
-                '<td class="font-monospace fw-semibold">' + esc(val(fetched) || '—') + (changed ? ' <i class="bi bi-arrow-left-short text-warning"></i>' : '') + '</td>';
+                '<td class="text-muted">' + (prefix ? '<span class="badge bg-light text-dark me-1">' + escHtml(prefix) + '</span>' : '') + escHtml(label) + '</td>' +
+                '<td class="font-monospace">' + escHtml(val(current) || '—') + '</td>' +
+                '<td class="font-monospace fw-semibold">' + escHtml(val(fetched) || '—') + (changed ? ' <i class="bi bi-arrow-left-short text-warning"></i>' : '') + '</td>';
             tbody.appendChild(tr);
         }
 

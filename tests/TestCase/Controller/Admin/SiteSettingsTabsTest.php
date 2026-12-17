@@ -48,7 +48,7 @@ class SiteSettingsTabsTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testTheGroupsAreOnTabsInOneForm(): void
     {
-        $this->signIn(self::ADMIN);
+        $this->signIn(self::SUPER);
         $this->get('/admin/settings/site-settings');
         $this->assertResponseOk();
         $body = (string)$this->_response->getBody();
@@ -58,11 +58,12 @@ class SiteSettingsTabsTest extends AppTestCase
         $this->assertSame(1, substr_count($body, 'id="site-settings-form"'));
         $this->assertStringContainsString('name="settings[stripe_publishable_key]"', $body);
         $this->assertStringContainsString('name="settings[here_api_key]"', $body);
-        $this->assertStringNotContainsString('href="/admin/ai"', $body, 'not an administrator\'s page');
+        $this->assertStringContainsString('href="/admin/ai"', $body);
 
-        $this->signIn(self::SUPER);
+        $this->signIn(self::ADMIN);
         $this->get('/admin/settings/site-settings');
-        $this->assertResponseContains('href="/admin/ai"');
+        $this->assertResponseNotContains('href="/admin/ai"', 'not an administrator\'s page');
+        $this->assertResponseNotContains('id="pane-email"', 'nor the mail server');
     }
 
     private function signIn(string $id): void

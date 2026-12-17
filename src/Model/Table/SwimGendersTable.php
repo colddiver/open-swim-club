@@ -62,17 +62,4 @@ class SwimGendersTable extends Table
             ->combine('id', 'name')
             ->toArray();
     }
-
-    /**
-     * Returns an id→name list filtered for meet events (M, F, X, O).
-     */
-    public function listForEvents(): array
-    {
-        return $this->find('translations')
-            ->where(['applies_to_events' => true])
-            ->orderBy(['SwimGenders.id' => 'ASC'])
-            ->all()
-            ->combine('id', 'name')
-            ->toArray();
-    }
 }

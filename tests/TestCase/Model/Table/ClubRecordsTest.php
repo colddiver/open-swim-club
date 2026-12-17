@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Model\Table;
 use App\Model\Table\SwimTimeEntriesTable;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\SwimResultsFixtureTrait;
+use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 
 /**
@@ -74,6 +75,21 @@ class ClubRecordsTest extends AppTestCase
 
         $this->assertSame("Omnium d'automne", $records['FR'][50][self::MALE][self::SC]['meet']);
         $this->assertSame('Spring Classic', $records['FR'][50][self::MALE][self::LC]['meet']);
+    }
+
+    /** Equalled later, a record stays with who swam it first. The rows are in the other order here. */
+    public function testATieIsWhoeverSwamItFirst(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->update('swim_time_entries', ['meet_id' => self::WINTER, 'date' => '2026-01-20'], ['id' => 8721]);
+        $c->update('swim_time_entries', ['meet_id' => self::AUTUMN, 'date' => '2025-11-15', 'time' => 3050], ['id' => 8734]);
+        $c->update('swim_time_entry_swimmers', ['user_id' => self::BLAIR], ['swim_time_entry_id' => 8734]);
+
+        $records = $this->entries->clubRecords('en');
+
+        foreach ([$records['absolute']['FR'][50][self::MALE][self::SC], $records['by_age_group']['FR'][50][self::MALE][self::SC][self::OPEN]] as $record) {
+            $this->assertSame(['Boudreau, Blair', 'Autumn Open'], [$record['swimmer'], $record['meet']]);
+        }
     }
 
     /**

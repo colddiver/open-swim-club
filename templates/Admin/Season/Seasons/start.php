@@ -63,12 +63,20 @@ $useTemplate = $hasSeasons && $posted('mode') === 'template';
                     </div>
                     <div class="row">
                         <div class="col-sm-6 mb-3">
-                            <label class="form-label" for="start_date"><?= __('New season start date') ?></label>
-                            <input type="date" class="form-control" name="start_date" id="start_date" value="<?= h($posted('start_date')) ?>">
+                            <?= $this->Form->control('start_date', [
+                                'type' => 'date',
+                                'label' => __('New season start date'),
+                                'value' => $posted('start_date'),
+                                'id' => 'start_date',
+                            ]) ?>
                         </div>
                         <div class="col-sm-6 mb-3">
-                            <label class="form-label" for="end_date"><?= __('New season end date') ?></label>
-                            <input type="date" class="form-control" name="end_date" id="end_date" value="<?= h($posted('end_date')) ?>">
+                            <?= $this->Form->control('end_date', [
+                                'type' => 'date',
+                                'label' => __('New season end date'),
+                                'value' => $posted('end_date'),
+                                'id' => 'end_date',
+                            ]) ?>
                         </div>
                     </div>
                     <p class="form-text text-muted">

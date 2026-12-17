@@ -8,21 +8,18 @@
  * @var string[] $strokeOrder
  * @var string[] $strokeLabels
  */
-$this->assign('title', __('Club Records'));
 
-$fmtTime = function (int $cs): string {
-    $mins = intdiv($cs, 6000);
-    $secs = ($cs % 6000) / 100.0;
-    return $mins > 0 ? sprintf('%d:%05.2f', $mins, $secs) : sprintf('%.2f', $secs);
-};
+use App\Lib\SwimTime;
+
+$this->assign('title', __('Club Records'));
 
 $fmtAgeGroup = function ($ag): string {
     return $ag->max_age !== null ? $ag->min_age . '–' . $ag->max_age : $ag->min_age . '+';
 };
 
-$cell = function (?array $entry) use ($fmtTime): string {
+$cell = function (?array $entry): string {
     if ($entry === null) return '';
-    return '<strong class="font-monospace">' . h($fmtTime($entry['time'])) . '</strong>'
+    return '<strong class="font-monospace">' . h(SwimTime::format($entry['time'])) . '</strong>'
         . '<br><span class="text-muted" style="font-size:.78rem">'
         . h($entry['swimmer'])
         . '</span><br><span class="text-muted" style="font-size:.72rem">'
@@ -47,8 +44,8 @@ $cell = function (?array $entry) use ($fmtTime): string {
     </div>
 
     <form method="get" action="/club-records" class="d-flex align-items-center gap-2">
-        <label class="form-label mb-0 small fw-semibold text-nowrap"><?= __('Age group') ?></label>
-        <select name="age_group_id" class="form-select form-select-sm" style="width:auto"
+        <label class="form-label mb-0 small fw-semibold text-nowrap" for="age_group_id"><?= __('Age group') ?></label>
+        <select id="age_group_id" name="age_group_id" class="form-select form-select-sm" style="width:auto"
                 onchange="this.form.submit()">
             <option value=""<?= $selectedAgeGroupId === null ? ' selected' : '' ?>><?= __('All time') ?></option>
             <?php foreach ($ageGroups as $ag): ?>

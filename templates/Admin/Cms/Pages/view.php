@@ -3,16 +3,19 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\CmsPage $cmsPage
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', h($cmsPage->title ?: __('Page')));
 $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/pages', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/pages', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
         <?php if (!$isDraft): ?>
-        <?= $this->Html->link('<i class="bi bi-eye"></i> ' . __('View public'), '/content/' . $cmsPage->slug, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'target' => '_blank']) ?>
+        <?= $this->Html->link('<i class="bi bi-eye"></i> ' . __('View public'), '/content/' . $cmsPage->slug, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'target' => '_blank']) ?>
         <?php endif; ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/cms/pages/edit/' . $cmsPage->id, ['class' => 'btn btn-sm btn-primary', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/cms/pages/edit/' . $cmsPage->id, ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]) ?>
     </div>
 </div>
 
@@ -26,7 +29,7 @@ $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
 <?php else: ?>
 <div class="alert alert-success d-flex align-items-center gap-2 mb-3">
     <i class="bi bi-check-circle-fill"></i>
-    <span><?= __('Published') ?> <?= $cmsPage->published_at ? '· ' . h($cmsPage->published_at->i18nFormat('MMMM d, y')) : '' ?>
+    <span><?= __('Published') ?> <?= $cmsPage->published_at ? '· ' . h(LocalDate::parts($cmsPage->published_at, 'yMMMMd')) : '' ?>
     · <a href="/content/<?= h($cmsPage->slug) ?>" class="alert-link" target="_blank">/content/<?= h($cmsPage->slug) ?></a>
     </span>
 </div>
@@ -48,7 +51,7 @@ $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
                     </dd>
                     <?php if ($cmsPage->modified): ?>
                     <dt class="col-sm-4"><?= __('Modified') ?></dt>
-                    <dd class="col-sm-8 text-muted small"><?= h($cmsPage->modified->i18nFormat('MMM d, y')) ?></dd>
+                    <dd class="col-sm-8 text-muted small"><?= h(LocalDate::parts($cmsPage->modified, 'yMMMd')) ?></dd>
                     <?php endif; ?>
                 </dl>
             </div>
@@ -60,7 +63,7 @@ $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
             <div class="card-body">
                 <h5><?= h($cmsPage->title) ?></h5>
                 <div class="cms-content">
-                    <?= html_entity_decode($cmsPage->content ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                    <?= $this->RichText->html($cmsPage->content) ?>
                 </div>
             </div>
         </div>

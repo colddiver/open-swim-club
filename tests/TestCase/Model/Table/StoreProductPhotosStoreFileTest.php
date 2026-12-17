@@ -60,15 +60,96 @@ class StoreProductPhotosStoreFileTest extends AppTestCase
         $this->assertFileDoesNotExist($source, 'refused, and not left behind');
     }
 
+    public function testWhatIsOnlyCalledAPictureIsRefused(): void
+    {
+        $source = TMP . 'store-file-test-' . bin2hex(random_bytes(4)) . '.jpg';
+        file_put_contents($source, '<?php echo 1;');
+
+        $this->assertNull(TableRegistry::getTableLocator()->get('StoreProductPhotos')
+            ->storeFile($source, 'jpg', self::PRODUCT, null));
+        $this->assertFileDoesNotExist($source);
+    }
+
+    /** Photographed at somebody's kitchen table, and shown to everybody who opens the store. */
+    public function testAPhotoLosesWhereItWasTaken(): void
+    {
+        $source = TMP . 'store-file-test-' . bin2hex(random_bytes(4)) . '.jpg';
+        imagejpeg(imagecreatetruecolor(8, 8), $source);
+        $jpeg = (string)file_get_contents($source);
+        unlink($source);
+        $source = substr($source, 0, -4); // As the photo manager keeps it: with no extension.
+        $exif = "Exif\0\0MM" . str_repeat("\0", 20) . 'GPS-position-of-the-kitchen';
+        $app1 = "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif;
+        file_put_contents($source, substr($jpeg, 0, 2) . $app1 . substr($jpeg, 2));
+
+        $photo = TableRegistry::getTableLocator()->get('StoreProductPhotos')->storeFile($source, 'jpg', self::PRODUCT, null);
+
+        $this->assertNotNull($photo);
+        $this->assertStringNotContainsString('GPS-position', (string)file_get_contents((string)$photo->absolute_path));
+    }
+
+    /** The photos of a product's variants as well as its own, files and records both. */
+    public function testDeletingAProductDeletesItsPhotosFiles(): void
+    {
+        [$own, $ofVariant] = $this->productWithTwoPhotos();
+        $products = TableRegistry::getTableLocator()->get('StoreProducts');
+
+        $this->assertTrue($products->delete($products->get(self::PRODUCT)));
+
+        foreach ([$own, $ofVariant] as $photo) {
+            $this->assertFileDoesNotExist((string)$photo->absolute_path);
+            $this->assertSame(0, TableRegistry::getTableLocator()->get('StoreProductPhotos')
+                ->find()->where(['StoreProductPhotos.id' => $photo->id])->count());
+        }
+    }
+
+    public function testDeletingAVariantDeletesOnlyItsOwnPhotosFiles(): void
+    {
+        [$own, $ofVariant] = $this->productWithTwoPhotos();
+        $variants = TableRegistry::getTableLocator()->get('StoreProductVariants');
+
+        $this->assertTrue($variants->delete($variants->get(self::PRODUCT)));
+
+        $this->assertFileDoesNotExist((string)$ofVariant->absolute_path);
+        $this->assertFileExists((string)$own->absolute_path);
+    }
+
+    /**
+     * @return array<int, \App\Model\Entity\StoreProductPhoto>
+     */
+    private function productWithTwoPhotos(): array
+    {
+        ConnectionManager::get('test')->insert('store_product_variants', [
+            'id' => self::PRODUCT, 'store_product_id' => self::PRODUCT, 'size' => 'M', 'quantity' => 1,
+        ]);
+        $photos = [];
+        foreach ([[self::PRODUCT, null], [null, self::PRODUCT]] as [$product, $variant]) {
+            $source = TMP . 'store-file-test-' . bin2hex(random_bytes(4)) . '.png';
+            imagepng(imagecreatetruecolor(1, 1), $source);
+            $photo = TableRegistry::getTableLocator()->get('StoreProductPhotos')
+                ->storeFile($source, 'png', $product, $variant);
+            $this->assertNotNull($photo);
+            $this->assertFileExists((string)$photo->absolute_path);
+            $photos[] = $photo;
+        }
+
+        return $photos;
+    }
+
     private function wipe(): void
     {
-        $folder = WWW_ROOT . 'files' . DS . 'store_product_photos' . DS . 'product' . DS . self::PRODUCT;
-        foreach (glob($folder . DS . '*') ?: [] as $file) {
-            unlink($file);
+        foreach (['product', 'variant'] as $owner) {
+            $folder = WWW_ROOT . 'files' . DS . 'store_product_photos' . DS . $owner . DS . self::PRODUCT;
+            foreach (glob($folder . DS . '*') ?: [] as $file) {
+                unlink($file);
+            }
+            if (is_dir($folder)) {
+                rmdir($folder);
+            }
         }
-        if (is_dir($folder)) {
-            rmdir($folder);
-        }
+        $c = ConnectionManager::get('test');
+        $c->delete('store_product_photos', ['store_product_variant_id' => self::PRODUCT]);
+        $c->delete('store_product_variants', ['id' => self::PRODUCT]);
         TableRegistry::getTableLocator()->get('StoreProductPhotos')->deleteAll(['store_product_id' => self::PRODUCT]);
         TableRegistry::getTableLocator()->get('StoreProducts')->deleteAll(['id' => self::PRODUCT]);
     }

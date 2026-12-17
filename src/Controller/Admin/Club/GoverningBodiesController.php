@@ -74,10 +74,11 @@ class GoverningBodiesController extends AppController
     public function quickAdd(): \Cake\Http\Response
     {
         $this->request->allowMethod(['post']);
-        $body = $this->ClubGoverningBodies->newEntity($this->request->getData(), ['accessibleFields' => ['*' => true]]);
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
-        $body->set('created_by', $userId, ['guard' => false]);
-        $body->set('modified_by', $userId, ['guard' => false]);
+        $body = $this->ClubGoverningBodies->newEntity($this->request->getData(), [
+            'accessibleFields' => ['*' => true],
+            // Every field of its own, and nobody's account (createdBy) with it.
+            'associated' => [],
+        ]);
 
         if ($this->ClubGoverningBodies->save($body)) {
             $this->Flash->success(__('Governing body added.'));
@@ -93,13 +94,11 @@ class GoverningBodiesController extends AppController
         $governingBody = $this->ClubGoverningBodies->find('translations')->where(['ClubGoverningBodies.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $governingBody = $this->ClubGoverningBodies->patchEntity($governingBody, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $governingBody->modified_by = $user_id;
             if ($this->ClubGoverningBodies->save($governingBody)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('governingBody'));
     }

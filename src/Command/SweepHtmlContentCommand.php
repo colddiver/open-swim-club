@@ -56,7 +56,7 @@ class SweepHtmlContentCommand extends Command
                     // entity encoding and the whitespace between block tags, neither of which
                     // changes what renders. Only a row where something real was removed -- a tag,
                     // an attribute, text -- is worth rewriting, and only that is a finding.
-                    if (self::sameMeaning((string)$row->get('content'), $clean)) {
+                    if (HtmlSanitizer::sameMeaning((string)$row->get('content'), $clean)) {
                         continue;
                     }
                     $changed++;
@@ -91,23 +91,5 @@ class SweepHtmlContentCommand extends Command
         }
 
         return static::CODE_SUCCESS;
-    }
-
-    /**
-     * Whether two fragments render the same, ignoring entity encoding and insignificant whitespace
-     * between tags -- the only things the sanitiser changes on already-safe content.
-     */
-    private static function sameMeaning(string $a, string $b): bool
-    {
-        $normalise = static function (string $html): string {
-            $html = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-            // A void element self-closed by the sanitiser (`<br />`) is the same as `<br>`.
-            $html = (string)preg_replace('/\s*\/>/', '>', $html);
-            $html = (string)preg_replace('/>\s+</', '><', $html);
-
-            return trim((string)preg_replace('/\s+/', ' ', $html));
-        };
-
-        return $normalise($a) === $normalise($b);
     }
 }

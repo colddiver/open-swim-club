@@ -45,7 +45,7 @@ class CoachRolesController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('coachRole'));
     }
@@ -59,7 +59,7 @@ class CoachRolesController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('coachRole'));
     }
@@ -78,27 +78,6 @@ class CoachRolesController extends AppController
 
     public function quickAdd(): \Cake\Http\Response
     {
-        $this->request->allowMethod(['post']);
-        $coachRole = $this->ClubCoachRoles->newEntity($this->request->getData());
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
-        $coachRole->set('created_by', $userId, ['guard' => false]);
-        $coachRole->set('modified_by', $userId, ['guard' => false]);
-        $this->response = $this->response->withType('application/json');
-        if ($this->ClubCoachRoles->save($coachRole)) {
-            // `name` is a translated (EAV) field; under the defaultLocale=''
-            // strategy $coachRole->name is null right after save, so return the
-            // submitted name for the current locale (the dropdown labels use it).
-            $locale = \Cake\I18n\I18n::getLocale();
-            $tr     = (array)($this->request->getData('_translations') ?? []);
-            $name   = $tr[$locale]['name'] ?? $tr['en']['name'] ?? (string)$coachRole->name;
-
-            return $this->response->withStringBody(json_encode([
-                'success' => true, 'id' => $coachRole->id,
-                'name' => $name,
-            ]));
-        }
-        return $this->response->withStatus(422)->withStringBody(json_encode([
-            'success' => false, 'errors' => $coachRole->getErrors(),
-        ]));
+        return $this->_quickAdded($this->ClubCoachRoles);
     }
 }

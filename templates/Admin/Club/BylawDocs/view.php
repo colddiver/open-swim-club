@@ -4,24 +4,27 @@
  * @var \App\Model\Entity\ClubBylawDoc $bylawDoc
  * @var array $configuredLocales
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', hd($bylawDoc->title ?? __('Bylaw Document')));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left"></i> ' . __('Back'),
         '/admin/club/bylaw-docs',
-        ['class' => 'btn btn-outline-secondary', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
     <div class="d-flex gap-2">
         <?= $this->Html->link(
             '<i class="bi bi-pencil"></i> ' . __('Edit'),
             '/admin/club/bylaw-docs/edit/' . $bylawDoc->id,
-            ['class' => 'btn btn-primary', 'escape' => false]
+            ['class' => 'btn btn-primary', 'escapeTitle' => false]
         ) ?>
         <?= $this->Form->postLink(
             '<i class="bi bi-trash"></i> ' . __('Delete'),
             '/admin/club/bylaw-docs/delete/' . $bylawDoc->id,
-            ['class' => 'btn btn-outline-danger', 'escape' => false,
+            ['class' => 'btn btn-outline-danger', 'escapeTitle' => false,
              'confirm' => __('Delete this bylaw document?')]
         ) ?>
     </div>
@@ -33,9 +36,9 @@ $this->assign('title', hd($bylawDoc->title ?? __('Bylaw Document')));
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-2 text-muted fw-normal"><?= __('Created') ?></dt>
-                    <dd class="col-sm-10"><?= h($bylawDoc->created?->format('Y-m-d H:i') ?? '—') ?></dd>
+                    <dd class="col-sm-10"><?= h(LocalDate::moment($bylawDoc->created) ?: '—') ?></dd>
                     <dt class="col-sm-2 text-muted fw-normal"><?= __('Modified') ?></dt>
-                    <dd class="col-sm-10 mb-0"><?= h($bylawDoc->modified?->format('Y-m-d H:i') ?? '—') ?></dd>
+                    <dd class="col-sm-10 mb-0"><?= h(LocalDate::moment($bylawDoc->modified) ?: '—') ?></dd>
                 </dl>
             </div>
         </div>
@@ -53,7 +56,7 @@ $this->assign('title', hd($bylawDoc->title ?? __('Bylaw Document')));
                 <h5 class="fw-semibold mb-3"><?= hd($trans->title ?? '') ?></h5>
                 <?php if (!empty($trans->body)): ?>
                 <div class="bylaw-body">
-                    <?= html_entity_decode($trans->body, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                    <?= $this->RichText->html($trans->body) ?>
                 </div>
                 <?php else: ?>
                 <p class="text-muted fst-italic"><?= __('No content for this language.') ?></p>

@@ -5,10 +5,10 @@
  * @var array $users
  * @var array $events
  */
-$this->assign('title', __('Edit Meet Entry') . ' #' . $eventParticipant->id);
+$this->assign('title', __('Change who is on an event'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-participants/view/' . $eventParticipant->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-participants/view/' . $eventParticipant->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($eventParticipant, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

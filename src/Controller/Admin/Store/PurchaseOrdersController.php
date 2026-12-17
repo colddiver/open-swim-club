@@ -68,7 +68,7 @@ class PurchaseOrdersController extends AppController
         $margins = [];
         foreach ($lines as $line) {
             $variant = $line['item']->store_product_variant ?? null;
-            $price   = (float)($variant->price ?? $variant->store_product->base_price ?? 0);
+            $price   = (float)($variant->effective_price ?? 0);
             $margins[$line['item']->id] = $costing->marginAt($price, $line['landed_unit']);
         }
 
@@ -122,7 +122,7 @@ class PurchaseOrdersController extends AppController
 
                 return $this->redirect(['action' => 'view', $order->id]);
             } else {
-                $this->Flash->error(__('The restock could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The restock could not be saved because errors were found.'));
             }
         }
 
@@ -340,7 +340,7 @@ class PurchaseOrdersController extends AppController
         $price = (float)($data['base_price'] ?? 0);
 
         if ($name === '') {
-            return $this->_json(['error' => __('Give the product a name.')], 422);
+            return $this->_jsonError(__('Give the product a name.'), 422);
         }
 
         $products = $this->fetchTable('StoreProducts');
@@ -358,16 +358,14 @@ class PurchaseOrdersController extends AppController
             'is_discontinued' => false,
             '_translations'   => [(string)\Cake\I18n\I18n::getLocale() => ['name' => $name]],
         ], ['accessibleFields' => ['*' => true]]);
-        $product->set('created_by', $userId, ['guard' => false]);
-        $product->set('modified_by', $userId, ['guard' => false]);
 
         if (!$products->save($product)) {
-            return $this->_json(['error' => __('The product could not be created.')], 422);
+            return $this->_jsonError(__('The product could not be created.'), 422);
         }
 
         $variant = $this->_newVariant($variants, (int)$product->id, $size, $price, $userId);
         if ($variant === null) {
-            return $this->_json(['error' => __('The product was created but its variant was not.')], 422);
+            return $this->_jsonError(__('The product was created but its variant was not.'), 422);
         }
 
         return $this->_json([
@@ -392,15 +390,15 @@ class PurchaseOrdersController extends AppController
         $product = $this->fetchTable('StoreProducts')->find('translations')
             ->where(['StoreProducts.id' => $productId])->first();
         if ($product === null) {
-            return $this->_json(['error' => __('That product no longer exists.')], 422);
+            return $this->_jsonError(__('That product no longer exists.'), 422);
         }
         if ($size === '') {
-            return $this->_json(['error' => __('Give the size a name.')], 422);
+            return $this->_jsonError(__('Give the size a name.'), 422);
         }
 
         $variants = $this->fetchTable('StoreProductVariants');
         if ($variants->exists(['store_product_id' => $productId, 'size' => $size])) {
-            return $this->_json(['error' => __('That size already exists for this product.')], 422);
+            return $this->_jsonError(__('That size already exists for this product.'), 422);
         }
 
         $price   = $data['price'] !== '' && $data['price'] !== null
@@ -410,7 +408,7 @@ class PurchaseOrdersController extends AppController
             $this->request->getAttribute('identity')?->id);
 
         if ($variant === null) {
-            return $this->_json(['error' => __('The size could not be added.')], 422);
+            return $this->_jsonError(__('The size could not be added.'), 422);
         }
 
         return $this->_json([
@@ -441,13 +439,5 @@ class PurchaseOrdersController extends AppController
     private function _variantLabel(string $name, string $size): string
     {
         return $size !== '' ? $name . ' — ' . $size : $name;
-    }
-
-    private function _json(array $body, int $status = 200): \Cake\Http\Response
-    {
-        return $this->response
-            ->withStatus($status)
-            ->withType('application/json')
-            ->withStringBody((string)json_encode($body));
     }
 }

@@ -8,7 +8,7 @@
  */
 $selectedAudiences = $selectedAudiences ?? [];
 $opts = [
-    'member'    => __('Active members (current season)'),
+    'member'    => __('Members (current season, once their payment is recorded)'),
     'coach'     => __('Coaches'),
     'executive' => __('Executives'),
 ];

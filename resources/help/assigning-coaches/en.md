@@ -47,12 +47,15 @@ Assignment** panel at the top of the tab does it in one, two ways:
 
 ![The bulk panel: by day and time on the left, by practice group on the right.](figures/bulk-panel.svg)
 
+Both look **forward only**: today's practices and those to come, leaving out any that are cancelled.
+A coach on a past practice is owed for it, so those are assigned one at a time, on the practice.
+
 **By day and time.** Choose a coach and a slot — *Tuesday 18:00*, say — and press **Assign to All**.
-Every practice in the season on that weekday at that start time gets the coach. This is the one to
+Every practice still to come on that weekday at that start time gets the coach. This is the one to
 use for a regular weekly commitment.
 
 **By practice group.** Choose a coach and a group — *Competitive*, *Learn to Swim* — and press
-**Assign to All**. Every practice belonging to that group gets the coach, whatever day it falls on.
+**Assign to All**. Every practice still to come of that group gets the coach, whatever day it falls on.
 Use this when a coach follows a squad rather than a timeslot.
 
 Both are **additive and safe to repeat**: a coach already assigned to a practice is skipped rather

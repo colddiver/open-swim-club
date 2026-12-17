@@ -47,9 +47,9 @@ each distinct credit once, as `credit.photo-jane-doe`, shared by every slide tha
 
 ## Finding out where a token is used
 
-Each token has a **usages** view, listing the widgets, theme blocks and site styles that reference
-it — including, for a theme block, whether the reference is in the active HTML or only in the
-fallback.
+Each token has a **usages** view, listing every place that references it: widgets and their
+templates, theme blocks (their default HTML included), site styles, email templates, the privacy
+policy and other tokens. A token with a usage cannot be deleted.
 
 Check it before deleting anything. A token that is deleted while still referenced leaves the
 reference behind, and `{{club.tagline}}` appears on the public site exactly as written.

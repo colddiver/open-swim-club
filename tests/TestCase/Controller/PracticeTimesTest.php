@@ -6,7 +6,10 @@ namespace App\Test\TestCase\Controller;
 use App\Lib\SwimmerStats;
 use App\Model\Table\SwimTimeEntriesTable;
 use App\Service\PracticeAccess;
+use App\Service\PracticeTimeComparison;
 use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\QueryLogTrait;
+use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
 use Cake\I18n\Date;
 use Cake\I18n\Time;
@@ -31,6 +34,7 @@ use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 class PracticeTimesTest extends AppTestCase
 {
     use IntegrationTestTrait;
+    use QueryLogTrait;
 
     private const SEASON = 9931;
     private const POOL_25 = 9931;
@@ -46,6 +50,7 @@ class PracticeTimesTest extends AppTestCase
     private const DEF_50 = 9931;
     private const DEF_25 = 9932;
     private const AGE_GROUP = 9931;
+    private const OLDER_GROUP = 9932;
     private const SC = 9931;
     private const LC = 9932;
     private const MALE = 9931;
@@ -143,7 +148,7 @@ class PracticeTimesTest extends AppTestCase
         $conn->insert('club_coaches', ['user_id' => self::COACH, 'season_id' => self::SEASON, 'fee_type' => 'none']);
         foreach (self::MEMBERSHIP as $user => $membership) {
             $conn->insert('season_memberships', [
-                'id' => $membership, 'user_id' => $user, 'season_id' => self::SEASON, 'is_admin_created' => 1,
+                'id' => $membership, 'user_id' => $user, 'season_id' => self::SEASON, 'is_admin_created' => 1, 'is_complete' => 1,
                 'wizard_step' => 0, 'is_cancelled' => 0, 'swim_age_group_id' => self::AGE_GROUP,
                 'created' => '2026-01-01 00:00:00',
             ]);
@@ -239,6 +244,67 @@ class PracticeTimesTest extends AppTestCase
             $this->present(self::PAST),
             'the swimmer added by hand is marked present in lane 3; the one already there keeps lane 1',
         );
+    }
+
+    /**
+     * The answer was lost, so the coach presses Save again. The times are there already; one changed
+     * in between is a time of its own, and so is the same time in the next set.
+     */
+    #[WithoutErrorHandler]
+    public function testPressingSaveAgainDoesNotWriteTheTimesTwice(): void
+    {
+        $this->markPresent(self::PAST, self::MEMBER, 1);
+        $this->markPresent(self::PAST, self::SWIMMER, 1);
+        $save = function (string $key, string $second): void {
+            $this->as(self::COACH);
+            $this->post('/season-practices/save-time-entries/' . self::PAST, [
+                'stroke_code' => 'FR', 'distance' => 50, 'save_key' => $key,
+                'rows' => [
+                    ['user_id' => self::MEMBER, 'time' => '34.50'],
+                    ['user_id' => self::SWIMMER, 'time' => $second],
+                ],
+            ]);
+            $this->assertResponseOk();
+            $this->assertResponseContains('"saved":2');
+        };
+
+        $save('first-set', '45.00');
+        $save('first-set', '45.00');
+        $this->assertCount(2, $this->entries(self::PAST));
+
+        $save('first-set', '46.00');
+        $this->assertCount(3, $this->entries(self::PAST));
+
+        $save('second-set', '46.00');
+        $this->assertCount(5, $this->entries(self::PAST));
+    }
+
+    /** Another coach ticks the swimmer present in the same moment: the times are saved all the same. */
+    #[WithoutErrorHandler]
+    public function testTimesAreKeptWhenTheSwimmerIsMarkedPresentMeanwhile(): void
+    {
+        $attendance = TableRegistry::getTableLocator()->get('SeasonPracticesSeasonMemberships');
+        $config = ConnectionManager::getConfig('test');
+        unset($config['url'], $config['name']);
+        $other = new Connection($config);
+        // A lock the recorder holds on the practice would keep this waiting if it took the parent row.
+        $other->execute('SET SESSION FOREIGN_KEY_CHECKS=0');
+        $attendance->getEventManager()->on('Model.beforeSave', ['priority' => 99], function () use ($other): void {
+            $other->insert('season_practices_season_memberships', [
+                'season_practice_id' => self::PAST, 'season_membership_id' => self::MEMBERSHIP[self::SWIMMER],
+                'lane' => 2,
+            ]);
+        });
+
+        $this->as(self::COACH);
+        $this->post('/season-practices/save-time-entries/' . self::PAST, [
+            'stroke_code' => 'FR', 'distance' => 50,
+            'rows' => [['user_id' => self::SWIMMER, 'time' => '45.00', 'lane' => 3]],
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertCount(1, $this->entries(self::PAST));
+        $this->assertSame([self::MEMBERSHIP[self::SWIMMER] => 2], $this->present(self::PAST));
     }
 
     /** One bad row saves nothing, and says which row. */
@@ -489,6 +555,172 @@ class PracticeTimesTest extends AppTestCase
         $this->assertFalse($at('19:30', true)->canEnterTimes());
     }
 
+    /** Each time looked the records up again. */
+    public function testTheRecordsAreReadOnceForAListOfTimes(): void
+    {
+        $time = fn(int $distance, string $date, int $course = self::SC): array => [
+            'user_id' => self::SWIMMER, 'stroke' => 'FR', 'distance' => $distance, 'course_id' => $course,
+            'gender_id' => self::MALE, 'date' => new Date($date), 'birth_date' => new Date('1990-01-01'),
+            'variation' => null, 'time' => 3000,
+        ];
+        $times = [
+            $time(50, '2026-10-01'), $time(50, '2026-10-08'), $time(25, '2026-10-08'), $time(50, '2020-10-08'),
+            $time(50, '2026-10-08', self::LC),
+        ];
+        $conn = ConnectionManager::get('test');
+        $conn->insert('swim_record_sets', [
+            'id' => self::RECORD_SET, 'service_identifier' => 'mso', 'region_id' => 'Z',
+            'region_name' => 'Testland', 'gender' => 'M',
+        ]);
+        foreach ([[35, 39, 'SCM', 2500], [30, 34, 'SCM', 2400], [35, null, 'LCM', 2600]] as [$min, $max, $course, $cs]) {
+            $conn->insert('swim_records', [
+                'record_set_id' => self::RECORD_SET, 'is_current' => 1, 'min_age' => $min, 'max_age' => $max,
+                'distance' => 50, 'stroke' => 'Free', 'course' => $course, 'holder_name' => 'Fast Person', 'time' => $cs,
+            ]);
+        }
+        $compared = [];
+
+        $queries = $this->queriesDuring(function () use ($times, &$compared): void {
+            $compared = (new PracticeTimeComparison())->compare($times);
+        });
+
+        $this->assertSame(
+            [[2500], [2500], [], [2400], [2600]],
+            array_map(fn(array $c): array => array_column($c['records'], 'time'), $compared),
+        );
+        $this->assertCount(1, $this->readsOf('swim_records', $queries));
+    }
+
+    /** A December practice typed in in January is of the season's year, not of the new one. */
+    #[WithoutErrorHandler]
+    public function testATimeIsFiledInTheAgeGroupOfThePracticesSeason(): void
+    {
+        $conn = ConnectionManager::get('test');
+        $first = (int)(new DateTimeImmutable('now'))->format('Y') - 1;
+        $conn->update('seasons', ['start_date' => $first . '-09-01'], ['id' => self::SEASON]);
+        $conn->update('season_memberships', ['swim_age_group_id' => null], ['id' => self::MEMBERSHIP[self::SWIMMER]]);
+        $conn->update('users', ['date_of_birth' => ($first - 24) . '-06-01'], ['id' => self::SWIMMER]);
+        $conn->update('swim_age_groups', ['max_age' => 24], ['id' => self::AGE_GROUP]);
+        $conn->insert('swim_age_groups', ['id' => self::OLDER_GROUP, 'min_age' => 25, 'max_age' => 120]);
+
+        $this->as(self::COACH);
+        $this->post('/season-practices/save-time-entries/' . self::PAST, [
+            'stroke_code' => 'FR', 'distance' => 50, 'rows' => [['user_id' => self::SWIMMER, 'time' => '34.25']],
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertSame([self::AGE_GROUP], array_map('intval', array_column($this->entries(self::PAST), 'swim_age_group_id')));
+    }
+
+    /** The records beside a time are those of the same age group, the season's, whichever day it was swum. */
+    public function testARecordIsForTheAgeOfTheSeason(): void
+    {
+        $conn = ConnectionManager::get('test');
+        $conn->insert('swim_record_sets', [
+            'id' => self::RECORD_SET, 'service_identifier' => 'mso', 'region_id' => 'Z',
+            'region_name' => 'Testland', 'gender' => 'M',
+        ]);
+        foreach ([[30, 34, 2400], [35, 39, 2500]] as [$min, $max, $cs]) {
+            $conn->insert('swim_records', [
+                'record_set_id' => self::RECORD_SET, 'is_current' => 1, 'min_age' => $min, 'max_age' => $max,
+                'distance' => 50, 'stroke' => 'Free', 'course' => 'SCM', 'holder_name' => 'Fast Person', 'time' => $cs,
+            ]);
+        }
+        // 35 on 31 December 2026: 34 the day of the first swim, and 36 by the end of the second's year.
+        $time = fn(string $day): array => [
+            'user_id' => self::SWIMMER, 'stroke' => 'FR', 'distance' => 50, 'course_id' => self::SC,
+            'gender_id' => self::MALE, 'date' => new Date($day), 'birth_date' => new Date('1991-12-20'),
+            'season_start' => new Date('2026-09-01'), 'variation' => null, 'time' => 3000,
+        ];
+
+        $compared = (new PracticeTimeComparison())->compare([$time('2026-10-01'), $time('2027-03-01')]);
+
+        $this->assertSame([[2500], [2500]], array_map(fn(array $c): array => array_column($c['records'], 'time'), $compared));
+    }
+
+    /** Anybody with an account can start a registration. It makes nobody a swimmer to be timed. */
+    #[WithoutErrorHandler]
+    public function testSomebodyWhoNeverFinishedRegisteringIsNotTimed(): void
+    {
+        ConnectionManager::get('test')->update('season_memberships', ['is_complete' => 0, 'is_paid' => 0], ['id' => self::MEMBERSHIP[self::SWIMMER]]);
+        $this->as(self::COACH);
+
+        $this->get('/season-practices/member-search/' . self::NOW . '?q=swimmer');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains(self::SWIMMER);
+
+        $this->post('/season-practices/save-time-entries/' . self::PAST, [
+            'stroke_code' => 'FR', 'distance' => 50, 'rows' => [['user_id' => self::SWIMMER, 'time' => '34.25']],
+        ]);
+        $this->assertSame([], $this->entries(self::PAST));
+        $this->assertSame([], $this->present(self::PAST));
+    }
+
+    /** A gender nobody named in English warned on every practice time. */
+    public function testAGenderWithNoEnglishNameIsCompared(): void
+    {
+        ConnectionManager::get('test')->execute(
+            "DELETE FROM content_translations WHERE model = 'SwimGenders' AND foreign_key = ?",
+            [self::MALE],
+        );
+        $compared = (new PracticeTimeComparison())->compare([[
+            'user_id' => self::SWIMMER, 'stroke' => 'FR', 'distance' => 50, 'course_id' => self::SC,
+            'gender_id' => self::MALE, 'date' => new Date('2026-10-01'), 'birth_date' => new Date('1990-01-01'),
+            'variation' => null, 'time' => 3000,
+        ]]);
+        $this->assertSame([], $compared[0]['records']);
+    }
+
+    /** The days a swimmer usually comes were in English on the French page. */
+    #[WithoutErrorHandler]
+    public function testTheCoachingPageNamesTheDaysInTheReadersLanguage(): void
+    {
+        $this->markPresent(self::PAST, self::SWIMMER, 3);
+        ConnectionManager::get('test')->update('season_practices', ['date' => '2026-12-09'], ['id' => self::PAST]);
+        $this->as(self::COACH);
+        $this->session(['App.lang' => 'fr']);
+
+        $this->get('/coaching');
+
+        $this->assertResponseOk();
+        $this->assertResponseRegExp('/bi-calendar3 me-1"><\/i>\s*mer\b/');
+    }
+
+    /** The practice and whoever asks were looked up to let them in, and again to save. */
+    #[WithoutErrorHandler]
+    public function testSavingATimeAsksWhoTheyAreOnce(): void
+    {
+        $this->as(self::MEMBER);
+
+        $queries = $this->queriesDuring(fn() => $this->post('/season-practices/save-time-entry/' . self::NOW, [
+            'stroke_code' => 'FR', 'distance' => 50, 'user_id' => self::SWIMMER, 'total_time' => 3100,
+        ]));
+
+        $this->assertResponseOk();
+        $asked = preg_grep('/^SELECT .*SeasonPractices__start_time.*FROM season_practices /s', $queries);
+        $this->assertCount(1, (array)$asked, implode("\n", (array)$asked));
+    }
+
+    /** Every attendance of the season was read to find a usual day and a usual lane. */
+    #[WithoutErrorHandler]
+    public function testTheCoachingPageCountsAttendanceInTheDatabase(): void
+    {
+        $this->markPresent(self::PAST, self::SWIMMER, 3);
+        $this->markPresent(self::NOW, self::SWIMMER, 3);
+        $this->markPresent(self::LATER, self::SWIMMER, null);
+        $this->as(self::COACH);
+
+        $queries = $this->queriesDuring(fn() => $this->get('/coaching'));
+
+        $this->assertResponseOk();
+        $stats = $this->viewVariable('swimmerStats')[self::SWIMMER];
+        $this->assertSame([3, 3], [$stats['total'], $stats['typical_lane']]);
+        $this->assertCount(3, $stats['typical_days']);
+        foreach ($this->readsOf('season_practices_season_memberships', $queries) as $query) {
+            $this->assertStringContainsString('GROUP BY', $query);
+        }
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private function as(string $userId): void
@@ -565,7 +797,7 @@ class PracticeTimesTest extends AppTestCase
         $conn->execute('DELETE FROM swim_event_definitions WHERE id IN (' . self::DEF_50 . ',' . self::DEF_25 . ')');
         $conn->execute('DELETE FROM swim_strokes WHERE id = ' . self::STROKE);
         $conn->execute('DELETE FROM swim_event_types WHERE id = ' . self::TYPE);
-        $conn->execute('DELETE FROM swim_age_groups WHERE id = ' . self::AGE_GROUP);
+        $conn->execute('DELETE FROM swim_age_groups WHERE id IN (' . self::AGE_GROUP . ', ' . self::OLDER_GROUP . ')');
         $conn->execute("DELETE FROM content_translations WHERE model = 'SwimGenders' AND foreign_key IN (" . self::MALE . ',' . self::FEMALE . ')');
         $conn->execute('DELETE FROM swim_genders WHERE id IN (' . self::MALE . ',' . self::FEMALE . ')');
         $conn->execute('DELETE FROM swim_courses WHERE id IN (' . self::SC . ',' . self::LC . ')');

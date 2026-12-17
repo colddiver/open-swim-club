@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Lib\Sdif;
 
+use App\Lib\SwimTime;
 use Cake\Chronos\ChronosDate;
 use DateTimeInterface;
 use InvalidArgumentException;
@@ -138,15 +139,13 @@ final class SdifRecord
         if ($centiseconds === null || $centiseconds <= 0) {
             return $this;
         }
-        $minutes = intdiv($centiseconds, 6000);
-        if ($minutes > 99) {
+        if ($centiseconds >= 600000) {
             throw new InvalidArgumentException('A time over 99 minutes does not fit an SDIF time field');
         }
-        $seconds = intdiv($centiseconds % 6000, 100);
-        $hundredths = $centiseconds % 100;
-        $text = $minutes > 0
-            ? sprintf('%d:%02d.%02d', $minutes, $seconds, $hundredths)
-            : sprintf('%d.%02d', $seconds, $hundredths);
+        // Minutes only, past the hour too: the format has no hours.
+        $text = $centiseconds < 360000
+            ? (string)SwimTime::format($centiseconds)
+            : intdiv($centiseconds, 6000) . ':' . sprintf('%05.2f', $centiseconds % 6000 / 100);
 
         return $this->put($start, 8, str_pad($text, 8, ' ', STR_PAD_LEFT));
     }

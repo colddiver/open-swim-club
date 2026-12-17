@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\View\Helper;
 
+use App\Lib\LocalDate;
+use Cake\I18n\DateTime;
 use Cake\Utility\Inflector;
 use Cake\View\Helper;
 
@@ -207,7 +209,7 @@ class ListHelper extends Helper
                     $viewUrl     = $urlBase
                         ? "{$urlBase}/view/{$id}"
                         : ['controller' => $controller, 'action' => 'view', $id];
-                    $cellContent = $this->Html->link($cellContent, $viewUrl, ['escape' => false]);
+                    $cellContent = $this->Html->link($cellContent, $viewUrl, ['escapeTitle' => false]);
                 }
 
                 // Add data attribute for client-side search
@@ -308,7 +310,7 @@ class ListHelper extends Helper
             $newButtonHtml = $this->Access->can($newUrl) ? $this->Html->link(
                 '<i class="bi bi-plus-lg"></i> ' . h($label),
                 $newUrl,
-                ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false]
+                ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false],
             ) : '';
         }
 
@@ -425,9 +427,9 @@ class ListHelper extends Helper
                 return '<span class="text-muted">—</span>';
             }
             if ($value instanceof \Cake\I18n\DateTime || $value instanceof \Cake\I18n\Date) {
-                return h($format === 'datetime'
-                    ? $value->i18nFormat(\IntlDateFormatter::MEDIUM)
-                    : $value->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE]));
+                return h($format === 'datetime' && $value instanceof DateTime
+                    ? LocalDate::moment($value)
+                    : LocalDate::day($value));
             }
 
             return h((string)$value);
@@ -478,7 +480,7 @@ class ListHelper extends Helper
                 : ($urlBase ? "{$urlBase}/results/{$id}" : ['controller' => $controller, 'action' => 'results', $id]);
             $parts[] = $this->Html->link(
                 '<i class="bi bi-clock-history"></i>', $url,
-                ['class' => 'btn btn-sm btn-outline-success', 'escape' => false, 'title' => __('Results')]
+                ['class' => 'btn btn-sm btn-outline-success', 'escapeTitle' => false, 'title' => __('Results')],
             );
         }
 
@@ -492,7 +494,7 @@ class ListHelper extends Helper
             $parts[] = $allowed
                 ? $this->Html->link(
                     '<i class="bi bi-sliders"></i>', $url,
-                    ['class' => 'btn btn-sm btn-outline-info', 'escape' => false, 'title' => __('Manage')]
+                    ['class' => 'btn btn-sm btn-outline-info', 'escapeTitle' => false, 'title' => __('Manage')],
                 )
                 : '<button class="btn btn-sm btn-outline-info" disabled title="'
                     . h(__('Not available for this meet type')) . '"><i class="bi bi-sliders"></i></button>';
@@ -506,7 +508,7 @@ class ListHelper extends Helper
             $parts[] = $perms['view']
                 ? $this->Html->link(
                     '<i class="bi bi-eye"></i>', $url,
-                    ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]
+                    ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')],
                 )
                 : '<button class="btn btn-sm btn-outline-secondary" disabled title="'
                     . h(__('View')) . '"><i class="bi bi-eye"></i></button>';
@@ -520,7 +522,7 @@ class ListHelper extends Helper
             $parts[] = $perms['edit'] && $this->Access->can($url)
                 ? $this->Html->link(
                     '<i class="bi bi-pencil"></i>', $url,
-                    ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]
+                    ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('Edit')],
                 )
                 : '<button class="btn btn-sm btn-outline-primary" disabled title="'
                     . h(__('Edit')) . '"><i class="bi bi-pencil"></i></button>';
@@ -535,7 +537,7 @@ class ListHelper extends Helper
             $parts[] = !$this->Access->can($url) ? '' : ($perms['delete']
                 ? $this->Form->postLink(
                     '<i class="bi bi-trash"></i>', $url,
-                    ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                    ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                      'title' => __('Delete'), 'confirm' => __('Are you sure?')]
                 )
                 : '<button class="btn btn-sm btn-outline-danger" disabled title="'

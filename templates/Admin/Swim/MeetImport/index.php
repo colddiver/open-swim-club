@@ -2,7 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet
- * @var string|null $externalId
+ * @var list<string> $externalIds
  * @var \App\Service\Swim\Dto\ParsedClubMeetResults|null $results
  * @var array<int, array{key: string, name: string, swims: int, user_id: ?string, ambiguous: bool}> $rows
  * @var int $alreadyHere
@@ -36,7 +36,7 @@ $label = strtoupper((string)($serviceId ?? ''));
         <div class="card">
             <div class="card-header fw-semibold"><?= __('{0} link', $label) ?></div>
             <div class="card-body">
-                <?php if ($externalId === null): ?>
+                <?php if (!$externalIds): ?>
                     <?php if (!empty($candidates)): ?>
                         <p class="small text-muted">
                             <?= __('Meets our swimmers attended around this date. Pick the one that matches.') ?>
@@ -76,29 +76,34 @@ $label = strtoupper((string)($serviceId ?? ''));
                             <?= __('None of our linked swimmers has a {0} meet within a couple of days of this date.', $label) ?>
                         </p>
                     <?php endif; ?>
-
-                    <details>
-                        <summary class="small text-muted"><?= __('Enter the ID by hand') ?></summary>
-                        <?= $this->Form->create(null, ['url' => '/admin/swim/meet-import/link/' . $meet->id, 'class' => 'mt-2']) ?>
-                            <div class="input-group">
-                                <?= $this->Form->text('external_meet_id', [
-                                    'class' => 'form-control', 'required' => true,
-                                    'placeholder' => __('Meet ID'),
-                                    'aria-label' => __('Meet ID on {0}', $label),
-                                ]) ?>
-                                <button class="btn btn-outline-primary" type="submit"><?= __('Link') ?></button>
-                            </div>
-                        <?= $this->Form->end() ?>
-                    </details>
                 <?php else: ?>
-                    <p class="mb-2">
-                        <?= __('Linked to {0} meet', $label) ?>
-                        <span class="font-monospace fw-semibold"><?= hd($externalId) ?></span>
-                    </p>
-                    <?= $this->Form->postLink(__('Unlink'), '/admin/swim/meet-import/unlink/' . $meet->id,
-                        ['class' => 'btn btn-sm btn-outline-secondary',
-                         'confirm' => __('Unlink this meet? Times already imported are kept.')]) ?>
+                    <p class="mb-2"><?= __('Linked to {0} meet', $label) ?></p>
+                    <ul class="list-group mb-3">
+                    <?php foreach ($externalIds as $externalId): ?>
+                        <li class="list-group-item d-flex align-items-center">
+                            <span class="font-monospace fw-semibold"><?= h($externalId) ?></span>
+                            <?= $this->Form->postLink(__('Unlink'), '/admin/swim/meet-import/unlink/' . $meet->id, [
+                                'class' => 'btn btn-sm btn-outline-secondary ms-auto',
+                                'data' => ['external_meet_id' => $externalId],
+                                'confirm' => __('Unlink this meet? Times already imported are kept.'),
+                            ]) ?>
+                        </li>
+                    <?php endforeach; ?>
+                    </ul>
                 <?php endif; ?>
+                <details>
+                    <summary class="small text-muted"><?= $externalIds ? __('Link another ID') : __('Enter the ID by hand') ?></summary>
+                    <?= $this->Form->create(null, ['url' => '/admin/swim/meet-import/link/' . $meet->id, 'class' => 'mt-2']) ?>
+                        <div class="input-group">
+                            <?= $this->Form->text('external_meet_id', [
+                                'class' => 'form-control', 'required' => true,
+                                'placeholder' => __('Meet ID'),
+                                'aria-label' => __('Meet ID on {0}', $label),
+                            ]) ?>
+                            <button class="btn btn-outline-primary" type="submit"><?= __('Link') ?></button>
+                        </div>
+                    <?= $this->Form->end() ?>
+                </details>
             </div>
         </div>
 
@@ -114,7 +119,7 @@ $label = strtoupper((string)($serviceId ?? ''));
     </div>
 
     <div class="col-12 col-lg-7">
-        <?php if ($externalId === null): ?>
+        <?php if (!$externalIds): ?>
             <div class="alert alert-secondary mb-0">
                 <?= __('Link the meet first, then its results can be read.') ?>
             </div>
@@ -130,7 +135,8 @@ $label = strtoupper((string)($serviceId ?? ''));
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Swimmers in the {0} results', $label) ?></span>
                 <span class="badge text-bg-secondary ms-auto">
-                    <?= __('{0} swimmer(s), {1} swim(s)', count($rows), count($results->entries)) ?>
+                    <?= __n('{0} swimmer', '{0} swimmers', count($rows), count($rows)) ?>,
+                    <?= __n('{0} swim', '{0} swims', count($results->entries), count($results->entries)) ?>
                 </span>
             </div>
             <div class="card-body p-0">

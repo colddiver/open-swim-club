@@ -107,7 +107,14 @@ A translated field is `{"key": …}`, plus `"linked": true` when the key belongs
 
 `Widgets::edit` and `Settings::editThemeBlock` are unchanged in what they do, plus **Insert link**
 (`BlockEditor::insertLink()`: a label and an address per language become two owned tokens and a
-finished `<a>`) and, for widgets, a live preview (`BlockEditor::previewHtml()`).
+finished `<a>`) and, for widgets, a live preview (`BlockEditor::previewHtml()`). With a model connected
+for writing they also have **Edit with AI** (`Docs/ai-assistance.md`, section 8), whose new wording
+becomes owned tokens named `<prefix>.a<id>.<n>-<name>`.
+
+What somebody who is not a superuser saves is cleaned first (`CodeEditorTrait`,
+`HtmlSanitizer::cleanCode()`), unless they changed nothing. Wording is dealt with when it is filled in,
+whoever wrote it: `SiteTokens::expand()` cleans it in the text, escapes it in an attribute, and puts
+`#` for an address that is a script.
 
 Saving HTML whose sha1 differs from `generated_hash` sets `builder = null`: the block is now the code
 editor's, marked *Edited as HTML* in the lists. `config` is kept, and the visual editor offers it
@@ -144,7 +151,7 @@ are the `footer` menu's, in the reader's language.
 Menus (`main`, `footer`) are edited in the same editor (`MenusController::view()`), with
 `MenuEditor` reading and writing `cms_menu_items` rows directly — no config, no tokens. A label is
 translated; an address is the `url` column for every language plus a translated `localized_url`
-for a language whose address differs. `MenuTree::items()` falls back to the English label when a
+for a language whose address differs. `MenuTree::items()` falls back to the main language's label when a
 language has none (the EAV strategy does not, with `defaultLocale => ''`).
 
 The first visual save of a footer still written as HTML creates the `footer` menu from the links in

@@ -67,20 +67,13 @@ class AssetsController extends AppController
         $clubAsset = $this->ClubAssets->newEmptyEntity();
         if ($this->request->is('post')) {
             $clubAsset = $this->ClubAssets->patchEntity($clubAsset, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $clubAsset->created_by = $user_id;
-            $clubAsset->modified_by = $user_id;
-            
+
             if ($this->ClubAssets->save($clubAsset)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $users = $this->ClubAssets->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
         
@@ -99,25 +92,18 @@ class AssetsController extends AppController
         $clubAsset = $this->ClubAssets->find('translations')->where(['ClubAssets.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $clubAsset = $this->ClubAssets->patchEntity($clubAsset, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $clubAsset->modified_by = $user_id;
-            
+
             if ($this->ClubAssets->save($clubAsset)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $users = $this->ClubAssets->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
         
         $this->set(compact('clubAsset', 'users'));
-        
-        
+
     }
 
     /**

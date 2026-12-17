@@ -10,7 +10,7 @@ $this->assign('title', __('New Bylaw Document'));
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left"></i> ' . __('Back'),
         '/admin/club/bylaw-docs',
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 

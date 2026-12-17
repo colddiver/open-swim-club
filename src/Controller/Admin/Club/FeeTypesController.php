@@ -51,7 +51,7 @@ class FeeTypesController extends AppController
     {
         $this->request->allowMethod(['post']);
         $data     = $this->request->getData();
-        $redirect = $data['redirect'] ?? ['action' => 'index'];
+        $redirect = $this->_localPath($data['redirect'] ?? null) ?? ['action' => 'index'];
 
         // Build a unique code from the first non-empty translated description.
         $descSeed = '';
@@ -71,9 +71,6 @@ class FeeTypesController extends AppController
             'applies_to'            => in_array($data['applies_to'] ?? '', ['club', 'coach', 'swimmer'], true) ? $data['applies_to'] : 'swimmer',
             'is_governing_body_fee' => true,
         ], ['accessibleFields' => ['*' => true]]);
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
-        $feeType->set('created_by', $userId, ['guard' => false]);
-        $feeType->set('modified_by', $userId, ['guard' => false]);
 
         if ($this->ClubFeeTypes->save($feeType)) {
             $this->Flash->success(__('Fee type added — enter its amount and save.'));
@@ -89,14 +86,11 @@ class FeeTypesController extends AppController
         $feeType = $this->ClubFeeTypes->newEmptyEntity();
         if ($this->request->is('post')) {
             $feeType = $this->ClubFeeTypes->patchEntity($feeType, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $feeType->created_by = $user_id;
-            $feeType->modified_by = $user_id;
             if ($this->ClubFeeTypes->save($feeType)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('feeType'));
     }
@@ -106,13 +100,11 @@ class FeeTypesController extends AppController
         $feeType = $this->ClubFeeTypes->find('translations')->where(['ClubFeeTypes.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $feeType = $this->ClubFeeTypes->patchEntity($feeType, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $feeType->modified_by = $user_id;
             if ($this->ClubFeeTypes->save($feeType)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('feeType'));
     }

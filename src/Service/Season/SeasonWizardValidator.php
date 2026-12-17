@@ -29,6 +29,22 @@ final class SeasonWizardValidator
         if (empty($s1['end_date'])) {
             $errors[] = __('Step 1: end date is required.');
         }
+        if (!empty($s1['start_date']) && !empty($s1['end_date']) && $s1['end_date'] < $s1['start_date']) {
+            $errors[] = __('Step 1: the season must end on or after the day it starts.');
+        }
+        $s3 = $data['step3'] ?? [];
+        $chosen = $s3['regenerate_from_custom'] ?? null;
+        $isFromADay = !empty($s3['regenerate_practices']) && ($s3['regenerate_from'] ?? '') === 'custom';
+        if ($isFromADay && !PracticeSchedule::isDay($chosen)) {
+            $errors[] = __('Step 3: choose the date the schedule applies from.');
+        }
+        foreach ($data['step5']['redefinitions'] ?? [] as $rule) {
+            $isFromADay = !empty($rule['enabled']) && ($rule['from_label'] ?? '') === 'custom';
+            if ($isFromADay && !PracticeSchedule::isDay($rule['from_date_custom'] ?? null)) {
+                $errors[] = __('Step 5: choose the date each redefined event applies from.');
+                break;
+            }
+        }
 
         foreach ($s6['executives'] ?? [] as $i => $exec) {
             if (empty($exec['user_id'])) {

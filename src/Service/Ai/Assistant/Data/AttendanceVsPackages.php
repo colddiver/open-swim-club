@@ -67,9 +67,10 @@ final class AttendanceVsPackages extends DataTool
         $out = ['season' => ['id' => $season->id, 'name' => $season->name], 'swimmers' => 0, 'with_limits' => 0,
             'over_weekly' => 0, 'over_total' => 0];
         $names = ['over_weekly' => [], 'over_total' => []];
+        $attended = SwimmerStats::attendances($season);
         foreach ($memberships as $m) {
             $package = $m->get('season_membership_package');
-            $stats = SwimmerStats::loadPracticeStats((string)$m->get('user_id'), $season, $package);
+            $stats = SwimmerStats::practiceStats($attended[(string)$m->get('user_id')] ?? [], $season, $package);
             $weekly = $package?->get('weekly_practice_limit');
             $total = $package?->get('total_practice_limit');
             $eval = SwimmerStats::evaluatePackageAttendance(

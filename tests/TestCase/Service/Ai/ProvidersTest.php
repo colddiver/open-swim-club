@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Service\Ai;
 
 use Anthropic\Beta\Messages\MessageCreateParams;
+use Anthropic\Core\Exceptions\APIStatusException;
 use App\Service\Ai\AiRequest;
+use App\Service\Ai\AiResponse;
 use App\Service\Ai\Connection;
 use App\Service\Ai\Provider\AnthropicProvider;
 use App\Service\Ai\Provider\OpenAiCompatibleProvider;
@@ -13,6 +15,10 @@ use App\Service\Ai\Task\MeetDocumentExtraction;
 use App\Test\TestCase\AppTestCase;
 use Cake\Http\Client;
 use Cake\Http\Client\Response;
+use GuzzleHttp\Psr7\Response as PsrResponse;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use ReflectionMethod;
 use RuntimeException;
 
@@ -147,6 +153,95 @@ class ProvidersTest extends AppTestCase
             'claude-opus-5-5',
             self::LIMITS,
         );
+    }
+
+    /** The reasoning is tied to the instructions and tools of its day, and an update changes both. */
+    public function testReasoningTheApiNoLongerTakesIsLeftOutAndTheQuestionAskedAgain(): void
+    {
+        $http = $this->api([
+            [400, ['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' =>
+                'messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation.']]],
+            [200, self::ANSWER],
+        ]);
+
+        $response = $this->ask($http, new AiRequest('assistant', 'assistant', 'And then?', messages: self::CONVERSATION));
+
+        $this->assertSame('Ready.', $response->text);
+        $types = fn(int $i): array => array_column($http->sent[$i]['messages'][1]['content'], 'type');
+        $this->assertSame(['thinking', 'tool_use'], $types(0));
+        $this->assertSame(['tool_use'], $types(1));
+    }
+
+    /** The SDK's own retry gave a call that ran out of time all of it again. */
+    public function testABusyServiceIsAskedOnceMoreAndNoMore(): void
+    {
+        $busy = [529, ['type' => 'error', 'error' => ['type' => 'overloaded_error', 'message' => 'Overloaded']]];
+        $request = new AiRequest('t', 'translation', 'x');
+
+        $this->assertSame('Ready.', $this->ask($this->api([$busy, [200, self::ANSWER]]), $request)->text);
+
+        $http = $this->api([$busy, $busy, $busy]);
+        try {
+            $this->ask($http, $request);
+            $this->fail('It never answered.');
+        } catch (APIStatusException) {
+            $this->assertCount(2, $http->sent);
+        }
+    }
+
+    /** An answer with no words was sent back as an empty turn, which both services refuse from then on. */
+    public function testAnEmptyAnswerIsNotSentBack(): void
+    {
+        $turns = [['role' => 'user', 'text' => 'A'], ['role' => 'assistant', 'text' => ''], ['role' => 'user', 'text' => 'B']];
+
+        $this->assertSame(['user'], array_column(AnthropicProvider::conversation($turns), 'role'));
+        $this->assertSame(['user', 'user'], array_column(OpenAiCompatibleProvider::conversation($turns), 'role'));
+    }
+
+    private const ANSWER = [
+        'id' => 'msg_1', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-opus-5-5',
+        'content' => [['type' => 'text', 'text' => 'Ready.']], 'stop_reason' => 'end_turn', 'stop_sequence' => null,
+        'usage' => ['input_tokens' => 10, 'output_tokens' => 2],
+    ];
+
+    private function ask(ClientInterface $http, AiRequest $request): AiResponse
+    {
+        return (new AnthropicProvider($http, 0))->complete(
+            $request,
+            new Connection(1, Connection::ANTHROPIC, null, 'key-of-a-test', null),
+            'claude-opus-5-5',
+            self::LIMITS,
+        );
+    }
+
+    /**
+     * Anthropic's API, answering these in turn.
+     *
+     * @param list<array{int, array<string, mixed>}> $answers
+     */
+    private function api(array $answers): ClientInterface
+    {
+        return new class ($answers) implements ClientInterface {
+            /**
+             * @var list<array<string, mixed>>
+             */
+            public array $sent = [];
+
+            /**
+             * @param list<array{int, array<string, mixed>}> $answers
+             */
+            public function __construct(private array $answers)
+            {
+            }
+
+            public function sendRequest(RequestInterface $request): ResponseInterface
+            {
+                $this->sent[] = json_decode((string)$request->getBody(), true);
+                [$status, $body] = array_shift($this->answers) ?? [500, []];
+
+                return new PsrResponse($status, ['Content-Type' => 'application/json'], (string)json_encode($body));
+            }
+        };
     }
 
     /** A conversation with tools, as the assistant sends it. */

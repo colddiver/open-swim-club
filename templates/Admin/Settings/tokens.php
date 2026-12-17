@@ -1,13 +1,18 @@
 <?php
 /**
  * @var \App\View\AppView $this
+ * @var bool $isSuperuser Set for every page (AppController).
  * @var \App\Model\Entity\CmsToken[] $tokens
  * @var string[] $configuredLocales
  * @var array $mediaItems  All MediaItem entities (for media token picker)
  * @var array<int,int> $usageCounts  [token_id => usage_count]
  * @var array<string, array{label: string, url: array}> $owners  owned tokens' blocks, by owner tag
  */
+
+use App\Service\Cms\Wording;
+
 $locales = $configuredLocales ?? ['en'];
+$wording = new Wording($lang);
 $csrfToken = $this->request->getAttribute('csrfToken');
 
 // Existing media token keys (so we can hide already-tokenised media from the picker)
@@ -179,24 +184,24 @@ $availableMedia = array_filter($mediaItems, fn($m) => !in_array($m->name, $exist
                         <!-- Single URL input (default) -->
                         <div id="url-single-section">
                             <div id="url-external-single" class="mb-2">
-                                <label class="form-label form-label-sm"><?= __('URL') ?></label>
+                                <label class="form-label form-label-sm" for="url-single-input"><?= __('URL') ?></label>
                                 <input type="url" name="_translations[en][value]" id="url-single-input"
                                        class="form-control form-control-sm" placeholder="https://...">
                             </div>
                             <div id="url-internal-single" class="mb-2 d-none">
                                 <div class="row g-2">
                                     <div class="col">
-                                        <label class="form-label form-label-sm"><?= __('Controller') ?></label>
+                                        <label class="form-label form-label-sm" for="url-ctrl"><?= __('Controller') ?></label>
                                         <input type="text" id="url-ctrl" class="form-control form-control-sm url-internal-builder"
                                                placeholder="e.g. Pages" data-field="controller">
                                     </div>
                                     <div class="col">
-                                        <label class="form-label form-label-sm"><?= __('Action') ?></label>
+                                        <label class="form-label form-label-sm" for="url-action"><?= __('Action') ?></label>
                                         <input type="text" id="url-action" class="form-control form-control-sm url-internal-builder"
                                                placeholder="e.g. display" data-field="action">
                                     </div>
                                     <div class="col">
-                                        <label class="form-label form-label-sm"><?= __('ID / Param') ?></label>
+                                        <label class="form-label form-label-sm" for="url-id"><?= __('ID / Param') ?></label>
                                         <input type="text" id="url-id" class="form-control form-control-sm url-internal-builder"
                                                placeholder="e.g. home" data-field="id">
                                     </div>
@@ -364,11 +369,9 @@ $availableMedia = array_filter($mediaItems, fn($m) => !in_array($m->name, $exist
                     </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($tokens as $token):
-                    $allTrans = $token->get('_translations') ?? [];
-                ?>
+                <?php foreach ($tokens as $token): ?>
                     <tr<?= $token->owner !== null ? ' data-owned="1"' : '' ?>>
-                        <?php $val = $allTrans[$lang]->value ?? $allTrans['en']->value ?? ''; ?>
+                        <?php $val = $wording->of($token, 'value'); ?>
                         <td>
                             <code><?= h($token->token_key) ?></code>
                             <?php if ($token->owner !== null): $own = $owners[$token->owner] ?? null; ?>
@@ -413,7 +416,8 @@ $availableMedia = array_filter($mediaItems, fn($m) => !in_array($m->name, $exist
                                aria-label="<?= __('Edit {0}', h($token->token_key)) ?>">
                                 <i class="bi bi-pencil" aria-hidden="true"></i>
                             </a>
-                            <?php if ($uc > 0): ?>
+                            <?php if (!$isSuperuser): ?>
+                            <?php elseif ($uc > 0): ?>
                                 <button type="button" class="btn btn-sm btn-outline-danger" disabled
                                         title="<?= h(__('Token is in use — view usages before deleting')) ?>"
                                         aria-label="<?= __('Delete {0}', h($token->token_key)) ?>">
@@ -423,7 +427,7 @@ $availableMedia = array_filter($mediaItems, fn($m) => !in_array($m->name, $exist
                             <form method="post"
                                   action="<?= $this->Url->build(['action' => 'deleteToken', $token->id]) ?>"
                                   class="d-inline"
-                                  onsubmit="return confirm('<?= h(addslashes(__('Delete token {0}?', $token->token_key))) ?>')">
+                                  onsubmit="return confirm(<?= h(json_encode(__('Delete token {0}?', $token->token_key))) ?>)">
                                 <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                                 <button type="submit" class="btn btn-sm btn-outline-danger"
                                         aria-label="<?= __('Delete {0}', h($token->token_key)) ?>">

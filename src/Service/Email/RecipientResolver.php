@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Service\Email;
 
+use App\Auth\ClubRoles;
+use App\Model\Entity\User;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\Locator\LocatorAwareTrait;
 
@@ -16,9 +18,6 @@ use Cake\ORM\Locator\LocatorAwareTrait;
 class RecipientResolver
 {
     use LocatorAwareTrait;
-
-    private ?int $currentSeasonId = null;
-    private bool $currentSeasonResolved = false;
 
     public function __construct(private string $defaultLocale = 'en')
     {
@@ -38,6 +37,7 @@ class RecipientResolver
                 EmailEventRegistry::ROLE_SUBJECT    => $this->subject($entity, $context),
                 EmailEventRegistry::ROLE_EXECUTIVES => $this->seasonScoped('ClubExecutives', $entity),
                 EmailEventRegistry::ROLE_COACHES    => $this->seasonScoped('ClubCoaches', $entity),
+                EmailEventRegistry::ROLE_SUPERUSERS => $this->superusers(),
                 default                             => [],
             };
             foreach ($found as $r) {
@@ -85,11 +85,12 @@ class RecipientResolver
             return [[
                 'email'  => (string)$s['email'],
                 'name'   => (string)($s['name'] ?? $s['email']),
-                'locale' => (string)($s['locale'] ?? $this->defaultLocale),
+                'locale' => (string)($s['locale'] ?? $this->localeOf((string)$s['email'])),
             ]];
         }
 
-        $userId = $entity->has('user_id') ? $entity->get('user_id') : null;
+        // An account is about itself, and has no such field to ask for.
+        $userId = !$entity instanceof User && $entity->has('user_id') ? $entity->get('user_id') : null;
         if ($userId) {
             return $this->usersById([$userId]);
         }
@@ -109,6 +110,17 @@ class RecipientResolver
         return [];
     }
 
+    /** The language whoever has this address asked for, or the site's. */
+    private function localeOf(string $email): string
+    {
+        $account = $this->fetchTable('Users')->find()
+            ->select(['Users.preferred_language'])
+            ->where(['Users.email' => $email, 'Users.preferred_language IS NOT' => null])
+            ->first();
+
+        return (string)$account?->get('preferred_language') ?: $this->defaultLocale;
+    }
+
     /**
      * Executives/coaches for the entity's season.
      *
@@ -117,12 +129,35 @@ class RecipientResolver
     private function seasonScoped(string $table, EntityInterface $entity): array
     {
         // Group recipients (executives/coaches/…) are ALWAYS pinned to a single
-        // season: the entity's own when it has one, else the current/active
-        // season. We never query across all seasons — that would email every
+        // season: the entity's own when it has one, else the one the role is
+        // held through now (ClubRoles). We never query across all seasons — that would email every
         // season's executives/coaches/swimmers, which must never happen.
-        $seasonId = $entity->has('season_id') ? $entity->get('season_id') : null;
+        // (An account is of no season, and has no such field to ask for.)
+        $seasonId = !$entity instanceof User && $entity->has('season_id') ? $entity->get('season_id') : null;
 
-        return $this->usersForSeason($table, $seasonId ?: $this->currentSeasonId());
+        $found = $this->usersForSeason($table, $seasonId);
+        // A season being set up has no committee yet: the one there is hears about it.
+        if ($seasonId && ($found !== [] || $table !== ClubRoles::EXECUTIVES)) {
+            return $found;
+        }
+
+        return $this->usersForSeason($table, (new ClubRoles())->season($table));
+    }
+
+    /**
+     * Those who run the site, whatever the season.
+     *
+     * @return array<int, array{email:string, name:string, locale:string}>
+     */
+    private function superusers(): array
+    {
+        $ids = $this->fetchTable('Users')->find()
+            ->where(['Users.is_superuser' => true, 'Users.active' => true])
+            ->all()
+            ->extract('id')
+            ->toList();
+
+        return $this->usersById($ids);
     }
 
     /**
@@ -155,44 +190,26 @@ class RecipientResolver
      */
     public function preview(array $roles): array
     {
-        $seasonId = $this->currentSeasonId();
+        $held = new ClubRoles();
+        $fixed = fn(string $table, ?int $season): array => [
+            'contextual' => false,
+            'season_id' => $season,
+            'recipients' => $this->usersForSeason($table, $season),
+        ];
         $out = [];
         foreach ($roles as $role) {
             $out[$role] = match ($role) {
-                EmailEventRegistry::ROLE_EXECUTIVES => [
-                    'contextual' => false, 'season_id' => $seasonId,
-                    'recipients' => $this->usersForSeason('ClubExecutives', $seasonId),
-                ],
-                EmailEventRegistry::ROLE_COACHES => [
-                    'contextual' => false, 'season_id' => $seasonId,
-                    'recipients' => $this->usersForSeason('ClubCoaches', $seasonId),
+                EmailEventRegistry::ROLE_EXECUTIVES =>
+                    $fixed(ClubRoles::EXECUTIVES, $held->season(ClubRoles::EXECUTIVES)),
+                EmailEventRegistry::ROLE_COACHES => $fixed(ClubRoles::COACHES, $held->season(ClubRoles::COACHES)),
+                EmailEventRegistry::ROLE_SUPERUSERS => [
+                    'contextual' => false, 'season_id' => null, 'recipients' => $this->superusers(),
                 ],
                 default => ['contextual' => true, 'season_id' => null, 'recipients' => []],
             };
         }
 
         return $out;
-    }
-
-    /**
-     * The current/active season id: date-based (today within start/end), falling
-     * back to the season currently open for registration. Cached per instance.
-     * Null when neither applies — callers then return NO season-scoped group
-     * recipients (never an all-seasons send).
-     */
-    private function currentSeasonId(): ?int
-    {
-        if ($this->currentSeasonResolved) {
-            return $this->currentSeasonId;
-        }
-        $this->currentSeasonResolved = true;
-
-        $seasons = $this->fetchTable('Seasons');
-        $season  = $seasons->find('currentSeason')->first()
-            ?? $seasons->find('currentRegistrationSeason')->first();
-        $this->currentSeasonId = $season ? (int)$season->id : null;
-
-        return $this->currentSeasonId;
     }
 
     /**

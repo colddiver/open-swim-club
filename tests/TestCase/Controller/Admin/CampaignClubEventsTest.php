@@ -64,6 +64,7 @@ class CampaignClubEventsTest extends AppTestCase
         ]);
         $conn->insert('season_memberships', [
             'id' => '9b961400-0000-4000-8000-000000000101', 'user_id' => self::SWIMMER, 'season_id' => self::SEASON,
+            'is_complete' => 1,
         ]);
         $conn->insert('club_event_types', ['id' => self::TYPE, 'icon' => 'bi-balloon']);
         foreach (

@@ -51,12 +51,16 @@ Affecter un entraîneur entraînement par entraînement sur une saison, c'est ce
 
 ![Le panneau groupé : par jour et heure à gauche, par groupe d'entraînement à droite.](figures/bulk-panel.svg)
 
+Les deux ne regardent que **vers l'avant** : les entraînements d'aujourd'hui et ceux à venir, sans ceux
+qui sont annulés. Un entraîneur affecté à un entraînement passé doit être payé pour celui-ci : ces
+affectations se font donc une à la fois, sur l'entraînement.
+
 **Par jour et heure.** Choisissez un entraîneur et une plage — *mardi 18 h 00*, par exemple — puis
-appuyez sur **Affecter à tous**. Tous les entraînements de la saison ce jour-là et à cette heure de
+appuyez sur **Affecter à tous**. Tous les entraînements à venir ce jour-là et à cette heure de
 début reçoivent l'entraîneur. C'est l'option à utiliser pour un engagement hebdomadaire régulier.
 
 **Par groupe d'entraînement.** Choisissez un entraîneur et un groupe — *Compétitif*, *Apprendre à
-nager* — puis appuyez sur **Affecter à tous**. Tous les entraînements de ce groupe reçoivent
+nager* — puis appuyez sur **Affecter à tous**. Tous les entraînements à venir de ce groupe reçoivent
 l'entraîneur, quel que soit le jour. À utiliser quand un entraîneur suit un groupe plutôt qu'une
 plage horaire.
 

@@ -31,6 +31,16 @@ class ShorthandTotalsTest extends AppTestCase
             'bulleted lines' => ["2x:\n- 100 back\n- 100 breast", 400, 0],
             'a bare time is a send-off' => ['6x100 1:30', 600, 540],
             'send-off for each round of a group' => ['2x(100, 50) @3:00', 300, 360],
+            // A bare number after "@" or "on" is seconds, and what a set is swum at is no distance.
+            'a send-off in seconds' => ['6x50 on 50', 300, 300],
+            'a send-off in seconds, with @' => ["4x50 @ 50\n4x100 @ 75, 8x25 @30", 800, 740],
+            'a pace to hold' => ['10x100 @ 1:40 hold 75', 1000, 1000],
+            'a pace is not the send-off' => ['10x100 hold 1:15 @1:40', 1000, 1000],
+            'a race pace' => ['8x50 @ 200 pace on 1:00', 400, 480],
+            'a heart rate' => ['200 pull HR 150, 100 kick 125 bpm', 300, 0],
+            'an effort' => ["4x100 free @ 75%\n2x50 @ 75-100%", 500, 0],
+            'fifties at race pace' => ['8x50 pace @1:30', 400, 720],
+            'a set on a set' => ['4x50 on 1:00, 100 easy', 300, 240],
             'square brackets' => ['2x[50 fly, 50 free]', 200, 0],
             'a whole session' => ["WU: 400 swim, 4x50 drill @1:00\nMain: 10x100 @1:30 desc 1-5\nCD 200 easy", 1800, 1140],
             // The three boards of December 2026, as the model is asked to write them.
@@ -69,6 +79,7 @@ class ShorthandTotalsTest extends AppTestCase
             'a stray closing bracket' => ['400 free)'],
             'not a length of the pool' => ['10x110'],
             'a range of repetitions' => ["3-4x:\n  4x50 kick\n  100 easy"],
+            'a send-off of 1:30 or of 130 seconds' => ['10x100 @ 130'],
             'a range before a set' => ['3-4 x 100'],
         ];
     }

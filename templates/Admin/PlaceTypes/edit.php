@@ -4,10 +4,10 @@
  * @var \App\Model\Entity\PlaceType $placeType
  * @var array $configuredLocales
  */
-$this->assign('title', __('Edit Place Type') . ': ' . h($placeType->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Place Type'), h($placeType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/places', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/places', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($placeType, ['url' => $this->request->getRequestTarget()]) ?>

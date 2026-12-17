@@ -8,60 +8,12 @@
  * @var \Cake\Collection\CollectionInterface $eventTypes
  * @var array $configuredLocales
  */
+
+use App\Lib\RecurrenceLabel;
+
 $this->assign('title', __('Add Events — {0}', hd($season->name ?? '')));
 
 $locale   = $configuredLocales[0] ?? 'en';
-$dayNames = [
-    1 => __('Monday'),    2 => __('Tuesday'),   3 => __('Wednesday'),
-    4 => __('Thursday'),  5 => __('Friday'),    6 => __('Saturday'),  7 => __('Sunday'),
-];
-
-// Build recurrence label (mirrors step7 logic)
-$buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
-    $mode = $ev['recurrence_mode'] ?? null;
-
-    if ($mode === 'standard') {
-        $freq     = $ev['std_frequency'] ?? 'weekly';
-        $interval = max(1, (int)($ev['std_interval'] ?? 1));
-        $stdDays  = array_map('intval', (array)($ev['std_days'] ?? []));
-        $unitMap  = ['daily' => __('day(s)'), 'weekly' => __('week(s)'), 'monthly' => __('month(s)'), 'yearly' => __('year(s)')];
-        $label    = __('Every {0} {1}', $interval, $unitMap[$freq] ?? $freq);
-        if ($stdDays) {
-            $dayLabels = array_map(fn($d) => $dayNames[$d] ?? $d, $stdDays);
-            $label    .= ' ' . __('on {0}', implode(', ', $dayLabels));
-        }
-        return $label;
-    }
-
-    if ($mode === 'practice') {
-        $offset    = (int)($ev['prac_offset'] ?? 0);
-        $ba        = $ev['prac_before_after'] ?? 'after';
-        $occ       = $ev['prac_occurrence'] ?? 'all';
-        $pracDay   = (int)($ev['prac_day'] ?? 0);
-        $period    = $ev['prac_period'] ?? 'month';
-        $occMap    = ['all' => __('every'), 'first' => __('first'), 'last' => __('last')];
-        $baMap     = ['before' => __('before'), 'after' => __('after')];
-        $periodMap = ['week' => __('week'), 'month' => __('month'), 'year' => __('year')];
-        $dayStr    = $pracDay > 0 ? ($dayNames[$pracDay] ?? '') . ' ' : '';
-        if ($offset === 0) {
-            $label = __('On the {0} {1}practice', $occMap[$occ] ?? $occ, $dayStr);
-        } else {
-            $unit  = $offset === 1 ? __('day') : __('days');
-            $label = __('{0} {1} {2} the {3} {4}practice', $offset, $unit, $baMap[$ba] ?? $ba, $occMap[$occ] ?? $occ, $dayStr);
-        }
-        if ($occ !== 'all') {
-            $label .= ' ' . __('of every {0}', $periodMap[$period] ?? $period);
-        }
-        return $label;
-    }
-
-    $legacyMap = [
-        'after_every_practice'          => __('After every practice'),
-        'after_first_practice_of_month' => __('After first practice of each month'),
-        'after_last_practice_of_month'  => __('After last practice of each month'),
-    ];
-    return $legacyMap[$ev['recurrence_type'] ?? ''] ?? ($ev['recurrence_type'] ?? '—');
-};
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -69,7 +21,7 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
     <?= $this->Html->link(
         '<i class="bi bi-x-lg" aria-hidden="true"></i> ' . __('Cancel'),
         '/admin/season/seasons/view/' . $season->id,
-        ['class' => 'btn btn-outline-secondary', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -130,7 +82,7 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
             <tr>
                 <td><?= h($ev['_translations'][$locale]['name']) ?></td>
                 <td><?= h($ev['start_time'] ?? '') ?> – <?= h($ev['end_time'] ?? '') ?></td>
-                <td><?= h($buildRecurrenceLabel($ev)) ?></td>
+                <td><?= h(RecurrenceLabel::of($ev)) ?></td>
             </tr>
             <?php endforeach; ?>
             </tbody>

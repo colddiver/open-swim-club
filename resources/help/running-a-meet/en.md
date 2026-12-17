@@ -19,6 +19,10 @@ essential during it.
 **Registrations** shows who has entered, what they entered, and whether they have paid. Entries
 arrive from the meet's public page; you can see and correct them here.
 
+An entry that does not follow the registration rules, because it was made before the rule or
+imported, has the rule's name in red under its number of events. Nothing is changed for you: ask the
+swimmer to correct it, or let it stand.
+
 The counters at the top of the meet's page — total registrations, paid, clubs registered, volunteers
 — are the numbers to watch in the last week. A meet with forty entries and eleven volunteers is a
 meet that needs an email sent.
@@ -37,7 +41,7 @@ the way the host does, with its age-group letter when it has one (`1A`, `101U`).
 what the meet actually is, and the last chance to notice that an event has two entrants or sixty.
 
 **Relay management** is where relay teams are built — a team per club and event, with swimmers
-assigned to legs. Relays cannot seed themselves; somebody has to decide who swims.
+assigned to legs. A swimmer needs a confirmed entry in this meet, and can be in a team once. Relays cannot seed themselves; somebody has to decide who swims.
 
 **Heat sheet** turns the entries into heats and lanes. You choose how to seed:
 
@@ -48,17 +52,30 @@ You also set the break between heats and between events, and what to assume for 
 recorded time. Generate it, check it, and save — the saved sheet is what the meet runs from, and
 there is a PDF for the deck and a timer sheet for the officials.
 
+Only confirmed entries get a lane: somebody who started registering and has not paid is not on the
+sheet. A swimmer or a relay team with no recorded time counts as the slowest, and swims in the first
+heats. Ages are by the meet's own age rule, here and everywhere else in the meet.
+
 Heat sheets are for pool meets. An open-water meet has no heats to make.
 
 ## On the day
 
 Everything is printed, so this is the quiet screen. What matters is that the saved heat sheet is the
-current one — regenerate it if entries changed after you last saved.
+current one. When an entry or a relay team has changed since, the page says so: generate it again.
 
 ## Afterwards
 
 **Times** is where results are entered, session by session. Saved times become the swimmers' own
 records: personal bests, and club records where they qualify.
+
+Type what each watch read and the official time works itself out. **Save Times** saves what you
+changed in every lane of the session, so save as often as you like. Saved times are there when you
+come back to the page; to correct one, type the new time, or a code such as DQ, and save again. A
+row that could not be saved turns red.
+
+A relay has one time, the team's, and it counts as nobody's personal best. Change the team under
+**Relays** afterwards and its time follows the swimmers now in it. A team with a time cannot be
+deleted.
 
 **Finances** is the meet's own books — what it cost and what it took in — and it rolls up into
 whichever season the meet's start date falls inside. There is a lock here for when the books are
@@ -74,5 +91,9 @@ came from the host's events file in age groups can be locked the same way before
 That is deliberate: an entry points at an event in a session, and deleting the session would leave
 it pointing at nothing. If a meet really must be rebuilt, cancel the entries first and tell the
 swimmers.
+
+Before anyone enters, saving the wizard keeps the volunteers who signed up for each session. A session
+you take out that still has volunteers or relay teams is not removed, and the wizard says so: move or
+remove them first.
 
 See also *Setting up a meet* and *The building blocks of a meet*.

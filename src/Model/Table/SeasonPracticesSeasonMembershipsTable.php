@@ -18,6 +18,8 @@ use Cake\Validation\Validator;
  */
 class SeasonPracticesSeasonMembershipsTable extends Table
 {
+    use OnceOnlyTrait;
+
     /**
      * Initialize method
      *
@@ -88,5 +90,10 @@ class SeasonPracticesSeasonMembershipsTable extends Table
         $rules->add($rules->existsIn('season_membership_id', 'SeasonMemberships'), ['errorField' => 'season_membership_id']);
 
         return $rules;
+    }
+
+    protected function onceOnlyField(string $message): string
+    {
+        return 'season_membership_id';
     }
 }

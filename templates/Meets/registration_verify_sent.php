@@ -1,9 +1,11 @@
 <?php
 /**
- * Shown after the verification email is sent to a new swimmer.
+ * Shown after somebody asks for a sign-in link to register for a meet or volunteer at it. The same for
+ * everybody: it must not tell whether the address has an account.
  *
  * @var \App\View\AppView $this
  * @var string $email
+ * @var string $signInUrl
  */
 
 $this->assign('title', __('Check Your Email'));
@@ -25,6 +27,9 @@ $this->assign('title', __('Check Your Email'));
             <hr>
             <p class="text-muted small mb-0">
                 <?= __("Didn't receive the email? Check your spam folder, then go back and try again.") ?>
+            </p>
+            <p class="small mt-2 mb-0">
+                <a href="<?= h($signInUrl) ?>"><?= __('Have an account? Sign in with your password instead.') ?></a>
             </p>
         </div>
     </div>

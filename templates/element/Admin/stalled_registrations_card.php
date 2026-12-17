@@ -18,11 +18,14 @@
  * @var list<\App\Model\Entity\User> $stalled Those who stopped, longest-stalled first.
  * @var bool $stalledOverflow Whether more are stalled than are shown.
  */
+
+use App\Lib\LocalDate;
+
 $stalled = $stalled ?? [];
 $stalledOverflow = $stalledOverflow ?? false;
 // Delete is a superuser's (config/permissions.php); the button goes to the screen that says what
 // deleting this account costs, so nobody else is offered a door that would refuse them.
-$canDelete = (bool)$this->request->getAttribute('identity')?->get('is_superuser');
+$canDelete = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity'));
 ?>
 <?php if ($stalled): ?>
 <div class="card mb-4 border-warning">
@@ -82,11 +85,11 @@ $canDelete = (bool)$this->request->getAttribute('identity')?->get('is_superuser'
                             <span class="d-block small text-muted"><?= h($member->email) ?></span>
                         </td>
                         <td class="small text-muted">
-                            <?= h($member->created?->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
+                            <?= h(LocalDate::day($member->created)) ?>
                         </td>
                         <td class="small text-muted">
                             <?php if ($nudgedAt !== null): ?>
-                                <?= h((new \Cake\I18n\DateTime($nudgedAt))->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
+                                <?= h(LocalDate::day((new \Cake\I18n\DateTime($nudgedAt)))) ?>
                             <?php else: ?>
                                 <span class="text-muted">—</span>
                             <?php endif; ?>

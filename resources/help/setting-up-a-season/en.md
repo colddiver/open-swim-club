@@ -78,7 +78,9 @@ calendar rule ("every second Tuesday"); practice-based recurrence anchors an eve
 schedule, so it moves when practices move.
 
 **6. Club Executives & Coaches.** *Optional.* This season's board and coaching staff. Giving a coach
-a package here creates their swimmer membership at the same time.
+a package here creates their swimmer membership at the same time. When you edit a season, each coach
+shows the package they have. Choosing *None* removes the membership, or cancels it if the coach has
+attendance or payments on it; nothing is refunded, so do that from the membership.
 
 **7. Store Products.** *Optional.* What to offer during registration — in-stock items for immediate
 purchase, or a group order with a deadline. The store can do this any time afterwards.
@@ -150,9 +152,26 @@ The same wizard reopens as **Edit Season** from the season's page, and it behave
 one difference: changing the practice schedule or the recurring events asks you to confirm before it
 regenerates them.
 
-Regeneration preserves what members have already done. It does not delete and rebuild — attendance,
-coach assignments and registrations survive it. Even so, a change to step 3 in February is a change
+Regeneration keeps every practice that is cancelled, that you moved to another day, time or place, or
+that has attendance, guests, coaches, a workout, recorded times or photos. A practice you moved takes
+the place of the usual one, which is not made again beside it. If you give that slot itself another
+time or place in step 3, the new one is made as well: check those days afterwards. The other upcoming
+practices are deleted and made again from step 3. Registrations are not touched. Even so, a change to step 3 in February is a change
 to a calendar people are already using, so make it deliberately.
+
+Lanes and swimmers per lane are different: change them in step 3 and the slot's practices from today
+on take the new value, without regenerating. Past practices keep theirs, and so does a single practice
+with lanes of its own, unless you change that same setting for its slot.
+
+**Two people at once.** If somebody changes the season while your wizard is open, it says so and will
+not save over their work: press **Open it again** to see the season as it is now. What you had typed is
+lost. Everything is saved together or not at all, and what is refused takes you back to its step.
+
+**Adding a few practices.** *Add Practices*, on the season's page, puts in practices from today on,
+without touching the others. One the season already has at the same time and place is not added twice.
+
+**Deleting a season** is only possible while it is a set-up and nothing more. Once it has memberships,
+orders, sign-ups or entries in its accounts, the site refuses and says what it holds.
 
 ## Then what
 

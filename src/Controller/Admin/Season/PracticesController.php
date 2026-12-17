@@ -59,7 +59,8 @@ class PracticesController extends AppController
         if ($dow !== null && $dow !== '') {
             // ISO N (1=Mon … 7=Sun) → MySQL DAYOFWEEK (1=Sun … 7=Sat)
             $mysqlDow = ((int)$dow % 7) + 1;
-            $query->where(fn($exp, $q) => $exp->eq($q->expr('DAYOFWEEK(SeasonPractices.date)'), $mysqlDow));
+            $query->where(fn($exp, $q) => $exp
+                ->eq($q->func()->dayOfWeek('SeasonPractices.date'), $mysqlDow, 'integer'));
         }
         if ($timeFrom) {
             $query->where(['SeasonPractices.start_time >=' => $timeFrom]);
@@ -148,8 +149,6 @@ class PracticesController extends AppController
             if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
                 $user_id = $this->request->getAttribute('identity')?->id ?? 0;
             }
-            $practice->created_by = $user_id;
-            $practice->modified_by = $user_id;
 
             if ($this->SeasonPractices->save($practice)) {
                 if ($fromEmail !== null) {
@@ -172,48 +171,9 @@ class PracticesController extends AppController
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
-        // Seasons ordered most-recent first (matches the index dropdown).
-        $seasons = $this->SeasonPractices->Seasons->find('translations')
-            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'])
-            ->all()->combine('id', fn($s) => $s->name)->toArray();
-        $places  = $this->SeasonPractices->Places->find('translations')->find('list', keyField: 'id', valueField: 'name')->toArray();
-        $placesWithLanes = $this->SeasonPractices->Places->unhydratedFind()->select(['id', 'lanes'])->all();
-        $coaches     = $this->SeasonPractices->ClubCoaches->find('list', limit: 200);
-        $memberships = $this->SeasonPractices->SeasonMemberships->find('list', limit: 200);
-        $practiceGroups = $this->SeasonPractices->ClubPracticeGroups->find('translations')
-            ->all()->combine('id', fn($g) => $g->name)->toArray();
-
-        // Workout picker: type-filter list + rich rows (id, type, distance, description).
-        $workoutTypes = $this->SeasonPractices->ClubWorkouts->ClubWorkoutTypes->find('translations')
-            ->orderBy(['ClubWorkoutTypes.id' => 'ASC'])
-            ->all()->combine('id', fn($t) => $t->name)->toArray();
-        $workoutRows = $this->SeasonPractices->ClubWorkouts->find('translations')
-            ->contain(['ClubWorkoutTypes' => fn($q) => $q->find('translations')])
-            ->orderBy(['ClubWorkouts.club_workout_type_id' => 'ASC', 'ClubWorkouts.distance' => 'ASC'])
-            ->all()
-            ->map(fn($w) => [
-                'id'          => (int)$w->id,
-                'type_id'     => (int)$w->club_workout_type_id,
-                'type'        => (string)($w->club_workout_type->name ?? ''),
-                'distance'    => (int)$w->distance,
-                // Plain-text snippet for the list/label; the full HTML renders in the preview pane.
-                'description' => trim(preg_replace('/\s+/', ' ',
-                    strip_tags(html_entity_decode((string)($w->description ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')))),
-            ])->toList();
-
-        $this->set(compact(
-            'practice',
-            'seasons',
-            'places',
-            'placesWithLanes',
-            'workoutTypes',
-            'workoutRows',
-            'coaches',
-            'memberships',
-            'practiceGroups',
-        ));
+        $this->set(compact('practice') + $this->formLists());
     }
 
     /**
@@ -225,57 +185,23 @@ class PracticesController extends AppController
      */
     public function edit($id = null)
     {
-        $practice = $this->SeasonPractices->get($id, contain: ['ClubCoaches', 'SeasonMemberships']);
+        $practice = $this->SeasonPractices->get($id, contain: ['ClubPracticeGroups']);
         if ($this->request->is(['patch', 'post', 'put'])) {
             $practice = $this->SeasonPractices->patchEntity($practice, $this->request->getData());
 
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $practice->modified_by = $user_id;
-
             if ($this->SeasonPractices->save($practice)) {
                 if ($practice->is_cancelled) {
-                    $this->fetchTable('ClubCoachesSeasonPractices')->deleteAll(
-                        ['ClubCoachesSeasonPractices.season_practice_id' => $practice->id]
-                    );
+                    $coaching = $this->fetchTable('ClubCoachesSeasonPractices');
+                    $coaches = $coaching->find()->where(['season_practice_id' => $practice->id])->all();
+                    $coaching->deleteManyOrFail($coaches);
                 }
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
-        // Seasons ordered most-recent first (matches the index dropdown).
-        $seasons = $this->SeasonPractices->Seasons->find('translations')
-            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'])
-            ->all()->combine('id', fn($s) => $s->name)->toArray();
-        $places  = $this->SeasonPractices->Places->find('translations')->find('list', keyField: 'id', valueField: 'name')->toArray();
-        $placesWithLanes = $this->SeasonPractices->Places->unhydratedFind()->select(['id', 'lanes'])->all();
-        $coaches     = $this->SeasonPractices->ClubCoaches->find('list', limit: 200);
-        $memberships = $this->SeasonPractices->SeasonMemberships->find('list', limit: 200);
-
-        // Workout picker: type-filter list + rich rows (id, type, distance, description).
-        $workoutTypes = $this->SeasonPractices->ClubWorkouts->ClubWorkoutTypes->find('translations')
-            ->orderBy(['ClubWorkoutTypes.id' => 'ASC'])
-            ->all()->combine('id', fn($t) => $t->name)->toArray();
-        $workoutRows = $this->SeasonPractices->ClubWorkouts->find('translations')
-            ->contain(['ClubWorkoutTypes' => fn($q) => $q->find('translations')])
-            ->orderBy(['ClubWorkouts.club_workout_type_id' => 'ASC', 'ClubWorkouts.distance' => 'ASC'])
-            ->all()
-            ->map(fn($w) => [
-                'id'          => (int)$w->id,
-                'type_id'     => (int)$w->club_workout_type_id,
-                'type'        => (string)($w->club_workout_type->name ?? ''),
-                'distance'    => (int)$w->distance,
-                // Plain-text snippet for the list/label; the full HTML renders in the preview pane.
-                'description' => trim(preg_replace('/\s+/', ' ',
-                    strip_tags(html_entity_decode((string)($w->description ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')))),
-            ])->toList();
-
-        $this->set(compact('practice', 'seasons', 'places', 'placesWithLanes', 'workoutTypes', 'workoutRows', 'coaches', 'memberships'));
-
+        $this->set(compact('practice') + $this->formLists());
     }
 
     /**
@@ -350,5 +276,45 @@ class PracticesController extends AppController
         return null;
     }
 
+    /**
+     * What the fields of a practice choose from.
+     *
+     * @return array<string, mixed>
+     */
+    private function formLists(): array
+    {
+        // Seasons ordered most-recent first (matches the index dropdown).
+        $seasons = $this->SeasonPractices->Seasons->find('translations')
+            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'])
+            ->all()->combine('id', fn($s) => $s->name)->toArray();
+        $places = $this->SeasonPractices->Places->find('translations')
+            ->find('list', keyField: 'id', valueField: 'name')
+            ->toArray();
+        $placesWithLanes = $this->SeasonPractices->Places->unhydratedFind()->select(['id', 'lanes'])->all();
+        $practiceGroups = $this->SeasonPractices->ClubPracticeGroups->find('translations')
+            ->all()->combine('id', fn($g) => $g->name)->toArray();
 
+        // Workout picker: type-filter list + rich rows (id, type, distance, description).
+        $workoutTypes = $this->SeasonPractices->ClubWorkouts->ClubWorkoutTypes->find('translations')
+            ->orderBy(['ClubWorkoutTypes.id' => 'ASC'])
+            ->all()->combine('id', fn($t) => $t->name)->toArray();
+        $workoutRows = $this->SeasonPractices->ClubWorkouts->find('translations')
+            ->contain(['ClubWorkoutTypes' => fn($q) => $q->find('translations')])
+            ->orderBy(['ClubWorkouts.club_workout_type_id' => 'ASC', 'ClubWorkouts.distance' => 'ASC'])
+            ->all()
+            ->map(fn($w) => [
+                'id'          => (int)$w->id,
+                'type_id'     => (int)$w->club_workout_type_id,
+                'type'        => (string)($w->club_workout_type->name ?? ''),
+                'distance'    => (int)$w->distance,
+                // Plain-text snippet for the list/label; the full HTML renders in the preview pane.
+                'description' => trim((string)preg_replace(
+                    '/\s+/',
+                    ' ',
+                    strip_tags(html_entity_decode((string)$w->description, ENT_QUOTES | ENT_HTML5, 'UTF-8')),
+                )),
+            ])->toList();
+
+        return compact('seasons', 'places', 'placesWithLanes', 'workoutTypes', 'workoutRows', 'practiceGroups');
+    }
 }

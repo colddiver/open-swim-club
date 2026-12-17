@@ -3,11 +3,21 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Payment $payment
  */
-$this->assign('title', __('Staff Payout') . ': ' . h($payment->user->full_name ?? ''));
+
+use App\Lib\LocalDate;
+
+$this->assign('title', __('{0}: {1}', __('Staff Payout'), h($payment->user->full_name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/staff-payouts', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/staff-payouts', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
+<?php if ($payment->status === 'pending'): ?>
+<div class="alert alert-warning">
+    <p><?= __('The payment provider did not answer, so it is not known whether this money was sent. Its practices count as paid until it is.') ?></p>
+    <p><?= __('Finishing it asks the provider again. If the money went, that is recorded. If it did not, it is sent now. It cannot be sent twice.') ?></p>
+    <?= $this->Form->postLink(__('Finish this payment'), '/admin/payment/staff-payouts/finish/' . $payment->id, ['class' => 'btn btn-warning']) ?>
+</div>
+<?php endif; ?>
 <div class="row g-3">
     <div class="col-md-5">
         <div class="card">
@@ -24,7 +34,7 @@ $this->assign('title', __('Staff Payout') . ': ' . h($payment->user->full_name ?
                     <dd class="col-sm-7">$<?= number_format((float)$payment->amount, 2) ?></dd>
 
                     <dt class="col-sm-5"><?= __('Status') ?></dt>
-                    <dd class="col-sm-7"><span class="badge bg-success"><?= h($payment->status) ?></span></dd>
+                    <dd class="col-sm-7"><span class="badge <?= $payment->status === 'pending' ? 'text-bg-warning' : 'text-bg-success' ?>"><?= h($payment->status) ?></span></dd>
 
                     <dt class="col-sm-5"><?= __('Transfer ID') ?></dt>
                     <dd class="col-sm-7"><code><?= h($payment->provider_transfer_id ?? $payment->provider_transaction_id) ?></code></dd>
@@ -33,7 +43,7 @@ $this->assign('title', __('Staff Payout') . ': ' . h($payment->user->full_name ?
                     <dd class="col-sm-7"><code><?= h($payment->provider_payout_account_id) ?></code></dd>
 
                     <dt class="col-sm-5"><?= __('Date') ?></dt>
-                    <dd class="col-sm-7"><?= $payment->created?->format('Y-m-d H:i') ?></dd>
+                    <dd class="col-sm-7"><?= LocalDate::moment($payment->created) ?></dd>
 
                     <?php if ($payment->notes): ?>
                     <dt class="col-sm-5"><?= __('Notes') ?></dt>

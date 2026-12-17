@@ -28,7 +28,7 @@ $rows = $capped ? array_slice($meets, 0, $limit) : $meets;
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Back to meets'),
         ['action' => 'index'],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false],
     ) ?>
 </div>
 
@@ -48,9 +48,14 @@ $rows = $capped ? array_slice($meets, 0, $limit) : $meets;
 <form method="get" class="card mb-3">
     <div class="card-body d-flex flex-wrap gap-2 align-items-end">
         <div class="flex-grow-1" style="min-width:16rem;">
-            <label class="form-label" for="meet-search"><?= __('Find meets whose name contains') ?></label>
-            <input type="text" class="form-control" id="meet-search" name="q" value="<?= h($search) ?>"
-                   placeholder="<?= h(__('for example: Invitational')) ?>" autocomplete="off">
+            <?= $this->Form->control('q', [
+                'type' => 'text',
+                'label' => __('Find meets whose name contains'),
+                'value' => $search,
+                'id' => 'meet-search',
+                'placeholder' => __('for example: Invitational'),
+                'autocomplete' => 'off',
+            ]) ?>
         </div>
         <div>
             <label class="form-label" for="meet-scope"><?= __('Show') ?></label>
@@ -134,7 +139,7 @@ $rows = $capped ? array_slice($meets, 0, $limit) : $meets;
                     </td>
                     <td class="text-muted small">
                         <?= $meet->start_datetime
-                            ? h($meet->start_datetime->i18nFormat(\IntlDateFormatter::MEDIUM))
+                            ? h($meet->start_datetime->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE]))
                             : '—' ?>
                     </td>
                     <td class="small">

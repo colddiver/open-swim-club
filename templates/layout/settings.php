@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= h($lang ?? 'en') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <?php // Ahead of every other script. See templates/element/feedback_recorder.php. ?>
     <?= $this->element('feedback_recorder') ?>
-    <title><?= $title ?? $this->fetch('title') ?> | <?= __('Site Administration') ?></title>
+    <title><?= hd($title ?? $this->fetch('title')) ?> | <?= __('Site Administration') ?></title>
 
     <!-- AdminLTE CSS -->
     <link rel="stylesheet" href="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/css/adminlte.min.css') ?>">
     <!-- Bootstrap Icons (AdminLTE 4 dependency) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
     <?= $this->element('favicon') ?>
 
     <?= $this->fetch('css') ?>
@@ -19,12 +19,12 @@
     <link rel="stylesheet" href="<?= $this->Url->build('/pickr/pickr.nano.min.css') ?>">
 
     <!-- Bootstrap + AdminLTE JS loaded in <head> so they run before Monaco's AMD loader -->
-    <script src="<?= $this->Url->build('/js/bootstrap.bundle.min.js') ?>"></script>
+    <?= $this->Html->script('bootstrap.bundle.min') ?>
     <script src="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/js/adminlte.min.js') ?>"></script>
     <script src="<?= $this->Url->build('/pickr/pickr.min.js') ?>"></script>
     <?php // escHtml(), shared: see webroot/js/osc-html.js for why it is here and not in each page. ?>
-    <script src="<?= $this->Url->build('/js/osc-html.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-html.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-html.js') : 0 ?>"></script>
-    <script src="<?= $this->Url->build('/js/osc-busy.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-busy.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-busy.js') : '' ?>"></script>
+    <?= $this->Html->script('osc-html') ?>
+    <?= $this->Html->script('osc-busy') ?>
 </head>
 <?php
 $roleOverride = $this->request->getSession()->read(\App\Middleware\RoleImpersonationMiddleware::SESSION_KEY);
@@ -556,7 +556,7 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
     <main class="app-main" role="main">
         <div class="app-content-header">
             <div class="container-fluid">
-                <h1 class="mb-2"><?= $title ?? $this->fetch('title') ?></h1>
+                <h1 class="mb-2"><?= hd($title ?? $this->fetch('title')) ?></h1>
             </div>
         </div>
         <div class="app-content">
@@ -582,7 +582,7 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
 
 </div>
 
-<script src="<?= $this->Url->build('/js/osc-pickers.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-pickers.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-pickers.js') : 0 ?>"></script>
+<?= $this->element('pickers') ?>
 <?= $this->element('session_timeout_script') ?>
 <?= $this->element('ai_assistant/panel') ?>
 <?= $this->fetch('script') ?>

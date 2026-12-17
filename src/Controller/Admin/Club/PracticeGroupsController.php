@@ -47,15 +47,13 @@ class PracticeGroupsController extends AppController
         $practiceGroup = $this->ClubPracticeGroups->newEmptyEntity();
         if ($this->request->is('post')) {
             $practiceGroup = $this->ClubPracticeGroups->patchEntity($practiceGroup, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $practiceGroup->created_by = $user_id;
-            $practiceGroup->modified_by = $user_id;
             if ($this->ClubPracticeGroups->save($practiceGroup)) {
                 $this->Flash->success(__('Practice group added.'));
-                $redirectTo = $this->request->getData('redirect_to');
-                return $this->redirect($redirectTo ?: ['action' => 'index']);
+                $redirectTo = $this->_localPath($this->request->getData('redirect_to'));
+
+                return $this->redirect($redirectTo ?? ['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('practiceGroup'));
     }
@@ -65,13 +63,11 @@ class PracticeGroupsController extends AppController
         $practiceGroup = $this->ClubPracticeGroups->find('translations')->where(['ClubPracticeGroups.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $practiceGroup = $this->ClubPracticeGroups->patchEntity($practiceGroup, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $practiceGroup->modified_by = $user_id;
             if ($this->ClubPracticeGroups->save($practiceGroup)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('practiceGroup'));
     }

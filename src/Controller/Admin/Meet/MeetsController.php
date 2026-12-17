@@ -3,15 +3,19 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Meet;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
+use App\Lib\ClockTime;
 use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
 use App\Model\Table\MeetFilesTable;
 use App\Model\Table\MeetsTable;
+use App\Model\Table\SwimAgeGroupsTable;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiUnavailableException;
 use App\Service\Ai\Task\MeetDocumentExtraction;
 use App\Service\Cms\VisualBlocks;
+use App\Service\Email\StoreNotices;
 use App\Service\GoverningBodyName;
 use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryPayments;
@@ -24,16 +28,24 @@ use App\Service\MeetEntries\MeetMatches;
 use App\Service\MeetEntries\MeetPackage;
 use App\Service\MeetEntries\PendingEventsFiles;
 use App\Service\MeetFinanceService;
+use App\Service\MeetRuleEngineService;
+use App\Service\MeetWizardLoader;
+use App\Service\MeetWizardRefused;
+use App\Service\MeetWizardSaver;
 use App\Service\RequestThrottle;
+use App\Service\StoreStockService;
+use App\Service\Swim\HeatSheetBuilder;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
+use Cake\I18n\DateTime;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\ORM\Query\SelectQuery;
-use DateTimeImmutable;
+use IntlDateFormatter;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
+use Throwable;
 
 /**
  * Meets Controller
@@ -279,16 +291,20 @@ class MeetsController extends AppController
                 'club_code'        => 'SwimTimeEntries.club_code',
                 'is_personal_best' => 'SwimTimeEntries.is_personal_best',
                 'sub_event_name'   => 'SwimTimeEntries.sub_event_name',
+                'entry_id'         => 'SwimTimeEntries.id',
+                'is_relay'         => 'SwimEventDefinitions.is_relay',
+                'team_name'        => 'MeetRelayTeams.team_name',
                 'user_id'          => 'Users.id',
                 'first_name'       => 'Users.first_name',
                 'last_name'        => 'Users.last_name',
             ])
             ->innerJoinWith('SwimTimeEntrySwimmers.Users')
             ->innerJoinWith('SwimEvents.SwimEventDefinitions')
+            ->leftJoinWith('MeetRelayTeams')
             ->where(['SwimTimeEntries.meet_id' => $meetId, 'SwimTimeEntries.is_valid' => true])
             ->orderBy($entries->wholeMetres($query))
             ->orderBy($entries->strokeOrder($query, $codes))
-            ->orderBy(['SwimTimeEntries.time' => 'ASC'])
+            ->orderBy(['SwimTimeEntries.time' => 'ASC', 'SwimTimeEntrySwimmers.id' => 'ASC'])
             ->all()
             ->toList();
 
@@ -305,20 +321,35 @@ class MeetsController extends AppController
         $swimmers       = [];
         foreach ($rows as $r) {
             $r['stroke_code'] = $codes[(int)$r['stroke_id']] ?? '';
-            $key = ((int)$r['distance']) . '|' . $r['stroke_code'] . '|' . ($r['sub_event_name'] ?? '');
+            // A relay's distance is the team's: without its own key a 4 × 50 would be among the 200s.
+            $key = ((int)$r['distance']) . '|' . $r['stroke_code'] . '|' . ($r['sub_event_name'] ?? '')
+                . ($r['is_relay'] ? '|relay' : '');
             if (!isset($resultsByEvent[$key])) {
                 $resultsByEvent[$key] = [
                     'distance' => (int)$r['distance'],
                     'stroke'   => $strokeLabels[$r['stroke_code']] ?? $r['stroke_code'],
                     'sub_name' => $r['sub_event_name'] ?: null,
+                    'is_relay' => (bool)$r['is_relay'],
                     'entries'  => [],
                 ];
             }
-            $resultsByEvent[$key]['entries'][] = $r + [
+            $name = trim($r['first_name'] . ' ' . $r['last_name']);
+            $swimmers[$r['user_id']] = $name;
+            // A swim has one line, whoever swam it: a relay has a row for each of its members here.
+            $line = (int)$r['entry_id'];
+            if (isset($resultsByEvent[$key]['entries'][$line])) {
+                $resultsByEvent[$key]['entries'][$line]['swimmers'][$r['user_id']] = $name;
+                continue;
+            }
+            $resultsByEvent[$key]['entries'][$line] = $r + [
+                'swimmers' => [$r['user_id'] => $name],
                 'is_own_club' => $this->fetchTable('SwimServiceClubs')
                     ->isOwnClubCode($r['club_code'], null, $ownCodes),
             ];
-            $swimmers[$r['user_id']] = trim($r['first_name'] . ' ' . $r['last_name']);
+        }
+
+        foreach ($resultsByEvent as $key => $event) {
+            $resultsByEvent[$key]['entries'] = array_values($event['entries']);
         }
 
         return [
@@ -357,7 +388,7 @@ class MeetsController extends AppController
 
                 return $this->redirect(['action' => 'view', $meet->get('id')]);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->setRecordOptions();
         $this->set(compact('meet'));
@@ -385,7 +416,7 @@ class MeetsController extends AppController
 
                 return $this->redirect(['action' => 'view', $meet->get('id')]);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->setRecordOptions();
         $this->set(compact('meet'));
@@ -585,6 +616,7 @@ class MeetsController extends AppController
                 'SwimEventDefinitions' => [
                     'SwimStrokes'    => fn($q) => $q->find('translations'),
                     'SwimEventTypes' => fn($q) => $q->find('translations'),
+                    'SwimRelaySizes',
                 ],
                 'SwimGenders' => fn($q) => $q->find('translations'),
             ])
@@ -652,20 +684,28 @@ class MeetsController extends AppController
         $strokeId    = (int)$this->request->getData('stroke_id');
         $distance    = (float)$this->request->getData('distance');
         $isRelay     = !empty($this->request->getData('is_relay'));
-        $relaySizeId = (int)($this->request->getData('relay_size_id') ?: 1);
+        $relaySizeId = $isRelay ? (int)$this->request->getData('relay_size_id') : null;
         $genderIds   = array_filter(array_map('intval', (array)$this->request->getData('gender_ids')));
-        $eventTypeId = (int)($this->request->getData('event_type_id') ?: 1); // 1=Pool, 2=OW
+        $eventTypeId = (int)$this->request->getData('event_type_id'); // 1=Pool, 2=OW
 
-        // Custom distance fields (OW only): original value + unit, converted metres already in $distance
-        $rawOriginal       = $this->request->getData('custom_distance_original');
-        $customDistOrig    = ($rawOriginal !== null && $rawOriginal !== '') ? (float)$rawOriginal : null;
-        $customDistUnit    = $this->request->getData('custom_distance_unit') ?: null;
-        $isCustomDist      = ($customDistOrig !== null && $customDistUnit !== null);
+        // The distance as it was typed (open water only); $distance is it in metres.
+        $unit   = (string)$this->request->getData('custom_distance_unit');
+        $typed  = (float)$this->request->getData('custom_distance_original');
+        $custom = $typed > 0 && $unit !== '' ? [
+            'custom_distance_original' => $typed,
+            'custom_distance_unit' => $unit,
+            'custom_distance_in_metres' => $distance,
+        ] : [];
 
-        if (!$strokeId || !$distance || empty($genderIds)) {
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing required fields']));
+        $refuse = fn(string $why): Response => $this->_json(['error' => $why]);
+        $size = $isRelay
+            ? $this->fetchTable('SwimRelaySizes')->find()->where(['SwimRelaySizes.id' => $relaySizeId])->first()
+            : null;
+        if (!$strokeId || !$distance || empty($genderIds) || !$eventTypeId) {
+            return $refuse(__('Choose a stroke, a distance and at least one gender.'));
+        }
+        if ($isRelay && $size === null) {
+            return $refuse(__('Choose how many swim in the relay.'));
         }
 
         $defsTable    = $this->fetchTable('SwimEventDefinitions');
@@ -673,27 +713,29 @@ class MeetsController extends AppController
         $strokesTable = $this->fetchTable('SwimStrokes');
         $gendersTable = $this->fetchTable('SwimGenders');
 
-        // Find or create definition
+        // Find or create definition. The catalogue holds one relay for a stroke and distance, whose size
+        // is the one it was made with (four when it does not say): another size is not that event.
         $defWhere = [
             'swim_event_type_id' => $eventTypeId,
             'swim_stroke_id'     => $strokeId,
             'distance'           => $distance,
             'is_relay'           => (int)$isRelay,
         ];
-        $def = $defsTable->find()->where($defWhere)->first();
+        $def = $defsTable->find()->contain(['SwimRelaySizes'])->where($defWhere)->first();
+        $swimmers = (int)($def?->get('swim_relay_size')?->get('team_size') ?? 4);
+        if ($def && $size !== null && $swimmers !== (int)$size->get('team_size')) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $why = __('This site already has a relay over that distance and stroke, for {0} swimmers, and can hold only one.', $swimmers);
+
+            return $refuse($why);
+        }
         if (!$def) {
-            $defData = $defWhere;
-            if ($isRelay) {
-                $defData['swim_relay_size_id'] = $relaySizeId;
-            }
-            if ($isCustomDist) {
-                $defData['is_custom_distance'] = true;
-            }
-            $def = $defsTable->newEntity($defData);
+            $def = $defsTable->newEntity($defWhere + [
+                'is_custom_distance' => $custom !== [],
+                'swim_relay_size_id' => $relaySizeId,
+            ]);
             if (!$defsTable->save($def)) {
-                return $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode(['error' => 'Could not save event definition']));
+                return $refuse(__('The event could not be saved.'));
             }
         }
 
@@ -703,37 +745,33 @@ class MeetsController extends AppController
 
         $result = [];
         foreach ($genderIds as $genderId) {
+            /** @var \App\Model\Entity\SwimEvent|null $event */
             $event = $eventsTable->find()
                 ->where(['swim_event_definition_id' => $def->id, 'swim_gender_id' => $genderId])
                 ->first();
             if (!$event) {
-                $eventData = [
+                /** @var \App\Model\Entity\SwimEvent $event */
+                $event = $eventsTable->newEntity([
                     'swim_event_definition_id' => $def->id,
                     'swim_gender_id'           => $genderId,
-                ];
-                if ($isCustomDist) {
-                    $eventData['custom_distance_original']  = $customDistOrig;
-                    $eventData['custom_distance_unit']      = $customDistUnit;
-                    $eventData['custom_distance_in_metres'] = $distance;
-                }
-                $event = $eventsTable->newEntity($eventData);
-                if (!$eventsTable->save($event)) {
-                    continue;
-                }
+                ]);
+            }
+            if ($custom !== [] && $event->custom_distance_original === null) {
+                $event = $eventsTable->patchEntity($event, $custom);
+            }
+            if (!$eventsTable->save($event)) {
+                continue;
             }
             $gender     = $genders[$genderId] ?? null;
             $strokeName = $stroke->name ?? '';
             $genderName = $gender->name ?? '';
             $dist       = (int)$distance;
-            // OW: show original distance+unit in label; Pool: include stroke name
-            if ($eventTypeId === 2) {
-                $displayDist = ($isCustomDist && $customDistUnit !== 'm')
-                    ? rtrim(rtrim((string)$customDistOrig, '0'), '.') . ' ' . $customDistUnit
-                    : $dist . 'm';
-                $label = $displayDist . ' — ' . $genderName;
-            } else {
-                $label = $dist . 'm ' . $strokeName . ($isRelay ? ' (' . __('Relay') . ')' : '') . ' — ' . $genderName;
-            }
+            $def->set('swim_stroke', $stroke);
+            $def->set('swim_relay_size', $size);
+            $event->set('swim_event_definition', $def);
+            $event->set('swim_gender', $gender);
+            $event->clean();
+            $label = $event->wizard_label;
             $result[]   = [
                 'id'          => $event->id,
                 'defId'       => $def->id,
@@ -748,9 +786,7 @@ class MeetsController extends AppController
             ];
         }
 
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode(['events' => $result]));
+        return $this->_json(['events' => $result]);
     }
 
     /**
@@ -762,10 +798,6 @@ class MeetsController extends AppController
         $s1 = $data['step1'] ?? [];
         $s2 = $data['step2'] ?? [];
         $s3 = $data['step3'] ?? [];
-        $s4 = $data['step4'] ?? [];   // Registration Rules
-        $s5 = $data['step5'] ?? [];   // Volunteering
-        $s6 = $data['step6'] ?? [];   // Store Products
-        $s7 = $data['step7'] ?? [];   // Fees
         $s8 = $data['step8'] ?? [];   // Widget
         if ($this->wizardEventsFile($data) !== null) {
             // Steps 2 and 3 were skipped: the sessions and events are the host's file's.
@@ -774,317 +806,26 @@ class MeetsController extends AppController
 
         $userId = $this->request->getAttribute('identity')?->id ?? null;
 
-        $meetsTable         = $this->fetchTable('Meets');
-        $sessionsTable      = $this->fetchTable('MeetSessions');
-        $sessionEventsTable = $this->fetchTable('MeetSessionEvents');
-        $feesTable          = $this->fetchTable('MeetFees');
-
-        $isExternal       = !empty($s1['is_externally_hosted']) && $s1['is_externally_hosted'] !== '0';
-        $isClubReg        = !empty($s1['has_club_registration']) && $s1['has_club_registration'] !== '0';
-        $needsSessionSteps = !$isExternal || $isClubReg; // steps 2–4, 6
-
         // Guard: facility_type_id is required; redirect to step 1 if missing.
         if (empty($s1['place_type_id'])) {
             $this->Flash->warning(__('Please select a meet type (Pool or Open Water) before saving.'));
             return $this->redirect('/admin/meet/meets/wizard/1');
         }
 
-        // --- Step 1: Create the Meet ---
-        $meet = $meetsTable->newEntity([
-            '_translations'                => $s1['_translations'] ?? [],
-            'start_datetime'               => $s1['start_datetime'] ?: null,
-            'end_datetime'                 => $s1['end_datetime'] ?: null,
-            'registration_deadline'        => $s1['registration_deadline'] ?: null,
-            'registration_change_deadline' => $s1['registration_change_deadline'] ?: null,
-            'manager_name'                 => $s1['manager_name'] ?: null,
-            'manager_email'                => $s1['manager_email'] ?: null,
-            'age_rule'                     => $s1['age_rule'] ?: 'age_on_dec31',
-            'age_rule_date'                => $s1['age_rule_date'] ?: null,
-            'place_id'                  => ($s1['place_id'] ?? null) ?: null,
-            'swim_course_id'               => ($s1['swim_course_id'] ?? null) ?: null,
-            'is_externally_hosted'         => $isExternal ? 1 : 0,
-            'has_club_registration'        => !empty($s1['has_club_registration']) && $s1['has_club_registration'] !== '0' ? 1 : 0,
-            'per_meet_sanction_fee'        => ($s7['per_meet_sanction_fee'] ?? null) ?: null,
-            'per_swimmer_fee'              => ($s7['per_swimmer_fee']       ?? null) ?: null,
-            'is_published'                 => !empty($s1['is_published']) ? 1 : 0,
-            'place_type_id'             => ($s1['place_type_id'] ?? null) ?: null,
-        ]);
-        // Set rather than marshalled: Proffer takes neither from request data (packageFromWizard()).
-        [$pkgFile, $pkgDir] = $this->packageFromWizard($s1);
-        $meet->set('meet_package_file', $pkgFile);
-        $meet->set('meet_package_dir', $pkgDir);
-        $meet->created_by  = $userId;
-        $meet->modified_by = $userId;
-
-        if (!$meetsTable->save($meet)) {
-            $this->Flash->error(__('Could not create the meet. Please try again.'));
-            return $this->redirect('/admin/meet/meets/wizard/1');
-        }
-
-        $meetId = $meet->id;
-
-        // The sanction fee is a real cost the club owes the moment the meet is
-        // set up, so it is filed as an expense rather than left for a treasurer
-        // to remember. Upserted, so re-running the wizard corrects it.
-        (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
-
-        // --- Step 2: Create Sessions ---
-        // Pre-group pauses and event_notes from step3 by session index
-        $pausesBySession = [];
-        foreach ($s3['pauses'] ?? [] as $p) {
-            $pIdx = $p['session_index'] ?? null;
-            if ($pIdx !== null) {
-                $pausesBySession[$pIdx][] = [
-                    'sort_order'       => (int)($p['sort_order'] ?? 0),
-                    'duration_minutes' => (int)($p['duration_minutes'] ?? 0),
-                ];
-            }
-        }
-        $eventNotesBySession = $s3['event_notes'] ?? [];
-
-        $sessionIds = [];
-        if ($needsSessionSteps) {
-        foreach ($s2['sessions'] ?? [] as $idx => $sd) {
-            $hasName = false;
-            foreach ($sd['_translations'] ?? [] as $t) {
-                if (!empty($t['name'])) { $hasName = true; break; }
-            }
-            if (!$hasName && empty($sd['date'])) {
-                continue;
-            }
-            // Merge event_notes translations into session translations
-            $sessionTranslations = $sd['_translations'] ?? [];
-            foreach ($eventNotesBySession[$idx] ?? [] as $locale => $noteContent) {
-                if (!isset($sessionTranslations[$locale])) {
-                    $sessionTranslations[$locale] = [];
-                }
-                $sessionTranslations[$locale]['event_notes'] = $noteContent;
-            }
-            // Merge tech meeting translations (additional_instructions) into session translations
-            $techData = $s5['tech_meeting'][$idx] ?? [];
-            foreach ($techData['_translations'] ?? [] as $locale => $techTrans) {
-                if (!empty($techTrans['additional_instructions'])) {
-                    if (!isset($sessionTranslations[$locale])) {
-                        $sessionTranslations[$locale] = [];
-                    }
-                    $sessionTranslations[$locale]['additional_instructions'] = $techTrans['additional_instructions'];
-                }
-            }
-            $session = $sessionsTable->newEntity([
-                'meet_id'                   => $meetId,
-                '_translations'             => $sessionTranslations,
-                'swim_course_id'            => $sd['swim_course_id'] ?: 1,
-                'date'                      => $sd['date'] ?: null,
-                'start_time'                => $sd['start_time'] ?: null,
-                'end_time'                  => $sd['end_time'] ?: null,
-                'warm_up_start_time'        => $sd['warm_up_start_time'] ?: null,
-                'warm_up_end_time'          => $sd['warm_up_end_time'] ?: null,
-                'place_id'               => $sd['place_id'] ?: null,
-                'place_hourly_cost'      => $s7['place_costs'][$idx] ?? null,
-                'tech_meeting_place_id'  => ($techData['place_id'] ?? null) ?: null,
-                'tech_meeting_datetime'     => ($techData['datetime'] ?? null) ?: null,
-                'lanes'                     => $sd['lanes'] ?: null,
-                'pauses'                    => !empty($pausesBySession[$idx])
-                    ? json_encode(array_values($pausesBySession[$idx]))
-                    : null,
-            ]);
-            $session->created_by  = $userId;
-            $session->modified_by = $userId;
-            if ($sessionsTable->save($session)) {
-                $sessionIds[$idx] = $session->id;
-            }
-        }
-        } // end $needsSessionSteps sessions
-
-        // --- Steps 3–6: session events, rules, volunteering, products ---
-        if ($needsSessionSteps) {
-
-        // --- Step 3: Create Session Events ---
-        // $sessionEventIdMap[$sessionIdx][$swimEventId] = meet_session_event_id
-        // Needed by the combo step to link combo items to session events.
-        $sessionEventIdMap = [];
-        foreach ($s3['assignments'] ?? [] as $a) {
-            $sessionIdx  = $a['session_index'] ?? null;
-            $swimEventId = $a['swim_event_id'] ?? null;
-            if (!$swimEventId || !isset($sessionIds[$sessionIdx])) {
-                continue;
-            }
-            $se = $sessionEventsTable->newEntity([
-                'meet_session_id' => $sessionIds[$sessionIdx],
-                'swim_event_id'   => $swimEventId,
-                'event_number'  => $a['event_number'] ?: null,
-                'is_open'       => !empty($a['is_open']) ? 1 : 0,
-                'display_order' => (int)($a['sort_order'] ?? 0),
-            ]);
-            $se->created_by  = $userId;
-            $se->modified_by = $userId;
-            if ($sessionEventsTable->save($se)) {
-                $sessionEventIdMap[$sessionIdx][$swimEventId] = $se->id;
-            }
-        }
-
-        // --- Step 3 (Combos): Create Event Combos ---
-        $combosTable     = $this->fetchTable('MeetEventCombos');
-        $comboItemsTable = $this->fetchTable('MeetEventComboItems');
-        foreach ($s3['combos'] ?? [] as $comboData) {
-            $sessionIdx = $comboData['session_index'] ?? null;
-            if (!isset($sessionIds[$sessionIdx])) {
-                continue;
-            }
-            // Require at least one locale name
-            $hasName = false;
-            foreach ($comboData['_translations'] ?? [] as $t) {
-                if (!empty($t['name'])) { $hasName = true; break; }
-            }
-            if (!$hasName) {
-                continue;
-            }
-            $combo = $combosTable->newEntity([
-                '_translations'   => $comboData['_translations'] ?? [],
-                'meet_session_id' => $sessionIds[$sessionIdx],
-                'fee'             => $comboData['fee'] ?: null,
-                'event_number'    => $comboData['event_number'] ?: null,
-            ]);
-            $combo->created_by  = $userId;
-            $combo->modified_by = $userId;
-            if (!$combosTable->save($combo)) {
-                continue;
-            }
-            foreach ($comboData['swim_event_ids'] ?? [] as $swimEventId) {
-                $mseId = $sessionEventIdMap[$sessionIdx][$swimEventId] ?? null;
-                if (!$mseId) {
-                    continue; // event not assigned to this session — skip
-                }
-                $item = $comboItemsTable->newEntity([
-                    'combo_id'              => $combo->id,
-                    'meet_session_event_id' => $mseId,
-                ]);
-                $comboItemsTable->save($item);
-            }
-        }
-
-        // --- Step 4: Create Registration Rules ---
-        $ruleGroupsTable = $this->fetchTable('MeetRuleGroups');
-        $ruleItemsTable  = $this->fetchTable('MeetRuleItems');
-        foreach ($s4['rules'] ?? [] as $ruleData) {
-            if (empty($ruleData['rule_type'])) {
-                continue;
-            }
-            $scope      = $ruleData['scope'] ?? 'meet';
-            $sessionIdx = isset($ruleData['session_idx']) ? (int)$ruleData['session_idx'] : null;
-            $sessionId  = ($scope === 'session' && $sessionIdx !== null)
-                ? ($sessionIds[$sessionIdx] ?? null)
-                : null;
-            $validCategories = ['all', 'individual', 'relay'];
-            $category        = in_array($ruleData['event_category'] ?? '', $validCategories, true)
-                ? $ruleData['event_category']
-                : null;
-            $group = $ruleGroupsTable->newEntity([
-                'meet_id'        => $meetId,
-                'session_id'     => $sessionId,
-                'rule_type'      => $ruleData['rule_type'],
-                'scope'          => $scope,
-                'logic'          => $ruleData['logic'] ?? 'OR',
-                'event_category' => $category,
-                'min_required'   => !empty($ruleData['min_required']) ? (int)$ruleData['min_required'] : null,
-                'max_allowed'    => !empty($ruleData['max_allowed'])  ? (int)$ruleData['max_allowed']  : null,
-                'description'    => $ruleData['description'] ?: null,
-            ]);
-            $group->created_by  = $userId;
-            $group->modified_by = $userId;
-            if (!$ruleGroupsTable->save($group)) {
-                continue;
-            }
-            foreach ($ruleData['items'] ?? [] as $item) {
-                if (empty($item['item_type'])) {
-                    continue;
-                }
-                $ruleItem = $ruleItemsTable->newEntity([
-                    'meet_rule_group_id' => $group->id,
-                    'item_type'          => $item['item_type'],
-                    'item_id'            => isset($item['item_id']) ? (int)$item['item_id'] : null,
-                ]);
-                $ruleItemsTable->save($ruleItem);
-            }
-        }
-
-        // --- Step 5: Create Session Role Requirements (internal only) ---
-        if (!$isExternal) {
-            $requirementsTable = $this->fetchTable('MeetSessionRoleRequirements');
-            foreach ($s5['requirements'] ?? [] as $sessionIdx => $roleMap) {
-                if (!isset($sessionIds[$sessionIdx])) {
-                    continue;
-                }
-                foreach ($roleMap as $roleId => $r) {
-                    if (empty($r['enabled'])) {
-                        continue;
-                    }
-                    $count = (int)($r['count'] ?? 1);
-                    if ($count < 1) {
-                        continue;
-                    }
-                    $req = $requirementsTable->newEntity([
-                        'meet_session_id' => $sessionIds[$sessionIdx],
-                        'meet_role_id'    => (int)$roleId,
-                        'required_count'  => $count,
-                    ]);
-                    $requirementsTable->save($req);
-                }
-            }
-        }
-
-        // --- Step 6: Link regular store products + create group order ---
-        $regularIds = array_filter($s6['regular_product_ids'] ?? []);
-        if (!empty($regularIds)) {
-            $meetsTable->StoreProducts->link(
+        /** @var \App\Model\Entity\Meet $meet */
+        $meet = $this->fetchTable('Meets')->newEmptyEntity();
+        $meet->created_by = $userId;
+        try {
+            (new MeetWizardSaver(['step2' => $s2, 'step3' => $s3] + $data, $userId))->save(
                 $meet,
-                array_filter(
-                    array_map(
-                        fn($id) => $this->fetchTable('StoreProducts')->find()->where(['StoreProducts.id' => $id])->first(),
-                        $regularIds
-                    ),
-                    fn($p) => $p !== null
-                )
+                $this->packageFromWizard($s1),
+                // --- Step 8: Optionally create a jumbotron widget linked to this meet ---
+                then: fn() => empty($s8['create_widget']) ? null : $this->_createMeetJumbotron($meet, $s8),
             );
+        } catch (MeetWizardRefused $refused) {
+            return $this->_wizardRefused($refused, '/admin/meet/meets/wizard');
         }
-        $this->_saveGroupOrder($meetId, $s6, $userId);
-
-        } // end $needsSessionSteps steps 3–6
-
-        // --- Step 7: Create Fees ---
-        // Save base fee from step 1 as a 'base' fee record
-        $baseFee = $s1['base_swimmer_fee'] ?? '';
-        if ($baseFee !== '' && $baseFee !== null) {
-            $fee = $feesTable->newEntity([
-                'meet_id'  => $meetId,
-                'fee_type' => 'base',
-                'amount'   => (float)$baseFee,
-                'label'    => null,
-            ]);
-            $fee->created_by  = $userId;
-            $fee->modified_by = $userId;
-            $feesTable->save($fee);
-        }
-        // Additional fee rules from step 7
-        foreach ($s7['fees'] ?? [] as $feeData) {
-            if (empty($feeData['fee_type'])) {
-                continue;
-            }
-            $fee = $feesTable->newEntity([
-                'meet_id'  => $meetId,
-                'fee_type' => $feeData['fee_type'],
-                'amount'   => $feeData['amount'] ?? 0,
-                'label'    => $feeData['label'] ?: null,
-            ]);
-            $fee->created_by  = $userId;
-            $fee->modified_by = $userId;
-            $feesTable->save($fee);
-        }
-
-        // --- Step 8: Optionally create a jumbotron widget linked to this meet ---
-        if (!empty($s8['create_widget'])) {
-            $this->_createMeetJumbotron($meet, $s8);
-        }
+        $meetId = $meet->id;
 
         $this->request->getSession()->delete('MeetWizard');
         $this->Flash->success(__('The meet has been created successfully.'));
@@ -1092,6 +833,16 @@ class MeetsController extends AppController
         $this->filesFromWizard((int)$meetId, $data);
 
         return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
+    }
+
+    /**
+     * Back to the step that could not be saved, with the reason. What was typed is still in the session.
+     */
+    private function _wizardRefused(MeetWizardRefused $refused, string $wizardBase): Response
+    {
+        $this->Flash->error($refused->getMessage());
+
+        return $this->redirect($wizardBase . '/' . $refused->step);
     }
 
     /**
@@ -1158,7 +909,7 @@ class MeetsController extends AppController
      *
      * The meet is copied into the session the first time the editor opens it, and the steps edit
      * that copy until it is saved (which discards it). A copy the meet has moved on from -- see
-     * _meetFingerprint() -- is replaced on the next page, and refused if it is posted.
+     * MeetWizardLoader::fingerprint() -- is replaced on the next page, and refused if it is posted.
      * Submitting step 8 with _wizard_action='save' calls _updateMeetWizard.
      */
     public function editWizard(int $meetId, int $step = 1): ?\Cake\Http\Response
@@ -1171,7 +922,7 @@ class MeetsController extends AppController
         // Reload from DB when the session is missing or was created by an older
         // version of this wizard. Bump this string to force all existing
         // sessions to be discarded and re-populated from the database.
-        $wizardFormat = 'v5-facility';
+        $wizardFormat = 'v6-session-ids';
         $needsReload  = empty($wizardData)
             || ($wizardData['_format'] ?? '') !== $wizardFormat;
 
@@ -1181,10 +932,10 @@ class MeetsController extends AppController
         // as it was and delete what was added: a meet package read nineteen events into a meet,
         // and the next save of the editor, opened earlier, left it with none. So a copy that no
         // longer matches the meet is replaced, and never saved.
-        $fingerprint = $this->_meetFingerprint($meetId);
+        $fingerprint = (new MeetWizardLoader())->fingerprint($meetId);
         $stale = !$needsReload && ($wizardData['_fingerprint'] ?? null) !== $fingerprint;
         if ($stale) {
-            $wizardData = $this->_loadMeetIntoWizard($meetId);
+            $wizardData = (new MeetWizardLoader())->load($meetId);
             $wizardData['_format'] = $wizardFormat;
             $wizardData['_fingerprint'] = $fingerprint;
             $cakeSession->write($sessionKey, $wizardData);
@@ -1199,11 +950,19 @@ class MeetsController extends AppController
             ));
         }
 
-        if ($this->request->is('get') && $needsReload) {
-            $wizardData              = $this->_loadMeetIntoWizard($meetId);
+        if ($needsReload) {
+            $wizardData              = (new MeetWizardLoader())->load($meetId);
             $wizardData['_format']   = $wizardFormat;
             $wizardData['_fingerprint'] = $fingerprint;
             $cakeSession->write($sessionKey, $wizardData);
+            if ($this->request->is(['post', 'put'])) {
+                // The page outlived the sign-in it was opened in, or the meet was saved in another tab.
+                // This one step is all that is known of the meet, and saving it would empty the rest.
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->error(__('This page had been open too long, so your changes were not saved. The meet is shown again as it is now; make them again.'));
+
+                return $this->redirect($wizardBase . '/' . $step);
+            }
         }
 
         if ($this->request->is(['post', 'put'])) {
@@ -1285,6 +1044,7 @@ class MeetsController extends AppController
                 'SwimEventDefinitions' => [
                     'SwimStrokes'    => fn($q) => $q->find('translations'),
                     'SwimEventTypes' => fn($q) => $q->find('translations'),
+                    'SwimRelaySizes',
                 ],
                 'SwimGenders' => fn($q) => $q->find('translations'),
             ])
@@ -1369,17 +1129,15 @@ class MeetsController extends AppController
     {
         $this->request->allowMethod('post');
         $this->autoRender = false;
-        $json = fn(array $body): Response => $this->response->withType('application/json')
-            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
 
         $upload = $this->request->getData('meet_package');
         if (!$upload instanceof UploadedFileInterface || $upload->getError() !== UPLOAD_ERR_OK) {
-            return $json(['error' => __('No file uploaded or upload error.')]);
+            return $this->_json(['error' => __('No file uploaded or upload error.')]);
         }
         try {
             $package = MeetPackage::open((string)$upload->getStream(), (string)$upload->getClientFilename());
         } catch (RuntimeException $e) {
-            return $json(['error' => $e->getMessage()]);
+            return $this->_json(['error' => $e->getMessage()]);
         }
 
         $body = [
@@ -1440,7 +1198,7 @@ class MeetsController extends AppController
             $body['summary'] = $first['summary'];
         }
 
-        return $json($body);
+        return $this->_json($body);
     }
 
     /**
@@ -1502,33 +1260,32 @@ class MeetsController extends AppController
     {
         $this->request->allowMethod('post');
         $this->autoRender = false;
-        $json = fn(array $body): Response => $this->response->withType('application/json')
-            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
 
         $client = AiClient::fromSettings();
         if (!$client->isEnabled('extraction')) {
-            return $json(['ai' => 'off']);
+            return $this->_json(['ai' => 'off']);
         }
         // From the edit wizard, the meet's own document counts as this page's, and the reading is
         // kept with that meet's copy of the wizard.
         $meetId = (int)$this->request->getData('meet_id');
-        $currentDir = null;
+        $meet = null;
         $sessionKey = 'MeetWizard';
         if ($meetId > 0) {
-            $currentDir = (string)$this->fetchTable('Meets')->get($meetId)->get('meet_package_dir');
+            /** @var \App\Model\Entity\Meet $meet */
+            $meet = $this->fetchTable('Meets')->get($meetId);
             $sessionKey = 'MeetWizardEdit.' . $meetId;
         }
         [$file, $dir] = $this->packageFromWizard([
             '_pkg_dir' => (string)$this->request->getData('dir'),
             '_pkg_file' => (string)$this->request->getData('file'),
-        ], $currentDir);
+        ], $meet);
         if ($file === null || $dir === null) {
-            return $json(['ai' => 'unavailable', 'error' => __('That document is not one this page uploaded.')]);
+            return $this->_json(['ai' => 'unavailable', 'error' => __('That document is not one this page uploaded.')]);
         }
         $identity = $this->request->getAttribute('identity');
         $userId = $identity !== null ? (string)$identity->get('id') : null;
         if (RequestThrottle::forAi()->hit($this->request, $userId)) {
-            return $json([
+            return $this->_json([
                 'ai' => 'unavailable',
                 'error' => __('Too many requests to the model in a short time. Wait a few minutes, then try again.'),
             ]);
@@ -1540,7 +1297,7 @@ class MeetsController extends AppController
             $document = MeetDocumentText::read($path);
             $pages = $document['scanned'] ? MeetDocumentText::pageImages($path) : [];
         } catch (RuntimeException $e) {
-            return $json(['ai' => 'unavailable', 'error' => $e->getMessage()]);
+            return $this->_json(['ai' => 'unavailable', 'error' => $e->getMessage()]);
         }
         $failed = $document['scanned']
             // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
@@ -1551,12 +1308,12 @@ class MeetsController extends AppController
             if ($document['scanned']) {
                 $text = $task->transcribe($pages, $userId);
                 if (mb_strlen($text) < 200) {
-                    return $json(['ai' => 'unavailable', 'error' => $failed]);
+                    return $this->_json(['ai' => 'unavailable', 'error' => $failed]);
                 }
             }
             $reading = $task->read($text, $userId);
         } catch (AiUnavailableException) {
-            return $json(['ai' => 'unavailable', 'error' => $failed]);
+            return $this->_json(['ai' => 'unavailable', 'error' => $failed]);
         }
 
         $session = $this->request->getSession();
@@ -1579,7 +1336,7 @@ class MeetsController extends AppController
             }
         }
 
-        return $json([
+        return $this->_json([
             'ai' => 'ok',
             'fields' => $step1['fields'],
             'quotes' => $step1['quotes'],
@@ -1739,9 +1496,7 @@ class MeetsController extends AppController
         $uploadedFile = $this->request->getUploadedFiles()['meet_package_file'] ?? null;
 
         if (!$uploadedFile || $uploadedFile->getError() !== UPLOAD_ERR_OK) {
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => __('No file uploaded or upload error.')]));
+            return $this->_json(['error' => __('No file uploaded or upload error.')]);
         }
 
         // What it is comes from its first bytes, and the name keeps only the client's stem: meet
@@ -1751,9 +1506,7 @@ class MeetsController extends AppController
         $original = (string)($uploadedFile->getClientFilename() ?? 'package');
         $extension = self::packageExtension($uploadedFile, $original);
         if ($extension === null) {
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => __('Only PDF, Word and Excel files can be attached.')]));
+            return $this->_json(['error' => __('Only PDF, Word and Excel files can be attached.')]);
         }
         $stem = preg_replace('/[^\p{L}\p{N}\-_]+/u', '_', pathinfo($original, PATHINFO_FILENAME)) ?: 'package';
         $safeName = mb_substr($stem, 0, 120) . '.' . $extension;
@@ -1769,9 +1522,7 @@ class MeetsController extends AppController
         try {
             $uploadedFile->moveTo($destDir . DS . $safeName);
         } catch (\Exception $e) {
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => __('Could not save the uploaded file.')]));
+            return $this->_json(['error' => __('Could not save the uploaded file.')]);
         }
 
         // The wizard hands the folder back through a hidden field; only the ones uploaded in this
@@ -1781,9 +1532,7 @@ class MeetsController extends AppController
         $uploaded[] = $uuid;
         $session->write('MeetPackageUploads', array_slice($uploaded, -20));
 
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode(['dir' => $uuid, 'file' => $safeName]));
+        return $this->_json(['dir' => $uuid, 'file' => $safeName]);
     }
 
     /**
@@ -1814,27 +1563,28 @@ class MeetsController extends AppController
      * uploaded, or the one the meet already has, and the file must be in it.
      *
      * @param array<string, mixed> $s1 Step 1 of the wizard.
-     * @param string|null $currentDir The meet's stored folder, when editing.
+     * @param \App\Model\Entity\Meet|null $meet The meet being edited.
      * @return array{0: ?string, 1: ?string}
      */
-    private function packageFromWizard(array $s1, ?string $currentDir = null): array
+    private function packageFromWizard(array $s1, ?Meet $meet = null): array
     {
         $dir = (string)($s1['_pkg_dir'] ?? '');
         $file = (string)($s1['_pkg_file'] ?? '');
 
-        return $this->wizardDocument($dir, $file, $currentDir) ? [$file, $dir] : [null, null];
+        return $this->wizardDocument($dir, $file, $meet) ? [$file, $dir] : [null, null];
     }
 
     /**
      * Whether a document the page names is one it may: uploaded in this session (or the meet's
-     * own folder), and on disk where documents live.
+     * own folder), on disk where documents live, and no other meet's: a meet's folder goes with it
+     * when it is deleted.
      */
-    private function wizardDocument(string $dir, string $file, ?string $currentDir = null): bool
+    private function wizardDocument(string $dir, string $file, ?Meet $meet = null): bool
     {
-        if ($dir === '' || $file === '') {
+        if ($dir === '' || $file === '' || $this->_isAnotherMeetsDocument($dir, $meet)) {
             return false;
         }
-        $ours = $dir === $currentDir
+        $ours = $dir === $meet?->meet_package_dir
             || in_array($dir, (array)$this->request->getSession()->read('MeetPackageUploads'), true);
 
         return $ours
@@ -1842,6 +1592,14 @@ class MeetsController extends AppController
             && $file === basename($file)
             && isset(self::PACKAGE_SIGNATURES[strtolower(pathinfo($file, PATHINFO_EXTENSION))])
             && is_file(WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS . $dir . DS . $file);
+    }
+
+    private function _isAnotherMeetsDocument(string $dir, ?Meet $meet): bool
+    {
+        $other = fn(string $column): array => $meet?->id === null ? [] : [$column . ' !=' => $meet->id];
+
+        return $this->fetchTable('Meets')->exists(['Meets.meet_package_dir' => $dir] + $other('Meets.id'))
+            || $this->fetchTable('MeetFiles')->exists(['MeetFiles.dir' => $dir] + $other('MeetFiles.meet_id'));
     }
 
     /**
@@ -1864,9 +1622,12 @@ class MeetsController extends AppController
         assert($meet instanceof Meet);
         $names = (array)$this->request->getSession()->read('MeetPackageNames');
         foreach ($documents as [$dir, $file]) {
-            if ($this->wizardDocument($dir, $file, $meet->meet_package_dir)) {
-                $name = (string)($names[$dir] ?? $file);
+            $name = (string)($names[$dir] ?? $file);
+            if ($this->wizardDocument($dir, $file, $meet)) {
                 $outcomes[] = [$name, $files->adopt($meetId, $dir, $file, $name)];
+            } elseif ($dir !== '' && $this->_isAnotherMeetsDocument($dir, $meet)) {
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $this->Flash->warning(__('{0} was not attached: that copy belongs to another meet. Upload it again for this one.', basename($file)));
             }
         }
 
@@ -1919,442 +1680,18 @@ class MeetsController extends AppController
      */
 
     /**
-     * Upsert the meet's StoreGroupOrder from step 6 wizard data, NON-DESTRUCTIVELY.
-     *
-     * One group order per meet; one catalog item per variant of each selected
-     * product. The order is reused (not deleted + recreated) so member purchase
-     * history — including cancelled/refunded user items — survives a wizard
-     * re-save. Catalog items are reconciled, and an offered variant is only
-     * removed when nobody has ordered it.
-     */
-    private function _saveGroupOrder(int $meetId, array $s6, string $userId): void
-    {
-        $productIds = array_filter($s6['group_product_ids'] ?? []);
-        $deadline   = trim($s6['deadline'] ?? '');
-
-        $groupOrdersTable = $this->fetchTable('StoreGroupOrders');
-        $itemsTable       = $this->fetchTable('StoreGroupOrderItems');
-        $variantsTable    = $this->fetchTable('StoreProductVariants');
-        $userItemsTable   = $this->fetchTable('StoreGroupOrderUserItems');
-
-        $existing = $groupOrdersTable->find()->where(['meet_id' => $meetId])->first();
-
-        if (empty($productIds)) {
-            // No products configured. Only remove the order if nobody has ordered
-            // from it; otherwise keep it to preserve the purchase history.
-            if ($existing && !$userItemsTable->exists(['store_group_order_id' => $existing->id])) {
-                $groupOrdersTable->delete($existing);
-            }
-            return;
-        }
-
-        $groupOrder = $existing ?? $groupOrdersTable->newEntity([
-            'id'                    => \Cake\Utility\Text::uuid(),
-            'meet_id'               => $meetId,
-            'store_order_status_id' => $this->fetchTable('StoreOrderStatuses')->idForCode('pending'),
-        ]);
-        $groupOrder->set('deadline', $deadline !== '' ? $deadline : null);
-        if ($groupOrder->isNew()) {
-            $groupOrder->set('created_by', $userId, ['guard' => false]);
-        }
-        $groupOrder->set('modified_by', $userId, ['guard' => false]);
-        if (!$groupOrdersTable->save($groupOrder)) {
-            return;
-        }
-
-        // Desired catalog variants from the selected products.
-        $desired = [];
-        foreach ($productIds as $productId) {
-            foreach ($variantsTable->find()->where(['store_product_id' => (int)$productId])->all() as $variant) {
-                $desired[(int)$variant->id] = true;
-            }
-        }
-        // Current catalog items for this order.
-        $current = [];
-        foreach ($itemsTable->find()->where(['store_group_order_id' => $groupOrder->id])->all() as $it) {
-            $current[(int)$it->store_product_variant_id] = $it;
-        }
-        // Add newly-offered variants.
-        foreach (array_keys($desired) as $vid) {
-            if (!isset($current[$vid])) {
-                $itemsTable->save($itemsTable->newEntity([
-                    'store_group_order_id'     => $groupOrder->id,
-                    'store_product_variant_id' => $vid,
-                ]));
-            }
-        }
-        // Remove variants no longer offered — but only if nobody has ordered them.
-        foreach ($current as $vid => $itemEntity) {
-            if (isset($desired[$vid])) {
-                continue;
-            }
-            $ordered = $userItemsTable->exists([
-                'store_group_order_id'     => $groupOrder->id,
-                'store_product_variant_id' => $vid,
-            ]);
-            if (!$ordered) {
-                $itemsTable->delete($itemEntity);
-            }
-        }
-    }
-
-    /**
-     * What the meet is now, as one string: the meet's own stamp, and every session and event with
-     * theirs. The edit wizard keeps the one it opened with, and a copy whose fingerprint no longer
-     * matches is out of date (see editWizard()).
-     *
-     * Ids as well as stamps, so an event added or deleted shows even within the same second.
-     */
-    private function _meetFingerprint(int $meetId): string
-    {
-        $meet = $this->fetchTable('Meets')->find()
-            ->select(['Meets.id', 'Meets.modified'])
-            ->where(['Meets.id' => $meetId])
-            ->firstOrFail();
-        $sessions = $this->fetchTable('MeetSessions')->unhydratedFind()
-            ->select(['MeetSessions.id', 'MeetSessions.modified'])
-            ->where(['MeetSessions.meet_id' => $meetId])
-            ->orderBy(['MeetSessions.id' => 'ASC'])
-            ->all()
-            ->toList();
-        $sessionIds = array_column($sessions, 'id');
-        $events = $sessionIds === [] ? [] : $this->fetchTable('MeetSessionEvents')->unhydratedFind()
-            ->select(['MeetSessionEvents.id', 'MeetSessionEvents.modified'])
-            ->where(['MeetSessionEvents.meet_session_id IN' => $sessionIds])
-            ->orderBy(['MeetSessionEvents.id' => 'ASC'])
-            ->all()
-            ->toList();
-
-        return sha1((string)json_encode([$meet->get('modified'), $sessions, $events]));
-    }
-
-    private function _loadMeetIntoWizard(int $meetId): array
-    {
-        $meet = $this->fetchTable('Meets')
-            ->find('translations')
-            ->where(['Meets.id' => $meetId])
-            ->contain([
-                'MeetSessions' => fn($q) => $q
-                    ->find('translations')
-                    ->contain([
-                        'MeetSessionEvents' => fn($q2) => $q2->orderBy([
-                            'MeetSessionEvents.display_order' => 'ASC',
-                            'MeetSessionEvents.event_number' => 'ASC',
-                            'MeetSessionEvents.event_letter' => 'ASC',
-                        ]),
-                        'MeetSessionRoleRequirements',
-                        'MeetEventCombos' => fn($q2) => $q2
-                            ->find('translations')
-                            ->contain(['MeetEventComboItems' => ['MeetSessionEvents']]),
-                    ]),
-                'MeetRuleGroups' => ['MeetRuleItems'],
-                'MeetFees',
-                'StoreProducts',
-                'Places' => ['Locations'],
-            ])
-            ->firstOrFail();
-
-        // ── Step 1: Basic meet info ───────────────────────────────────────────
-        $allTrans = $meet->get('_translations') ?? [];
-        $translations = [];
-        foreach ($allTrans as $locale => $t) {
-            $translations[$locale] = [
-                'name'        => $t->name        ?? '',
-                'description' => $t->description ?? '',
-                'url'         => $t->url         ?? '',
-            ];
-        }
-
-        // Base swimmer fee: load from meet_fees record with fee_type = 'base'
-        $baseFeeRecord = null;
-        foreach ($meet->meet_fees as $mf) {
-            if ($mf->fee_type === 'base') {
-                $baseFeeRecord = $mf;
-                break;
-            }
-        }
-
-        $step1 = [
-            '_translations'                => $translations,
-            'start_datetime'               => $meet->start_datetime               ? $meet->start_datetime->format('Y-m-d H:i:s')               : '',
-            'end_datetime'                 => $meet->end_datetime                 ? $meet->end_datetime->format('Y-m-d H:i:s')                 : '',
-            'registration_deadline'        => $meet->registration_deadline        ? $meet->registration_deadline->format('Y-m-d H:i:s')        : '',
-            'registration_change_deadline' => $meet->registration_change_deadline ? $meet->registration_change_deadline->format('Y-m-d H:i:s') : '',
-            'manager_name'                 => $meet->manager_name  ?? '',
-            'manager_email'                => $meet->manager_email ?? '',
-            'age_rule'                     => $meet->age_rule      ?? 'age_on_dec31',
-            'age_rule_date'                => $meet->age_rule_date ? $meet->age_rule_date->format('Y-m-d') : '',
-            'place_id'                  => $meet->place_id ?? '',
-            '_place_name'               => $meet->place ? ($meet->place->name ?? '') : '',
-            'swim_course_id'               => $meet->swim_course_id ?? '',
-            'is_externally_hosted'         => $meet->is_externally_hosted ? '1' : '0',
-            'has_club_registration'        => $meet->has_club_registration ? '1' : '0',
-            'base_swimmer_fee'             => $baseFeeRecord ? (string)$baseFeeRecord->amount : '',
-            'is_published'                 => $meet->is_published ? '1' : '0',
-            'place_type_id'             => $meet->place_type_id ?? '',
-            '_pkg_file'                    => $meet->meet_package_file ?? '',
-            '_pkg_dir'                     => $meet->meet_package_dir  ?? '',
-        ];
-
-        // ── Step 2: Sessions ─────────────────────────────────────────────────
-        $sessions = [];
-        foreach ($meet->meet_sessions as $idx => $s) {
-            $sTrans = $s->get('_translations') ?? [];
-            $sessionTrans = [];
-            foreach ($sTrans as $locale => $t) {
-                $sessionTrans[$locale] = [
-                    'name'        => $t->name        ?? '',
-                    'event_notes' => $t->event_notes ?? '',
-                ];
-            }
-            $sessions[$idx] = [
-                '_db_id'              => $s->id,
-                '_translations'       => $sessionTrans,
-                'swim_course_id'      => $s->swim_course_id ?? 1,
-                'date'                => $s->date       ? $s->date->format('Y-m-d') : '',
-                'start_time'          => $s->start_time ? $s->start_time->format('H:i') : '',
-                'end_time'            => $s->end_time   ? $s->end_time->format('H:i') : '',
-                'warm_up_start_time'  => $s->warm_up_start_time ? $s->warm_up_start_time->format('H:i') : '',
-                'warm_up_end_time'    => $s->warm_up_end_time   ? $s->warm_up_end_time->format('H:i')   : '',
-                'place_id'         => $s->place_id         ?? '',
-                'place_hourly_cost' => $s->place_hourly_cost ?? '',
-                'lanes'               => $s->lanes ?? '[]',
-            ];
-        }
-        $step2 = ['sessions' => $sessions];
-
-        // ── Step 3: Assignments, pauses, event notes, combos ─────────────────
-        $assignments  = [];
-        $pauses       = [];
-        $eventNotes   = [];
-        $combos       = [];
-        $pauseCounter = 0;
-        $comboCounter = 0;
-
-        foreach ($meet->meet_sessions as $idx => $s) {
-            // Assignments
-            foreach ($s->meet_session_events as $mse) {
-                $key = $idx . '_' . $mse->swim_event_id;
-                $assignments[$key] = [
-                    'session_index' => (string)$idx,
-                    'swim_event_id' => (string)$mse->swim_event_id,
-                    'event_number'  => (string)($mse->event_number ?? ''),
-                    'is_open'       => !empty($mse->is_open) ? '1' : '',
-                    'sort_order'    => (string)($mse->display_order ?? $mse->event_number ?? 0),
-                ];
-            }
-
-            // Pauses (stored as JSON in the session column)
-            $pauseData = json_decode($s->pauses ?? '[]', true) ?? [];
-            foreach ($pauseData as $p) {
-                $pKey = $idx . '_p' . $pauseCounter;
-                $pauses[$pKey] = [
-                    'session_index'    => (string)$idx,
-                    'sort_order'       => (string)($p['sort_order'] ?? 0),
-                    'duration_minutes' => (string)($p['duration_minutes'] ?? 5),
-                ];
-                $pauseCounter++;
-            }
-
-            // Event notes from session translations
-            $sTrans = $s->get('_translations') ?? [];
-            foreach ($sTrans as $locale => $t) {
-                if (!empty($t->event_notes)) {
-                    $eventNotes[$idx][$locale] = $t->event_notes;
-                }
-            }
-
-            // Combos
-            foreach ($s->meet_event_combos as $combo) {
-                $ci        = $comboCounter++;
-                $cTrans    = $combo->get('_translations') ?? [];
-                $comboTrans = [];
-                foreach ($cTrans as $locale => $t) {
-                    $comboTrans[$locale] = ['name' => $t->name ?? ''];
-                }
-                $swimEventIds = array_map(
-                    fn($item) => $item->meet_session_event->swim_event_id ?? null,
-                    $combo->meet_event_combo_items ?? []
-                );
-                $swimEventIds = array_filter($swimEventIds);
-
-                $combos[$ci] = [
-                    '_translations'  => $comboTrans,
-                    'session_index'  => (string)$idx,
-                    'fee'            => $combo->fee            ?? '',
-                    'event_number'   => $combo->event_number   ?? '',
-                    'swim_event_ids' => array_values($swimEventIds),
-                ];
-            }
-        }
-
-        $step3 = [
-            'assignments' => $assignments,
-            'pauses'      => $pauses,
-            'event_notes' => $eventNotes,
-            'combos'      => $combos,
-        ];
-
-        // ── Step 4: Registration rules ───────────────────────────────────────
-        // Build a map of DB session ID → wizard session index
-        $sessionDbIdToIdx = [];
-        foreach ($meet->meet_sessions as $idx => $s) {
-            $sessionDbIdToIdx[$s->id] = $idx;
-        }
-
-        $rules = [];
-        foreach ($meet->meet_rule_groups as $rIdx => $group) {
-            $items = [];
-            foreach ($group->meet_rule_items as $item) {
-                $items[] = [
-                    'item_type' => $item->item_type,
-                    'item_id'   => $item->item_id,
-                ];
-            }
-            $rules[$rIdx] = [
-                'rule_type'      => $group->rule_type      ?? '',
-                'scope'          => $group->scope          ?? 'meet',
-                'session_idx'    => $group->session_id ? ($sessionDbIdToIdx[$group->session_id] ?? null) : null,
-                'logic'          => $group->logic          ?? 'OR',
-                'event_category' => $group->event_category ?? null,
-                'min_required'   => $group->min_required   ?? '',
-                'max_allowed'    => $group->max_allowed    ?? '',
-                'description'    => $group->description    ?? '',
-                'items'          => $items,
-            ];
-        }
-        $step4 = ['rules' => $rules];
-
-        // ── Step 5: Volunteering + Tech Meeting ──────────────────────────────
-        $requirements = [];
-        $techMeeting  = [];
-        foreach ($meet->meet_sessions as $idx => $s) {
-            foreach ($s->meet_session_role_requirements as $req) {
-                $requirements[$idx][$req->meet_role_id] = [
-                    'enabled' => '1',
-                    'count'   => (string)$req->required_count,
-                ];
-            }
-
-            // Tech meeting data per session
-            $tmTrans = [];
-            $sTrans  = $s->get('_translations') ?? [];
-            foreach ($sTrans as $locale => $t) {
-                if (!empty($t->additional_instructions)) {
-                    $tmTrans[$locale] = ['additional_instructions' => $t->additional_instructions];
-                }
-            }
-            $techMeeting[$idx] = [
-                'place_id'    => $s->tech_meeting_place_id ?? '',
-                'datetime'       => $s->tech_meeting_datetime
-                    ? $s->tech_meeting_datetime->format('Y-m-d H:i:s')
-                    : '',
-                '_translations'  => $tmTrans,
-            ];
-        }
-        $step5 = ['requirements' => $requirements, 'tech_meeting' => $techMeeting];
-
-        // ── Step 6: Store products + group order ─────────────────────────────
-        // Regular products come from the meets_store_products join table
-        $regularProductIds = array_map(fn($p) => $p->id, $meet->store_products ?? []);
-
-        // Group order products: find distinct store_product_id values via join
-        $groupOrder = $this->fetchTable('StoreGroupOrders')
-            ->find()
-            ->where(['meet_id' => $meetId])
-            ->first();
-        $groupProductIds = [];
-        if ($groupOrder) {
-            // Collect variant IDs for this group order, then map to product IDs
-            $variantIds = $this->fetchTable('StoreGroupOrderItems')
-                ->unhydratedFind()
-                ->select(['store_product_variant_id'])
-                ->where(['store_group_order_id' => $groupOrder->id])
-                ->all()
-                ->map(fn($r) => $r['store_product_variant_id'])
-                ->toArray();
-
-            if (!empty($variantIds)) {
-                $groupProductIds = $this->fetchTable('StoreProductVariants')
-                    ->unhydratedFind()
-                    ->select(['store_product_id'])
-                    ->where(['StoreProductVariants.id IN' => $variantIds])
-                    ->all()
-                    ->reduce(function (array $carry, array $row): array {
-                        $pid = $row['store_product_id'];
-                        if (!in_array($pid, $carry, true)) {
-                            $carry[] = $pid;
-                        }
-                        return $carry;
-                    }, []);
-            }
-        }
-        $step6 = [
-            'regular_product_ids' => $regularProductIds,
-            'group_product_ids'   => $groupProductIds,
-            'deadline'            => $groupOrder?->deadline?->format('Y-m-d\TH:i') ?? '',
-        ];
-
-        // ── Step 7: Financials ───────────────────────────────────────────────
-        // Load additional fees (exclude 'base' — that lives in step1.base_swimmer_fee)
-        $fees = [];
-        foreach ($meet->meet_fees as $fee) {
-            if ($fee->fee_type === 'base') {
-                continue;
-            }
-            $fees[] = [
-                'fee_type' => $fee->fee_type,
-                'amount'   => $fee->amount,
-                'label'    => $fee->label ?? '',
-            ];
-        }
-
-        // Load per-session facility costs indexed by wizard session index
-        $placeCosts = [];
-        foreach ($meet->meet_sessions as $idx => $s) {
-            if ($s->place_hourly_cost !== null) {
-                $placeCosts[$idx] = (string)$s->place_hourly_cost;
-            }
-        }
-
-        $step7 = [
-            'fees'                  => $fees,
-            'per_meet_sanction_fee' => $meet->per_meet_sanction_fee ?? '',
-            'per_swimmer_fee'       => $meet->per_swimmer_fee       ?? '',
-            'place_costs'        => $placeCosts,
-        ];
-
-        return compact('step1', 'step2', 'step3', 'step4', 'step5', 'step6', 'step7');
-    }
-
-    /**
      * Persist wizard edits to an existing meet.
      *
-     * Strategy: replace all child records (sessions, fees, rules, products)
-     * with the data from the wizard, then update the meet itself.
+     * Strategy (MeetWizardSaver): update the meet, then its sessions and their events in place, and
+     * replace what nothing else points at (fees, rules, combos, role requirements,
+     * products) with the data from the wizard. Sessions and events keep their ids:
+     * volunteers sign up to the one and relay teams are entered in the other, and
+     * the database deletes both with the row they are on.
      */
     private function _updateMeetWizard(int $meetId, array $data, string $sessionKey): \Cake\Http\Response
     {
         $s1 = $data['step1'] ?? [];
-        $s2 = $data['step2'] ?? [];
-        $s3 = $data['step3'] ?? [];
-        $s4 = $data['step4'] ?? [];
-        $s5 = $data['step5'] ?? [];
-        $s6 = $data['step6'] ?? [];
-        $s7 = $data['step7'] ?? [];
-
         $userId = $this->request->getAttribute('identity')?->id ?? null;
-
-        $meetsTable          = $this->fetchTable('Meets');
-        $sessionsTable       = $this->fetchTable('MeetSessions');
-        $sessionEventsTable  = $this->fetchTable('MeetSessionEvents');
-        $feesTable           = $this->fetchTable('MeetFees');
-        $ruleGroupsTable     = $this->fetchTable('MeetRuleGroups');
-        $requirementsTable   = $this->fetchTable('MeetSessionRoleRequirements');
-
-        $isExternal       = !empty($s1['is_externally_hosted']) && $s1['is_externally_hosted'] !== '0';
-        $isClubReg        = !empty($s1['has_club_registration']) && $s1['has_club_registration'] !== '0';
-        $needsSessionSteps = !$isExternal || $isClubReg;
 
         // Guard: facility_type_id is required; redirect to step 1 if missing.
         if (empty($s1['place_type_id'])) {
@@ -2363,324 +1700,29 @@ class MeetsController extends AppController
             return $this->redirect('/admin/meet/meets/edit-wizard/' . $meetId . '/1');
         }
 
-        // --- Update meet (Step 1) ---
-        $meet = $meetsTable->find('translations')->where(['Meets.id' => $meetId])->firstOrFail();
-        [$pkgFile, $pkgDir] = $this->packageFromWizard($s1, $meet->get('meet_package_dir'));
-        $meet = $meetsTable->patchEntity($meet, [
-            '_translations'                => $s1['_translations'] ?? [],
-            'start_datetime'               => $s1['start_datetime']               ?: null,
-            'end_datetime'                 => $s1['end_datetime']                 ?: null,
-            'registration_deadline'        => $s1['registration_deadline']        ?: null,
-            'registration_change_deadline' => $s1['registration_change_deadline'] ?: null,
-            'manager_name'                 => $s1['manager_name']  ?: null,
-            'manager_email'                => $s1['manager_email'] ?: null,
-            'age_rule'                     => $s1['age_rule']      ?: 'age_on_dec31',
-            'age_rule_date'                => $s1['age_rule_date'] ?: null,
-            'place_id'                  => ($s1['place_id'] ?? null) ?: null,
-            'swim_course_id'               => ($s1['swim_course_id'] ?? null) ?: null,
-            'is_externally_hosted'         => $isExternal ? 1 : 0,
-            'has_club_registration'        => !empty($s1['has_club_registration']) && $s1['has_club_registration'] !== '0' ? 1 : 0,
-            'per_meet_sanction_fee'        => ($s7['per_meet_sanction_fee'] ?? null) ?: null,
-            'per_swimmer_fee'              => ($s7['per_swimmer_fee']       ?? null) ?: null,
-            'is_published'                 => !empty($s1['is_published']) ? 1 : 0,
-            'place_type_id'             => ($s1['place_type_id'] ?? null) ?: null,
-        ]);
-        $meet->set('meet_package_file', $pkgFile);
-        $meet->set('meet_package_dir', $pkgDir);
-        $meet->modified_by = $userId;
-
-        if (!$meetsTable->save($meet)) {
-            $this->Flash->error(__('Could not update the meet. Please try again.'));
-            return $this->redirect('/admin/meet/meets/edit-wizard/' . $meetId . '/1');
+        /** @var \App\Model\Entity\Meet $meet */
+        $meet = $this->fetchTable('Meets')->find('translations')->where(['Meets.id' => $meetId])->firstOrFail();
+        try {
+            $notRemoved = (new MeetWizardSaver($data, $userId))->save(
+                $meet,
+                $this->packageFromWizard($s1, $meet),
+                // Skip what would lose data: entries already made, merchandise already ordered.
+                $this->_computeLocks($meetId),
+            );
+        } catch (MeetWizardRefused $refused) {
+            return $this->_wizardRefused($refused, '/admin/meet/meets/edit-wizard/' . $meetId);
         }
-
-        (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
-
-        // Compute locks: skip destructive operations when data would be lost.
-        $locks = $this->_computeLocks($meetId);
-
-        // --- Clear existing child data, then selectively recreate ---
-        // The ages each event is open to, and the letter of its age group, are not on the wizard's
-        // screens: they come from the host's meet events file (Entry Files). Kept by event number
-        // and swim event, so rebuilding the sessions below does not forget them. (A meet with two
-        // age groups of one swim event in a session never gets here: see _eventsBeyondWizard().)
-        $agesByEvent = [];
-        $oldSessionIds = $locks['sessions'] ? [] : $sessionsTable->find()
-            ->select(['MeetSessions.id'])->where(['MeetSessions.meet_id' => $meetId])->all()->extract('id')->toList();
-        if ($oldSessionIds) {
-            foreach (
-                $sessionEventsTable->find()
-                    ->select(['event_number', 'event_letter', 'swim_event_id', 'age_min', 'age_max'])
-                    ->where([
-                        'meet_session_id IN' => $oldSessionIds,
-                        'OR' => ['age_min IS NOT' => null, 'age_max IS NOT' => null, 'event_letter IS NOT' => null],
-                    ])
-                    ->all() as $old
-            ) {
-                $key = $old->get('event_number') . ':' . $old->get('swim_event_id');
-                $agesByEvent[$key] = [$old->get('age_min'), $old->get('age_max'), $old->get('event_letter')];
-            }
-        }
-        $agesFor = function (array $a, mixed $swimEventId) use ($agesByEvent): array {
-            return $agesByEvent[($a['event_number'] ?: '') . ':' . $swimEventId] ?? [null, null, null];
-        };
-        if (!$locks['sessions']) {
-            // A meet each swimmer enters with its host has no session steps to rebuild its sessions
-            // from: they are the host's file's (eventsFromWizardFile()), and are kept.
-            if ($needsSessionSteps) {
-            // 1. Role requirements (no ORM cascade from sessions)
-            $existingSessionIds = $sessionsTable->find()
-                ->select(['id'])
-                ->where(['meet_id' => $meetId])
-                ->all()
-                ->extract('id')
-                ->toArray();
-            if (!empty($existingSessionIds)) {
-                $requirementsTable->deleteAll(['meet_session_id IN' => $existingSessionIds]);
-            }
-
-            // 2. Sessions — ORM delete cascades to session events, combos, combo items
-            $existingSessions = $sessionsTable->find()->where(['meet_id' => $meetId])->all();
-            foreach ($existingSessions as $s) {
-                $sessionsTable->delete($s);
-            }
-            } // end $needsSessionSteps
-
-            // 3. Fees
-            $feesTable->deleteAll(['meet_id' => $meetId]);
-
-            // 4. Rule groups — ORM delete cascades to rule items
-            $existingGroups = $ruleGroupsTable->find()->where(['meet_id' => $meetId])->all();
-            foreach ($existingGroups as $g) {
-                $ruleGroupsTable->delete($g);
-            }
-        }
-
-        if (!$locks['store']) {
-            // 5. Unlink regular store products (re-linked below from step 6). The
-            // group order itself is NOT deleted here — _saveGroupOrder() upserts it
-            // non-destructively so any purchase history (including cancelled/refunded
-            // user items) is preserved rather than cascade-deleted on a re-save.
-            $meetWithProducts = $meetsTable->find()->contain(['StoreProducts'])->where(['Meets.id' => $meetId])->first();
-            if ($meetWithProducts && !empty($meetWithProducts->store_products)) {
-                $meetsTable->StoreProducts->unlink($meetWithProducts, $meetWithProducts->store_products);
-            }
-        }
-
-        // --- Recreate child data (Steps 2–6 where applicable) ---
-        $sessionIds = [];
-        if ($needsSessionSteps) {
-            if (!$locks['sessions']) {
-            $pausesBySession     = [];
-            foreach ($s3['pauses'] ?? [] as $p) {
-                $pIdx = $p['session_index'] ?? null;
-                if ($pIdx !== null) {
-                    $pausesBySession[$pIdx][] = [
-                        'sort_order'       => (int)($p['sort_order'] ?? 0),
-                        'duration_minutes' => (int)($p['duration_minutes'] ?? 0),
-                    ];
-                }
-            }
-            $eventNotesBySession = $s3['event_notes'] ?? [];
-
-            foreach ($s2['sessions'] ?? [] as $idx => $sd) {
-                $hasName = false;
-                foreach ($sd['_translations'] ?? [] as $t) {
-                    if (!empty($t['name'])) { $hasName = true; break; }
-                }
-                if (!$hasName && empty($sd['date'])) {
-                    continue;
-                }
-                $sessionTranslations = $sd['_translations'] ?? [];
-                foreach ($eventNotesBySession[$idx] ?? [] as $locale => $noteContent) {
-                    $sessionTranslations[$locale]['event_notes'] = $noteContent;
-                }
-                $techData = $s5['tech_meeting'][$idx] ?? [];
-                foreach ($techData['_translations'] ?? [] as $locale => $techTrans) {
-                    if (!empty($techTrans['additional_instructions'])) {
-                        $sessionTranslations[$locale]['additional_instructions'] = $techTrans['additional_instructions'];
-                    }
-                }
-                $session = $sessionsTable->newEntity([
-                    'meet_id'                  => $meetId,
-                    '_translations'            => $sessionTranslations,
-                    'swim_course_id'           => $sd['swim_course_id'] ?: 1,
-                    'date'                     => $sd['date'] ?: null,
-                    'start_time'               => $sd['start_time'] ?: null,
-                    'end_time'                 => $sd['end_time'] ?: null,
-                    'warm_up_start_time'       => $sd['warm_up_start_time'] ?: null,
-                    'warm_up_end_time'         => $sd['warm_up_end_time'] ?: null,
-                    'place_id'              => $sd['place_id'] ?: null,
-                    'place_hourly_cost'     => $s7['place_costs'][$idx] ?? null,
-                    'lanes'                    => $sd['lanes'] ?: null,
-                    'pauses'                   => !empty($pausesBySession[$idx])
-                        ? json_encode(array_values($pausesBySession[$idx]))
-                        : null,
-                    'tech_meeting_place_id' => ($techData['place_id'] ?? null) ?: null,
-                    'tech_meeting_datetime'    => ($techData['datetime'] ?? null) ?: null,
-                ]);
-                $session->created_by  = $userId;
-                $session->modified_by = $userId;
-                if ($sessionsTable->save($session)) {
-                    $sessionIds[$idx] = $session->id;
-                }
-            }
-
-            $sessionEventIdMap = [];
-            foreach ($s3['assignments'] ?? [] as $a) {
-                $sessionIdx  = $a['session_index'] ?? null;
-                $swimEventId = $a['swim_event_id'] ?? null;
-                if (!$swimEventId || !isset($sessionIds[$sessionIdx])) continue;
-                $se = $sessionEventsTable->newEntity([
-                    'meet_session_id' => $sessionIds[$sessionIdx],
-                    'swim_event_id'   => $swimEventId,
-                    'event_number'  => $a['event_number'] ?: null,
-                    'age_min'       => $agesFor($a, $swimEventId)[0],
-                    'age_max'       => $agesFor($a, $swimEventId)[1],
-                    'event_letter'  => $agesFor($a, $swimEventId)[2],
-                    'is_open'       => !empty($a['is_open']) ? 1 : 0,
-                    'display_order' => (int)($a['sort_order'] ?? 0),
-                ]);
-                $se->created_by  = $userId;
-                $se->modified_by = $userId;
-                if ($sessionEventsTable->save($se)) {
-                    $sessionEventIdMap[$sessionIdx][$swimEventId] = $se->id;
-                }
-            }
-
-            $combosTable     = $this->fetchTable('MeetEventCombos');
-            $comboItemsTable = $this->fetchTable('MeetEventComboItems');
-            foreach ($s3['combos'] ?? [] as $comboData) {
-                $sessionIdx = $comboData['session_index'] ?? null;
-                if (!isset($sessionIds[$sessionIdx])) continue;
-                $hasName = false;
-                foreach ($comboData['_translations'] ?? [] as $t) {
-                    if (!empty($t['name'])) { $hasName = true; break; }
-                }
-                if (!$hasName) continue;
-                $combo = $combosTable->newEntity([
-                    '_translations'   => $comboData['_translations'] ?? [],
-                    'meet_session_id' => $sessionIds[$sessionIdx],
-                    'fee'             => $comboData['fee'] ?: null,
-                    'event_number'    => $comboData['event_number'] ?: null,
-                ]);
-                $combo->created_by  = $userId;
-                $combo->modified_by = $userId;
-                if (!$combosTable->save($combo)) continue;
-                foreach ($comboData['swim_event_ids'] ?? [] as $swimEventId) {
-                    $mseId = $sessionEventIdMap[$sessionIdx][$swimEventId] ?? null;
-                    if (!$mseId) continue;
-                    $comboItemsTable->save($comboItemsTable->newEntity([
-                        'combo_id'              => $combo->id,
-                        'meet_session_event_id' => $mseId,
-                    ]));
-                }
-            }
-
-            $ruleItemsTable = $this->fetchTable('MeetRuleItems');
-            foreach ($s4['rules'] ?? [] as $ruleData) {
-                if (empty($ruleData['rule_type'])) continue;
-                $scope      = $ruleData['scope'] ?? 'meet';
-                $sessionIdx = isset($ruleData['session_idx']) ? (int)$ruleData['session_idx'] : null;
-                $sessionId  = ($scope === 'session' && $sessionIdx !== null) ? ($sessionIds[$sessionIdx] ?? null) : null;
-                $validCategories = ['all', 'individual', 'relay'];
-                $category        = in_array($ruleData['event_category'] ?? '', $validCategories, true)
-                    ? $ruleData['event_category']
-                    : null;
-                $group = $ruleGroupsTable->newEntity([
-                    'meet_id'        => $meetId,
-                    'session_id'     => $sessionId,
-                    'rule_type'      => $ruleData['rule_type'],
-                    'scope'          => $scope,
-                    'logic'          => $ruleData['logic']        ?? 'OR',
-                    'event_category' => $category,
-                    'min_required'   => !empty($ruleData['min_required']) ? (int)$ruleData['min_required'] : null,
-                    'max_allowed'    => !empty($ruleData['max_allowed'])  ? (int)$ruleData['max_allowed']  : null,
-                    'description'    => $ruleData['description'] ?: null,
-                ]);
-                $group->created_by  = $userId;
-                $group->modified_by = $userId;
-                if (!$ruleGroupsTable->save($group)) continue;
-                foreach ($ruleData['items'] ?? [] as $item) {
-                    if (empty($item['item_type'])) continue;
-                    $ruleItemsTable->save($ruleItemsTable->newEntity([
-                        'meet_rule_group_id' => $group->id,
-                        'item_type'          => $item['item_type'],
-                        'item_id'            => isset($item['item_id']) ? (int)$item['item_id'] : null,
-                    ]));
-                }
-            }
-
-            // Step 5: Volunteering — internal meets only
-            if (!$isExternal) {
-                foreach ($s5['requirements'] ?? [] as $sessionIdx => $roleMap) {
-                    if (!isset($sessionIds[$sessionIdx])) continue;
-                    foreach ($roleMap as $roleId => $r) {
-                        if (empty($r['enabled'])) continue;
-                        $count = (int)($r['count'] ?? 1);
-                        if ($count < 1) continue;
-                        $requirementsTable->save($requirementsTable->newEntity([
-                            'meet_session_id' => $sessionIds[$sessionIdx],
-                            'meet_role_id'    => (int)$roleId,
-                            'required_count'  => $count,
-                        ]));
-                    }
-                }
-            }
-
-            } // end !$locks['sessions']
-
-            // Store products and group orders — locked separately
-            if (!$locks['store']) {
-                // Reload meet with fresh store_products state for linking
-                $meetForLink = $meetsTable->get($meetId);
-                $regularIds  = array_filter($s6['regular_product_ids'] ?? []);
-                if (!empty($regularIds)) {
-                    $meetsTable->StoreProducts->link(
-                        $meetForLink,
-                        array_filter(
-                            array_map(
-                                fn($id) => $this->fetchTable('StoreProducts')->find()->where(['StoreProducts.id' => $id])->first(),
-                                $regularIds
-                            ),
-                            fn($p) => $p !== null
-                        )
-                    );
-                }
-                $this->_saveGroupOrder($meetId, $s6, $userId);
-            } // end !$locks['store']
-        } // end $needsSessionSteps steps 2–6
-
-        // --- Step 7: Fees (locked when registrations exist) ---
-        if (!$locks['sessions']) {
-            $baseFee = $s1['base_swimmer_fee'] ?? '';
-            if ($baseFee !== '' && $baseFee !== null) {
-                $fee = $feesTable->newEntity([
-                    'meet_id'  => $meetId,
-                    'fee_type' => 'base',
-                    'amount'   => (float)$baseFee,
-                    'label'    => null,
-                ]);
-                $fee->created_by  = $userId;
-                $fee->modified_by = $userId;
-                $feesTable->save($fee);
-            }
-            foreach ($s7['fees'] ?? [] as $feeData) {
-                if (empty($feeData['fee_type'])) continue;
-                $fee = $feesTable->newEntity([
-                    'meet_id'  => $meetId,
-                    'fee_type' => $feeData['fee_type'],
-                    'amount'   => $feeData['amount'] ?? 0,
-                    'label'    => $feeData['label'] ?: null,
-                ]);
-                $fee->created_by  = $userId;
-                $fee->modified_by = $userId;
-                $feesTable->save($fee);
-            }
-        } // end !$locks['sessions']
 
         $this->request->getSession()->delete($sessionKey);
         $this->Flash->success(__('The meet has been updated successfully.'));
+        if ($notRemoved['sessions'] !== []) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $this->Flash->warning(__('Not removed, because volunteers have signed up or relay teams are entered: {0}. Move or remove those first.', implode(', ', $notRemoved['sessions'])));
+        }
+        if ($notRemoved['events'] > 0) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $this->Flash->warning(__('Events not removed, because relay teams are entered in them: {0}. Remove the teams first.', $notRemoved['events']));
+        }
 
         $this->filesFromWizard((int)$meetId, $data);
 
@@ -2772,6 +1814,7 @@ class MeetsController extends AppController
      */
     public function manage(int $id): ?Response
     {
+        /** @var \App\Model\Entity\Meet $meet */
         $meet = $this->Meets->find('translations')
             ->where(['Meets.id' => $id])
             ->contain(['MeetSessions', 'PlaceTypes'])
@@ -2783,11 +1826,21 @@ class MeetsController extends AppController
 
         $regTable = $this->fetchTable('MeetSwimmerRegistrations');
 
-        $meetFilter = fn($q) => $q->where(['MeetSwimmers.meet_id' => $id]);
-        $totalRegs     = $regTable->find()->matching('MeetSwimmers', $meetFilter)->count();
-        $confirmedRegs = $regTable->find()->matching('MeetSwimmers', $meetFilter)->where(['MeetSwimmerRegistrations.registration_status' => 'confirmed'])->count();
-        $paidRegs      = $regTable->find()->matching('MeetSwimmers', $meetFilter)->where(['MeetSwimmerRegistrations.payment_status' => 'paid'])->count();
-        $pendingRegs   = $regTable->find()->matching('MeetSwimmers', $meetFilter)->where(['MeetSwimmerRegistrations.registration_status' => 'pending'])->count();
+        $regs = $regTable->unhydratedFind();
+        $having = fn(string $field, string $value) => $regs->func()->count(
+            $regs->expr()->case()->when(['MeetSwimmerRegistrations.' . $field => $value])->then(1),
+        );
+        $counts = $regs
+            ->select([
+                'total' => $regs->func()->count('*'),
+                'confirmed' => $having('registration_status', 'confirmed'),
+                'paid' => $having('payment_status', 'paid'),
+                'pending' => $having('registration_status', 'pending_payment'),
+            ])
+            ->innerJoinWith('MeetSwimmers')
+            ->where(['MeetSwimmers.meet_id' => $id])
+            ->first();
+        [$totalRegs, $confirmedRegs, $paidRegs, $pendingRegs] = array_map(intval(...), array_values($counts));
 
         $groupOrders = $this->fetchTable('StoreGroupOrders')
             ->find()
@@ -2821,7 +1874,7 @@ class MeetsController extends AppController
             )
             ->toArray();
 
-        [$ageGenderStats, $genderTotals] = $this->_ageGenderBreakdown((int)$id);
+        [$ageGenderStats, $genderTotals] = $this->_ageGenderBreakdown($meet);
 
         $this->set(compact(
             'meet',
@@ -2844,29 +1897,25 @@ class MeetsController extends AppController
     /**
      * Swimmers coming to a meet, by age group and gender, and by gender alone.
      *
-     * Age is on 31 December of this year, the rule SwimAgeGroupsTable::idForDateOfBirth()
-     * applies. A swimmer is counted in every group their age falls in -- groups are not meant
+     * Age is by the meet's own rule (Meet::ageOn()). A swimmer is counted in every group their age falls in -- groups are not meant
      * to overlap, and if they do, both say so -- and a swimmer with no date of birth, or
      * outside every group, in none.
      *
      * @return array{0: array<string, array<int|string, int>>, 1: array<int|string, int>}
      */
-    private function _ageGenderBreakdown(int $meetId): array
+    private function _ageGenderBreakdown(Meet $meet): array
     {
         $groups = $this->fetchTable('SwimAgeGroups')->find()
             ->orderBy(['SwimAgeGroups.min_age' => 'ASC'])
             ->all();
         $swimmers = $this->fetchTable('MeetSwimmers')->unhydratedFind()
             ->select(['date_of_birth', 'swim_gender_id'])
-            ->where(['MeetSwimmers.meet_id' => $meetId, 'MeetSwimmers.date_of_birth IS NOT' => null])
+            ->where(['MeetSwimmers.meet_id' => $meet->id, 'MeetSwimmers.date_of_birth IS NOT' => null])
             ->all();
 
-        $refDate = new DateTimeImmutable(date('Y') . '-12-31');
         $ages = [];
         foreach ($swimmers as $swimmer) {
-            // Whole years to the reference date, as TIMESTAMPDIFF(YEAR, …) counts them.
-            $diff = (new DateTimeImmutable($swimmer['date_of_birth']->format('Y-m-d')))->diff($refDate);
-            $ages[] = [$diff->invert ? -$diff->y : $diff->y, $swimmer['swim_gender_id']];
+            $ages[] = [$meet->ageOn($swimmer['date_of_birth']), $swimmer['swim_gender_id']];
         }
 
         $ageGenderStats = [];
@@ -2964,7 +2013,17 @@ class MeetsController extends AppController
         }
         $feeTotal = round($feeTotal, 2);
 
-        $this->set(compact('meet', 'registrations', 'eventCounts', 'paymentFees', 'feeTotal', 'feeUnknown'));
+        $brokenRules = (new MeetRuleEngineService())->brokenRules($id);
+
+        $this->set(compact(
+            'meet',
+            'registrations',
+            'eventCounts',
+            'brokenRules',
+            'paymentFees',
+            'feeTotal',
+            'feeUnknown',
+        ));
         $this->set('title', __('Registrations: {0}', hd($meet->name ?? '')));
     }
 
@@ -3003,11 +2062,8 @@ class MeetsController extends AppController
         // The season these figures will be reported against, if any. A meet
         // falling between seasons keeps its own books and rolls up nowhere,
         // which is what makes an off-season one-off meet possible at all.
-        $season = $meet->start_datetime === null ? null : $this->fetchTable('Seasons')->find()
-            ->where([
-                'Seasons.start_date <=' => $meet->start_datetime->format('Y-m-d'),
-                'Seasons.end_date >='   => $meet->start_datetime->format('Y-m-d'),
-            ])
+        $season = $meet->start_datetime === null ? null : $this->fetchTable('Seasons')
+            ->find('covering', day: $meet->start_datetime->format('Y-m-d'))
             ->first();
 
         $lockState = (new \App\Service\FinancialLockService())->forMeet($meet);
@@ -3040,7 +2096,7 @@ class MeetsController extends AppController
         $meet = $this->Meets->get($id);
 
         $identity = $this->request->getAttribute('identity');
-        if (!$identity?->get('is_superuser')) {
+        if (!Staff::isSuperuser($identity)) {
             $this->Flash->error(__('Only an administrator can close or reopen a meet’s accounts.'));
 
             return $this->redirect(['action' => 'finances', $id]);
@@ -3302,6 +2358,7 @@ class MeetsController extends AppController
                 'StoreGroupOrders',
                 'StoreProductVariants' => ['StoreProducts' => fn($q) => $q->find('translations')],
                 'MeetSwimmerRegistrations' => ['MeetSwimmers'],
+                'Users',
             ])
             ->where(['StoreGroupOrderUserItems.id' => $itemId, 'StoreGroupOrders.meet_id' => $id])
             ->firstOrFail();
@@ -3317,47 +2374,17 @@ class MeetsController extends AppController
         }
 
         $notes  = trim($this->request->getData('notes') ?? '');
-        $status = $item->is_paid ? 'refunded' : 'cancelled';
+        $result = $this->_cancelGroupItem($item, $notes, __('your {0} group order', $meet->name ?? __('meet')));
+        if ($result['status'] === null) {
+            $this->Flash->error((string)$result['error']);
 
-        // Issue real Stripe refund before persisting the status change.
-        $stripeRefundId = null;
-        if ($item->is_paid) {
-            $registrationId = $item->meet_swimmer_registration_id;
-            $amount         = $this->_variantRefundAmount(
-                $item->store_product_variant,
-                (int)$item->quantity
-            );
-            $stripeRefundId = $this->_issueStripeRefundForRegistration(
-                $registrationId,
-                $amount,
-                [[
-                    'model'       => 'StoreGroupOrders',
-                    'foreign_key' => (string)$item->store_group_order_id,
-                    'amount'      => $amount,
-                ]],
-                __('your {0} group order', $meet->name ?? __('meet')),
-                $this->_refundMethodChoice(),
-            );
-            if ($stripeRefundId === null) {
-                $this->Flash->error(__(
-                    'The refund could not be issued, so the item has not been cancelled. '
-                        . 'If this was not paid by card, choose how the club is paying it back.',
-                ));
-                return $this->redirect(['action' => 'storeOrders', $id]);
-            }
+            return $this->redirect(['action' => 'storeOrders', $id]);
         }
 
-        $item->status            = $status;
-        $item->status_changed_at = new \Cake\I18n\DateTime();
-        $item->status_notes      = $notes ?: null;
-        $itemsTable->save($item);
-
-        $this->_sendStoreNotification($status, $meet, $item, [$item], $notes);
-
-        $msg = $item->is_paid
-            ? __('Item cancelled and refunded via Stripe (refund ID: {0}). A notification has been sent to the swimmer.', $stripeRefundId)
-            : __('Item cancelled. A notification has been sent to the swimmer.');
-        $this->Flash->success($msg);
+        $this->_sendStoreNotification($result['status'], $meet, $item, [$item], $notes);
+        $this->Flash->success($result['status'] === 'refunded'
+            ? __('Item cancelled and refunded. A notification has been sent.')
+            : __('Item cancelled. A notification has been sent to the swimmer.'));
         return $this->redirect(['action' => 'storeOrders', $id]);
     }
 
@@ -3375,12 +2402,12 @@ class MeetsController extends AppController
         $meet  = $this->Meets->find('translations')->where(['Meets.id' => $id])->firstOrFail();
         $notes = trim($this->request->getData('notes') ?? '');
 
-        $regTable   = $this->fetchTable('MeetSwimmerRegistrations');
+        $regTable = $this->fetchTable('MeetSwimmerRegistrations');
         $itemsTable = $this->fetchTable('StoreGroupOrderUserItems');
 
         $registration = $regTable->find()
             ->contain(['MeetSwimmers'])
-            ->where(['MeetSwimmerRegistrations.id' => $registrationId])
+            ->where(['MeetSwimmerRegistrations.id' => $registrationId, 'MeetSwimmers.meet_id' => $id])
             ->firstOrFail();
 
         // Cancel/refund active, non-fulfilled group order items
@@ -3422,10 +2449,7 @@ class MeetsController extends AppController
         if (!empty($refundablePaidItems) || ($isPaidRegistration && $hasActiveRegularItems)) {
             // Sum group item refund amounts
             foreach ($refundablePaidItems as $item) {
-                $itemAmount = $this->_variantRefundAmount(
-                    $item->store_product_variant,
-                    (int)$item->quantity
-                );
+                $itemAmount = $this->_groupItemPaid($item);
                 $totalRefundAmount += $itemAmount;
                 if ($itemAmount > 0) {
                     $key = 'StoreGroupOrders:' . $item->store_group_order_id;
@@ -3477,7 +2501,7 @@ class MeetsController extends AppController
 
         // Persist cancellation status on group items
         foreach ($cancelledItems as $item) {
-            $item->status            = $item->is_paid ? 'refunded' : 'cancelled';
+            $item->status            = $item->is_paid && $this->_groupItemPaid($item) > 0 ? 'refunded' : 'cancelled';
             $item->status_changed_at = new \Cake\I18n\DateTime();
             $item->status_notes      = $notes ?: null;
             $itemsTable->save($item);
@@ -3526,7 +2550,7 @@ class MeetsController extends AppController
 
         $registration = $regTable->find()
             ->contain(['MeetSwimmers'])
-            ->where(['MeetSwimmerRegistrations.id' => $registrationId])
+            ->where(['MeetSwimmerRegistrations.id' => $registrationId, 'MeetSwimmers.meet_id' => $id])
             ->firstOrFail();
 
         $storeOrder = $this->_meetStoreOrder($registrationId);
@@ -3544,7 +2568,10 @@ class MeetsController extends AppController
         }
 
         $qty     = (int)$orderItem->quantity_outstanding;
-        $isPaid  = in_array($registration->payment_status, ['paid', 'not_required'], true);
+        // What was charged for this line, not the shelf price it might carry today.
+        $amount  = round((float)$orderItem->unit_price * $qty, 2);
+        // Nothing to give back for something free.
+        $isPaid  = $amount > 0 && in_array($registration->payment_status, ['paid', 'not_required'], true);
         $status  = $isPaid ? 'refunded' : 'cancelled';
 
         // Load variant early so we can compute the refund amount.
@@ -3557,9 +2584,6 @@ class MeetsController extends AppController
         // Issue Stripe refund before persisting any changes.
         $stripeRefundId = null;
         if ($isPaid && $variant) {
-            // What was actually charged for this line, not the shelf price it
-            // might carry today.
-            $amount = round((float)$orderItem->unit_price * $qty, 2);
             $stripeRefundId = $this->_issueStripeRefundForRegistration(
                 $registrationId,
                 $amount,
@@ -3592,8 +2616,7 @@ class MeetsController extends AppController
                 'qty'        => $qty,
                 'variant_id' => (int)$variant->id,
             ]];
-            $this->_dispatchStoreTrigger('store_order.' . $status, $registration,
-                $swimmer->email, $swimmer->first_name ?? '', null, $meet->name ?? '', $itemLines, $notes);
+            StoreNotices::send('store_order.' . $status, $registration, $swimmer, $itemLines, $meet, $notes);
         }
 
         $msg = $isPaid
@@ -3618,31 +2641,28 @@ class MeetsController extends AppController
                 'StoreGroupOrders',
                 'StoreProductVariants' => ['StoreProducts' => fn($q) => $q->find('translations')],
                 'MeetSwimmerRegistrations' => ['MeetSwimmers'],
+                'Users',
             ])
             ->where(['StoreGroupOrderUserItems.id' => $itemId, 'StoreGroupOrders.meet_id' => $id])
             ->first();
 
         if (!$item) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['ok' => false, 'error' => 'Item not found']));
+            return $this->_json(['ok' => false, 'error' => 'Item not found']);
         }
         if ($item->status !== 'active') {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['ok' => false, 'error' => 'Item is not active']));
+            return $this->_json(['ok' => false, 'error' => 'Item is not active']);
         }
 
-        $wasReceived = (bool)$item->is_received;
-        $item->is_received  = true;
-        $item->received_at  = new \Cake\I18n\DateTime();
-        $itemsTable->save($item);
-
         // Handing it over is what takes it off the shelf; until now it was only
-        // reserved for this swimmer.
-        if (!$wasReceived) {
-            (new \App\Service\StoreStockService())->recordSale(
-                [(int)$item->store_product_variant_id => (int)$item->quantity],
-                $this->request->getAttribute('identity')?->id
-            );
+        // reserved for this swimmer. Once: pressed twice, it was handed over already.
+        $handedOver = $itemsTable->getConnection()->transactional(function () use ($itemsTable, $item): bool {
+            $now = $itemsTable->find()->where(['id' => $item->id])->epilog('FOR UPDATE')->firstOrFail();
+
+            return !$now->get('is_received') && (new StoreStockService())
+                ->handOverGroupItem($item, $this->request->getAttribute('identity')?->id);
+        });
+        if (!$handedOver) {
+            return $this->_json(['ok' => true]);
         }
 
         $meet = $this->Meets->find('translations')->where(['Meets.id' => $id])->first();
@@ -3650,8 +2670,7 @@ class MeetsController extends AppController
             $this->_sendStoreNotification('fulfilled', $meet, $item, [$item]);
         }
 
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['ok' => true]));
+        return $this->_json(['ok' => true]);
     }
 
     /**
@@ -3667,36 +2686,37 @@ class MeetsController extends AppController
         $regTable = $this->fetchTable('MeetSwimmerRegistrations');
         $reg = $regTable->find()
             ->contain(['MeetSwimmers'])
-            ->where(['MeetSwimmerRegistrations.id' => $registrationId])
+            ->where(['MeetSwimmerRegistrations.id' => $registrationId, 'MeetSwimmers.meet_id' => $id])
             ->first();
 
         if (!$reg) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['ok' => false, 'error' => 'Registration not found']));
+            return $this->_json(['ok' => false, 'error' => 'Registration not found']);
         }
 
-        $storeOrder = $this->_meetStoreOrder($registrationId);
-        $orderItem  = null;
-        foreach ($storeOrder->store_order_items ?? [] as $line) {
-            if ((int)$line->store_product_variant_id === $variantId && $line->quantity_outstanding > 0) {
-                $orderItem = $line;
-                break;
+        // The entry is held while its order is read and changed, so that two presses at once do not
+        // both find it still owed and sell it twice.
+        $qty = $regTable->getConnection()->transactional(function () use ($registrationId, $variantId): int {
+            $this->_holdRegistration($registrationId);
+            $storeOrder = $this->_meetStoreOrder($registrationId);
+            foreach ($storeOrder->store_order_items ?? [] as $line) {
+                $qty = (int)$line->quantity_outstanding;
+                if ((int)$line->store_product_variant_id !== $variantId || $qty <= 0) {
+                    continue;
+                }
+                $line->set('quantity_received', (int)$line->quantity_received + $qty);
+                $this->fetchTable('StoreOrderItems')->saveOrFail($line);
+                $this->_closeMeetOrderIfSettled($storeOrder);
+                (new StoreStockService())
+                    ->recordSale([$variantId => $qty], $this->request->getAttribute('identity')?->id);
+
+                return $qty;
             }
-        }
-        if (!$orderItem) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['ok' => false, 'error' => 'Item not in active order']));
-        }
 
-        $qty = (int)$orderItem->quantity_outstanding;
-        $orderItem->set('quantity_received', (int)$orderItem->quantity_received + $qty);
-        $this->fetchTable('StoreOrderItems')->save($orderItem);
-        $this->_closeMeetOrderIfSettled($storeOrder);
-
-        (new \App\Service\StoreStockService())->recordSale(
-            [(int)$variantId => $qty],
-            $this->request->getAttribute('identity')?->id
-        );
+            return 0;
+        });
+        if ($qty === 0) {
+            return $this->_json(['ok' => false, 'error' => 'Item not in active order']);
+        }
 
         // Send fulfilled notification
         $swimmer = $reg->meet_swimmer;
@@ -3714,13 +2734,11 @@ class MeetsController extends AppController
                     'qty'        => $qty,
                     'variant_id' => (int)$variant->id,
                 ]];
-                $this->_dispatchStoreTrigger('store_order.fulfilled', $reg,
-                    $swimmer->email, $swimmer->first_name ?? '', null, $meet->name ?? '', $itemLines);
+                StoreNotices::send('store_order.fulfilled', $reg, $swimmer, $itemLines, $meet);
             }
         }
 
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['ok' => true]));
+        return $this->_json(['ok' => true]);
     }
 
     /**
@@ -3733,86 +2751,31 @@ class MeetsController extends AppController
         $this->viewBuilder()->disableAutoLayout();
 
         $regTable   = $this->fetchTable('MeetSwimmerRegistrations');
-        $itemsTable = $this->fetchTable('StoreGroupOrderUserItems');
-
         $reg = $regTable->find()
-            ->where(['MeetSwimmerRegistrations.id' => $registrationId])
+            ->contain(['MeetSwimmers'])
+            ->where(['MeetSwimmerRegistrations.id' => $registrationId, 'MeetSwimmers.meet_id' => $id])
             ->first();
 
         if (!$reg) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['ok' => false, 'error' => 'Registration not found']));
+            return $this->_json(['ok' => false, 'error' => 'Registration not found']);
         }
 
-        // Fulfill unfulfilled active group items
-        $groupItems = $itemsTable->find()
-            ->matching('StoreGroupOrders', fn($q) => $q->where(['StoreGroupOrders.meet_id' => $id]))
-            ->where([
-                'StoreGroupOrderUserItems.meet_swimmer_registration_id' => $registrationId,
-                'StoreGroupOrderUserItems.status' => 'active',
-                'StoreGroupOrderUserItems.is_received' => false,
-            ])
-            ->all()->toList();
-
-        $groupCount = 0;
-        $now   = new \Cake\I18n\DateTime();
-        $stock = new \App\Service\StoreStockService();
-        $sold  = [];
-        foreach ($groupItems as $item) {
-            $item->is_received = true;
-            $item->received_at = $now;
-            $itemsTable->save($item);
-            $sold[(int)$item->store_product_variant_id] =
-                ($sold[(int)$item->store_product_variant_id] ?? 0) + (int)$item->quantity;
-            $groupCount++;
-        }
-
-        // Fulfill regular items: everything still owed on the entry's order
-        $regularCount = 0;
-        $storeOrder     = $this->_meetStoreOrder($registrationId);
-        $orderItemTable = $this->fetchTable('StoreOrderItems');
-        foreach ($storeOrder->store_order_items ?? [] as $item) {
-            // Only what is still owed leaves the shelf: an item collected
-            // earlier has already been taken off it.
-            $outstanding = (int)$item->quantity_outstanding;
-            if ($outstanding <= 0) {
-                continue;
-            }
-            $item->set('quantity_received', (int)$item->quantity_received + $outstanding);
-            $orderItemTable->save($item);
-            $sold[(int)$item->store_product_variant_id] =
-                ($sold[(int)$item->store_product_variant_id] ?? 0) + $outstanding;
-            $regularCount++;
-        }
-        if ($regularCount > 0) {
-            $this->_closeMeetOrderIfSettled($storeOrder);
-        }
-
-        // One movement per variant for everything this swimmer just collected.
-        $stock->recordSale($sold, $this->request->getAttribute('identity')?->id);
+        // All of it or none, and held meanwhile: see fulfillRegularItem().
+        [$groupCount, $regularCount, $sold] = $regTable->getConnection()->transactional(
+            fn(): array => $this->_handOverEverything($id, $registrationId),
+        );
 
         // Send a combined fulfilled notification when at least one item was fulfilled
         if ($groupCount > 0 || $regularCount > 0) {
             $meet = $this->Meets->find('translations')->where(['Meets.id' => $id])->first();
-            $regWithSwimmer = $regTable->find()->contain(['MeetSwimmers'])->where(['MeetSwimmerRegistrations.id' => $registrationId])->first();
+            $regWithSwimmer = $regTable->find()
+                ->contain(['MeetSwimmers'])
+                ->where(['MeetSwimmerRegistrations.id' => $registrationId])
+                ->first();
             $swimmer = $regWithSwimmer?->meet_swimmer;
             if ($meet && $swimmer && !empty($swimmer->email)) {
-                // Build item lines from fulfilled group items + regular items
-                $allGroupItems = $itemsTable->find()
-                    ->contain(['StoreProductVariants' => ['StoreProducts' => fn($q) => $q->find('translations')]])
-                    ->matching('StoreGroupOrders', fn($q) => $q->where(['StoreGroupOrders.meet_id' => $id]))
-                    ->where(['StoreGroupOrderUserItems.meet_swimmer_registration_id' => $registrationId, 'StoreGroupOrderUserItems.is_received' => true])
-                    ->all()->toList();
+                // What was just handed over, from the group order and from stock: $sold has both.
                 $itemLines = [];
-                foreach ($allGroupItems as $gi) {
-                    $itemLines[] = [
-                        'product'    => $gi->store_product_variant?->store_product?->name ?? '—',
-                        'variant'    => $gi->store_product_variant->variant_name ?? '',
-                        'qty'        => (int)$gi->quantity,
-                        'variant_id' => (int)$gi->store_product_variant_id,
-                    ];
-                }
-                // Add the regular items just handed over.
                 if (!empty($sold)) {
                     $variants = $this->fetchTable('StoreProductVariants')
                         ->find()
@@ -3830,14 +2793,81 @@ class MeetsController extends AppController
                     }
                 }
                 if (!empty($itemLines)) {
-                    $this->_dispatchStoreTrigger('store_order.fulfilled', $regWithSwimmer,
-                        $swimmer->email, $swimmer->first_name ?? '', null, $meet->name ?? '', $itemLines);
+                    StoreNotices::send('store_order.fulfilled', $regWithSwimmer, $swimmer, $itemLines, $meet);
                 }
             }
         }
 
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['ok' => true, 'groupCount' => $groupCount, 'regularCount' => $regularCount]));
+        return $this->_json(['ok' => true, 'groupCount' => $groupCount, 'regularCount' => $regularCount]);
+    }
+
+    /** Hold an entry until the transaction ends, for whoever would change its order in the same moment. */
+    private function _holdRegistration(string $registrationId): void
+    {
+        $this->fetchTable('MeetSwimmerRegistrations')->find()
+            ->select(['id'])
+            ->where(['id' => $registrationId])
+            ->epilog('FOR UPDATE')
+            ->firstOrFail();
+    }
+
+    /**
+     * Everything an entry is still owed, handed over.
+     *
+     * @return array{0: int, 1: int, 2: array<int, int>} Group items, other items, and how many of each variant.
+     */
+    private function _handOverEverything(int $id, string $registrationId): array
+    {
+        $this->_holdRegistration($registrationId);
+
+        // Group items not collected yet
+        $itemsTable = $this->fetchTable('StoreGroupOrderUserItems');
+        $groupItems = $itemsTable->find()
+            ->matching('StoreGroupOrders', fn($q) => $q->where(['StoreGroupOrders.meet_id' => $id]))
+            ->where([
+                'StoreGroupOrderUserItems.meet_swimmer_registration_id' => $registrationId,
+                'StoreGroupOrderUserItems.status' => 'active',
+                'StoreGroupOrderUserItems.is_received' => false,
+            ])
+            ->all()->toList();
+
+        $groupCount = 0;
+        $now = new DateTime();
+        $sold = [];
+        foreach ($groupItems as $item) {
+            $item->is_received = true;
+            $item->received_at = $now;
+            $itemsTable->saveOrFail($item);
+            $sold[(int)$item->store_product_variant_id] =
+                ($sold[(int)$item->store_product_variant_id] ?? 0) + (int)$item->quantity;
+            $groupCount++;
+        }
+
+        // Fulfill regular items: everything still owed on the entry's order
+        $regularCount = 0;
+        $storeOrder = $this->_meetStoreOrder($registrationId);
+        $orderItemTable = $this->fetchTable('StoreOrderItems');
+        foreach ($storeOrder->store_order_items ?? [] as $item) {
+            // Only what is still owed leaves the shelf: an item collected
+            // earlier has already been taken off it.
+            $outstanding = (int)$item->quantity_outstanding;
+            if ($outstanding <= 0) {
+                continue;
+            }
+            $item->set('quantity_received', (int)$item->quantity_received + $outstanding);
+            $orderItemTable->saveOrFail($item);
+            $sold[(int)$item->store_product_variant_id] =
+                ($sold[(int)$item->store_product_variant_id] ?? 0) + $outstanding;
+            $regularCount++;
+        }
+        if ($regularCount > 0) {
+            $this->_closeMeetOrderIfSettled($storeOrder);
+        }
+
+        // One movement per variant for everything this swimmer just collected.
+        (new StoreStockService())->recordSale($sold, $this->request->getAttribute('identity')?->id);
+
+        return [$groupCount, $regularCount, $sold];
     }
 
     /**
@@ -3860,13 +2890,13 @@ class MeetsController extends AppController
     ): void {
         if ($singleItem !== null) {
             $reg     = $singleItem->meet_swimmer_registration ?? null;
-            $swimmer = $reg?->meet_swimmer ?? null;
+            // Somebody who ordered from the store rather than with an entry has an account instead.
+            $swimmer = $reg?->meet_swimmer ?? $singleItem->user ?? null;
         }
         if (!$swimmer || empty($swimmer->email)) {
             return;
         }
 
-        $meetName  = $meet->name ?? '';
         $itemLines = [];
         foreach ($items as $item) {
             $variant     = $item->store_product_variant ?? null;
@@ -3881,36 +2911,7 @@ class MeetsController extends AppController
 
         $entity = $singleItem ?? $items[0] ?? null;
         if ($entity instanceof \Cake\Datasource\EntityInterface) {
-            $this->_dispatchStoreTrigger('store_order.' . $type, $entity,
-                $swimmer->email, $swimmer->first_name ?? '', null, $meetName, $itemLines, $notes);
-        }
-    }
-
-    /**
-     * Fire a configurable store email trigger for a meet store action. The buyer
-     * and their specific items are passed via context since the store_order.*
-     * token builder is context-driven (the entity is only used for dedupe).
-     */
-    private function _dispatchStoreTrigger(
-        string $event, \Cake\Datasource\EntityInterface $entity,
-        ?string $email, string $firstName, ?string $locale,
-        string $contextName, array $itemLines, string $notes = ''
-    ): void {
-        if (empty($email)) {
-            return;
-        }
-        try {
-            (new \App\Service\Email\EmailDispatcher())->dispatch($event, $entity, [
-                'subject' => ['email' => $email, 'name' => $firstName ?: $email, 'locale' => $locale],
-                'tokens'  => [
-                    'user.first_name' => $firstName,
-                    'context.name'    => $contextName !== '' ? ' for ' . $contextName : '',
-                    'order.items'     => \App\Service\Email\EmailTokenBuilder::itemsHtml($itemLines),
-                    'order.notes'     => $notes !== '' ? '<p style="color:#6c757d"><em>' . h($notes) . '</em></p>' : '',
-                ],
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('[Store] trigger dispatch failed for ' . $event . ': ' . $e->getMessage());
+            StoreNotices::send('store_order.' . $type, $entity, $swimmer, $itemLines, $meet, $notes);
         }
     }
 
@@ -3981,12 +2982,11 @@ class MeetsController extends AppController
      */
     public function psychSheet(int $id): void
     {
+        /** @var \App\Model\Entity\Meet $meet */
         $meet = $this->Meets->find('translations')
             ->where(['Meets.id' => $id])
             ->contain(['PlaceTypes'])
             ->firstOrFail();
-
-        $meetDate = $meet->start_datetime?->format('Y-m-d') ?? date('Y-m-d');
 
         // Sessions (ordered) for section headers in each swimmer card
         $sessions = $this->fetchTable('MeetSessions')
@@ -4017,17 +3017,16 @@ class MeetsController extends AppController
                 ]),
             ])
             ->matching('MeetSwimmers', fn($q) => $q->where(['MeetSwimmers.meet_id' => $id]))
+            ->where(['MeetSwimmerRegistrations.registration_status' => 'confirmed'])
             ->orderBy(['MeetSwimmers.last_name' => 'ASC', 'MeetSwimmers.first_name' => 'ASC'])
             ->all()->toList();
 
         // Sort each swimmer's events by session order, then display_order, then event_number
-        $sessionOrder = array_values(array_keys($sessions)); // ordered IDs
+        $sessionOrder = array_flip(array_keys($sessions)); // position by id
         foreach ($registrations as $reg) {
             usort($reg->meet_registration_events, function ($a, $b) use ($sessionOrder) {
-                $aSessId = $a->meet_session_event?->meet_session_id ?? null;
-                $bSessId = $b->meet_session_event?->meet_session_id ?? null;
-                $aSessPos = $aSessId !== null ? (array_search($aSessId, $sessionOrder) ?: 999) : 999;
-                $bSessPos = $bSessId !== null ? (array_search($bSessId, $sessionOrder) ?: 999) : 999;
+                $aSessPos = $sessionOrder[$a->meet_session_event?->meet_session_id] ?? 999;
+                $bSessPos = $sessionOrder[$b->meet_session_event?->meet_session_id] ?? 999;
                 if ($aSessPos !== $bSessPos) return $aSessPos - $bSessPos;
                 $aOrd = $a->meet_session_event?->display_order ?? 9999;
                 $bOrd = $b->meet_session_event?->display_order ?? 9999;
@@ -4041,27 +3040,13 @@ class MeetsController extends AppController
         }
 
         // Build per-registration age data
-        $meetDt = new \Cake\I18n\DateTime($meetDate);
         $swimmerAgeData = [];
         foreach ($registrations as $reg) {
-            $dob = $reg->meet_swimmer?->date_of_birth;
-            $age = $dob
-                ? (int)(new \Cake\I18n\DateTime($dob->format('Y-m-d')))->diff($meetDt)->y
-                : null;
-
-            $ageGroupLabel = '—';
-            if ($age !== null) {
-                foreach ($ageGroups as $ag) {
-                    $min = $ag->min_age ?? 0;
-                    $max = $ag->max_age;
-                    if ($age >= $min && ($max === null || $age <= $max)) {
-                        $ageGroupLabel = $ag->label ?? '—';
-                        break;
-                    }
-                }
-            }
-
-            $swimmerAgeData[$reg->id] = ['age' => $age, 'age_group' => $ageGroupLabel];
+            $age = $meet->ageOn($reg->meet_swimmer?->date_of_birth);
+            $swimmerAgeData[$reg->id] = [
+                'age' => $age,
+                'age_group' => SwimAgeGroupsTable::groupOf($ageGroups, $age)?->get('label') ?? '—',
+            ];
         }
 
         $this->set(compact('meet', 'sessions', 'registrations', 'swimmerAgeData'));
@@ -4074,8 +3059,9 @@ class MeetsController extends AppController
      * GET:  Show saved sheet (if any) or config form.
      * POST: Generate, save to each session's heat_sheet_json, then display.
      */
-    public function heatSheet(int $id): void
+    public function heatSheet(int $id): ?Response
     {
+        /** @var \App\Model\Entity\Meet $meet */
         $meet = $this->Meets->find('translations')
             ->where(['Meets.id' => $id])
             ->contain(['PlaceTypes'])
@@ -4128,9 +3114,11 @@ class MeetsController extends AppController
             $config['nt_event_times'] = $ntTimes;
 
             // Generate and immediately save to DB
-            $sessions = $this->_buildNormalizedHeatSheet($id, $meet, $config);
-            if (!empty($sessions)) {
-                $this->_saveHeatSheetJson($sessions, $config, $id);
+            $sessions = (new HeatSheetBuilder())->build($id, $meet, $config);
+            if (!$this->_saveHeatSheetJson($sessions, $id)) {
+                $this->Flash->error(__('The heat sheet could not be saved, so the one before it still stands.'));
+
+                return $this->redirect(['action' => 'heatSheet', $id]);
             }
             $generated = true;
 
@@ -4152,15 +3140,21 @@ class MeetsController extends AppController
 
             if ($anySaved) {
                 // Decode saved JSON; one entry per session that has data
-                $currentRegCount = $this->_getMeetRegCount($id);
+                $currentRegCount = (new HeatSheetBuilder())->entriesCount($id);
+                $currentEntries = (new HeatSheetBuilder())->fingerprint($id);
                 foreach ($rawSessions as $rs) {
                     if (empty($rs->heat_sheet_json)) continue;
                     $decoded = json_decode($rs->heat_sheet_json, true);
                     if (!$decoded) continue;
                     $sessions[] = $decoded;
-                    // Staleness: compare stored reg count against current
+                    // Staleness: who was entered then against who is now. An older sheet kept only
+                    // how many there were.
                     $storedCount = $decoded['meta']['reg_count_at_gen'] ?? null;
-                    if ($storedCount !== null && $storedCount !== $currentRegCount) {
+                    $storedEntries = $decoded['meta']['entries_at_gen'] ?? null;
+                    $isStale = $storedEntries === null
+                        ? $storedCount !== null && $storedCount !== $currentRegCount
+                        : $storedEntries !== $currentEntries;
+                    if ($isStale) {
                         $staleSessionIds[] = $rs->id;
                     }
                 }
@@ -4176,6 +3170,8 @@ class MeetsController extends AppController
         $this->set(compact('meet', 'isPool', 'config', 'generated', 'fromSaved',
                            'sessions', 'meetEvents', 'staleSessionIds'));
         $this->set('title', __('Heat Sheet: {0}', hd($meet->name ?? '')));
+
+        return null;
     }
 
     /**
@@ -4216,26 +3212,7 @@ class MeetsController extends AppController
             return $this->redirect(['action' => 'heatSheet', $id]);
         }
 
-        $safeName = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $meet->name ?? 'heat-sheet');
-        $filename  = 'heat-sheet-' . $safeName . '-' . date('Ymd') . '.pdf';
-
-        $this->viewBuilder()
-            ->setClassName('CakePdf.Pdf')
-            ->setLayout('default')
-            ->setOption('pdfConfig', [
-                'download' => true,
-                'filename' => $filename,
-                'engine'   => [
-                    'className' => 'CakePdf.DomPdf',
-                    'options'   => [
-                        'isPhpEnabled'      => false,
-                        'isRemoteEnabled'   => false,
-                        'defaultPaperSize'  => 'letter',
-                        'defaultPaperOrientation' => 'portrait',
-                        'dpi'               => 150,
-                    ],
-                ],
-            ]);
+        $this->_asPdf('heat-sheet', $meet->name ?? 'heat-sheet');
 
         $this->set(compact('meet', 'sessions'));
         $this->set('title', $meet->name ?? '');
@@ -4328,26 +3305,7 @@ class MeetsController extends AppController
 
         ksort($laneData);
 
-        $safeName = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $meet->name ?? 'timer-sheet');
-        $filename  = 'timer-sheet-' . $safeName . '-' . date('Ymd') . '.pdf';
-
-        $this->viewBuilder()
-            ->setClassName('CakePdf.Pdf')
-            ->setLayout('default')
-            ->setOption('pdfConfig', [
-                'download' => true,
-                'filename' => $filename,
-                'engine'   => [
-                    'className' => 'CakePdf.DomPdf',
-                    'options'   => [
-                        'isPhpEnabled'      => false,
-                        'isRemoteEnabled'   => false,
-                        'defaultPaperSize'  => 'letter',
-                        'defaultPaperOrientation' => 'portrait',
-                        'dpi'               => 150,
-                    ],
-                ],
-            ]);
+        $this->_asPdf('timer-sheet', $meet->name ?? 'timer-sheet');
 
         $this->set(compact('meet', 'laneData'));
         $this->set('title', $meet->name ?? '');
@@ -4394,17 +3352,7 @@ class MeetsController extends AppController
         });
 
         // Only swimmers with confirmed + paid (or not_required) registrations
-        $regsTable = $this->fetchTable('MeetSwimmerRegistrations');
-        $eligibleSwimmerIds = $regsTable->find()
-            ->select(['MeetSwimmerRegistrations.meet_swimmer_id'])
-            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where(['MeetSwimmers.meet_id' => $id]))
-            ->where([
-                'MeetSwimmerRegistrations.registration_status' => 'confirmed',
-                'MeetSwimmerRegistrations.payment_status IN'   => ['paid', 'not_required'],
-            ])
-            ->all()
-            ->map(fn($r) => $r->meet_swimmer_id)
-            ->toList();
+        $eligibleSwimmerIds = $this->_relaySwimmerIds($id);
 
         $swimmers = empty($eligibleSwimmerIds) ? [] : $this->fetchTable('MeetSwimmers')
             ->find()
@@ -4415,6 +3363,31 @@ class MeetsController extends AppController
 
         $this->set(compact('meet', 'sessions', 'sessionsWithRelays', 'swimmers'));
         $this->set('title', __('Relay Management: {0}', hd($meet->name ?? '')));
+    }
+
+    /**
+     * Who may swim a relay at this meet: those whose entry is confirmed, with nothing owed.
+     *
+     * @return list<string>
+     */
+    private function _relaySwimmerIds(int $meetId): array
+    {
+        return $this->fetchTable('MeetSwimmerRegistrations')->find()
+            ->select(['MeetSwimmerRegistrations.meet_swimmer_id'])
+            ->innerJoinWith('MeetSwimmers', fn($q) => $q->where(['MeetSwimmers.meet_id' => $meetId]))
+            ->where([
+                'MeetSwimmerRegistrations.registration_status' => 'confirmed',
+                'MeetSwimmerRegistrations.payment_status IN' => ['paid', 'not_required'],
+            ])
+            ->all()
+            ->extract('meet_swimmer_id')
+            ->toList();
+    }
+
+    /** Refuse something asked by a script on the page, with the reason to show. */
+    private function _refuse(string $why): Response
+    {
+        return $this->_json(['success' => false, 'error' => $why]);
     }
 
     /**
@@ -4435,12 +3408,20 @@ class MeetsController extends AppController
         $seed       = SwimTime::parse((string)($data['seed_time'] ?? ''));
 
         if (!$seId) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['success' => false, 'error' => 'Missing event ID']));
+            return $this->_json(['success' => false, 'error' => 'Missing event ID']);
         }
 
+        /** @var \App\Model\Table\MeetRelayTeamsTable $table */
         $table = $this->fetchTable('MeetRelayTeams');
         $team  = $teamId ? $table->get($teamId) : $table->newEmptyEntity();
+        $isRelay = $this->fetchTable('MeetSessionEvents')->find()
+            ->innerJoinWith('SwimEvents.SwimEventDefinitions')
+            ->where(['MeetSessionEvents.id' => $seId, 'SwimEventDefinitions.is_relay' => true])
+            ->count() > 0;
+        // A team stays with its event: its members were checked against that one.
+        if (!$isRelay || ($teamId && (int)$team->get('meet_session_event_id') !== $seId)) {
+            return $this->_refuse(__('That is not a relay of this meet.'));
+        }
         $team  = $table->patchEntity($team, [
             'meet_session_event_id' => $seId,
             'team_name'   => $teamName ?: null,
@@ -4449,11 +3430,12 @@ class MeetsController extends AppController
         ]);
 
         if ($table->save($team)) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['success' => true, 'team_id' => $team->id, 'team_name' => $team->team_name]));
+            $table->updateSavedTime((int)$team->id);
+
+            return $this->_json(['success' => true, 'team_id' => $team->id, 'team_name' => $team->team_name]);
         }
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['success' => false, 'error' => 'Could not save team', 'errors' => $team->getErrors()]));
+
+        return $this->_json(['success' => false, 'error' => 'Could not save team', 'errors' => $team->getErrors()]);
     }
 
     /**
@@ -4470,10 +3452,16 @@ class MeetsController extends AppController
 
         try {
             $team = $table->get($teamId);
+            if ($this->fetchTable('SwimTimeEntries')->exists(['meet_relay_team_id' => $teamId])) {
+                return $this->_json([
+                    'success' => false, 'error' => __('This team has a time in the results, so it was not deleted.'),
+                ]);
+            }
             $table->delete($team);
-            return $this->response->withType('application/json')->withStringBody(json_encode(['success' => true]));
+
+            return $this->_json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->response->withType('application/json')->withStringBody(json_encode(['success' => false, 'error' => $e->getMessage()]));
+            return $this->_json(['success' => false, 'error' => $e->getMessage()]);
         }
     }
 
@@ -4493,30 +3481,48 @@ class MeetsController extends AppController
         $swimmerId  = trim($data['meet_swimmer_id'] ?? '');
 
         if (!$teamId || !$position) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['success' => false, 'error' => 'Missing params']));
+            return $this->_json(['success' => false, 'error' => 'Missing params']);
         }
 
+        /** @var \App\Model\Table\MeetRelayTeamsTable $teams */
+        $teams   = $this->fetchTable('MeetRelayTeams');
         $table   = $this->fetchTable('MeetRelayTeamMembers');
         $existing = $table->find()->where(['meet_relay_team_id' => $teamId, 'position' => $position])->first();
 
         if (!$swimmerId) {
             // Remove the member from this slot
-            if ($existing) $table->delete($existing);
-            return $this->response->withType('application/json')->withStringBody(json_encode(['success' => true]));
+            if ($existing) {
+                $table->delete($existing);
+                $teams->updateSavedTime($teamId);
+            }
+
+            return $this->_json(['success' => true]);
         }
 
-        // Gender validation against the event
-        $team      = $this->fetchTable('MeetRelayTeams')->get($teamId, contain: ['MeetSessionEvents' => ['SwimEvents' => ['SwimGenders']]]);
-        $eventGender = strtolower($team->meet_session_event?->swim_event?->swim_gender?->name ?? '');
-        if ($eventGender !== 'mixed' && $eventGender !== '') {
-            $swimmer = $this->fetchTable('MeetSwimmers')->get($swimmerId, contain: ['SwimGenders']);
-            $swimmerGender = strtolower($swimmer->swim_gender?->name ?? '');
-            if ($swimmerGender && $swimmerGender !== $eventGender) {
-                return $this->response->withType('application/json')
-                    ->withStringBody(json_encode(['success' => false,
-                        'error' => __('Swimmer gender ({0}) does not match event gender ({1}).',
-                            ucfirst($swimmerGender), ucfirst($eventGender))]));
+        $team = $teams->get($teamId, contain: [
+            'MeetSessionEvents' => ['MeetSessions', 'SwimEvents' => ['SwimGenders']],
+        ]);
+        $meetId = (int)$team->get('meet_session_event')->get('meet_session')->get('meet_id');
+        if (!in_array($swimmerId, $this->_relaySwimmerIds($meetId), true)) {
+            return $this->_refuse(__('Only somebody whose entry in this meet is confirmed can swim a relay.'));
+        }
+        $elsewhere = ['meet_relay_team_id' => $teamId, 'meet_swimmer_id' => $swimmerId, 'position !=' => $position];
+        if ($table->exists($elsewhere)) {
+            return $this->_refuse(__('This swimmer is in the team already.'));
+        }
+
+        // Gender, against the event's
+        $eventGender = $team->get('meet_session_event')->get('swim_event')?->get('swim_gender');
+        if ($eventGender !== null && !$eventGender->isForEverybody()) {
+            $swimmerGender = $this->fetchTable('MeetSwimmers')
+                ->get($swimmerId, contain: ['SwimGenders'])
+                ->get('swim_gender');
+            if ($swimmerGender !== null && $swimmerGender->id !== $eventGender->id) {
+                return $this->_refuse(__(
+                    'Swimmer gender ({0}) does not match event gender ({1}).',
+                    $swimmerGender->name,
+                    $eventGender->name,
+                ));
             }
         }
 
@@ -4528,13 +3534,14 @@ class MeetsController extends AppController
         ]);
 
         if ($table->save($member)) {
+            $teams->updateSavedTime($teamId);
             $swimmer  = $this->fetchTable('MeetSwimmers')->get($swimmerId);
             $fullName = trim(($swimmer->first_name ?? '') . ' ' . ($swimmer->last_name ?? ''));
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['success' => true, 'swimmer_name' => $fullName]));
+
+            return $this->_json(['success' => true, 'swimmer_name' => $fullName]);
         }
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['success' => false, 'errors' => $member->getErrors()]));
+
+        return $this->_json(['success' => false, 'errors' => $member->getErrors()]);
     }
 
     /**
@@ -4557,7 +3564,7 @@ class MeetsController extends AppController
             $posted    = $this->request->getData();
             $sessionId = (int)($posted['session_id'] ?? 0);
             if ($sessionId) {
-                $sess   = $sessionsTable->get($sessionId);
+                $sess   = $sessionsTable->find()->where(['id' => $sessionId, 'meet_id' => $id])->firstOrFail();
                 $config = [
                     'timekeepers_per_lane' => max(1, min(5, (int)($posted['timekeepers_per_lane'] ?? 3))),
                     'has_automatic_timing' => !empty($posted['has_automatic_timing']),
@@ -4569,7 +3576,7 @@ class MeetsController extends AppController
                         'interval' => max(1, (int)($sc['interval'] ?? 50)),
                     ];
                 }
-                $sess->timekeeper_json = json_encode($config);
+                $sess->set('timekeeper_json', json_encode($config));
                 $sessionsTable->save($sess);
                 $this->Flash->success(__('Timekeeper configuration saved.'));
             }
@@ -4584,15 +3591,56 @@ class MeetsController extends AppController
             ->orderBy(['date' => 'ASC', 'start_time' => 'ASC'])
             ->all()->toList();
 
-        $this->set(compact('meet', 'sessions'));
+        $savedTimes = $this->_savedSheetTimes($id);
+        $this->set(compact('meet', 'sessions', 'savedTimes'));
         $this->set('title', __('Times: {0}', hd($meet->name ?? '')));
         return null;
     }
 
     /**
-     * AJAX: Save time entries from the online timekeeper sheet.
+     * The times already saved from the sheet, by the event of the program and who swam: the swimmer, or
+     * `relay-` and the team's id.
+     *
+     * @return array<string, array{entry: \Cake\Datasource\EntityInterface, time: int|null, code: string|null, splits: array<int, int>}>
+     */
+    private function _savedSheetTimes(int $meetId): array
+    {
+        $entries = $this->fetchTable('SwimTimeEntries')->find()
+            ->contain(['SwimTimeEntrySwimmers', 'SwimTimeEntrySplits'])
+            ->where(['SwimTimeEntries.meet_id' => $meetId, 'SwimTimeEntries.meet_session_event_id IS NOT' => null])
+            ->orderBy(['SwimTimeEntries.id' => 'ASC'])
+            ->all();
+        $saved = [];
+        foreach ($entries as $entry) {
+            $splits = [];
+            foreach ($entry->get('swim_time_entry_splits') ?? [] as $split) {
+                $splits[(int)$split->distance] = (int)$split->cumulative_time;
+            }
+            $teamId = $entry->get('meet_relay_team_id');
+            $who = $teamId !== null
+                ? ['relay-' . $teamId]
+                : array_column($entry->get('swim_time_entry_swimmers') ?? [], 'meet_swimmer_id');
+            foreach ($who as $swimmer) {
+                $saved[$entry->get('meet_session_event_id') . ':' . $swimmer] = [
+                    'entry' => $entry,
+                    'time' => $entry->get('time'),
+                    'code' => $entry->get('is_valid') ? null : $entry->get('invalid_reason_code'),
+                    'splits' => $splits,
+                ];
+            }
+        }
+
+        return $saved;
+    }
+
+    /**
+     * AJAX: Save time entries from the online timekeeper sheet. A swim that has a time already gets
+     * the new one in its place.
+     *
      * POST /admin/meet/meets/save-time-entries/{id}
      * Expects: entries[] each with meet_session_event_id, heat, lane, swimmer_id, times[], splits[]
+     * For a relay, swimmer_id is `relay-` and the team's id.
+     * Answers with the swims that were saved, as "event:swimmer", so the page knows which were not.
      */
     public function saveTimeEntries(int $id): \Cake\Http\Response
     {
@@ -4607,23 +3655,59 @@ class MeetsController extends AppController
         $entries = $raw['entries'] ?? [];
 
         if (empty($entries)) {
-            return $this->response->withType('application/json')
-                ->withStringBody(json_encode(['success' => true, 'saved' => 0]));
+            return $this->_json(['success' => true, 'saved' => []]);
         }
 
-        $meet = $this->Meets->find()->where(['Meets.id' => $id])->contain(['MeetSessions'])->firstOrFail();
+        $saved = $this->Meets->getConnection()->transactional(fn(): array => $this->_saveSheetTimes($id, $entries));
+
+        return $this->_json(['success' => true, 'saved' => $saved]);
+    }
+
+    /**
+     * @param array<int|string, array<string, mixed>> $entries
+     * @return list<string> The swims saved, as "event:swimmer".
+     */
+    private function _saveSheetTimes(int $id, array $entries): array
+    {
+        // Locked, so that two people saving at once do not both find a swim without its time.
+        /** @var \App\Model\Entity\Meet $meet */
+        $meet = $this->Meets->find()->where(['Meets.id' => $id])->epilog('FOR UPDATE')->firstOrFail();
+        $existing = $this->_savedSheetTimes($id);
+        $clubs = $this->fetchTable('SwimServiceClubs');
+        $ownCodes = $clubs->ownClubCodes();
 
         $timeEntriesTable  = $this->fetchTable('SwimTimeEntries');
         $splitsTable       = $this->fetchTable('SwimTimeEntrySplits');
         $swimmersTable     = $this->fetchTable('MeetSwimmers');
+        /** @var \App\Model\Table\MeetRelayTeamsTable $teams */
+        $teams             = $this->fetchTable('MeetRelayTeams');
         $ageGroupsTable    = $this->fetchTable('SwimAgeGroups');
 
         $meetDate  = $meet->start_datetime?->format('Y-m-d') ?? date('Y-m-d');
-        $meetDt    = new \Cake\I18n\DateTime($meetDate);
         $ageGroups = $ageGroupsTable->find('translations')->orderBy(['min_age' => 'ASC'])->all()->toList();
 
-        $saved = 0;
-        foreach ($entries as $entry) {
+        // What the sheet's rows name, read once: a sheet has a row for every lane of the meet.
+        $asked = array_filter($entries, is_array(...));
+        $named = fn(string $field, callable $as): array => array_map($as, array_column($asked, $field));
+        $events = $this->fetchTable('MeetSessionEvents')->find()
+            ->contain(['MeetSessions', 'SwimEvents'])
+            ->where([
+                'MeetSessionEvents.id IN' => $named('meet_session_event_id', intval(...)) ?: [0],
+                'MeetSessions.meet_id' => $id,
+            ])
+            ->all()->indexBy('id')->toArray();
+        $swimmers = $swimmersTable->find()
+            ->where([
+                'MeetSwimmers.id IN' => $named('swimmer_id', strval(...)) ?: [''],
+                'MeetSwimmers.meet_id' => $id,
+            ])
+            ->all()->indexBy('id')->toArray();
+        $relays = $events === [] ? [] : $teams->find()
+            ->where(['MeetRelayTeams.meet_session_event_id IN' => array_keys($events)])
+            ->all()->indexBy('id')->toArray();
+
+        $saved = [];
+        foreach ($asked as $entry) {
             $swimmerId   = $entry['swimmer_id'] ?? null;
             $seId        = (int)($entry['meet_session_event_id'] ?? 0);
             $invalidCode = isset($entry['invalid_reason_code'])
@@ -4636,52 +3720,65 @@ class MeetsController extends AppController
             if (!$swimmerId || !$seId) continue;
             if ($isValid && $timeMs === null) continue; // skip entries with no time and no DQ code
 
-            // Load session event to get swim_event_id and meet_id date
-            $se = $this->fetchTable('MeetSessionEvents')
-                ->find()->contain(['MeetSessions', 'SwimEvents'])->where(['MeetSessionEvents.id' => $seId])->first();
+            $se = $events[$seId] ?? null;
             if (!$se) continue;
 
-            $swimmer = $swimmersTable->find()->contain(['SwimGenders'])->where(['id' => $swimmerId])->first();
-            if (!$swimmer) continue;
-
-            // Resolve age / age group
-            $dob = $swimmer->date_of_birth;
-            $age = $dob ? (int)(new \Cake\I18n\DateTime($dob->format('Y-m-d')))->diff($meetDt)->y : null;
-            $ageGroupId = null;
-            if ($age !== null) {
-                foreach ($ageGroups as $ag) {
-                    if ($age >= ($ag->min_age ?? 0) && ($ag->max_age === null || $age <= $ag->max_age)) {
-                        $ageGroupId = $ag->id;
-                        break;
-                    }
+            $team = null;
+            if (preg_match('/^relay-(\d+)$/', (string)$swimmerId, $m)) {
+                $team = $relays[(int)$m[1]] ?? null;
+                if (!$team || (int)$team->get('meet_session_event_id') !== $seId) {
+                    continue;
                 }
             }
+            $swimmer = $team ?? $swimmers[(string)$swimmerId] ?? null;
+            if (!$swimmer) continue;
+
+            // By the meet's rule. A relay has no age group, and neither has somebody whose age is not known.
+            $ageGroup = $team === null
+                ? SwimAgeGroupsTable::groupOf($ageGroups, $meet->ageOn($swimmer->get('date_of_birth')))
+                : null;
 
             // The timekeeper sheet works in milliseconds, but swim_time_entries.time is
             // centiseconds -- what MsoService::parseTime() produces and what the club
-            // records board and SwimmerStats::fmtTime() read. Storing milliseconds here
+            // records board and SwimTime::format() read. Storing milliseconds here
             // made a 31.00 s swim ten times too slow to ever be a record.
-            $timeEntry = $timeEntriesTable->newEntity([
+            $key = $seId . ':' . $swimmerId;
+            $timeEntry = $existing[$key]['entry'] ?? $timeEntriesTable->newEmptyEntity();
+            $timeEntry = $timeEntriesTable->patchEntity($timeEntry, [
+                'meet_session_event_id' => $seId,
+                'meet_relay_team_id'  => $team?->get('id'),
                 'swim_event_id'       => $se->swim_event_id,
                 'meet_id'             => $id,
                 'date'                => $se->meet_session?->date?->format('Y-m-d') ?? $meetDate,
                 'time'                => $timeMs === null ? null : intdiv($timeMs, 10),
                 'is_valid'            => $isValid,
                 'invalid_reason_code' => $invalidCode,
-                'swim_gender_id'      => $swimmer->swim_gender_id ?? 1,
-                'swim_age_group_id'   => $ageGroupId ?? 1,
-                'club_code'           => $swimmer->club_code ?? null,
-                'is_editable'         => true,
+                'swim_gender_id'      => $team === null
+                    ? $swimmer->get('swim_gender_id') ?? $se->get('swim_event')->get('swim_gender_id')
+                    : $se->get('swim_event')->get('swim_gender_id'),
+                'swim_age_group_id'   => $ageGroup?->get('id'),
+                'club_code'           => $swimmer->get('club_code'),
             ]);
+            if (!$timeEntry->get('club_records_locked')) {
+                $timeEntry->set(
+                    'counts_for_club_records',
+                    $clubs->isOwnClubCode($swimmer->get('club_code'), null, $ownCodes),
+                );
+            }
 
             if ($timeEntriesTable->save($timeEntry)) {
-                // Save swimmers link
-                $this->fetchTable('SwimTimeEntrySwimmers')->save(
-                    $this->fetchTable('SwimTimeEntrySwimmers')->newEntity([
-                        'swim_time_entry_id' => $timeEntry->id,
+                if ($team !== null) {
+                    $teams->updateSavedTime((int)$team->get('id'));
+                } elseif (!isset($existing[$key])) {
+                    // Results, personal bests and records are read by the account; a guest has none.
+                    $links = $this->fetchTable('SwimTimeEntrySwimmers');
+                    $links->saveOrFail($links->newEntity([
+                        'swim_time_entry_id' => $timeEntry->get('id'),
                         'meet_swimmer_id'    => $swimmerId,
-                    ])
-                );
+                        'user_id'            => $swimmer->get('user_id'),
+                    ]));
+                }
+                $existing[$key] ??= ['entry' => $timeEntry, 'time' => null, 'code' => null, 'splits' => []];
 
                 /*
                  * Save splits. The sheet's "Split @ 50m" box is the clock at that wall, so each
@@ -4696,188 +3793,63 @@ class MeetsController extends AppController
                         $splitTimes[$dist] = intdiv($splitMs, 10);
                     }
                 }
+                if ($splitTimes !== []) {
+                    // Change History has the time, and the splits that replace these.
+                    $splitsTable->deleteAll(['swim_time_entry_id' => $timeEntry->get('id')]);
+                }
                 foreach (SwimTime::splits($splitTimes) as $dist => $split) {
                     $splitsTable->save($splitsTable->newEntity([
-                        'swim_time_entry_id' => $timeEntry->id,
+                        'swim_time_entry_id' => $timeEntry->get('id'),
                         'distance'           => (float)$dist,
                         'lap_time'           => $split['lap'],
                         'cumulative_time'    => $split['cumulative'],
                     ]));
                 }
-                $saved++;
+                $saved[] = $key;
             }
         }
 
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['success' => true, 'saved' => $saved]));
+        return array_values(array_unique($saved));
     }
 
     // ─── Heat sheet helpers ───────────────────────────────────────────────────
 
     /**
-     * Return the current total registration-event count for staleness detection.
+     * Keep the sheets just made, and drop those of the meet's sessions that have nobody left to seed:
+     * the page, the PDF and the timekeepers' sheets are all read from what is kept. All, or none.
+     *
+     * @param list<array<string, mixed>> $made
      */
-    private function _getMeetRegCount(int $meetId): int
+    private function _saveHeatSheetJson(array $made, int $meetId): bool
     {
-        return (int)$this->fetchTable('MeetRegistrationEvents')
-            ->find()
-            ->matching('MeetSessionEvents', fn($q) => $q
-                ->matching('MeetSessions', fn($q2) => $q2->where(['meet_id' => $meetId])))
-            ->count();
-    }
-
-    /**
-     * Build a normalized (JSON-serializable) heat sheet.
-     * Same logic as _buildHeatSheet() but returns plain arrays instead of entities.
-     */
-    private function _buildNormalizedHeatSheet(int $meetId, \App\Model\Entity\Meet $meet, array $cfg): array
-    {
-        $entitySessions = $this->_buildHeatSheet($meetId, $meet, $cfg);
-
-        $result       = [];
-        $totalRegCount = $this->_getMeetRegCount($meetId);
-        $now           = (new \DateTimeImmutable())->format(\DateTime::ATOM);
-
-        foreach ($entitySessions as $sd) {
-            $session = $sd['session'];
-            $events  = $sd['events'];
-
-            $indHeatCount   = 0;
-            $relayHeatCount = 0;
-            $normEvents     = [];
-
-            foreach ($events as $evtData) {
-                $evt      = $evtData['event'];
-                $isRelay  = !empty($evt->swim_event?->swim_event_definition?->is_relay);
-                $normHeats = [];
-
-                foreach ($evtData['heats'] as $heat) {
-                    $normLanes = [];
-                    foreach ($heat['lanes'] as $lane) {
-                        if ($isRelay && isset($lane['team'])) {
-                            $team = $lane['team'];
-                            $members = [];
-                            foreach ($team->meet_relay_team_members ?? [] as $m) {
-                                $members[] = [
-                                    'position'   => $m->position,
-                                    'swimmer_id' => $m->meet_swimmer_id,
-                                    'name'       => trim(($m->meet_swimmer?->first_name ?? '') . ' ' . ($m->meet_swimmer?->last_name ?? '')),
-                                ];
-                            }
-                            $normLanes[] = [
-                                'lane'        => $lane['lane'],
-                                'empty'       => false,
-                                'team_id'     => $team->id,
-                                'team_name'   => $team->team_name,
-                                'club_code'   => $team->club_code,
-                                'seed_time'   => $team->seed_time,
-                                'team_members'=> $members,
-                            ];
-                        } else {
-                            $swimmer = $lane['swimmer'] ?? null;
-                            $normLanes[] = [
-                                'lane'        => $lane['lane'],
-                                'empty'       => ($swimmer === null),
-                                'swimmer_id'  => $swimmer?->id,
-                                'first_name'  => $swimmer?->first_name ?? '',
-                                'last_name'   => $swimmer?->last_name  ?? '',
-                                'club_code'   => $lane['club_code'] ?? null,
-                                'age_group'   => $lane['age_group'] ?? '—',
-                                'gender'      => $lane['gender']    ?? null,
-                                'seed_time'   => $lane['seed_time'] ?? null,
-                                'team_id'     => null,
-                                'team_name'   => null,
-                                'team_members'=> null,
-                            ];
-                        }
-                    }
-
-                    $normHeats[] = [
-                        'heat_number' => $heat['heat_number'],
-                        'start_time'  => $heat['start_time'],
-                        'start_sec'   => $heat['start_sec'],
-                        'lanes'       => $normLanes,
-                    ];
-
-                    if ($isRelay) $relayHeatCount++;
-                    else          $indHeatCount++;
+        $sheets = array_column($made, null, 'session_id');
+        $table = $this->fetchTable('MeetSessions');
+        try {
+            $table->getConnection()->transactional(function () use ($table, $sheets, $meetId): void {
+                foreach ($table->find()->where(['meet_id' => $meetId])->all() as $session) {
+                    $sheet = $sheets[$session->get('id')] ?? null;
+                    $session->set('heat_sheet_json', $sheet === null ? null : json_encode(
+                        $sheet,
+                        JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+                    ));
+                    $table->saveOrFail($session);
                 }
+            });
+        } catch (Throwable $e) {
+            Log::error('[Meets] a heat sheet was not saved: ' . $e->getMessage(), ['exception' => $e]);
 
-                $normEvents[] = [
-                    'id'           => $evt->id,
-                    'event_number' => $evt->event_code,
-                    'label'        => $this->_heatEventLabel($evt),
-                    'is_relay'     => $isRelay,
-                    'is_mixed'     => $evtData['is_mixed'],
-                    'lane_nums'    => $evtData['lane_nums'],
-                    'heats'        => $normHeats,
-                ];
-            }
-
-            $result[] = [
-                'session_id'    => $session->id,
-                'session_name'  => $session->name ?? '',
-                'session_date'  => $session->date?->format('Y-m-d'),
-                'session_start' => $session->start_time?->i18nFormat(\IntlDateFormatter::SHORT),
-                'lane_nums'     => $sd['lane_nums'],
-                'events'        => $normEvents,
-                'meta'          => [
-                    'generated_at'          => $now,
-                    'config'                => $cfg,
-                    'swimmer_count'         => $totalRegCount,
-                    'individual_heat_count' => $indHeatCount,
-                    'relay_heat_count'      => $relayHeatCount,
-                    'reg_count_at_gen'      => $totalRegCount,
-                    // Every seed_time in the lanes below; sheets saved before it was said were
-                    // converted by the SeedTimesInCentiseconds migration.
-                    'seed_unit'             => 'cs',
-                ],
-            ];
+            return false;
         }
 
-        return $result;
-    }
-
-    /**
-     * Persist normalized session data into each session's heat_sheet_json column.
-     */
-    private function _saveHeatSheetJson(array $normalizedSessions, array $config, int $meetId): void
-    {
-        $sessionsTable = $this->fetchTable('MeetSessions');
-        foreach ($normalizedSessions as $sd) {
-            try {
-                $sess = $sessionsTable->get($sd['session_id']);
-                $sess->heat_sheet_json = json_encode($sd, JSON_UNESCAPED_UNICODE);
-                $sessionsTable->save($sess);
-            } catch (\Exception $e) {
-                // best-effort; don't let a save failure kill the response
-            }
-        }
-    }
-
-    /**
-     * Build a human-readable event label from a MeetSessionEvent entity.
-     */
-    private function _heatEventLabel(\App\Model\Entity\MeetSessionEvent $evt): string
-    {
-        $def    = $evt->swim_event?->swim_event_definition;
-        $stroke = $def?->swim_stroke?->name ?? '';
-        $gender = $evt->swim_event?->swim_gender?->name ?? '';
-        $dist   = $def?->distance !== null ? ((int)$def->distance) . 'm' : '';
-        $parts  = array_filter([$dist, $stroke]);
-        $label  = implode(' ', $parts);
-        if ($gender && strtolower($gender) !== 'mixed') $label .= ' (' . $gender . ')';
-        elseif (strtolower($gender) === 'mixed')        $label .= ' (Mixed)';
-        return $label ?: 'Event';
+        return true;
     }
 
     /**
      * Compute the official time from a timekeeper entry array.
      * Rules (in priority order):
      *  a) Automatic timing present → use it.
-     *  b) 3 manual times → median.
-     *  c) 2 manual times → average.
-     *  d) 1 manual time → use it.
+     *  b) Several manual times → the middle one, or the average of the middle two.
+     *  c) 1 manual time → use it.
      */
     private function _computeOfficialTime(array $entry): ?int
     {
@@ -4891,12 +3863,13 @@ class MeetsController extends AppController
         }
 
         $count = count($manual);
-        if ($count === 0) return null;
-        if ($count === 1) return $manual[0];
+        if ($count === 0) {
+            return null;
+        }
         sort($manual);
-        if ($count === 2) return (int)round(($manual[0] + $manual[1]) / 2);
-        // 3 or more: return median
-        return $manual[(int)floor($count / 2)];
+        $middle = intdiv($count, 2);
+
+        return $count % 2 === 1 ? $manual[$middle] : (int)round(($manual[$middle - 1] + $manual[$middle]) / 2);
     }
 
     /**
@@ -4920,395 +3893,5 @@ class MeetsController extends AppController
             return ($min * 60 + $sec) * 1000 + $hun * 10;
         }
         return null;
-    }
-
-    /**
-     * Build the full heat-sheet data structure for a meet.
-     * Returns an array of sessions, each containing events, each containing heats,
-     * each containing lane assignments.
-     *
-     * Lane count is derived per session from meet_sessions.lanes (JSON array of lane
-     * numbers in use). Falls back to facilities.lanes (total lanes, using 1..N) if the
-     * session has no lane list set.
-     */
-    private function _buildHeatSheet(int $meetId, \App\Model\Entity\Meet $meet, array $cfg): array
-    {
-        $ageMode   = $cfg['optimization'] === 'age_group';
-        $meetDate  = $meet->start_datetime?->format('Y-m-d') ?? date('Y-m-d');
-        $ageGroups = $this->fetchTable('SwimAgeGroups')
-            ->find('translations')
-            ->orderBy(['SwimAgeGroups.min_age' => 'ASC'])
-            ->all()->toList();
-
-        $rawSessions = $this->fetchTable('MeetSessions')
-            ->find('translations')
-            ->contain([
-                'Places',   // needed to fall back on facility lane count
-                'MeetSessionEvents' => fn($q) => $q
-                    ->contain([
-                        'SwimEvents' => [
-                            'SwimEventDefinitions' => ['SwimStrokes', 'SwimEventTypes'],
-                            'SwimGenders',
-                        ],
-                        'MeetRegistrationEvents' => fn($q2) => $q2
-                            ->contain(['MeetSwimmerRegistrations' => ['MeetSwimmers' => ['SwimGenders']]]),
-                        'MeetRelayTeams' => fn($q3) => $q3
-                            ->contain(['MeetRelayTeamMembers' => ['MeetSwimmers' => ['SwimGenders']]]),
-                    ])
-                    ->orderBy(['MeetSessionEvents.event_number' => 'ASC', 'MeetSessionEvents.event_letter' => 'ASC']),
-            ])
-            ->where(['MeetSessions.meet_id' => $meetId])
-            ->orderBy(['MeetSessions.date' => 'ASC', 'MeetSessions.start_time' => 'ASC'])
-            ->all()->toList();
-
-        $sessions = [];
-        foreach ($rawSessions as $session) {
-            // ── Resolve lane numbers for this session ─────────────────────────
-            $laneNums = $this->_resolveLanesForSession($session);
-            if (empty($laneNums)) {
-                continue; // can't build heats without lane info
-            }
-            $laneOrder = $this->_centerOutLanes($laneNums);
-            $laneCount = count($laneNums);
-
-            // ── Calculate session start in seconds from midnight ──────────────
-            $currentSec = 0;
-            if ($session->start_time) {
-                $t = $session->start_time;
-                $currentSec = (int)$t->format('H') * 3600
-                            + (int)$t->format('i') * 60
-                            + (int)$t->format('s');
-            }
-
-            // ── Build merged list of events + pauses, sorted by display/sort order ──
-            $pauseData = json_decode($session->pauses ?? '[]', true) ?? [];
-            $items = [];
-            foreach ($session->meet_session_events as $evt) {
-                $items[] = [
-                    'type'       => 'event',
-                    'sort_order' => (int)($evt->display_order ?? $evt->event_number ?? 0),
-                    'evt'        => $evt,
-                ];
-            }
-            foreach ($pauseData as $p) {
-                $items[] = [
-                    'type'             => 'pause',
-                    'sort_order'       => (int)($p['sort_order'] ?? 0),
-                    'duration_minutes' => (int)($p['duration_minutes'] ?? 5),
-                ];
-            }
-            usort($items, fn($a, $b) => $a['sort_order'] <=> $b['sort_order']);
-
-            $builtEvents = [];
-            foreach ($items as $item) {
-                // Pauses add their duration on top of the normal between-events gap
-                if ($item['type'] === 'pause') {
-                    $currentSec += $item['duration_minutes'] * 60;
-                    continue;
-                }
-
-                $evt     = $item['evt'];
-                $isRelay = !empty($evt->swim_event?->swim_event_definition?->is_relay);
-                $isMixed = strtolower($evt->swim_event?->swim_gender?->name ?? '') === 'mixed';
-
-                if ($isRelay) {
-                    $teams = $evt->meet_relay_teams ?? [];
-                    if (empty($teams)) {
-                        continue;
-                    }
-                    $heats = $this->_splitRelayTeamsIntoHeats($teams, $laneCount, $laneOrder);
-                } else {
-                    $entries = $evt->meet_registration_events ?? [];
-                    if (empty($entries)) {
-                        continue;
-                    }
-
-                    // Sort entries for seeding
-                    $sorted = $this->_sortEntriesForSeeding($entries, $ageMode, $meetDate, $ageGroups);
-
-                    // Split into heats (short heat first if not evenly divisible)
-                    $heats = $this->_splitIntoHeats($sorted, $laneCount, $laneOrder);
-                }
-
-                // Assign start times
-                foreach ($heats as &$heat) {
-                    $heat['start_time'] = $this->_formatSeconds($currentSec);
-                    $heat['start_sec']  = $currentSec;
-
-                    // Find slowest (max) seed time among timed swimmers in this heat
-                    $maxSeed = null;
-                    foreach ($heat['lanes'] as $row) {
-                        if ($row['seed_time'] !== null && ($maxSeed === null || $row['seed_time'] > $maxSeed)) {
-                            $maxSeed = $row['seed_time'];
-                        }
-                    }
-
-                    if ($maxSeed !== null) {
-                        // At least one timed swimmer: slowest seed (centiseconds) + NT buffer %
-                        $heatDurSec = (int)ceil($maxSeed / 100 * (1 + $cfg['nt_buffer_percent'] / 100));
-                    } else {
-                        // All-NT heat: use per-event NT time if provided
-                        $heatDurSec = $cfg['nt_event_times'][$evt->id] ?? 0;
-                        if ($heatDurSec === 0) {
-                            // No NT time provided — start time is unreliable from here on
-                            $heat['start_time'] = null;
-                        }
-                    }
-
-                    $currentSec += $heatDurSec > 0
-                        ? $heatDurSec + $cfg['break_between_heats']
-                        : $cfg['break_between_heats'];
-                }
-                unset($heat);
-
-                // After all heats of this event: swap last between_heats for between_events
-                $currentSec += $cfg['break_between_events'] - $cfg['break_between_heats'];
-
-                $builtEvents[] = [
-                    'event'    => $evt,
-                    'is_mixed' => $isMixed,
-                    'heats'    => $heats,
-                    'lane_nums'=> $laneNums,
-                ];
-            }
-
-            if (!empty($builtEvents)) {
-                $sessions[] = [
-                    'session'   => $session,
-                    'events'    => $builtEvents,
-                    'lane_nums' => $laneNums,
-                ];
-            }
-        }
-
-        return $sessions;
-    }
-
-    /**
-     * Resolve the ordered list of lane numbers in use for a session.
-     *
-     * Priority:
-     * 1. meet_sessions.lanes — JSON array of specific lane numbers (e.g. [2,3,4,5,6,7])
-     * 2. facilities.lanes    — total lane count; assume lanes 1..N are all in use
-     *
-     * Returns a sorted array of integers, e.g. [1,2,3,4,5,6,7,8].
-     * Returns [] if neither source is available.
-     */
-    private function _resolveLanesForSession(\App\Model\Entity\MeetSession $session): array
-    {
-        // Try session-level JSON lane list first
-        $raw = $session->lanes ?? null;
-        if ($raw !== null && $raw !== '') {
-            $decoded = is_array($raw) ? $raw : json_decode($raw, true);
-            if (is_array($decoded) && !empty($decoded)) {
-                $nums = array_values(array_filter(array_map('intval', $decoded)));
-                sort($nums);
-                return $nums;
-            }
-        }
-
-        // Fall back to facility total lane count
-        $totalLanes = (int)($session->place?->lanes ?? 0);
-        if ($totalLanes > 0) {
-            return range(1, $totalLanes);
-        }
-
-        return [];
-    }
-
-    /**
-     * Sort registration entries for seeding.
-     * Returns array of wrapped rows: ['entry'=>..., 'age'=>N, 'age_group'=>'...', 'seed_time'=>N|null]
-     * - 'time' mode: NT last, then slowest→fastest (largest seed_time first)
-     * - 'age_group' mode: youngest age group first, then slowest→fastest within group
-     */
-    private function _sortEntriesForSeeding(array $entries, bool $ageMode, string $meetDate, array $ageGroups = []): array
-    {
-        $wrapped = array_map(function ($entry) use ($meetDate, $ageGroups) {
-            $dob = $entry->meet_swimmer_registration?->meet_swimmer?->date_of_birth;
-            $age = null;
-            if ($dob) {
-                $meetDt = new \Cake\I18n\DateTime($meetDate);
-                $dobDt  = new \Cake\I18n\DateTime($dob->format('Y-m-d'));
-                $age    = (int)$dobDt->diff($meetDt)->y;
-            }
-            $ageGroupLabel = '—';
-            if ($age !== null) {
-                foreach ($ageGroups as $ag) {
-                    $min = $ag->min_age ?? 0;
-                    $max = $ag->max_age;
-                    if ($age >= $min && ($max === null || $age <= $max)) {
-                        $ageGroupLabel = $ag->label ?? '—';
-                        break;
-                    }
-                }
-            }
-            return [
-                'entry'     => $entry,
-                'age'       => $age,
-                'age_group' => $ageGroupLabel,
-                'seed_time' => $entry->seed_time,
-            ];
-        }, $entries);
-
-        // No time last (the slowest heat), otherwise slowest first; in age mode, by age group first.
-        $bySeed = function (array $a, array $b): int {
-            return [$a['seed_time'] === null, $b['seed_time'] ?? 0]
-                <=> [$b['seed_time'] === null, $a['seed_time'] ?? 0];
-        };
-        if ($ageMode) {
-            usort($wrapped, function (array $a, array $b) use ($bySeed): int {
-                return strcmp($a['age_group'], $b['age_group']) ?: $bySeed($a, $b);
-            });
-        } else {
-            usort($wrapped, $bySeed);
-        }
-
-        return $wrapped;
-    }
-
-    /**
-     * Split relay teams into heats using center-out lane assignment.
-     * Teams are sorted by seed_time (slowest first, NT last).
-     */
-    private function _splitRelayTeamsIntoHeats(array $teams, int $laneCount, array $laneOrder): array
-    {
-        // Sort: timed teams slowest first, NT teams at the end
-        usort($teams, function ($a, $b): int {
-            return [$a->seed_time === null, $b->seed_time ?? 0] <=> [$b->seed_time === null, $a->seed_time ?? 0];
-        });
-
-        $n         = count($teams);
-        $heatCount = (int)ceil($n / $laneCount);
-        $remainder = $n % $laneCount;
-        $chunks    = [];
-        $offset    = 0;
-        for ($h = 0; $h < $heatCount; $h++) {
-            $size     = $h === 0 && $remainder > 0 ? $remainder : $laneCount;
-            $chunks[] = array_slice($teams, $offset, $size);
-            $offset  += $size;
-        }
-
-        $heats = [];
-        foreach ($chunks as $hIdx => $chunk) {
-            $reversed = array_reverse($chunk);
-            $lanes    = [];
-            foreach ($reversed as $pos => $team) {
-                $lanes[] = [
-                    'lane'      => $laneOrder[$pos] ?? ($pos + 1),
-                    'team'      => $team,
-                    'seed_time' => $team->seed_time,
-                ];
-            }
-            usort($lanes, fn($a, $b) => $a['lane'] - $b['lane']);
-
-            $heats[] = [
-                'heat_number' => $hIdx + 1,
-                'lanes'       => $lanes,
-                'start_time'  => null,
-                'start_sec'   => 0,
-            ];
-        }
-        return $heats;
-    }
-
-    /**
-     * Split sorted wrapped entries into heats, assign center-out lanes.
-     * Returns array of heats, each: ['heat_number' => N, 'lanes' => [...row...]]
-     */
-    private function _splitIntoHeats(array $sorted, int $laneCount, array $laneOrder): array
-    {
-        $n         = count($sorted);
-        $heatCount = (int)ceil($n / $laneCount);
-        $remainder = $n % $laneCount;
-
-        // Build chunks: short heat first (remainder swimmers), then full heats
-        $chunks = [];
-        $offset = 0;
-        for ($h = 0; $h < $heatCount; $h++) {
-            $size     = ($h === 0 && $remainder > 0) ? $remainder : $laneCount;
-            $chunks[] = array_slice($sorted, $offset, $size);
-            $offset  += $size;
-        }
-
-        $heats = [];
-        foreach ($chunks as $hIdx => $chunk) {
-            // Within heat: fastest swimmers get center lanes → reverse so fastest is first
-            $reversed = array_reverse($chunk);
-            $lanes    = [];
-            foreach ($reversed as $pos => $item) {
-                $entry   = $item['entry'];
-                $swimmer = $entry->meet_swimmer_registration?->meet_swimmer ?? null;
-                $lanes[] = [
-                    'lane'      => $laneOrder[$pos] ?? ($pos + 1),
-                    'entry'     => $entry,
-                    'swimmer'   => $swimmer,
-                    'seed_time' => $item['seed_time'],
-                    'age'       => $item['age'],
-                    'age_group' => $item['age_group'],
-                    'gender'    => $swimmer?->swim_gender?->name ?? null,
-                    'club_code' => $swimmer?->club_code ?? null,
-                ];
-            }
-            // Sort by lane number for display
-            usort($lanes, fn($a, $b) => $a['lane'] - $b['lane']);
-
-            $heats[] = [
-                'heat_number' => $hIdx + 1,
-                'lanes'       => $lanes,
-                'start_time'  => null,
-                'start_sec'   => 0,
-            ];
-        }
-
-        return $heats;
-    }
-
-    /**
-     * Generate center-out lane assignment order from a sorted array of actual lane numbers.
-     *
-     * The fastest swimmer in a heat gets the center lane; subsequent assignments
-     * alternate right then left from the center.
-     *
-     * Examples:
-     *   [1,2,3,4,5,6,7,8] → [4,5,3,6,2,7,1,8]
-     *   [2,3,4,5,6,7]     → [4,5,3,6,2,7]
-     *   [1,3,5,7,9]       → [5,7,3,9,1]
-     *
-     * @param int[] $laneNums  Sorted array of lane numbers in use.
-     * @return int[]           Lane numbers in center-out assignment order.
-     */
-    private function _centerOutLanes(array $laneNums): array
-    {
-        sort($laneNums);
-        $n = count($laneNums);
-        if ($n === 0) return [];
-
-        // Left-center index (0-based): for N=8 → idx 3 (lane 4); for N=6 → idx 2 (lane 3)
-        $centerIdx = (int)ceil($n / 2) - 1;
-        $indices   = [$centerIdx];
-
-        for ($i = 1; $i < $n; $i++) {
-            $idx = ($i % 2 === 1)
-                ? $centerIdx + (int)ceil($i / 2)    // step right first
-                : $centerIdx - (int)floor($i / 2);  // then step left
-            if ($idx >= 0 && $idx < $n) {
-                $indices[] = $idx;
-            }
-        }
-
-        return array_map(fn($idx) => $laneNums[$idx], $indices);
-    }
-
-    /**
-     * Format seconds-from-midnight as H:MM AM/PM.
-     */
-    private function _formatSeconds(int $sec): string
-    {
-        $h   = (int)floor($sec / 3600);
-        $m   = (int)floor(($sec % 3600) / 60);
-        $ampm = $h >= 12 ? 'PM' : 'AM';
-        $h12  = $h % 12 ?: 12;
-        return sprintf('%d:%02d %s', $h12, $m, $ampm);
     }
 }

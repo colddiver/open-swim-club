@@ -7,6 +7,9 @@
  * @var array{history: array, refundable: array} $ledger
  * @var int|null $defaultReasonId
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Cancel Membership'));
 
 $fees      = $context['fees'];
@@ -134,7 +137,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
                         <?php $p = $row['payment']; $isRefund = $p->direction === 'outbound'; ?>
                         <tr>
                             <td class="ps-3 small">
-                                <?= h($p->created?->i18nFormat(\IntlDateFormatter::SHORT) ?? '—') ?>
+                                <?= h(LocalDate::day($p->created) ?: '—') ?>
                                 <?= $this->element('admin/payment_provider_tag', ['provider' => $p->provider]) ?>
                                 <span class="text-muted"><?= hd($p->payment_type->name ?? $p->provider ?? '—') ?></span>
                                 <?php if ($isRefund): ?><span class="badge text-bg-warning ms-1"><?= __('Refunded') ?></span><?php endif; ?>
@@ -163,6 +166,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
 </div>
 
 <?= $this->Form->create(null, ['url' => $this->request->getRequestTarget()]) ?>
+<?= $this->Form->hidden('refund_form_token', ['value' => bin2hex(random_bytes(16))]) ?>
 <?php if ($returnTo !== ''): ?>
 <?= $this->Form->hidden('redirect', ['value' => $returnTo]) ?>
 <?php endif; ?>

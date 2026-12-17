@@ -1,11 +1,14 @@
 <?php
 /**
  * @var \App\View\AppView $this
+ * @var bool $isSuperuser Set for every page (AppController).
  * @var \App\Model\Entity\CmsToken $token
- * @var array{widgets: array, theme_blocks: array, site_styles: array} $usages
+ * @var list<array{kind: string, id: int, label: string, owner: string, visual: bool}> $usages
  */
-$allTrans = $token->get('_translations') ?? [];
-$enVal    = $allTrans['en']->value ?? $token->value ?? '';
+
+use App\Service\Cms\Wording;
+
+$enVal = (new Wording())->of($token, 'value');
 
 $typeIcons = [
     'text'  => 'bi-type',
@@ -15,7 +18,26 @@ $typeIcons = [
 ];
 $typeIcon = $typeIcons[$token->type] ?? 'bi-braces';
 
-$totalUsages = count($usages['widgets'] ?? []) + count($usages['theme_blocks'] ?? []) + count($usages['site_styles'] ?? []);
+$totalUsages = count($usages);
+$kinds = [
+    'widget' => [__('Widgets'), 'bi-grid-1x2'],
+    'widget_template' => [__('Widget templates'), 'bi-grid'],
+    'theme_block' => [__('Theme Blocks'), 'bi-layout-text-window'],
+    'site_style' => [__('Site Styles'), 'bi-palette2'],
+    'email_template' => [__('Email Templates'), 'bi-envelope'],
+    'privacy_policy' => [__('Privacy Policies'), 'bi-shield-lock'],
+    'token' => [__('Other tokens'), 'bi-braces'],
+];
+$screen = fn(array $place): string => match ($place['kind']) {
+    'widget' => ($place['visual'] ? '/admin/block-editor/widget/' : '/admin/widgets/edit/') . $place['id'],
+    'theme_block' => ($place['visual'] ? '/admin/block-editor/theme-block/' : '/admin/theme-blocks/edit/')
+        . $place['id'],
+    'widget_template' => '/admin/widgets/templates/edit/' . $place['id'],
+    'site_style' => '/admin/styles',
+    'email_template' => '/admin/email/templates/edit/' . $place['id'],
+    'privacy_policy' => '/admin/club/privacy-policies/edit/' . $place['id'],
+    default => '/admin/tokens/edit/' . $place['id'],
+};
 ?>
 
 <!-- Page header -->
@@ -81,42 +103,46 @@ $totalUsages = count($usages['widgets'] ?? []) + count($usages['theme_blocks'] ?
 <div class="alert alert-success d-flex align-items-center justify-content-between gap-3">
     <div>
         <i class="bi bi-check-circle me-2"></i>
-        <?= __('This token is not used in any widget, theme block or site style. It is safe to delete.') ?>
+        <?= __('Nothing on the site uses this token. It is safe to delete.') ?>
     </div>
+    <?php if ($isSuperuser): ?>
     <form method="post"
           action="<?= $this->Url->build(['action' => 'deleteToken', $token->id]) ?>"
           class="flex-shrink-0"
-          onsubmit="return confirm('<?= h(addslashes(__('Delete token {0}?', $token->token_key))) ?>')">
+          onsubmit="return confirm(<?= h(json_encode(__('Delete token {0}?', $token->token_key))) ?>)">
         <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
         <button type="submit" class="btn btn-sm btn-danger">
             <i class="bi bi-trash me-1"></i><?= __('Delete') ?>
         </button>
     </form>
+    <?php endif; ?>
 </div>
 <?php endif; ?>
 
-<!-- ── Widgets ─────────────────────────────────────────────────────────────── -->
-<?php if (!empty($usages['widgets'])): ?>
+<?php foreach ($kinds as $kind => [$heading, $icon]):
+    $places = array_filter($usages, fn(array $place): bool => $place['kind'] === $kind);
+    if (!$places) {
+        continue;
+    }
+    ?>
 <div class="card mb-4">
     <div class="card-header">
         <h3 class="card-title mb-0">
-            <i class="bi bi-grid-1x2 me-1"></i>
-            <?= __('Widgets') ?>
-            <span class="badge bg-secondary fw-normal ms-1"><?= count($usages['widgets']) ?></span>
+            <i class="bi <?= $icon ?> me-1" aria-hidden="true"></i>
+            <?= $heading ?>
+            <span class="badge bg-secondary fw-normal ms-1"><?= count($places) ?></span>
         </h3>
     </div>
     <div class="card-body p-0">
         <table class="table table-sm table-hover mb-0">
             <tbody>
-            <?php foreach ($usages['widgets'] as $widget): ?>
+            <?php foreach ($places as $place): ?>
                 <tr>
-                    <td><span class="fw-semibold"><?= h($widget->name) ?></span></td>
-                    <td style="width:80px">
-                        <a href="<?= $this->Url->build($widget->builder !== null
-                            ? ['controller' => 'BlockEditor', 'action' => 'widget', $widget->id]
-                            : ['controller' => 'Widgets', 'action' => 'edit', $widget->id]) ?>"
+                    <td><span class="fw-semibold"><?= h($place['label']) ?></span></td>
+                    <td class="text-end">
+                        <a href="<?= $this->Url->build($screen($place)) ?>"
                            class="btn btn-xs btn-outline-primary py-0 px-2">
-                            <i class="bi bi-pencil me-1"></i><?= __('Edit') ?>
+                            <i class="bi bi-pencil me-1" aria-hidden="true"></i><?= __('Edit') ?>
                         </a>
                     </td>
                 </tr>
@@ -125,98 +151,4 @@ $totalUsages = count($usages['widgets'] ?? []) + count($usages['theme_blocks'] ?
         </table>
     </div>
 </div>
-<?php endif; ?>
-
-<!-- ── Theme Blocks ────────────────────────────────────────────────────────── -->
-<?php if (!empty($usages['theme_blocks'])): ?>
-<div class="card mb-4">
-    <div class="card-header">
-        <h3 class="card-title mb-0">
-            <i class="bi bi-layout-text-window me-1"></i>
-            <?= __('Theme Blocks') ?>
-            <span class="badge bg-secondary fw-normal ms-1"><?= count($usages['theme_blocks']) ?></span>
-        </h3>
-    </div>
-    <div class="card-body p-0">
-        <table class="table table-sm table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th><?= __('Block') ?></th>
-                    <th class="text-center" style="width:120px"><?= __('Found in') ?></th>
-                    <th style="width:80px"></th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($usages['theme_blocks'] as $row):
-                $block = $row['entity'];
-            ?>
-                <tr>
-                    <td>
-                        <span class="fw-semibold"><?= h($block->label ?? $block->block_name) ?></span>
-                        <?php if ($block->label && $block->label !== $block->block_name): ?>
-                        <br><code class="small text-muted"><?= h($block->block_name) ?></code>
-                        <?php endif; ?>
-                    </td>
-                    <td class="text-center">
-                        <?php if ($row['in_block']): ?>
-                        <span class="badge bg-warning text-dark" title="<?= __('Found in the active block HTML') ?>">
-                            <?= __('Active HTML') ?>
-                        </span>
-                        <?php endif; ?>
-                        <?php if ($row['in_default']): ?>
-                        <span class="badge bg-light text-muted border" title="<?= __('Found in the default/fallback HTML') ?>">
-                            <?= __('Default HTML') ?>
-                        </span>
-                        <?php endif; ?>
-                    </td>
-                    <td>
-                        <a href="<?= $this->Url->build($block->builder !== null
-                            ? ['controller' => 'BlockEditor', 'action' => 'themeBlock', $block->id]
-                            : ['action' => 'editThemeBlock', $block->id]) ?>"
-                           class="btn btn-xs btn-outline-primary py-0 px-2">
-                            <i class="bi bi-pencil me-1"></i><?= __('Edit') ?>
-                        </a>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-<?php endif; ?>
-
-<!-- ── Site Styles ─────────────────────────────────────────────────────────── -->
-<?php if (!empty($usages['site_styles'])): ?>
-<div class="card mb-4">
-    <div class="card-header">
-        <h3 class="card-title mb-0">
-            <i class="bi bi-palette2 me-1"></i>
-            <?= __('Site Styles') ?>
-            <span class="badge bg-secondary fw-normal ms-1"><?= count($usages['site_styles']) ?></span>
-        </h3>
-    </div>
-    <div class="card-body p-0">
-        <table class="table table-sm table-hover mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th><?= __('Style Key') ?></th>
-                    <th style="width:80px"></th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($usages['site_styles'] as $style): ?>
-                <tr>
-                    <td><code><?= h($style->style_key) ?></code></td>
-                    <td>
-                        <a href="<?= $this->Url->build(['action' => 'siteStyles']) ?>"
-                           class="btn btn-xs btn-outline-primary py-0 px-2">
-                            <i class="bi bi-pencil me-1"></i><?= __('Edit') ?>
-                        </a>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-<?php endif; ?>
+<?php endforeach; ?>

@@ -21,6 +21,9 @@
  *                            media items on the fly and selects them (default: false)
  *   $selectedValues string[] Selection mode only — media names to pre-check (default: [])
  */
+
+use App\Service\Cms\Wording;
+
 $tokenType     = $tokenType ?? null;
 $tokens        = $tokens ?? [];
 $mediaItems    = $mediaItems ?? [];
@@ -218,14 +221,14 @@ $modalTitle = match($tokenType) {
                     <thead class="table-light sticky-top">
                         <tr>
                             <th><?= __('Key') ?></th>
-                            <th><?= __('EN') ?></th>
+                            <th><?= h(strtoupper(Wording::mainLanguage())) ?></th>
                             <th style="width:40px"></th>
                         </tr>
                     </thead>
                     <tbody>
+                        <?php $wording = new Wording(); ?>
                         <?php foreach ($filteredTokens as $t):
-                            $allTrans = $t->get('_translations') ?? [];
-                            $enVal    = $allTrans['en']->value ?? $t->value ?? '';
+                            $enVal = $wording->of($t, 'value');
                         ?>
                         <tr>
                             <td><code class="small"><?= h($t->token_key) ?></code></td>
@@ -472,14 +475,14 @@ $modalTitle = match($tokenType) {
                 } else {
                     var msgs = flattenErrors(json.errors || {});
                     if (errDiv) {
-                        errDiv.textContent = msgs.length ? msgs.join('; ') : '<?= addslashes(__('Could not save token.')) ?>';
+                        errDiv.textContent = msgs.length ? msgs.join('; ') : <?= json_encode(__('Could not save token.')) ?>;
                         errDiv.classList.remove('d-none');
                     }
                 }
             })
             .catch(function () {
                 if (errDiv) {
-                    errDiv.textContent = '<?= addslashes(__('Request failed.')) ?>';
+                    errDiv.textContent = <?= json_encode(__('Request failed.')) ?>;
                     errDiv.classList.remove('d-none');
                 }
             });
@@ -547,10 +550,10 @@ $modalTitle = match($tokenType) {
 
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span><?= addslashes(__('Uploading…')) ?>';
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + <?= json_encode(h(__('Uploading…'))) ?>;
             }
 
-            fetch('<?= $this->Url->build('/admin/media/upload') ?>', {
+            fetch('<?= $this->Url->build('/media-uploads/add') ?>', {
                 method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrf },
                 body: data,
@@ -594,21 +597,21 @@ $modalTitle = match($tokenType) {
                     if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
                 } else {
                     if (errDiv) {
-                        errDiv.textContent = json.error || '<?= addslashes(__('Upload failed.')) ?>';
+                        errDiv.textContent = json.error || <?= json_encode(__('Upload failed.')) ?>;
                         errDiv.classList.remove('d-none');
                     }
                 }
             })
             .catch(function () {
                 if (errDiv) {
-                    errDiv.textContent = '<?= addslashes(__('Request failed.')) ?>';
+                    errDiv.textContent = <?= json_encode(__('Request failed.')) ?>;
                     errDiv.classList.remove('d-none');
                 }
             })
             .finally(function () {
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i><?= addslashes(__('Add & Insert')) ?>';
+                    submitBtn.innerHTML = '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' + <?= json_encode(h(__('Add & Insert'))) ?>;
                 }
             });
         });
@@ -718,7 +721,7 @@ $modalTitle = match($tokenType) {
         function uploadOne(file) {
             var ext = (file.name.split('.').pop() || '').toLowerCase();
             if (allowed.indexOf(ext) === -1) {
-                showError('<?= addslashes(__('File type not allowed:')) ?> ' + file.name);
+                showError(<?= json_encode(__('File type not allowed:')) ?> + ' ' + file.name);
                 return Promise.resolve();
             }
             var data = new FormData();
@@ -726,7 +729,7 @@ $modalTitle = match($tokenType) {
             data.append('auto_unique', '1');
             data.append('media_file', file);
 
-            return fetch('<?= $this->Url->build('/admin/media/upload') ?>', {
+            return fetch('<?= $this->Url->build('/media-uploads/add') ?>', {
                 method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': '<?= h($csrfToken) ?>' },
                 body: data,
@@ -736,11 +739,11 @@ $modalTitle = match($tokenType) {
                 if (json.success) {
                     addCard(json.item);
                 } else {
-                    showError((json.error || '<?= addslashes(__('Upload failed.')) ?>') + ' (' + file.name + ')');
+                    showError((json.error || <?= json_encode(__('Upload failed.')) ?>) + ' (' + file.name + ')');
                 }
             })
             .catch(function () {
-                showError('<?= addslashes(__('Request failed.')) ?>' + ' (' + file.name + ')');
+                showError(<?= json_encode(__('Request failed.')) ?> + ' (' + file.name + ')');
             });
         }
 
@@ -755,7 +758,7 @@ $modalTitle = match($tokenType) {
             function tick() {
                 if (!progress) return;
                 var current = Math.min(done + 1, files.length);
-                progress.textContent = '<?= addslashes(__('Uploading')) ?> ' + current + '/' + files.length + '…';
+                progress.textContent = <?= json_encode(__('Uploading')) ?> + ' ' + current + '/' + files.length + '…';
                 progress.classList.remove('d-none');
             }
             tick();
@@ -770,10 +773,6 @@ $modalTitle = match($tokenType) {
         }
     }());
     <?php endif; ?>
-
-    function escHtml(str) {
-        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
 
     // Recursively collect all leaf-level strings from a (possibly nested) errors object.
     // e.g. {token_key:{unique:"A token with this key already exists."}}

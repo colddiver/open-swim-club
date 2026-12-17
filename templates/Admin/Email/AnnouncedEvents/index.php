@@ -22,7 +22,7 @@ $this->assign('title', __('Announced but not in the calendar'));
             <?= $this->Form->postLink(
                 '<i class="bi bi-search me-1" aria-hidden="true"></i>' . h(__('Read sent emails')),
                 ['action' => 'scan'],
-                ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false],
+                ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false],
             ) ?>
             <span class="small text-body-secondary">
                 <?php // Zero has its own sentence: French reads 0 as singular. ?>

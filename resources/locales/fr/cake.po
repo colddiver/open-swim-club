@@ -1,6 +1,7 @@
 # CakePHP's own domain, for the strings the application's error pages print with __d('cake', …).
 # CakePHP ships no French catalogue, so without this a French visitor's 404 and 500 pages were
-# in English. Only what templates/ uses; bin/cake i18n_gaps checks it.
+# in English. What templates/ uses, which bin/cake i18n_gaps checks, and what a form's fields are told
+# by the validator and the rules checker, which FrenchValidationTest does.
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -15,3 +16,204 @@ msgstr "L’adresse demandée {0} est introuvable sur ce serveur."
 
 msgid "An Internal Error Has Occurred."
 msgstr "Une erreur interne s’est produite."
+
+msgid "This value is already in use"
+msgstr "Cette valeur est déjà utilisée"
+
+msgid "The length of the provided value must be between `{0}` and `{1}`, inclusively"
+msgstr "La valeur doit compter de {0} à {1} caractères"
+
+msgid "The provided value is invalid"
+msgstr "Cette valeur n’est pas valide"
+
+msgid "The provided value must be 3 and 4 byte UTF-8 sequences only"
+msgstr "La valeur ne peut contenir que des séquences UTF-8 de 3 et 4 octets"
+
+msgid "The provided value must be ASCII bytes only"
+msgstr "La valeur ne peut contenir que des caractères ASCII"
+
+msgid "The provided value must be ASCII-alphanumeric"
+msgstr "La valeur ne peut contenir que des lettres sans accent et des chiffres"
+
+msgid "The provided value must be UTF-8 bytes only"
+msgstr "La valeur ne peut contenir que des caractères UTF-8"
+
+msgid "The provided value must be a URL"
+msgstr "Cette valeur doit être une adresse Web"
+
+msgid "The provided value must be a URL with protocol"
+msgstr "Cette valeur doit être une adresse Web complète, commençant par https://"
+
+msgid "The provided value must be a UUID"
+msgstr "Cette valeur doit être un identifiant UUID"
+
+msgid "The provided value must be a boolean"
+msgstr "Cette valeur doit être oui ou non"
+
+msgid "The provided value must be a date and time of one of these formats: `{0}`"
+msgstr "Cette valeur doit être une date et une heure, dans un de ces formats : {0}"
+
+msgid "The provided value must be a date of one of these formats: `{0}`"
+msgstr "Cette valeur doit être une date, dans un de ces formats : {0}"
+
+msgid "The provided value must be a hex color"
+msgstr "Cette valeur doit être une couleur hexadécimale"
+
+msgid "The provided value must be a latitude"
+msgstr "Cette valeur doit être une latitude"
+
+msgid "The provided value must be a latitude/longitude coordinate"
+msgstr "Cette valeur doit être une latitude et une longitude"
+
+msgid "The provided value must be a localized time, date or date and time"
+msgstr "Cette valeur doit être une date, une heure, ou les deux"
+
+msgid "The provided value must be a longitude"
+msgstr "Cette valeur doit être une longitude"
+
+msgid "The provided value must be a natural number"
+msgstr "Cette valeur doit être un nombre entier positif"
+
+msgid "The provided value must be a non-negative integer"
+msgstr "Cette valeur doit être un nombre entier, zéro ou plus"
+
+msgid "The provided value must be a set of multiple options"
+msgstr "Cette valeur doit être un ensemble de choix"
+
+msgid "The provided value must be a time"
+msgstr "Cette valeur doit être une heure"
+
+msgid "The provided value must be a valid credit card number of any type"
+msgstr "Cette valeur doit être un numéro de carte de crédit valide"
+
+msgid "The provided value must be a valid credit card number of these types: `{0}`"
+msgstr "Cette valeur doit être un numéro de carte de crédit valide, d’un de ces types : {0}"
+
+msgid "The provided value must be alphanumeric"
+msgstr "La valeur ne peut contenir que des lettres et des chiffres"
+
+msgid "The provided value must be an IP address"
+msgstr "Cette valeur doit être une adresse IP"
+
+msgid "The provided value must be an IPv4 address"
+msgstr "Cette valeur doit être une adresse IPv4"
+
+msgid "The provided value must be an IPv6 address"
+msgstr "Cette valeur doit être une adresse IPv6"
+
+msgid "The provided value must be an array"
+msgstr "Cette valeur doit être une liste"
+
+msgid "The provided value must be an e-mail address"
+msgstr "Cette valeur doit être une adresse courriel"
+
+msgid "The provided value must be an integer"
+msgstr "Cette valeur doit être un nombre entier"
+
+msgid "The provided value must be an uploaded file"
+msgstr "Cette valeur doit être un fichier téléversé"
+
+msgid "The provided value must be at least `{0}` bytes long"
+msgstr "La valeur doit compter au moins {0} octets"
+
+msgid "The provided value must be at least `{0}` characters long"
+msgstr "La valeur doit compter au moins {0} caractères"
+
+msgid "The provided value must be at most `{0}` bytes long"
+msgstr "La valeur ne peut pas dépasser {0} octets"
+
+msgid "The provided value must be at most `{0}` characters long"
+msgstr "La valeur ne peut pas dépasser {0} caractères"
+
+msgid "The provided value must be between `{0}` and `{1}`, inclusively"
+msgstr "La valeur doit être de {0} à {1}"
+
+msgid "The provided value must be decimal with `{0}` decimal places"
+msgstr "Cette valeur doit être un nombre avec {0} décimales"
+
+msgid "The provided value must be decimal with any number of decimal places, including none"
+msgstr "Cette valeur doit être un nombre, avec ou sans décimales"
+
+msgid "The provided value must be equal to `{0}`"
+msgstr "La valeur doit être égale à {0}"
+
+msgid "The provided value must be equal to the one of field `{0}`"
+msgstr "La valeur doit être égale à celle du champ {0}"
+
+msgid "The provided value must be greater than `{0}`"
+msgstr "La valeur doit être supérieure à {0}"
+
+msgid "The provided value must be greater than or equal to `{0}`"
+msgstr "La valeur doit être supérieure ou égale à {0}"
+
+msgid "The provided value must be greater than or equal to the one of field `{0}`"
+msgstr "La valeur doit être supérieure ou égale à celle du champ {0}"
+
+msgid "The provided value must be greater than the one of field `{0}`"
+msgstr "La valeur doit être supérieure à celle du champ {0}"
+
+msgid "The provided value must be less than `{0}`"
+msgstr "La valeur doit être inférieure à {0}"
+
+msgid "The provided value must be less than or equal to `{0}`"
+msgstr "La valeur doit être inférieure ou égale à {0}"
+
+msgid "The provided value must be less than or equal to the one of field `{0}`"
+msgstr "La valeur doit être inférieure ou égale à celle du champ {0}"
+
+msgid "The provided value must be less than the one of field `{0}`"
+msgstr "La valeur doit être inférieure à celle du champ {0}"
+
+msgid "The provided value must be numeric"
+msgstr "Cette valeur doit être un nombre"
+
+msgid "The provided value must be one of `{0}`"
+msgstr "Cette valeur doit être une de celles-ci : {0}"
+
+msgid "The provided value must be one of: `{0}`"
+msgstr "Cette valeur doit être une de celles-ci : {0}"
+
+msgid "The provided value must be same as `{0}`"
+msgstr "La valeur doit être la même que {0}"
+
+msgid "The provided value must be scalar"
+msgstr "Cette valeur doit être une valeur simple"
+
+msgid "The provided value must have at least `{0}` elements"
+msgstr "Choisissez-en au moins {0}"
+
+msgid "The provided value must have at most `{0}` elements"
+msgstr "Choisissez-en au plus {0}"
+
+msgid "The provided value must match against the pattern `{0}`"
+msgstr "La valeur doit suivre le modèle {0}"
+
+msgid "The provided value must not be ASCII-alphanumeric"
+msgstr "La valeur ne peut pas contenir que des lettres sans accent et des chiffres"
+
+msgid "The provided value must not be alphanumeric"
+msgstr "La valeur ne peut pas contenir que des lettres et des chiffres"
+
+msgid "The provided value must not be equal to `{0}`"
+msgstr "La valeur doit être différente de {0}"
+
+msgid "The provided value must not be equal to the one of field `{0}`"
+msgstr "La valeur doit être différente de celle du champ {0}"
+
+msgid "The provided value must not be same as `{0}`"
+msgstr "La valeur doit être différente de {0}"
+
+msgid "This field cannot be left empty"
+msgstr "Ce champ ne peut pas être vide"
+
+msgid "This field is required"
+msgstr "Ce champ est obligatoire"
+
+msgid "This value does not exist"
+msgstr "Cette valeur n’existe pas"
+
+msgid "Cannot modify row: a constraint for the `{0}` association fails."
+msgstr "Cet enregistrement ne peut pas être modifié : d’autres en dépendent ({0})."
+
+msgid "The count does not match {0}{1}"
+msgstr "Le nombre ne correspond pas : {0}{1}"

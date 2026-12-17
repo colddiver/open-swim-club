@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service\MeetEntries;
 
 use App\Model\Entity\Meet;
+use App\Model\Entity\SwimGender;
 use App\Service\MeetRuleEngineService;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\Date;
@@ -27,9 +28,6 @@ final class AdminEntries
     /** What `wizard_data.source` says on a registration the club made. */
     public const SOURCE = 'admin';
 
-    /** The mixed gender: an event for it takes anyone. */
-    private const MIXED = 3;
-
     public function __construct(private readonly Meet $meet)
     {
     }
@@ -50,9 +48,9 @@ final class AdminEntries
             ->where([
                 'SeasonMemberships.season_id IN' => $this->seasonIds(),
                 'SeasonMemberships.is_complete' => true,
+                'SeasonMemberships.is_cancelled' => false,
             ])
-            // Unset is not true: most memberships leave both flags null, and `!= 1` would drop them.
-            ->where(['OR' => ['SeasonMemberships.is_cancelled' => false, 'SeasonMemberships.is_cancelled IS' => null]])
+            // Unset is not true: most memberships leave the flag null, and `!= 1` would drop them.
             ->where(['OR' => [
                 'SeasonMemberships.is_coach_membership' => false,
                 'SeasonMemberships.is_coach_membership IS' => null,
@@ -141,7 +139,7 @@ final class AdminEntries
     public function form(string $userId): array
     {
         $user = $this->fetchTable('Users')->get($userId);
-        $age = ClubEntryExport::ageAtMeet($this->meet, $user->get('date_of_birth'));
+        $age = $this->meet->ageOn($user->get('date_of_birth'));
         [$clubs, $theirs] = $this->entries($userId);
         // A member who chose events here but never finished or paid: offer what they chose, so the
         // club can enter them as they meant to be.
@@ -248,7 +246,7 @@ final class AdminEntries
             'wizard_step' => 0,
             'wizard_data' => json_encode(['source' => self::SOURCE]),
         ]));
-        $age = ClubEntryExport::ageAtMeet($this->meet, $user->get('date_of_birth'));
+        $age = $this->meet->ageOn($user->get('date_of_birth'));
 
         $have = $rows->find()
             ->where(['meet_swimmer_registration_id' => $registration->get('id')])
@@ -362,7 +360,7 @@ final class AdminEntries
     private function canSwim(EntityInterface $event, EntityInterface $user, ?int $age): bool
     {
         $gender = (int)$event->get('swim_event')?->get('swim_gender_id');
-        if ($gender !== self::MIXED && $gender !== (int)$user->get('swim_gender_id')) {
+        if ($gender !== SwimGender::MIXED && $gender !== (int)$user->get('swim_gender_id')) {
             return false;
         }
         if ($age === null) {

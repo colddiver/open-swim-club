@@ -8,7 +8,7 @@
                 <p><?= __('Theme blocks are HTML fragments that define sections of the site layout. Edit a block to customize its appearance. Changes are reflected immediately on the site after saving.') ?></p>
                 <div class="alert alert-info" role="alert">
                     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                    <?= __('Dynamic blocks requiring server-side logic (navigation menu, breadcrumbs, auth banner) are managed via the <code>templates/element/app-overwrites.php</code> file and are not listed here.') ?>
+                    <?= __('The navigation menu, the breadcrumbs and the sign-in banner are drawn by the site itself, so they are not listed here.') ?>
                 </div>
             </div>
         </div>
@@ -67,7 +67,7 @@
                                 <form method="post"
                                       action="<?= $this->Url->build(['action' => 'restoreThemeBlock', $block->id]) ?>"
                                       class="d-inline"
-                                      onsubmit="return confirm('<?= h(addslashes(__('Restore {0} to its default HTML?', $block->block_name))) ?>')">
+                                      onsubmit="return confirm(<?= h(json_encode(__('Restore {0} to its default HTML?', $block->block_name))) ?>)">
                                     <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
                                     <button type="submit" class="btn btn-sm btn-outline-danger"
                                             aria-label="<?= __('Restore default for {0}', h($block->block_name)) ?>">

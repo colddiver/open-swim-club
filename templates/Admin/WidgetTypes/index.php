@@ -51,7 +51,7 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                         <form method="post"
                               action="<?= $this->Url->build(['action' => 'delete', $type->id]) ?>"
                               class="d-inline"
-                              onsubmit="return confirm('<?= h(addslashes(__('Delete type {0}?', $type->name))) ?>')">
+                              onsubmit="return confirm(<?= h(json_encode(__('Delete type {0}?', $type->name))) ?>)">
                             <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                             <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2"
                                     title="<?= __('Delete') ?>"><i class="bi bi-trash"></i>

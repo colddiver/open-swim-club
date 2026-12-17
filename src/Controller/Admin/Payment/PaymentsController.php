@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Payment;
 
 use App\Controller\AppController;
+use App\Lib\HeldSession;
 use App\Model\Table\PaymentsTable;
 use App\Service\RefundService;
 use App\Service\StripeFeeReconciliationService;
@@ -132,7 +133,16 @@ class PaymentsController extends AppController
         $apply = $this->request->is('post');
         $all   = (bool)$this->request->getQuery('all');
 
-        $result = (new StripeFeeReconciliationService())->run(!$apply, $all);
+        $after = (string)$this->request->getQuery('after') ?: null;
+        HeldSession::release($this->request); // One call to the provider for each payment.
+
+        $result = (new StripeFeeReconciliationService())->run(
+            !$apply,
+            $all,
+            StripeFeeReconciliationService::PAGE_LIMIT,
+            $after,
+            StripeFeeReconciliationService::PAGE_SECONDS,
+        );
 
         if ($apply) {
             if ($result['error'] !== null) {
@@ -147,7 +157,7 @@ class PaymentsController extends AppController
             }
         }
 
-        $this->set(compact('result', 'all', 'apply'));
+        $this->set(compact('result', 'all', 'apply', 'after'));
     }
 
     /**

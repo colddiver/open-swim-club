@@ -10,12 +10,10 @@
     if (!$isRelay) continue;
 
     $gender      = $evt->swim_event?->swim_gender;
-    $genderName  = strtolower($gender?->name ?? '');
-    $isMixed     = $genderName === 'mixed';
+    $isMixed     = (bool)$gender?->isForEverybody();
     $isMixedAttr = $isMixed ? '1' : '0';
     $teamSize    = $def?->swim_relay_size?->team_size ?? 4;
-    $strokeName  = strtolower($def?->swim_stroke?->name ?? '');
-    $isMedley    = str_contains($strokeName, 'medley');
+    $isMedley    = in_array($def?->swim_stroke?->code, ['IM', 'MR'], true);
     $dist        = $def?->distance !== null ? ((int)$def->distance) . 'm' : '';
     $evtLabel    = trim(implode(' ', array_filter([$dist, $def?->swim_stroke?->name ?? ''])));
     if ($gender) $evtLabel .= ' (' . $gender->name . ')';
@@ -46,11 +44,11 @@
                 <div class="row g-2 mb-3">
                     <div class="col-sm-4">
                         <label class="form-label small"><?= __('Team Name') ?> <span class="text-muted">(<?= __('optional') ?>)</span></label>
-                        <input type="text" name="team_name" class="form-control form-control-sm" placeholder="<?= h(__('e.g. Team A')) ?>">
+                        <input aria-label="<?= h(__('Team Name')) ?>" type="text" name="team_name" class="form-control form-control-sm" placeholder="<?= h(__('e.g. Team A')) ?>">
                     </div>
                     <div class="col-sm-3">
                         <label class="form-label small"><?= __('Club Code') ?></label>
-                        <input type="text" name="club_code" class="form-control form-control-sm" placeholder="ABC">
+                        <input aria-label="<?= h(__('Club Code')) ?>" type="text" name="club_code" class="form-control form-control-sm" placeholder="ABC">
                     </div>
                     <div class="col-sm-3">
                         <label class="form-label small"><?= __('Seed Time') ?> <span class="text-muted">(M:SS.HH)</span></label>
@@ -74,7 +72,7 @@
                         </td>
                         <td>
                             <div class="relay-slot-wrapper position-relative"
-                                 data-gender="<?= h($genderName) ?>"
+                                 data-gender="<?= h($gender?->id) ?>"
                                  data-mixed="<?= $isMixedAttr ?>"
                                  data-pos="<?= $pos ?>">
                                 <input type="hidden" class="relay-member-id" value="">
@@ -159,7 +157,7 @@
                                     <div class="relay-slot-wrapper position-relative"
                                          data-team-id="<?= $team->id ?>"
                                          data-pos="<?= $pos ?>"
-                                         data-gender="<?= h($genderName) ?>"
+                                         data-gender="<?= h($gender?->id) ?>"
                                          data-mixed="<?= $isMixedAttr ?>">
                                         <input type="hidden" class="relay-member-id" value="<?= h($currentId) ?>">
                                         <input type="text" class="form-control form-control-sm relay-member-search"

@@ -23,6 +23,33 @@ final class WorkoutFormat
     public const PACES = ['—', 'Easy', 'Moderate', 'Fast', 'Sprint', 'Easy → Fast', 'Fast → Easy'];
 
     /**
+     * The strokes as people read them, in the same order.
+     *
+     * @return list<string>
+     */
+    public static function strokeNames(): array
+    {
+        return [
+            __('Free'), __x('stroke', 'Back'), __('Breast'), __('Fly'), __('IM'), __('IM Order'), __('Reverse IM'),
+            __('Reverse IM Order'), __('Choice'), __('Stroke'), __('Sculling'),
+        ];
+    }
+
+    /** @return list<string> */
+    public static function modifierNames(): array
+    {
+        return ['—', __('Kick'), __('Drill'), __('Pull'), __('Easy')];
+    }
+
+    /** @return list<string> */
+    public static function paceNames(): array
+    {
+        return [
+            '—', __('Easy'), __('Moderate'), __('Fast'), __('Sprint'), __('Easy → Fast'), __('Fast → Easy'),
+        ];
+    }
+
+    /**
      * The JSON schema of one series as a model writes it: names, not indexes, and times as "m:ss".
      *
      * @return array<string, mixed>

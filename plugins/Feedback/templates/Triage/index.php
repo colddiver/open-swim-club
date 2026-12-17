@@ -26,7 +26,7 @@ $quick = function (string $label, array $params, int $count = 0) {
     return $this->Html->link(
         h($label) . ($count ? ' <span class="badge text-bg-light border ms-1">' . $count . '</span>' : ''),
         ['action' => 'index', '?' => array_filter($params)],
-        ['escape' => false, 'class' => 'btn btn-sm ' . ($active ? 'btn-primary' : 'btn-outline-secondary')],
+        ['escapeTitle' => false, 'class' => 'btn btn-sm ' . ($active ? 'btn-primary' : 'btn-outline-secondary')],
     );
 };
 ?>
@@ -160,7 +160,7 @@ $quick = function (string $label, array $params, int $count = 0) {
                                     <span class="text-muted">&mdash;</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="text-nowrap"><?= h($report->created?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '') ?></td>
+                            <td class="text-nowrap"><?= h($report->created?->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE]) ?? '') ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

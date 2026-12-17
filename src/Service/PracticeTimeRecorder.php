@@ -6,6 +6,8 @@ namespace App\Service;
 use App\Model\Entity\SeasonMembership;
 use App\Model\Entity\SwimTimeEntry;
 use Cake\Datasource\EntityInterface;
+use Cake\I18n\Date;
+use Cake\ORM\Exception\PersistenceFailedException;
 use Cake\ORM\Locator\LocatorAwareTrait;
 
 /**
@@ -47,6 +49,8 @@ final class PracticeTimeRecorder
      * @var array<int, int>|null
      */
     private ?array $courses = null;
+
+    private ?Date $seasonStart = null;
 
     public function __construct(
         /** The practice, with its Place contained so the pool length is known. */
@@ -92,16 +96,14 @@ final class PracticeTimeRecorder
         return $poolLength !== null && (int)$poolLength === 50 ? ($courses[50] ?? null) : null;
     }
 
-    /** Whether the pool is long enough that the course has to be asked. */
-    public function asksCourse(): bool
-    {
-        return (int)$this->practice->get('place')?->get('pool_length') === 50;
-    }
-
     /**
      * Record one event's times for one or more swimmers.
      *
-     * @param array{stroke: string, distance: int, course_id?: int|null, variation?: string|null, note?: string|null} $event
+     * A save that names itself (`save_key`, the browser's own, kept until it is told the times are
+     * saved) may come twice: the answer was lost, or Save was pressed twice. A time it already wrote
+     * is not written again, and counts as saved.
+     *
+     * @param array{stroke: string, distance: int, course_id?: int|null, variation?: string|null, note?: string|null, save_key?: string|null} $event
      * @param list<array{user_id: string, time: int|null, lane?: mixed, splits?: list<array{distance: float|int, lap_time: int, cumulative_time: int}>}> $rows
      *        `time` in centiseconds, null when what was written is not a time.
      * @return array{saved: list<int>, errors: array<int, string>, marked_present: list<string>}
@@ -115,6 +117,7 @@ final class PracticeTimeRecorder
         $courseId  = $this->courseId(isset($event['course_id']) ? (int)$event['course_id'] : null);
         $variation = $this->variation($event['variation'] ?? null);
         $note      = $this->note($event['note'] ?? null);
+        $saveKey   = trim((string)($event['save_key'] ?? ''));
 
         $errors = [];
         if ($variation === false) {
@@ -160,7 +163,7 @@ final class PracticeTimeRecorder
                 $errors[$i] = __('The swimmer’s profile has no gender, which picks the event.');
                 continue;
             }
-            $ageGroupId = $membership->get('swim_age_group_id') ?? $user->get('age_group_id');
+            $ageGroupId = $membership->get('swim_age_group_id') ?? $this->ageGroupId($user->get('date_of_birth'));
             if ($ageGroupId === null) {
                 $errors[$i] = __('The swimmer is in no age group.');
                 continue;
@@ -213,6 +216,7 @@ final class PracticeTimeRecorder
             $courseId,
             $variation,
             $note,
+            $saveKey,
             $entries,
             &$saved,
             &$marked,
@@ -221,7 +225,21 @@ final class PracticeTimeRecorder
             $splits = $this->fetchTable('SwimTimeEntrySplits');
             $present = $this->fetchTable('SeasonPracticesSeasonMemberships');
 
+            // One save at a time for this practice, so that the second of two sees what the first wrote.
+            $practices = $this->fetchTable('SeasonPractices');
+            $practices->find()->select(['SeasonPractices.id'])
+                ->where(['SeasonPractices.id' => $this->practice->get('id')])
+                ->epilog('FOR UPDATE')
+                ->all();
+
             foreach ($prepared as $row) {
+                $key = $saveKey === '' ? null : $this->timeKey($saveKey, $row, $courseId, $variation ?: null);
+                $already = $key === null ? null : $entries->find()->where(['save_key' => $key])->first();
+                if ($already !== null) {
+                    $saved[] = (int)$already->get('id');
+                    continue;
+                }
+
                 /** @var \App\Model\Entity\SwimTimeEntry $entry */
                 $entry = $entries->saveOrFail($entries->newEntity([
                     'practice_id'             => $this->practice->get('id'),
@@ -237,6 +255,7 @@ final class PracticeTimeRecorder
                     'is_personal_best'        => false,
                     'is_editable'             => true,
                     'counts_for_club_records' => false,
+                    'save_key'                => $key,
                 ]));
                 $links->saveOrFail($links->newEntity([
                     'swim_time_entry_id' => $entry->id,
@@ -251,18 +270,43 @@ final class PracticeTimeRecorder
                     ]));
                 }
                 if ($row['mark_present']) {
-                    $present->saveOrFail($present->newEntity([
+                    $attendance = $present->newEntity([
                         'season_practice_id'   => $this->practice->get('id'),
                         'season_membership_id' => $row['membership']->id,
                         'lane'                 => $row['lane'],
-                    ]));
-                    $marked[] = $row['user_id'];
+                    ]);
+                    // Somebody may tick them present in the same moment, and that is no reason to lose
+                    // the times. Not atomic: a refusal inside a nested transaction undoes the outer one.
+                    if ($present->save($attendance, ['atomic' => false])) {
+                        $marked[] = $row['user_id'];
+                    } elseif (!isset($attendance->getError('season_membership_id')['_isUnique'])) {
+                        throw new PersistenceFailedException($attendance, ['save']);
+                    }
                 }
                 $saved[] = (int)$entry->id;
             }
         });
 
         return ['saved' => $saved, 'errors' => [], 'marked_present' => $marked];
+    }
+
+    /**
+     * What one time of one save is known by. Its content is part of it: a time changed before Save is
+     * pressed again is another time.
+     *
+     * @param array{user_id: string, event_id: int, time: int} $row
+     */
+    private function timeKey(string $saveKey, array $row, ?int $courseId, ?string $variation): string
+    {
+        return hash('sha256', implode('|', [
+            $saveKey,
+            $this->practice->get('id'),
+            $row['user_id'],
+            $row['event_id'],
+            $courseId,
+            $variation,
+            $row['time'],
+        ]));
     }
 
     /**
@@ -328,6 +372,16 @@ final class PracticeTimeRecorder
         return (int)$row['id'];
     }
 
+    /** The group of somebody whose membership has none: by the season of the practice, not of today. */
+    private function ageGroupId(?Date $born): ?int
+    {
+        $this->seasonStart ??= $this->fetchTable('Seasons')->get($this->practice->get('season_id'))->get('start_date');
+        /** @var \App\Model\Table\SwimAgeGroupsTable $groups */
+        $groups = $this->fetchTable('SwimAgeGroups');
+
+        return $groups->idForDateOfBirth($born, $this->seasonStart, $this->practice->get('date'));
+    }
+
     /**
      * Each swimmer's membership of this practice's season, with the swimmer, by user id.
      *
@@ -342,14 +396,11 @@ final class PracticeTimeRecorder
 
         $found = [];
         $rows = $this->fetchTable('SeasonMemberships')->find()
+            ->find('held')
             ->contain(['Users'])
             ->where([
                 'SeasonMemberships.user_id IN' => array_map('strval', $userIds),
                 'SeasonMemberships.season_id'  => $this->practice->get('season_id'),
-                'OR' => [
-                    'SeasonMemberships.is_cancelled IS' => null,
-                    'SeasonMemberships.is_cancelled'    => false,
-                ],
             ])
             ->orderBy(['SeasonMemberships.created' => 'DESC'])
             ->all();

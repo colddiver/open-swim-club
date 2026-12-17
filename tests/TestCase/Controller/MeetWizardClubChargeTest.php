@@ -4,9 +4,11 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Controller\MeetsController;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Test\TestCase\AppTestCase;
 use Cake\Datasource\ConnectionManager;
 use Cake\Http\ServerRequest;
+use Cake\ORM\TableRegistry;
 use ReflectionMethod;
 
 /**
@@ -57,6 +59,18 @@ class MeetWizardClubChargeTest extends AppTestCase
 
         $this->assertSame(20.0, $this->call('_computeTotal', self::HOME, $wizard));
         $this->assertNotContains('Club charge', array_column($this->call('_buildFeeBreakdown', self::HOME, $wizard), 'label'));
+    }
+
+    /** Bug: the club asked for its own charge, 0.30 here, on a meet with nothing to pay. */
+    public function testNoFeesNoChargeWhoeverEntersTheSwimmer(): void
+    {
+        ConnectionManager::get('test')->delete('meet_fees', ['meet_id' => self::AWAY]);
+        $wizard = ['step3' => ['session_event_ids' => [1, 2], 'combo_ids' => []]];
+        /** @var \App\Model\Entity\Meet $meet */
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::AWAY);
+
+        $this->assertSame(0.0, $this->call('_computeTotal', self::AWAY, $wizard));
+        $this->assertSame(0.0, (new ClubEntryPayments())->suggested($meet, 2));
     }
 
     private function call(string $method, int $meetId, array $wizard): mixed

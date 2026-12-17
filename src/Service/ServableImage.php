@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use Cake\Log\Log;
+use Proffer\Lib\ImageTransform;
 use Psr\Http\Message\UploadedFileInterface;
+use Throwable;
 
 /**
  * The image formats this application can both store and hand back.
@@ -68,6 +71,48 @@ final class ServableImage
         }
 
         return self::BY_IMAGE_TYPE[$info[2]][0] ?? null;
+    }
+
+    /**
+     * Take out what the camera wrote in a picture, the place it was taken included. A GIF is left as
+     * it is: no camera writes one, and it may be animated. An AVIF cannot be rewritten here, so one
+     * that carries any of it is refused.
+     *
+     * @return bool False when the picture may not be kept. The file is the caller's to remove.
+     */
+    public static function withoutMetadata(string $path): bool
+    {
+        if (self::isAvif($path)) {
+            $bytes = (string)file_get_contents($path);
+
+            return !str_contains($bytes, 'Exif') && !str_contains($bytes, 'rdf+xml');
+        }
+        $type = self::extensionOfFile($path);
+        if ($type === null || $type === 'gif') {
+            return $type === 'gif';
+        }
+        try {
+            return ImageTransform::rewriteWithoutMetadata($path);
+        } catch (Throwable $e) {
+            Log::warning('[Upload] A picture could not be rewritten: ' . $e->getMessage(), ['exception' => $e]);
+
+            return false;
+        }
+    }
+
+    /** Whether this is an AVIF, which PHP may know the type of and GD here does not. */
+    public static function isAvif(string $path): bool
+    {
+        return preg_match('/^.{4}ftyp(avif|avis)/s', (string)file_get_contents($path, length: 12)) === 1;
+    }
+
+    /** Why a picture was refused when what its camera wrote in it could not be taken out. */
+    public static function uncleanMessage(): string
+    {
+        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+        $message = __('This picture is too large or damaged to be made safe to share. Save a smaller copy of it as a JPEG and try again.');
+
+        return $message;
     }
 
     /**

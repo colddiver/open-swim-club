@@ -11,7 +11,7 @@ $this->assign('title', __('Translation glossary'));
         <?= __('The club\'s own words in each language. When a text being translated contains one of these terms, the translation uses the wording given here.') ?>
         <?= $this->Html->link(__('How this works'), '/help/translating-with-ai') ?>
     </p>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New term'), ['action' => 'add'], ['class' => 'btn btn-primary ms-auto', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New term'), ['action' => 'add'], ['class' => 'btn btn-primary ms-auto', 'escapeTitle' => false]) ?>
 </div>
 <div class="card">
     <div class="card-body p-0">
@@ -36,8 +36,8 @@ $this->assign('title', __('Translation glossary'));
                     <?php endforeach; ?>
                     <td class="small text-body-secondary"><?= h((string)$term->notes) ?></td>
                     <td class="text-end text-nowrap">
-                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', ['action' => 'edit', $term->id], ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
-                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', ['action' => 'delete', $term->id], ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'), 'confirm' => __('Delete this term?')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', ['action' => 'edit', $term->id], ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
+                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', ['action' => 'delete', $term->id], ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete'), 'confirm' => __('Delete this term?')]) ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

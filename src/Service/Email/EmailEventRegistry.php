@@ -19,6 +19,7 @@ namespace App\Service\Email;
  *                meet swimmers, the row's own email
  *  - executives  club_executives for the entity's season
  *  - coaches     club_coaches for the entity's season
+ *  - superusers  those who run the site, whatever the season
  */
 class EmailEventRegistry
 {
@@ -26,6 +27,7 @@ class EmailEventRegistry
     public const ROLE_SUBJECT    = 'subject';
     public const ROLE_EXECUTIVES = 'executives';
     public const ROLE_COACHES    = 'coaches';
+    public const ROLE_SUPERUSERS = 'superusers';
 
     /**
      * @return array<string, array{label:string, model:string, tokens:array<string,string>, recipients:array<int,string>}>
@@ -272,6 +274,15 @@ class EmailEventRegistry
                 ],
                 'recipients' => [self::ROLE_SUBJECT],
             ],
+            'coach_payouts.invited' => [
+                'label'      => __('Coach invited to be paid to their bank account'),
+                'model'      => 'Users',
+                'tokens'     => [
+                    'user.first_name'   => __('Coach\'s first name'),
+                    'payouts.setup_url' => __('Link to the page where the coach sets it up, once signed in'),
+                ],
+                'recipients' => [self::ROLE_SUBJECT],
+            ],
             'club_executive.assigned' => [
                 'label'      => __('Executive assigned to a season'),
                 'model'      => 'ClubExecutives',
@@ -281,6 +292,28 @@ class EmailEventRegistry
                     'role.name'       => __('Executive role name (e.g. President)'),
                 ],
                 'recipients' => [self::ROLE_SUBJECT, self::ROLE_EXECUTIVES],
+            ],
+            'club_executive.requested' => [
+                'label' => __('Change to the executives asked for'),
+                'model' => 'ClubExecutiveRequests',
+                'tokens' => [
+                    'requester.name' => __('Name of the executive who asked'),
+                    'season.name' => __('Season name'),
+                    'request.changes' => __('Everything that waits for that season (HTML list)'),
+                    'request.url' => __('Link to the page where a superuser decides'),
+                ],
+                'recipients' => [self::ROLE_SUPERUSERS],
+            ],
+            'club_executive.decided' => [
+                'label' => __('Change to the executives decided'),
+                'model' => 'ClubExecutiveRequests',
+                'tokens' => [
+                    'requester.name' => __('Name of the executive who asked'),
+                    'season.name' => __('Season name'),
+                    'request.what' => __('What was asked for'),
+                    'request.outcome' => __('Approved or refused'),
+                ],
+                'recipients' => [self::ROLE_SUBJECT],
             ],
             'club_coach.assigned' => [
                 'label'      => __('Coach assigned to a season'),
@@ -311,6 +344,6 @@ class EmailEventRegistry
     /** All recipient roles that exist. */
     public static function roles(): array
     {
-        return [self::ROLE_ACTOR, self::ROLE_SUBJECT, self::ROLE_EXECUTIVES, self::ROLE_COACHES];
+        return [self::ROLE_ACTOR, self::ROLE_SUBJECT, self::ROLE_EXECUTIVES, self::ROLE_COACHES, self::ROLE_SUPERUSERS];
     }
 }

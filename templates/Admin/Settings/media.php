@@ -1,6 +1,7 @@
 <?php
 /**
  * @var \App\View\AppView $this
+ * @var bool $isSuperuser Set for every page (AppController).
  * @var \App\Model\Entity\CmsMediaItem[] $mediaItems
  * @var string[] $configuredLocales
  */
@@ -134,14 +135,16 @@ $configuredLocales = $configuredLocales ?? ['en'];
                            title="<?= __('Edit') ?>">
                             <i class="bi bi-pencil" aria-hidden="true"></i>
                         </a>
+                        <?php if ($isSuperuser): ?>
                         <form method="post" class="d-inline"
                               action="<?= $this->Url->build(['action' => 'deleteMedia', $item->id]) ?>"
-                              onsubmit="return confirm('<?= h(addslashes(__('Delete "{0}"? This cannot be undone.', $item->name))) ?>')">
+                              onsubmit="return confirm(<?= h(json_encode(__('Delete "{0}"? This cannot be undone.', $item->name))) ?>)">
                             <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
                             <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-1" title="<?= __('Delete') ?>">
                                 <i class="bi bi-trash" aria-hidden="true"></i>
                             </button>
                         </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>
@@ -184,12 +187,6 @@ $configuredLocales = $configuredLocales ?? ['en'];
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
     }
-    function escHtml(str) {
-        return String(str)
-            .replace(/&/g,'&amp;').replace(/</g,'&lt;')
-            .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
     function setPhase(phase) {
         dropZonePhase.classList.toggle('d-none', phase !== 'drop');
         confirmPhase.classList.toggle('d-none', phase !== 'confirm');
@@ -244,7 +241,7 @@ $configuredLocales = $configuredLocales ?? ['en'];
                     removeCell =
                         '<td class="text-center" rowspan="' + rowCount + '">' +
                             '<button type="button" class="btn btn-sm btn-outline-danger remove-btn py-0 px-1" data-idx="' + i + '"' +
-                                    ' aria-label="<?= addslashes(__('Remove')) ?>">' +
+                                    ' aria-label="' + <?= json_encode(h(__('Remove'))) ?> + '">' +
                                 '<i class="bi bi-x" aria-hidden="true"></i>' +
                             '</button>' +
                         '</td>';
@@ -257,14 +254,14 @@ $configuredLocales = $configuredLocales ?? ['en'];
                         '<input type="text" class="form-control form-control-sm item-name" ' +
                                'data-file-idx="' + i + '" data-locale="' + escHtml(locale) + '"' +
                                ' value="' + escHtml(defaultName) + '"' +
-                               ' placeholder="<?= addslashes(__('name')) ?>"' +
+                               ' placeholder="' + <?= json_encode(__('name')) ?> + '"' +
                                (li === 0 ? ' required' : '') + '>' +
                         (li === 0 ? '<div class="form-text token-hint mt-0" id="hint-' + i + '">{{img.' + escHtml(defaultName) + '}}</div>' : '') +
                     '</td>' +
                     '<td>' +
                         '<input type="text" class="form-control form-control-sm item-desc" ' +
                                'data-file-idx="' + i + '" data-locale="' + escHtml(locale) + '"' +
-                               ' placeholder="<?= addslashes(__('optional')) ?>">' +
+                               ' placeholder="' + <?= json_encode(h(__('optional'))) ?> + '">' +
                     '</td>' +
                     removeCell;
 
@@ -352,7 +349,7 @@ $configuredLocales = $configuredLocales ?? ['en'];
         });
 
         if (!valid) {
-            errorDiv.textContent = '<?= addslashes(__('All names must be lowercase letters, numbers, dots, dashes or underscores.')) ?>';
+            errorDiv.textContent = <?= json_encode(__('All names must be lowercase letters, numbers, dots, dashes or underscores.')) ?>;
             errorDiv.classList.remove('d-none');
             return;
         }
@@ -382,12 +379,12 @@ $configuredLocales = $configuredLocales ?? ['en'];
         });
 
         importBtn.disabled = true;
-        importBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span><?= addslashes(__('Importing…')) ?>';
+        importBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>' + <?= json_encode(h(__('Importing…'))) ?>;
 
         fetch(IMPORT_URL, { method: 'POST', body: formData })
             .then(function (r) {
                 if (!r.ok && r.status === 413) {
-                    throw new Error('<?= addslashes(__('The total upload size exceeds the server limit. Try uploading fewer files at once.')) ?>');
+                    throw new Error(<?= json_encode(__('The total upload size exceeds the server limit. Try uploading fewer files at once.')) ?>);
                 }
                 return r.json();
             })
@@ -400,14 +397,14 @@ $configuredLocales = $configuredLocales ?? ['en'];
                     window.location.href = json.redirect;
                 } else {
                     importBtn.disabled = false;
-                    importBtn.innerHTML = '<i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i><?= addslashes(__('Import All')) ?>';
+                    importBtn.innerHTML = '<i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>' + <?= json_encode(h(__('Import All'))) ?>;
                 }
             })
             .catch(function (err) {
-                errorDiv.textContent = err.message || '<?= addslashes(__('Network error. Please try again.')) ?>';
+                errorDiv.textContent = err.message || <?= json_encode(__('Network error. Please try again.')) ?>;
                 errorDiv.classList.remove('d-none');
                 importBtn.disabled = false;
-                importBtn.innerHTML = '<i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i><?= addslashes(__('Import All')) ?>';
+                importBtn.innerHTML = '<i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>' + <?= json_encode(h(__('Import All'))) ?>;
             });
     });
 }());

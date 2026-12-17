@@ -577,7 +577,7 @@ class MeetPackageWizardTest extends AppTestCase
         $this->assertResponseCode(404);
 
         // The member closed the tab after paying: the webhook records it, once.
-        $intent = (object)['id' => 'pi_club_entry_test', 'amount' => 2605, 'metadata' => [ClubEntryPayments::METADATA_KEY => $registration->get('id')]];
+        $intent = (object)['id' => 'pi_club_entry_test', 'status' => 'succeeded', 'amount_received' => 2605, 'metadata' => [ClubEntryPayments::METADATA_KEY => $registration->get('id')]];
         $this->assertTrue((new ClubEntryPayments())->settleFromWebhook($intent));
         (new ClubEntryPayments())->settleFromWebhook($intent);
         $registration = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->get($registration->get('id'));
@@ -673,7 +673,7 @@ class MeetPackageWizardTest extends AppTestCase
         $c->insert('season_memberships', [
             'id' => '9c730000-0000-4000-8000-0000000000a1', 'user_id' => self::MEMBER, 'season_id' => self::SEASON,
             // As the site leaves them: neither flag set.
-            'is_complete' => 1, 'is_cancelled' => null, 'is_coach_membership' => null, 'wizard_step' => 0,
+            'is_complete' => 1, 'is_cancelled' => 0, 'is_coach_membership' => null, 'wizard_step' => 0,
         ]);
     }
 

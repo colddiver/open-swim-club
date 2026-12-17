@@ -15,30 +15,53 @@ $v = fn(string $key, $default = '') => $d[$key] ?? $default;
 
 <div class="row g-3">
     <div class="col-md-6">
-        <label class="form-label required" for="first-name"><?= __('First Name') ?></label>
-        <input type="text" name="first_name" id="first-name" class="form-control"
-               value="<?= h($v('first_name')) ?>" required autocomplete="given-name">
+        <?= $this->Form->control('first_name', [
+            'type' => 'text',
+            'label' => __('First Name'),
+            'value' => $v('first_name'),
+            'id' => 'first-name',
+            'required' => true,
+            'autocomplete' => 'given-name',
+        ]) ?>
     </div>
     <div class="col-md-6">
-        <label class="form-label required" for="last-name"><?= __('Last Name') ?></label>
-        <input type="text" name="last_name" id="last-name" class="form-control"
-               value="<?= h($v('last_name')) ?>" required autocomplete="family-name">
+        <?= $this->Form->control('last_name', [
+            'type' => 'text',
+            'label' => __('Last Name'),
+            'value' => $v('last_name'),
+            'id' => 'last-name',
+            'required' => true,
+            'autocomplete' => 'family-name',
+        ]) ?>
     </div>
 
     <div class="col-md-6">
-        <label class="form-label required" for="email"><?= __('Email') ?></label>
-        <input type="email" name="email" id="email" class="form-control"
-               value="<?= h($v('email')) ?>" required autocomplete="email">
+        <?= $this->Form->control('email', [
+            'type' => 'email',
+            'label' => __('Email'),
+            'value' => $v('email'),
+            'id' => 'email',
+            'required' => true,
+            'autocomplete' => 'email',
+        ]) ?>
     </div>
     <div class="col-md-3">
-        <label class="form-label" for="phone"><?= __('Phone') ?></label>
-        <input type="tel" name="phone" id="phone" class="form-control"
-               value="<?= h($v('phone')) ?>" autocomplete="tel">
+        <?= $this->Form->control('phone', [
+            'type' => 'tel',
+            'label' => __('Phone'),
+            'value' => $v('phone'),
+            'id' => 'phone',
+            'autocomplete' => 'tel',
+        ]) ?>
     </div>
     <div class="col-md-3">
-        <label class="form-label" for="city"><?= __('City') ?></label>
-        <input type="text" name="city" id="city" class="form-control"
-               value="<?= h($v('city')) ?>" autocomplete="address-level2">
+        <?= $this->Form->control('city', [
+            'type' => 'text',
+            'label' => __('City'),
+            'value' => $v('city'),
+            'id' => 'city',
+            'autocomplete' => 'address-level2',
+        ]) ?>
     </div>
 </div>
 

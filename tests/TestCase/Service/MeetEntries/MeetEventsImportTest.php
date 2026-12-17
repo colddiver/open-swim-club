@@ -10,6 +10,7 @@ use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
+use Throwable;
 
 /**
  * The host's events become this meet's events: under the host's numbers, in the host's sessions,
@@ -157,6 +158,56 @@ class MeetEventsImportTest extends AppTestCase
 
         $again = (new MeetEventsImport($this->meet()))->apply($file);
         $this->assertSame([0, 0, 5], [$again['added'], $again['updated'], $again['unchanged']], 'reading it again finds each group by its letter');
+    }
+
+    /** A gap nobody was told of: the event was counted nowhere. */
+    public function testAnEventThatCannotBeSavedIsSaid(): void
+    {
+        $file = MeetEventsFile::read(MeetEventsFileTest::EV3, 'x.ev3');
+        $file['events'][0]['letter'] = 'ab';
+
+        $result = (new MeetEventsImport($this->meet()))->apply($file);
+
+        $this->assertSame([2, ['1ab']], [$result['added'], $result['skipped']]);
+    }
+
+    /** No session could be made: a message, not a crash. */
+    public function testEventsWithNoSessionToGoInAreSaid(): void
+    {
+        $file = MeetEventsFile::read(MeetEventsFileTest::EV3, 'x.ev3');
+        foreach ($file['events'] as &$event) {
+            $event['time'] = '25:99';
+        }
+        unset($event);
+
+        $result = (new MeetEventsImport($this->meet()))->apply($file);
+
+        $this->assertSame([0, ['1', '2', '3']], [$result['added'], $result['skipped']]);
+    }
+
+    public function testAnImportThatFailsLeavesNothing(): void
+    {
+        $file = MeetEventsFile::read(MeetEventsFileTest::EV3, 'x.ev3');
+        $file['events'][2]['distance'] = 99_999_999_999;
+
+        try {
+            (new MeetEventsImport($this->meet()))->apply($file);
+            $this->fail('no such distance');
+        } catch (Throwable) {
+            $this->assertSame([], $this->events());
+            $this->assertSame(0, TableRegistry::getTableLocator()->get('MeetSessions')->find()->where(['meet_id' => self::MEET])->count());
+        }
+    }
+
+    /** Yards are no pool this site has, so the sessions are set to another one: somebody has to be told. */
+    public function testAFileInYardsIsSaid(): void
+    {
+        $yards = str_replace(';11/14/2026;11/15/2026;12/31/2026;SO;', ';11/14/2026;11/15/2026;12/31/2026;YO;', MeetEventsFileTest::EV3);
+        $file = MeetEventsFile::read($yards, 'x.ev3');
+
+        $summary = MeetEventsImport::summary($file, (new MeetEventsImport($this->meet()))->apply($file));
+
+        $this->assertStringContainsString('pool length', implode(' ', $summary['warnings']));
     }
 
     /** @return array<string, mixed> */

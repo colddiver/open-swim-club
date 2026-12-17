@@ -171,7 +171,7 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
         if (typed) { return; }
         var ticked = document.querySelectorAll('input[type=checkbox][name$="[entered]"]:checked').length;
         var host = ticked > 0 ? fees.host[0] + fees.host[1] * ticked : 0;
-        var total = ticked > 0 ? host * (1 + fees.percent / 100) + fees.fixed : 0;
+        var total = host > 0 ? host * (1 + fees.percent / 100) + fees.fixed : 0;
         field.value = total > 0 ? total.toFixed(2) : '';
     }
     document.querySelectorAll('input[type=checkbox][name$="[entered]"]').forEach(function (box) {

@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace App\Service\MeetEntries;
 
+use App\Lib\PaymentRefusedException;
 use App\Model\Entity\Meet;
 use App\Service\Email\EmailDispatcher;
+use App\Service\MeetSignUp;
 use App\Service\PaymentLedgerService;
+use App\Service\PaymentReturn;
 use App\Service\StripeService;
-use ArrayAccess;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;
@@ -43,25 +45,11 @@ final class ClubEntryPayments
 
     /**
      * The host's fees for a swimmer entered in this many individual events, as the member wizard
-     * would charge them: the base fee, each event, and the late fee past the deadline.
+     * would charge them. The club enters event by event, so there is no combination to charge for.
      */
     public function hostFees(Meet $meet, int $events): float
     {
-        $total = 0.0;
-        $fees = $this->fetchTable('MeetFees')->find()->where(['meet_id' => $meet->id])->all();
-        foreach ($fees as $fee) {
-            $amount = (float)$fee->get('amount');
-            $total += match ($fee->get('fee_type')) {
-                'base' => $amount,
-                'per_event' => $amount * $events,
-                'late' => $meet->registration_deadline !== null && new DateTime() > $meet->registration_deadline
-                    ? $amount
-                    : 0.0,
-                default => 0.0,
-            };
-        }
-
-        return round($total, 2);
+        return round((float)array_sum(array_column((new MeetSignUp())->feeLines($meet, $events, 0), 'amount')), 2);
     }
 
     /** The host's fees plus the club's charge for the meet. */
@@ -74,18 +62,16 @@ final class ClubEntryPayments
         return self::withCharge($meet, $this->hostFees($meet, $events));
     }
 
+    /** Nothing is added where there are no fees to pay. */
     public static function withCharge(Meet $meet, float $hostFees): float
     {
+        if ($hostFees <= 0) {
+            return 0.0;
+        }
         $percent = (float)($meet->club_charge_percent ?? 0);
         $fixed = (float)($meet->club_charge_fixed ?? 0);
 
         return round($hostFees * (1 + $percent / 100) + $fixed, 2);
-    }
-
-    /** Whether paying by card can work here at all. */
-    public static function cardsAccepted(): bool
-    {
-        return (new StripeService())->isConfigured();
     }
 
     /** Whether a payment link would be emailed: some trigger for it is switched on. */
@@ -101,6 +87,12 @@ final class ClubEntryPayments
     public static function isPaid(EntityInterface $registration): bool
     {
         return $registration->get('payment_status') === 'paid';
+    }
+
+    /** What a registration's card payment has to be for, in cents. */
+    public static function owedCents(EntityInterface $registration): int
+    {
+        return (int)round((float)$registration->get('total_amount') * 100);
     }
 
     /** Whether a registration was paid by card (through its link or the member wizard). */
@@ -254,8 +246,7 @@ final class ClubEntryPayments
     {
         $registrations = $this->fetchTable('MeetSwimmerRegistrations');
         $registration = $registrations->get($registration->get('id'));
-        $already = $this->fetchTable('Payments')->exists(['Payments.provider_transaction_id' => $intentId]);
-        if (self::isPaid($registration) || $already) {
+        if (self::isPaid($registration) || PaymentReturn::isRecorded($intentId)) {
             return;
         }
         $swimmer = $this->fetchTable('MeetSwimmers')->get($registration->get('meet_swimmer_id'));
@@ -263,26 +254,46 @@ final class ClubEntryPayments
         // nothing to do: ask for it now, or it is lost. Null means the processor could not say.
         $stripe = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')));
         $settlement = $stripe->isConfigured() ? $stripe->feeForCharge($intentId, 3) : null;
-        (new PaymentLedgerService())->record([
-            'userId' => $swimmer->get('user_id'),
-            'amount' => $amount,
-            'method' => 'stripe',
-            'providerTransactionId' => $intentId,
-            'fee' => $settlement['fee'] ?? null,
-            'rawMetadata' => $settlement['raw'] ?? null,
-            'items' => [[
-                'model' => 'MeetSwimmerRegistrations',
-                'foreign_key' => (string)$registration->get('id'),
-                'amount' => $amount,
-            ]],
-            'notes' => 'meet_registration:' . $registration->get('id'),
-        ]);
-        $registration->patch([
-            'payment_status' => 'paid',
-            'total_amount' => $amount,
-            'provider_payment_reference' => $intentId,
-        ]);
-        $registrations->saveOrFail($registration);
+        // Asking for the fee takes seconds, and the other of the two arrives within them: the browser
+        // and the webhook both found nothing above, and both recorded the payment. So the question is
+        // asked again with the registration locked, where only one of them can be.
+        $recorded = $registrations->getConnection()->transactional(
+            function () use ($registrations, $registration, $intentId, $amount, $settlement, $swimmer): bool {
+                $locked = $registrations->find()
+                    ->where(['MeetSwimmerRegistrations.id' => $registration->get('id')])
+                    ->epilog('FOR UPDATE')
+                    ->firstOrFail();
+                if (self::isPaid($locked) || PaymentReturn::isRecorded($intentId)) {
+                    return false;
+                }
+                (new PaymentLedgerService())->record([
+                    'userId' => $swimmer->get('user_id'),
+                    'amount' => $amount,
+                    'method' => 'stripe',
+                    'providerTransactionId' => $intentId,
+                    'providerIntentId' => $intentId,
+                    'fee' => $settlement['fee'] ?? null,
+                    'rawMetadata' => $settlement['raw'] ?? null,
+                    'items' => [[
+                        'model' => 'MeetSwimmerRegistrations',
+                        'foreign_key' => (string)$registration->get('id'),
+                        'amount' => $amount,
+                    ]],
+                    'notes' => 'meet_registration:' . $registration->get('id'),
+                ]);
+                $registration->patch([
+                    'payment_status' => 'paid',
+                    'total_amount' => $amount,
+                    'provider_payment_reference' => $intentId,
+                ]);
+                $registrations->saveOrFail($registration);
+
+                return true;
+            },
+        );
+        if (!$recorded) {
+            return;
+        }
 
         try {
             (new EmailDispatcher())->dispatch('meet_registration.confirmed', $registration, [
@@ -296,18 +307,13 @@ final class ClubEntryPayments
 
     /**
      * A succeeded card payment the webhook found no payment row for: when it was made through a
-     * link, record it. False when the intent is not one of ours to settle.
+     * link, record it. False when the intent is not one of ours to settle, or is not for what is
+     * owed now: the webhook then reports it as money that nothing here accounts for.
      */
     public function settleFromWebhook(object $intent): bool
     {
-        // Stripe's metadata is an object that answers as an array; a decoded event body, a plain one.
-        $metadata = $intent->metadata ?? null;
-        $registrationId = match (true) {
-            is_array($metadata), $metadata instanceof ArrayAccess => $metadata[self::METADATA_KEY] ?? null,
-            is_object($metadata) => $metadata->{self::METADATA_KEY} ?? null,
-            default => null,
-        };
-        if (!is_string($registrationId) || $registrationId === '') {
+        $registrationId = (string)PaymentReturn::metadata($intent, self::METADATA_KEY);
+        if ($registrationId === '') {
             return false;
         }
         $registration = $this->fetchTable('MeetSwimmerRegistrations')->find()
@@ -316,9 +322,21 @@ final class ClubEntryPayments
         if ($registration === null) {
             return false;
         }
-        $this->settle($registration, (string)$intent->id, (int)($intent->amount ?? 0) / 100);
+        if (self::isPaid($registration)) {
+            // By this payment, or by another: then this one is money nothing here accounts for.
+            return PaymentReturn::isRecorded((string)$intent->id);
+        }
+        try {
+            PaymentReturn::check($intent, null, self::owedCents($registration), [
+                self::METADATA_KEY => $registrationId,
+            ]);
+        } catch (PaymentRefusedException $e) {
+            return $e->reason === PaymentRefusedException::ALREADY_RECORDED;
+        }
+        $this->settle($registration, (string)$intent->id, (int)$intent->amount_received / 100);
 
-        return true;
+        // Not necessarily by that: the registration may have been paid another way in the meantime.
+        return PaymentReturn::isRecorded((string)$intent->id);
     }
 
     /**

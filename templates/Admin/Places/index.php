@@ -16,7 +16,7 @@ $this->assign('title', __('Place Manager'));
         <?= $this->Html->link(
             '<i class="bi bi-plus-lg"></i> ' . __('New Type'),
             '/admin/place-types/add',
-            ['class' => 'btn btn-primary btn-sm ms-auto', 'escape' => false]
+            ['class' => 'btn btn-primary btn-sm ms-auto', 'escapeTitle' => false]
         ) ?>
     </div>
     <div class="card-body p-0">
@@ -43,7 +43,7 @@ $this->assign('title', __('Place Manager'));
                         <?= $this->Html->link(
                             '<i class="bi bi-pencil"></i>',
                             '/admin/place-types/edit/' . $ft->id,
-                            ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false, 'title' => __('Edit')]
+                            ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false, 'title' => __('Edit')]
                         ) ?>
                         <?php if ($ft->is_system_type): ?>
                         <button type="button" class="btn btn-outline-danger btn-sm" disabled
@@ -56,7 +56,7 @@ $this->assign('title', __('Place Manager'));
                             '/admin/place-types/delete/' . $ft->id,
                             [
                                 'class'   => 'btn btn-outline-danger btn-sm',
-                                'escape'  => false,
+                                'escapeTitle'  => false,
                                 'title'   => __('Delete'),
                                 'confirm' => __('Delete place type "{0}"? This cannot be undone.', $ft->name),
                             ]
@@ -78,7 +78,7 @@ $this->assign('title', __('Place Manager'));
         <?= $this->Html->link(
             '<i class="bi bi-plus-lg"></i> ' . __('New Place'),
             '/admin/places/add',
-            ['class' => 'btn btn-primary btn-sm ms-auto', 'escape' => false]
+            ['class' => 'btn btn-primary btn-sm ms-auto', 'escapeTitle' => false]
         ) ?>
     </div>
     <div class="card-body p-0">
@@ -124,19 +124,19 @@ $this->assign('title', __('Place Manager'));
                         <?= $this->Html->link(
                             '<i class="bi bi-eye"></i>',
                             '/admin/places/view/' . $place->id,
-                            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false, 'title' => __('View')]
+                            ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false, 'title' => __('View')]
                         ) ?>
                         <?= $this->Html->link(
                             '<i class="bi bi-pencil"></i>',
                             '/admin/places/edit/' . $place->id,
-                            ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false, 'title' => __('Edit')]
+                            ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false, 'title' => __('Edit')]
                         ) ?>
                         <?= $this->Form->postLink(
                             '<i class="bi bi-trash"></i>',
                             '/admin/places/delete/' . $place->id,
                             [
                                 'class'   => 'btn btn-outline-danger btn-sm',
-                                'escape'  => false,
+                                'escapeTitle'  => false,
                                 'title'   => __('Delete'),
                                 'confirm' => __('Delete place "{0}"? This cannot be undone.', $place->name),
                             ]
@@ -175,7 +175,7 @@ $this->assign('title', __('Place Manager'));
                 <?php
                     $placeCount = (int)($placeCountByLocation[$location->id] ?? 0);
                     $usageText  = $placeCount
-                        ? ($placeCount === 1 ? __('1 place') : __n('{0} places', '{0} places', $placeCount, $placeCount))
+                        ? __n('{0} place', '{0} places', $placeCount, $placeCount)
                         : '<span class="text-muted">—</span>';
                 ?>
                 <tr>
@@ -187,19 +187,19 @@ $this->assign('title', __('Place Manager'));
                         <?= $this->Html->link(
                             '<i class="bi bi-eye"></i>',
                             '/admin/locations/view/' . $location->id,
-                            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false, 'title' => __('View')]
+                            ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false, 'title' => __('View')]
                         ) ?>
                         <?= $this->Html->link(
                             '<i class="bi bi-pencil"></i>',
                             '/admin/locations/edit/' . $location->id,
-                            ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false, 'title' => __('Edit')]
+                            ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false, 'title' => __('Edit')]
                         ) ?>
                         <?= $this->Form->postLink(
                             '<i class="bi bi-trash"></i>',
                             '/admin/locations/delete/' . $location->id,
                             [
                                 'class'   => 'btn btn-outline-danger btn-sm',
-                                'escape'  => false,
+                                'escapeTitle' => false,
                                 'title'   => __('Delete'),
                                 'confirm' => __('Delete location "{0}"? This cannot be undone.', $location->title),
                             ]

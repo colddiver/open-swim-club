@@ -81,7 +81,7 @@ foreach ($assignments as $sid => $rid) {
             <tbody>
             <?php foreach ($selectedAssignments as $a): ?>
             <tr>
-                <td><?= h($a['session']->name ?? '—') ?><?= !empty($a['session']->date) ? ' <span class="text-muted">(' . h(\Cake\I18n\Date::parse($a['session']->date)->format('M j')) . ')</span>' : '' ?></td>
+                <td><?= h($a['session']->name ?? '—') ?><?= !empty($a['session']->date) ? ' <span class="text-muted">(' . h(\Cake\I18n\Date::parse($a['session']->date)->i18nFormat(IntlDateFormatter::MEDIUM)) . ')</span>' : '' ?></td>
                 <td><?= h($a['role']->name) ?></td>
             </tr>
             <?php endforeach; ?>

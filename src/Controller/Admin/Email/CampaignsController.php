@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Email;
 
 use App\Controller\AppController;
+use App\Lib\LocalDate;
 use App\Model\Entity\EmailTemplate;
 use App\Model\Entity\SeasonPractice;
 use App\Service\Ai\AiClient;
@@ -20,15 +21,23 @@ use App\Service\Season\PracticeChanges;
 use Cake\Core\Configure;
 use Cake\Http\Response;
 use Cake\I18n\Date;
+use Cake\I18n\DateTime;
+use Cake\I18n\I18n;
 use Cake\I18n\Time;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
+use Cake\Routing\Router;
 use IntlDateFormatter;
 use Throwable;
 
 class CampaignsController extends AppController
 {
     use MailerAwareTrait;
+
+    /** The tokens of the newsletter's period, each with a variant for every language. */
+    private const PERIOD_TOKENS = [
+        'period.start_date', 'period.end_date', 'period.events', 'period.news', 'period.practice_changes',
+    ];
 
     /**
      * Compose + send a group email.
@@ -141,8 +150,7 @@ class CampaignsController extends AppController
             ? null
             : EmailTokens::recipientTokensMessage($result['recipientTokens']);
 
-        return $this->response->withType('application/json')
-            ->withStringBody((string)json_encode($result, JSON_UNESCAPED_UNICODE));
+        return $this->_json($result);
     }
 
     /**
@@ -189,7 +197,6 @@ class CampaignsController extends AppController
     {
         $this->request->allowMethod('post');
         $this->disableAutoRender();
-        $this->response = $this->response->withType('json');
 
         $data       = $this->request->getData();
         // user_email is set when a registered user is selected; test_email for free-form entry
@@ -197,16 +204,15 @@ class CampaignsController extends AppController
         $templateId = (int)($data['email_template_id'] ?? 0);
 
         if (empty($testEmail) || !filter_var($testEmail, FILTER_VALIDATE_EMAIL)) {
-            $this->response = $this->response->withStringBody(
-                json_encode(['success' => false, 'message' => __('Please enter a valid email address.')])
-            );
+            $this->response = $this->_json([
+                'success' => false,
+                'message' => __('Please enter a valid email address.'),
+            ]);
             return;
         }
 
         if (!$templateId) {
-            $this->response = $this->response->withStringBody(
-                json_encode(['success' => false, 'message' => __('Please select a template first.')])
-            );
+            $this->response = $this->_json(['success' => false, 'message' => __('Please select a template first.')]);
             return;
         }
 
@@ -216,9 +222,7 @@ class CampaignsController extends AppController
             ->first();
 
         if (!$template instanceof EmailTemplate) {
-            $this->response = $this->response->withStringBody(
-                json_encode(['success' => false, 'message' => __('Template not found.')])
-            );
+            $this->response = $this->_json(['success' => false, 'message' => __('Template not found.')]);
             return;
         }
 
@@ -244,21 +248,17 @@ class CampaignsController extends AppController
         // A test would fill a recipient token, and so hide that the real send cannot.
         $recipientTokens = $this->_recipientTokens($data, $template);
         if ($recipientTokens !== []) {
-            $this->response = $this->response->withStringBody(
-                (string)json_encode([
-                    'success' => false,
-                    'message' => EmailTokens::recipientTokensMessage($recipientTokens),
-                ]),
-            );
+            $this->response = $this->_json([
+                'success' => false,
+                'message' => EmailTokens::recipientTokensMessage($recipientTokens),
+            ]);
 
             return;
         }
 
         $embedded = $this->_embeddedImageError($template, $bodyContent);
         if ($embedded !== null) {
-            $this->response = $this->response->withStringBody(
-                (string)json_encode(['success' => false, 'message' => $embedded]),
-            );
+            $this->response = $this->_json(['success' => false, 'message' => $embedded]);
 
             return;
         }
@@ -273,13 +273,13 @@ class CampaignsController extends AppController
                 ? new Date($data['period_end'])
                 : Date::now()->addDays(30);
         } catch (\Throwable $e) {
-            $this->response = $this->response->withStringBody(
-                json_encode(['success' => false, 'message' => __('Invalid period dates: {0}', $e->getMessage())])
-            );
+            $this->response = $this->_json([
+                'success' => false,
+                'message' => __('Invalid period dates: {0}', $e->getMessage()),
+            ]);
             return;
         }
 
-        // Build per-locale period tokens so bilingual templates can use {{period.events.fr}} etc.
         $periodTokens = [
             'user.first_name'            => $recipientFirstName,
             'user.last_name'             => $recipientLastName,
@@ -291,21 +291,8 @@ class CampaignsController extends AppController
             'meet.location'              => '[Location]',
             'meet.register_url'          => '#',
             'meet.volunteer_url'         => '#',
-            'period.start_date'          => $periodStart->i18nFormat(\IntlDateFormatter::LONG),
-            'period.end_date'            => $periodEnd->i18nFormat(\IntlDateFormatter::LONG),
         ];
-        foreach ($configuredLocales as $loc) {
-            $periodTokens['period.events.' . $loc]           = $this->_renderPeriodEvents($periodStart, $periodEnd, $loc);
-            $periodTokens['period.news.' . $loc]             = $this->_renderPeriodNews($periodStart, $periodEnd, $loc);
-            $periodTokens['period.practice_changes.' . $loc] = $this->_renderPeriodPracticeChanges($periodStart, $periodEnd, $loc);
-        }
-        // Un-suffixed tokens point to the recipient's locale (falls back to first configured locale)
-        $periodTokens['period.events']           = $periodTokens['period.events.' . $recipientLocale]
-                                                   ?? $periodTokens['period.events.' . $configuredLocales[0]];
-        $periodTokens['period.news']             = $periodTokens['period.news.' . $recipientLocale]
-                                                   ?? $periodTokens['period.news.' . $configuredLocales[0]];
-        $periodTokens['period.practice_changes'] = $periodTokens['period.practice_changes.' . $recipientLocale]
-                                                   ?? $periodTokens['period.practice_changes.' . $configuredLocales[0]];
+        $periodTokens += $this->_periodTokens($periodStart, $periodEnd, $recipientLocale);
 
         try {
             $this->getMailer('Broadcast')->send('individual', [
@@ -316,14 +303,11 @@ class CampaignsController extends AppController
                 $bodyContent ?: null,
                 $periodTokens,
                 $testSubject,
+                true,
             ]);
-            $this->response = $this->response->withStringBody(
-                json_encode(['success' => true, 'message' => __('Test email sent to {0}.', $testEmail)])
-            );
+            $this->response = $this->_json(['success' => true, 'message' => __('Test email sent to {0}.', $testEmail)]);
         } catch (\Throwable $e) {
-            $this->response = $this->response->withStringBody(
-                json_encode(['success' => false, 'message' => __('Send failed: {0}', $e->getMessage())])
-            );
+            $this->response = $this->_json(['success' => false, 'message' => __('Send failed: {0}', $e->getMessage())]);
         }
     }
 
@@ -335,11 +319,10 @@ class CampaignsController extends AppController
     {
         $this->request->allowMethod('get');
         $this->disableAutoRender();
-        $this->response = $this->response->withType('json');
 
         $q = trim($this->request->getQuery('q') ?? '');
         if (mb_strlen($q) < 2) {
-            $this->response = $this->response->withStringBody(json_encode([]));
+            $this->response = $this->_json([]);
             return;
         }
 
@@ -372,7 +355,7 @@ class CampaignsController extends AppController
             ];
         }
 
-        $this->response = $this->response->withStringBody(json_encode($results));
+        $this->response = $this->_json($results);
     }
 
     /**
@@ -383,9 +366,11 @@ class CampaignsController extends AppController
         $this->request->allowMethod('post');
         $groups   = $this->_requestedGroups($this->request->getData());
         $filter   = (array)$this->request->getData('recipient_filter');
-        $count    = count((new RecipientGroups())->resolve($groups, $filter));
-        $this->response = $this->response->withType('json');
-        $this->response = $this->response->withStringBody(json_encode(['count' => $count]));
+        $to = new RecipientGroups();
+        $this->response = $this->_json([
+            'count' => count($to->resolve($groups, $filter)),
+            'optedOut' => $to->optedOut($groups, $filter),
+        ]);
         $this->disableAutoRender();
     }
 
@@ -499,19 +484,7 @@ class CampaignsController extends AppController
         // Resolve newsletter period tokens if applicable
         $extraTokens = [];
         if ($template->category === 'newsletter' && $periodStart && $periodEnd) {
-            $sendLocales = \Cake\Core\Configure::read('App.configuredLocales', ['en']);
-            $extraTokens['period.start_date'] = $periodStart->i18nFormat(\IntlDateFormatter::LONG);
-            $extraTokens['period.end_date']   = $periodEnd->i18nFormat(\IntlDateFormatter::LONG);
-            // Generate per-locale variants so bilingual templates can use {{period.events.fr}} etc.
-            foreach ($sendLocales as $loc) {
-                $extraTokens['period.events.' . $loc]           = $this->_renderPeriodEvents($periodStart, $periodEnd, $loc);
-                $extraTokens['period.news.' . $loc]             = $this->_renderPeriodNews($periodStart, $periodEnd, $loc);
-                $extraTokens['period.practice_changes.' . $loc] = $this->_renderPeriodPracticeChanges($periodStart, $periodEnd, $loc);
-            }
-            // Un-suffixed tokens remain for backwards-compatible single-language templates
-            $extraTokens['period.events']           = $extraTokens['period.events.' . $sendLocales[0]];
-            $extraTokens['period.news']             = $extraTokens['period.news.' . $sendLocales[0]];
-            $extraTokens['period.practice_changes'] = $extraTokens['period.practice_changes.' . $sendLocales[0]];
+            $extraTokens = $this->_periodTokens($periodStart, $periodEnd);
         }
 
         // Use subject override or fall back to template default subject
@@ -596,134 +569,147 @@ class CampaignsController extends AppController
         return RecipientGroups::normalise($data['recipient_groups'] ?? $data['recipient_group'] ?? []);
     }
 
-    // ── Newsletter period token renderers ──────────────────────────────────────
-    //
-    // Each method accepts a $locale so bilingual newsletters can get locale-specific
-    // content. Callers generate both period.events.en / period.events.fr tokens
-    // AND keep the un-suffixed period.events pointing to the first locale for
-    // backwards-compatible single-language templates.
-
-    private function _renderPeriodEvents(Date $start, Date $end, string $locale = 'en'): string
+    /**
+     * What the newsletter's period tokens stand for, in each language: `period.events.fr` and the rest,
+     * and without a language for a template written in one.
+     *
+     * @param string|null $locale The language of the tokens without one: the site's first if not said.
+     * @return array<string, string>
+     */
+    private function _periodTokens(Date $start, Date $end, ?string $locale = null): array
     {
-        // Set I18n locale so TranslateBehavior auto-translates $e->name on a plain find().
-        // This is more reliable than manually accessing _translations because it respects
-        // fallbackLocale=true (falls back to 'en' when a translation is missing).
-        $prevLocale = \Cake\I18n\I18n::getLocale();
-        \Cake\I18n\I18n::setLocale($locale);
-
-        $events = $this->fetchTable('ClubEvents')->find()
-            ->where(['ClubEvents.date >=' => $start->format('Y-m-d'), 'ClubEvents.date <=' => $end->format('Y-m-d')])
-            ->orderBy(['ClubEvents.date' => 'ASC'])
-            ->all();
-
-        \Cake\I18n\I18n::setLocale($prevLocale);
-
-        if ($events->isEmpty()) {
-            return $this->_bilingualMessage(
-                fn() => __('No events scheduled for this period ({0} – {1}).', $start->format('Y-m-d'), $end->format('Y-m-d')),
-                'em'
-            );
+        $locales = (array)Configure::read('App.configuredLocales', ['en']);
+        $was = I18n::getLocale();
+        $tokens = [];
+        try {
+            foreach ($locales as $one) {
+                // The whole of it in that language: the names, the dates and the words around them.
+                I18n::setLocale((string)$one);
+                $tokens += [
+                    'period.start_date.' . $one => (string)$start->i18nFormat(IntlDateFormatter::LONG),
+                    'period.end_date.' . $one => (string)$end->i18nFormat(IntlDateFormatter::LONG),
+                    'period.events.' . $one => $this->_renderPeriodEvents($start, $end),
+                    'period.news.' . $one => $this->_renderPeriodNews($start, $end),
+                    'period.practice_changes.' . $one => $this->_renderPeriodPracticeChanges($start, $end),
+                ];
+            }
+        } finally {
+            I18n::setLocale($was);
+        }
+        $main = in_array($locale, $locales, true) ? $locale : reset($locales);
+        foreach (self::PERIOD_TOKENS as $token) {
+            $tokens[$token] = $tokens[$token . '.' . $main];
         }
 
-        // Public URL: prefix=>false strips the Admin/Email request context
-        $html = '<ul style="margin:0;padding-left:20px;">';
-        foreach ($events as $e) {
-            $url  = \Cake\Routing\Router::url(['prefix' => false, 'controller' => 'ClubEvents', 'action' => 'view', $e->id], true);
-            $date = $e->date ? $e->date->i18nFormat('MMM d') : '';
-            $html .= '<li style="margin-bottom:4px;"><a href="' . h($url) . '" style="color:inherit;">'
-                   . h($e->name ?? '') . '</a>' . ($date ? ' — ' . h($date) : '') . '</li>';
-        }
-        $html .= '</ul>';
-        return $html;
+        return $tokens;
     }
 
-    private function _renderPeriodNews(Date $start, Date $end, string $locale = 'en'): string
+    private function _renderPeriodEvents(Date $start, Date $end): string
     {
-        $prevLocale = \Cake\I18n\I18n::getLocale();
-        \Cake\I18n\I18n::setLocale($locale);
+        $events = $this->fetchTable('ClubEvents')->find()
+            ->where(['ClubEvents.date >=' => $start, 'ClubEvents.date <=' => $end])
+            ->orderBy(['ClubEvents.date' => 'ASC'])
+            ->all();
+        if ($events->isEmpty()) {
+            return self::_note(__('No events scheduled for this period ({0} – {1}).', ...self::_days($start, $end)));
+        }
+        $items = [];
+        foreach ($events as $event) {
+            $link = self::_link('/events/view/' . $event->get('id'), (string)$event->get('name'));
+            $items[] = $link . ($event->get('date') ? ' — ' . h(LocalDate::parts($event->get('date'), 'MMMd')) : '');
+        }
 
+        return self::_list($items);
+    }
+
+    private function _renderPeriodNews(Date $start, Date $end): string
+    {
         $articles = $this->fetchTable('ClubNewsArticles')->find()
             ->where([
-                'ClubNewsArticles.created >=' => $start->format('Y-m-d') . ' 00:00:00',
-                'ClubNewsArticles.created <=' => $end->format('Y-m-d')   . ' 23:59:59',
+                // The club's days, against a column that is UTC.
+                'ClubNewsArticles.created >=' => new DateTime($start->format('Y-m-d') . ' 00:00:00'),
+                'ClubNewsArticles.created <' => new DateTime($end->addDays(1)->format('Y-m-d') . ' 00:00:00'),
             ])
             ->orderBy(['ClubNewsArticles.created' => 'DESC'])
             ->all();
-
-        \Cake\I18n\I18n::setLocale($prevLocale);
-
         if ($articles->isEmpty()) {
-            return $this->_bilingualMessage(
-                fn() => __('No news articles published during this period ({0} – {1}).', $start->format('Y-m-d'), $end->format('Y-m-d')),
-                'em'
-            );
+            $days = self::_days($start, $end);
+
+            return self::_note(__('No news articles published during this period ({0} – {1}).', ...$days));
+        }
+        $items = [];
+        foreach ($articles as $article) {
+            $items[] = self::_link('/news/view/' . $article->get('id'), (string)$article->get('title'));
         }
 
-        $html = '<ul style="margin:0;padding-left:20px;">';
-        foreach ($articles as $a) {
-            $url  = \Cake\Routing\Router::url(['prefix' => false, 'controller' => 'ClubNewsArticles', 'action' => 'view', $a->id], true);
-            $html .= '<li style="margin-bottom:4px;"><a href="' . h($url) . '" style="color:inherit;">'
-                   . h($a->title ?? '') . '</a></li>';
-        }
-        $html .= '</ul>';
-        return $html;
+        return self::_list($items);
     }
 
-    private function _renderPeriodPracticeChanges(Date $start, Date $end, string $locale = 'en'): string
+    private function _renderPeriodPracticeChanges(Date $start, Date $end): string
     {
         $practices = $this->fetchTable('SeasonPractices')->find()
             ->where([
-                'SeasonPractices.date >=' => $start->format('Y-m-d'),
-                'SeasonPractices.date <=' => $end->format('Y-m-d'),
+                'SeasonPractices.date >=' => $start,
+                'SeasonPractices.date <=' => $end,
                 'OR' => [
-                    ['SeasonPractices.is_cancelled'           => true],
+                    ['SeasonPractices.is_cancelled' => true],
                     ['SeasonPractices.is_not_regular_datetime' => true],
                 ],
             ])
             ->orderBy(['SeasonPractices.date' => 'ASC'])
             ->all();
-
-        $prevLocale = \Cake\I18n\I18n::getLocale();
-        \Cake\I18n\I18n::setLocale($locale);
-
         if ($practices->isEmpty()) {
-            $html = $this->_bilingualMessage(
-                fn() => __('All practices are scheduled at their regular hours during this period ({0} – {1}).', $start->format('Y-m-d'), $end->format('Y-m-d'))
-            );
-            \Cake\I18n\I18n::setLocale($prevLocale);
-            return $html;
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $note = __('All practices are scheduled at their regular hours during this period ({0} – {1}).', ...self::_days($start, $end));
+
+            return self::_note($note, false);
         }
-
-        $html = '<ul style="margin:0;padding-left:20px;">';
-        foreach ($practices as $p) {
-            $date = $p->date ? $p->date->i18nFormat('MMM d') : '—';
-
-            if ($p->is_cancelled) {
-                // Cancelled — date only, no time needed
-                $label = $date . ' (' . __('cancelled') . ')';
-            } else {
-                // Irregular time — show the actual start–end time so members know when to show up
-                $timeStr = '';
-                if ($p->start_time && $p->end_time) {
-                    if ($locale === 'fr') {
-                        $timeStr = $p->start_time->format('H:i') . '–' . $p->end_time->format('H:i');
-                    } else {
-                        $timeStr = $p->start_time->i18nFormat(\IntlDateFormatter::SHORT) . '–' . $p->end_time->i18nFormat(\IntlDateFormatter::SHORT);
-                    }
-                } elseif ($p->start_time) {
-                    $timeStr = $locale === 'fr'
-                        ? $p->start_time->format('H:i')
-                        : $p->start_time->i18nFormat(\IntlDateFormatter::SHORT);
-                }
-                $label = $date . ($timeStr ? ' ' . $timeStr : '') . ' (' . __('schedule change') . ')';
+        $items = [];
+        /** @var \App\Model\Entity\SeasonPractice $practice */
+        foreach ($practices as $practice) {
+            $day = LocalDate::parts($practice->date, 'MMMd');
+            if ($practice->is_cancelled) {
+                $items[] = h($day . ' (' . __('cancelled') . ')');
+                continue;
             }
-
-            $html .= '<li style="margin-bottom:4px;">' . h($label) . '</li>';
+            // A different time: say which, so members know when to show up.
+            $times = array_filter([$practice->start_time, $practice->end_time]);
+            $when = implode('–', array_map(
+                fn(Time $time): string => (string)$time->i18nFormat(IntlDateFormatter::SHORT),
+                $times,
+            ));
+            $items[] = h(trim($day . ' ' . $when) . ' (' . __('schedule change') . ')');
         }
-        $html .= '</ul>';
 
-        \Cake\I18n\I18n::setLocale($prevLocale);
-        return $html;
+        return self::_list($items);
+    }
+
+    /**
+     * @return array{string, string}
+     */
+    private static function _days(Date $start, Date $end): array
+    {
+        return [$start->format('Y-m-d'), $end->format('Y-m-d')];
+    }
+
+    private static function _link(string $path, string $text): string
+    {
+        return '<a href="' . h(Router::url($path, true)) . '" style="color:inherit;">' . h($text) . '</a>';
+    }
+
+    private static function _note(string $text, bool $soft = true): string
+    {
+        return $soft ? '<p><em>' . h($text) . '</em></p>' : '<p>' . h($text) . '</p>';
+    }
+
+    /**
+     * @param list<string> $items HTML.
+     */
+    private static function _list(array $items): string
+    {
+        $lines = array_map(fn(string $item): string => '<li style="margin-bottom:4px;">' . $item . '</li>', $items);
+
+        return '<ul style="margin:0;padding-left:20px;">' . implode('', $lines) . '</ul>';
     }
 
     /**
@@ -736,17 +722,15 @@ class CampaignsController extends AppController
     {
         $configuredLocales = \Cake\Core\Configure::read('App.configuredLocales', ['en']);
 
-        // Period list tokens that should resolve to locale-specific content.
+        // Period tokens that should resolve to locale-specific content.
         // When the body author uses {{period.events}} in the EN section and FR section,
         // both would otherwise get the same value. Auto-suffix them per locale so each
         // section transparently gets the right language without requiring template edits.
-        $periodListTokens = ['period.events', 'period.news', 'period.practice_changes'];
-
         $parts = [];
         foreach ($configuredLocales as $locale) {
             $content = trim($postData['body_content_' . $locale] ?? '');
             if ($content !== '' && $content !== '<p><br></p>') {
-                foreach ($periodListTokens as $token) {
+                foreach (self::PERIOD_TOKENS as $token) {
                     $content = str_replace('{{' . $token . '}}', '{{' . $token . '.' . $locale . '}}', $content);
                 }
                 $parts[$locale] = $content;
@@ -804,50 +788,6 @@ class CampaignsController extends AppController
         }
 
         return null;
-    }
-
-    /**
-     * Returns a <p> containing the message translated into every configured
-     * locale, separated by " / ". Duplicate translations (e.g. when only one
-     * locale is configured, or two locales share the same string) are collapsed.
-     *
-     * Pass a closure that performs the `__()` call: this keeps the literal msgid
-     * at the call site (so `cake i18n extract` can find it) while letting us run
-     * the translation once per locale (the closure is invoked with each locale
-     * active).
-     *
-     * @param callable $translate Closure returning the translated string, e.g.
-     *                            `fn() => __('No events ({0}).', $date)`.
-     * @param string|null $wrap  Optional inline tag to wrap the text (e.g. 'em').
-     */
-    private function _bilingualMessage(callable $translate, ?string $wrap = null): string
-    {
-        $locales = \Cake\Core\Configure::read('App.configuredLocales', ['en']);
-        $current = \Cake\I18n\I18n::getLocale();
-
-        $parts = [];
-        foreach ($locales as $locale) {
-            \Cake\I18n\I18n::setLocale($locale);
-            $parts[] = (string)$translate();
-        }
-
-        \Cake\I18n\I18n::setLocale($current);
-
-        $text = implode(' / ', array_unique($parts));
-        if ($wrap) {
-            $text = "<{$wrap}>{$text}</{$wrap}>";
-        }
-
-        return '<p>' . $text . '</p>';
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    private function _json(array $body, int $status = 200): Response
-    {
-        return $this->response->withStatus($status)->withType('application/json')
-            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE));
     }
 
     private function _logSend(array $data): ?int

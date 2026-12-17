@@ -13,7 +13,7 @@ $mainHandle = \App\Controller\Admin\Cms\MenusController::MAIN_HANDLE;
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left"></i> ' . __('Navigation Menu'),
         '/admin/cms/menus',
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 

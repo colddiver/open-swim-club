@@ -35,6 +35,8 @@ use Cake\Validation\Validator;
  */
 class ClubCoachesTable extends Table
 {
+    use OnceOnlyTrait;
+
     /**
      * Initialize method
      *
@@ -54,7 +56,7 @@ class ClubCoachesTable extends Table
         $this->addBehavior('Translate', [
             'strategyClass' => \Cake\ORM\Behavior\Translate\EavStrategy::class,
             'defaultLocale'    => '',
-            'translationTable' => 'content_translations',
+            'translationTable' => 'ContentTranslations',
             'fallbackLocale'   => true,
             'fields'           => ['biography'],
         ]);
@@ -151,6 +153,15 @@ class ClubCoachesTable extends Table
         $rules->add($rules->existsIn('user_id', 'Users'), ['errorField' => 'user_id']);
         $rules->add($rules->existsIn('season_id', 'Seasons'), ['errorField' => 'season_id']);
 
+        $rules->add($rules->isUnique(['user_id', 'season_id'], __('This person already coaches this season.')), [
+            'errorField' => 'user_id',
+        ]);
+
         return $rules;
+    }
+
+    protected function onceOnlyField(string $message): string
+    {
+        return 'user_id';
     }
 }

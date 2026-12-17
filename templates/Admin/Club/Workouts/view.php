@@ -11,10 +11,10 @@ if (!empty($workout->workout_json)) {
 }
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/workouts', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/workouts', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/workouts/edit/' . $workout->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/workouts/delete/' . $workout->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this workout?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/workouts/edit/' . $workout->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/workouts/delete/' . $workout->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this workout?')]) ?>
     </div>
 </div>
 
@@ -27,7 +27,7 @@ if (!empty($workout->workout_json)) {
                     <dt class="col-sm-5"><?= __('Type') ?></dt>
                     <dd class="col-sm-7">
                         <?= $workout->club_workout_type
-                            ? $this->Html->link(hd($workout->club_workout_type->name ?? ''), '/admin/club/workout-types/view/' . $workout->club_workout_type->id, ['escape' => false])
+                            ? $this->Html->link(hd($workout->club_workout_type->name ?? ''), '/admin/club/workout-types/view/' . $workout->club_workout_type->id, ['escapeTitle' => false])
                             : '—' ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('Distance') ?></dt>
@@ -42,7 +42,7 @@ if (!empty($workout->workout_json)) {
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Description') ?></div>
             <div class="card-body">
-                <?= html_entity_decode($workout->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                <?= $this->RichText->html($workout->description) ?>
             </div>
         </div>
     </div>

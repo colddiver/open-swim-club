@@ -7,10 +7,10 @@ $this->assign('title', hd($place->name ?? ''));
 $loc = $place->location ?? null;
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/places', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/places', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/places/edit/' . $place->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/places/delete/' . $place->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this place?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/places/edit/' . $place->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/places/delete/' . $place->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this place?')]) ?>
     </div>
 </div>
 
@@ -87,7 +87,7 @@ $loc = $place->location ?? null;
 
                     <?php if ($place->url): ?>
                     <dt class="col-sm-4"><?= __('URL') ?></dt>
-                    <dd class="col-sm-8"><a href="<?= hd($place->url) ?>" target="_blank"><?= hd($place->url) ?></a></dd>
+                    <dd class="col-sm-8"><a href="<?= hd(\App\Lib\WebAddress::safe($place->url)) ?>" target="_blank"><?= hd($place->url) ?></a></dd>
                     <?php endif; ?>
                 </dl>
             </div>

@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Controller;
 use App\Test\TestCase\AppTestCase;
 use Cake\Datasource\ConnectionManager;
 use Cake\Event\EventInterface;
+use Cake\I18n\Date;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Laminas\Diactoros\UploadedFile;
@@ -41,7 +42,8 @@ class ContentPhotosControllerTest extends AppTestCase
             'is_used_for_club_events' => 0,
         ]);
         $conn->insert('seasons', [
-            'id' => self::SEASON, 'start_date' => '2026-09-01', 'end_date' => '2026-12-15',
+            'id' => self::SEASON, 'start_date' => Date::now()->subDays(60)->format('Y-m-d'),
+            'end_date' => Date::now()->addDays(60)->format('Y-m-d'),
         ]);
         $conn->insert('season_practices', [
             'id' => self::PRACTICE, 'season_id' => self::SEASON, 'place_id' => self::PLACE,
@@ -424,6 +426,31 @@ class ContentPhotosControllerTest extends AppTestCase
         rewind($handle);
 
         return new UploadedFile($handle, strlen($bytes), UPLOAD_ERR_OK, $name, 'application/octet-stream');
+    }
+
+    /** Where a practice's picture was taken is where the children swim. */
+    #[WithoutErrorHandler]
+    public function testAPhotoLosesWhereItWasTaken(): void
+    {
+        ob_start();
+        imagejpeg(imagecreatetruecolor(8, 8));
+        $jpeg = (string)ob_get_clean();
+        $exif = "Exif\0\0MM" . str_repeat("\0", 20) . 'GPS-position-of-the-pool';
+        $handle = fopen('php://temp', 'r+');
+        $bytes = substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
+        fwrite($handle, $bytes);
+        rewind($handle);
+        $this->signIn(self::COACH);
+
+        $this->post('/content-photos/upload/SeasonPractices/' . self::PRACTICE, [
+            'photo' => new UploadedFile($handle, strlen($bytes), UPLOAD_ERR_OK, 'board.jpg', 'image/jpeg'),
+        ]);
+
+        $this->assertResponseOk();
+        $path = $this->onlyStoredPath();
+        $kept = (string)file_get_contents(WWW_ROOT . ltrim($path, '/'));
+        $this->forget($path);
+        $this->assertStringNotContainsString('GPS-position', $kept);
     }
 
     /** A row for a photo already attached to this practice, at a given position. */

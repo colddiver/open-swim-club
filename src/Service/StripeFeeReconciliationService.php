@@ -25,9 +25,15 @@ class StripeFeeReconciliationService
      * Payments looked at in one pass.
      *
      * Each one is a separate call to the provider, so an unbounded sweep is a slow request and a
-     * lot of API traffic. A bound also means the screen can promise how long it will take.
+     * lot of API traffic. The next pass goes on from where this one stopped (`next`): a payment the
+     * provider cannot account for keeps its place in the list, so starting over would meet the same
+     * ones for ever.
      */
     public const DEFAULT_LIMIT = 100;
+
+    /** As many, and as long, as somebody waits for on a page. */
+    public const PAGE_LIMIT = 25;
+    public const PAGE_SECONDS = 20;
 
     /**
      * Look at every Stripe payment that has no fee (or, with $all, every one of them).
@@ -35,17 +41,25 @@ class StripeFeeReconciliationService
      * @param bool $dryRun Report what would change and write nothing.
      * @param bool $all Re-check payments that already carry a fee, not just the ones missing one.
      * @param int $limit How many payments to look at in this pass.
+     * @param string|null $after The payment the last pass ended on, to go on from it.
+     * @param int|null $seconds Stop sooner once this long has gone by.
      * @return array{
      *     checked: int, costed: int, unknown: int, cleared: int, total: float,
-     *     remaining: int, rows: list<array{id: string, reference: string, before: float|null,
+     *     remaining: int, next: ?string, rows: list<array{id: string, reference: string, before: float|null,
      *     after: float|null, amount: float, outcome: string}>, error: ?string
      * }
      */
-    public function run(bool $dryRun = true, bool $all = false, int $limit = self::DEFAULT_LIMIT): array
-    {
+    public function run(
+        bool $dryRun = true,
+        bool $all = false,
+        int $limit = self::DEFAULT_LIMIT,
+        ?string $after = null,
+        ?int $seconds = null,
+    ): array {
+        $started = microtime(true);
         $out = [
             'checked' => 0, 'costed' => 0, 'unknown' => 0, 'cleared' => 0,
-            'total' => 0.0, 'remaining' => 0, 'rows' => [], 'error' => null,
+            'total' => 0.0, 'remaining' => 0, 'next' => null, 'rows' => [], 'error' => null,
         ];
 
         $stripe = new StripeService();
@@ -65,7 +79,7 @@ class StripeFeeReconciliationService
                 'Payments.status' => 'succeeded',
                 'Payments.provider_transaction_id !=' => '',
             ])
-            ->orderBy(['Payments.created' => 'ASC']);
+            ->orderBy(['Payments.created' => 'ASC', 'Payments.id' => 'ASC']);
 
         if (!$all) {
             // A zero here is almost always "never asked" rather than a genuinely free payment,
@@ -73,10 +87,22 @@ class StripeFeeReconciliationService
             $query->where(['OR' => ['Payments.fee IS' => null, 'Payments.fee' => 0]]);
         }
 
+        $last = $after !== null ? $payments->find()->where(['Payments.id' => $after])->first() : null;
+        if ($last !== null) {
+            $query->where(['OR' => [
+                'Payments.created >' => $last->get('created'),
+                ['Payments.created' => $last->get('created'), 'Payments.id >' => $after],
+            ]]);
+        }
+
         $out['remaining'] = $query->count();
         $rows = $query->limit($limit)->all()->toList();
 
         foreach ($rows as $payment) {
+            if ($seconds !== null && $out['checked'] > 0 && microtime(true) - $started > $seconds) {
+                break;
+            }
+            $out['next'] = (string)$payment->get('id');
             $reference = (string)$payment->provider_transaction_id;
             $before    = $payment->fee === null ? null : (float)$payment->fee;
             $out['checked']++;
@@ -137,6 +163,10 @@ class StripeFeeReconciliationService
                 'amount' => (float)$settlement['amount'],
                 'outcome' => $before === $fee ? 'unchanged' : 'costed',
             ];
+        }
+
+        if ($out['checked'] >= $out['remaining']) {
+            $out['next'] = null;
         }
 
         if (!$dryRun && $out['costed'] > 0) {

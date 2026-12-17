@@ -6,11 +6,11 @@
 $this->assign('title', __('New Product'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/products', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/products', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <div class="alert alert-info">
     <i class="bi bi-info-circle"></i>
-    <?= __('Use the') ?> <?= $this->Html->link(__('New Product Wizard'), '/admin/store/products/wizard') ?> <?= __('to set up a product with variants in one guided flow.') ?>
+    <?= __('Use the {0} to set up a product with variants in one guided flow.', $this->Html->link(__('New Product Wizard'), '/admin/store/products/wizard')) ?>
 </div>
 <?= $this->Form->create($product, ['url' => $this->request->getRequestTarget(), 'type' => 'file']) ?>
 <div class="row g-3">

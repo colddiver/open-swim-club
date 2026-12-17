@@ -75,6 +75,7 @@ class CampaignCheckTest extends AppTestCase
         ]);
         $c->insert('season_memberships', [
             'id' => '9b962400-0000-4000-8000-000000000101', 'user_id' => self::SWIMMER, 'season_id' => self::SEASON,
+            'is_complete' => 1,
         ]);
         $c->insert('club_event_types', ['id' => self::TYPE, 'icon' => 'bi-balloon']);
         $c->insert('content_translations', ['locale' => 'en', 'model' => 'ClubEventTypes', 'foreign_key' => self::TYPE, 'field' => 'name', 'content' => 'Social']);

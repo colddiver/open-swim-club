@@ -10,6 +10,7 @@ namespace App\Model\Entity;
  * @property int $meet_session_event_id
  * @property string|null $team_name
  * @property string|null $club_code
+ * @property string|null $team_code
  * @property int|null $seed_time
  * @property \Cake\I18n\DateTime|null $created
  * @property string|null $created_by
@@ -24,6 +25,7 @@ class MeetRelayTeam extends AppEntity
         'meet_session_event_id'  => true,
         'team_name'              => true,
         'club_code'              => true,
+        'team_code'              => true,
         'seed_time'              => true,
         'meet_session_event'     => true,
         'meet_relay_team_members'=> true,

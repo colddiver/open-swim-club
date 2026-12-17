@@ -3,13 +3,16 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\SwimCourse $course
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', hd($course->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/courses', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/courses', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/swim/courses/edit/' . $course->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/swim/courses/delete/' . $course->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete course "{0}"?', hd($course->name ?? ''))]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/swim/courses/edit/' . $course->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/swim/courses/delete/' . $course->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete course "{0}"?', html_entity_decode($course->name ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'))]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -44,10 +47,10 @@ $this->assign('title', hd($course->name ?? ''));
                     <tbody>
                         <?php foreach ($course->meets as $meet): ?>
                         <tr>
-                            <td><?= $this->Html->link(hd($meet->name ?? ''), '/admin/meet/meets/view/' . $meet->id, ['escape' => false]) ?></td>
-                            <td><?= h($meet->start_datetime?->format('Y-m-d') ?? '—') ?></td>
+                            <td><?= $this->Html->link(hd($meet->name ?? ''), '/admin/meet/meets/view/' . $meet->id, ['escapeTitle' => false]) ?></td>
+                            <td><?= h(LocalDate::day($meet->start_datetime) ?: '—') ?></td>
                             <td class="text-end">
-                                <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/meet/meets/view/' . $meet->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+                                <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/meet/meets/view/' . $meet->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

@@ -7,7 +7,11 @@
  * @var int $feeUnknown
  * @var \App\Model\Entity\MeetSwimmerRegistration[] $registrations
  * @var array<string,int> $eventCounts   registration_id → event count
+ * @var array<string, list<string>> $brokenRules registration_id → the rules it does not follow
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $title ?? '');
 
 $statusBadge = [
@@ -32,6 +36,14 @@ $payBadge = [
     </a>
 </div>
 
+<?php if ($brokenRules): ?>
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+    <?= __n('{0} registration does not follow the registration rules. The rule is named beside it.', '{0} registrations do not follow the registration rules. The rules are named beside each one.', count($brokenRules), count($brokenRules)) ?>
+    <?= __('Nothing was changed: ask the swimmer to correct it, or let it stand.') ?>
+</div>
+<?php endif; ?>
+
 <div class="card">
     <div class="card-header d-flex align-items-center">
         <span class="fw-semibold"><?= __('Registrations & Payments') ?></span>
@@ -48,7 +60,7 @@ $payBadge = [
                 <?= __('{0} without a recorded fee', $feeUnknown) ?>
             </span>
             <?php endif; ?>
-            <span class="badge text-bg-secondary"><?= count($registrations) ?> <?= __('total') ?></span>
+            <span class="badge text-bg-secondary"><?= __('{0} total', count($registrations)) ?></span>
         </span>
     </div>
     <div class="card-body p-0">
@@ -81,7 +93,12 @@ $payBadge = [
                             <?= h(($swimmer->first_name ?? '') . ' ' . ($swimmer->last_name ?? '')) ?>
                         </td>
                         <td class="text-muted small"><?= h($swimmer->email ?? '') ?></td>
-                        <td class="text-center"><?= $events ?: '—' ?></td>
+                        <td class="text-center">
+                            <?= $events ?: '—' ?>
+                            <?php foreach ($brokenRules[$reg->id] ?? [] as $rule): ?>
+                            <div class="small text-danger"><?= h($rule) ?></div>
+                            <?php endforeach; ?>
+                        </td>
                         <td class="text-end text-nowrap">
                             <?= $reg->total_amount !== null ? $this->Number->currency((float)$reg->total_amount) : '—' ?>
                         </td>
@@ -104,7 +121,7 @@ $payBadge = [
                             </span>
                         </td>
                         <td class="text-muted small text-nowrap">
-                            <?= h($reg->created?->format('Y-m-d H:i') ?? '—') ?>
+                            <?= h(LocalDate::moment($reg->created) ?: '—') ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -121,7 +138,7 @@ $payBadge = [
 (function () {
     var input = document.createElement('input');
     input.type = 'text';
-    input.placeholder = '<?= addslashes(__('Filter by swimmer name or email…')) ?>';
+    input.placeholder = <?= json_encode(__('Filter by swimmer name or email…')) ?>;
     input.className = 'form-control form-control-sm mb-2';
     var card = document.querySelector('.card');
     card.parentNode.insertBefore(input, card);

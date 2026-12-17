@@ -164,23 +164,6 @@ final class PaymentProblems
         );
     }
 
-    /** The page a member returns to after paying could not confirm the payment with Stripe. */
-    public static function returnUnverified(string $paymentId, Throwable $e, ?ServerRequest $request = null): ?int
-    {
-        return self::file(
-            'return_unverified:' . $e::class,
-            __('Payment could not be confirmed with Stripe'),
-            __(
-                'A member came back from paying, and the site could not ask Stripe whether payment {0} '
-                    . 'went through. They may have seen their payment as unconfirmed. The webhook usually '
-                    . 'settles it a moment later; if the payment is still pending, check it in Stripe.',
-                $paymentId,
-            ),
-            $e,
-            $request,
-        );
-    }
-
     /**
      * The test payment at container start (or from the settings page) failed.
      *

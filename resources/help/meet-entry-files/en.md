@@ -161,6 +161,7 @@ would fail a check it can make, and lists them:
 | **Missing: registration number** — the swimmer's number with the governing body | Type it in on the Entry Files page. A member's is saved on their governing-body registration for the season too, so the next meet does not ask. |
 | **No date of birth**, or **no gender** | *Edit swimmer* on the same line. |
 | **A relay** with one of those swimmers in it | Fix the swimmer, and the relay comes back. |
+| **An event** whose stroke the file format has no code for | Enter it with the host by hand. |
 
 The receiver can also check what Open Swim Club cannot see — that the swimmer's membership is **active**, and
 that the name, birth date and gender match **exactly** what the governing body holds. A swimmer they
@@ -172,6 +173,9 @@ entered by hand after the file is accepted.
 The file carries each entry's seed time, in the meet's course. An entry with no time is sent with
 none; many meets refuse those, so the page counts them. Use a best estimate rather than leaving it
 blank.
+
+If neither the meet nor its sessions have a course, the page says so: the file has to name one, and
+will say short course metres.
 
 ## Things to check against the meet package
 

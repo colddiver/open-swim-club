@@ -43,9 +43,9 @@ class ClubEventParticipant extends AppEntity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'createdBy' => true,
-        'modifiedBy' => true,
-        'user' => true,
+        'createdBy' => false,
+        'modifiedBy' => false,
+        'user' => false,
         'club_event' => true,
     ];
 

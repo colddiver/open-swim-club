@@ -154,14 +154,6 @@ class ImpersonateController extends AppController
         return $this->_json(array_values($rows));
     }
 
-    /** @param array<mixed> $data */
-    private function _json(array $data): Response
-    {
-        return $this->response
-            ->withType('application/json')
-            ->withStringBody((string)json_encode($data));
-    }
-
     /**
      * Sign in as somebody else.
      *
@@ -214,7 +206,7 @@ class ImpersonateController extends AppController
 
         $this->Flash->success(__('You are now signed in as {0}.', $target->full_name ?? $target->id));
 
-        return $this->redirect($this->request->getData('redirect_to') ?: '/');
+        return $this->redirect($this->_localPath($this->request->getData('redirect_to')) ?? '/');
     }
 
     /** Hand the session back to the superuser who started this. */
@@ -288,7 +280,7 @@ class ImpersonateController extends AppController
 
         $this->Flash->success(__('Role override active. You are now impersonating the selected role.'));
 
-        return $this->redirect($this->request->getData('redirect_to', '/admin'));
+        return $this->redirect($this->_localPath($this->request->getData('redirect_to')) ?? '/admin');
     }
 
     public function clear(): Response
@@ -299,6 +291,6 @@ class ImpersonateController extends AppController
         $session->delete(self::SUPERUSER_FLAG);
         $this->Flash->success(__('Role override cleared. You are back to your real identity.'));
 
-        return $this->redirect($this->request->getData('redirect_to', '/'));
+        return $this->redirect($this->_localPath($this->request->getData('redirect_to')) ?? '/');
     }
 }

@@ -51,7 +51,7 @@ class CoursesController extends AppController
                 $this->Flash->success(__('The course has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The course could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The course could not be saved because errors were found.'));
         }
         $this->set(compact('course'));
     }
@@ -65,7 +65,7 @@ class CoursesController extends AppController
                 $this->Flash->success(__('The course has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The course could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The course could not be saved because errors were found.'));
         }
         $this->set(compact('course'));
     }

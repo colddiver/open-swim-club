@@ -15,8 +15,8 @@ use Cake\ORM\Locator\LocatorAwareTrait;
  *
  * Re-association is driven by the actual database schema: every char(36)/
  * varchar(36) column named user_id / created_by / modified_by / sent_by /
- * changed_by / fulfilled_by holds a users.id UUID, so those are the columns we
- * repoint. Look-alike columns such as meet_swimmer_id or
+ * changed_by / fulfilled_by / decided_by / assigned_to holds a users.id UUID, so those are the
+ * columns we repoint. Look-alike columns such as meet_swimmer_id or
  * meet_swimmer_registration_id reference OTHER tables and are deliberately
  * excluded by the name whitelist.
  */
@@ -28,7 +28,8 @@ class UserMergeService
      * Column names (of type char(36)/varchar(36)) that store a users.id UUID.
      */
     private const USER_REF_COLUMNS = [
-        'user_id', 'created_by', 'modified_by', 'sent_by', 'changed_by', 'fulfilled_by',
+        'user_id', 'created_by', 'modified_by', 'sent_by', 'changed_by', 'fulfilled_by', 'decided_by',
+        'assigned_to',
     ];
 
     /**
@@ -64,6 +65,11 @@ class UserMergeService
      * @var array<string, \Cake\Database\Schema\TableSchemaInterface>
      */
     private array $schemas = [];
+
+    /**
+     * @var array<string, int>
+     */
+    private array $dropped = [];
 
     public function __construct(private Connection $conn)
     {
@@ -156,6 +162,17 @@ class UserMergeService
     }
 
     /**
+     * Rows of the removed account the last merge deleted, because the kept account has one for the same
+     * thing: table => rows.
+     *
+     * @return array<string, int>
+     */
+    public function dropped(): array
+    {
+        return $this->dropped;
+    }
+
+    /**
      * Merge $loserId into $survivorId: repoint all related content, apply the
      * chosen field values to the survivor, then delete the loser.
      *
@@ -165,6 +182,7 @@ class UserMergeService
     public function merge(string $survivorId, string $loserId, array $columnValues = []): array
     {
         $moved = [];
+        $this->dropped = [];
 
         $this->conn->transactional(function () use ($survivorId, $loserId, $columnValues, &$moved) {
             // 0. The duplicate finder's rulings, which are pairs and so cannot be repointed one
@@ -173,6 +191,8 @@ class UserMergeService
             if ($repointed > 0) {
                 $moved['user_duplicate_dismissals'] = $repointed;
             }
+
+            $this->moveCoaching($survivorId, $loserId);
 
             // 1. Repoint every user reference from the loser to the survivor.
             foreach ($this->referenceColumns() as [$table, $col]) {
@@ -193,13 +213,25 @@ class UserMergeService
                 }
             }
 
+            // The history of the account itself names it by its id, not in a column of users.
+            $history = $this->fetchTable('AuditLogs')->updateAll(
+                ['primary_key' => $survivorId],
+                ['source' => 'users', 'primary_key' => $loserId],
+            );
+            if ($history > 0) {
+                $moved['audit_logs.primary_key'] = $history;
+            }
+
             // 2. Remove the loser BEFORE applying merged values, so the survivor
             //    may safely inherit a unique field (e.g. email/username).
             // deleteAll(), not delete($entity): an entity delete would run Proffer's afterDelete,
             // which removes the loser's photo files -- the very files the survivor may be about
             // to inherit in step 3 -- and cascade into the associations just repointed by hand.
+            // Change History is told by hand too.
             $users = $this->fetchTable('Users');
+            $loser = $users->unhydratedFind()->select(['username', 'email'])->where(['id' => $loserId])->first();
             $users->deleteAll(['id' => $loserId]);
+            AuditTrail::deleted($users, $loserId, sprintf('%s (%s)', $loser['username'] ?? '', $loser['email'] ?? ''));
 
             // 3. Apply the chosen field values to the surviving account.
             if ($columnValues) {
@@ -247,6 +279,7 @@ class UserMergeService
                 ? ['user_a_id' => $survivor, 'user_b_id' => $other]
                 : ['user_a_id' => $other, 'user_b_id' => $survivor];
 
+            // Not in Change History, as the rest of a merge.
             if ($other === $survivor || $other === $loser || $table->exists($pair)) {
                 $table->deleteAll(['id' => $row['id']]);
                 continue;
@@ -256,6 +289,39 @@ class UserMergeService
         }
 
         return $repointed;
+    }
+
+    /**
+     * Where both accounts coached one season, put the practices on the survivor's row before the other
+     * goes: the practices are what a coach is owed for, and the payments name them. One that both had
+     * is kept once, as the paid one.
+     */
+    private function moveCoaching(string $survivor, string $loser): void
+    {
+        $coaches = $this->fetchTable('ClubCoaches');
+        $assignments = $this->fetchTable('ClubCoachesSeasonPractices');
+        $kept = $coaches->unhydratedFind()
+            ->select(['id', 'season_id'])->where(['user_id' => $survivor])
+            ->all()->combine('season_id', 'id')->toArray();
+        $going = $coaches->unhydratedFind()->select(['id', 'season_id'])->where(['user_id' => $loser])->all();
+        foreach ($going as $row) {
+            $keptId = $kept[$row['season_id']] ?? null;
+            if ($keptId === null) {
+                continue;
+            }
+            foreach ($assignments->unhydratedFind()->where(['club_coach_id' => $row['id']])->all() as $practice) {
+                $same = ['club_coach_id' => $keptId, 'season_practice_id' => $practice['season_practice_id']];
+                // Not in Change History, as the rest of a merge.
+                if ($practice['is_paid']) {
+                    $assignments->deleteAll($same + ['is_paid' => false]);
+                }
+                if ($assignments->exists($same)) {
+                    $assignments->deleteAll(['id' => $practice['id']]);
+                    continue;
+                }
+                $assignments->updateAll(['club_coach_id' => $keptId], ['id' => $practice['id']]);
+            }
+        }
     }
 
     /**
@@ -282,10 +348,13 @@ class UserMergeService
             }
             // Multi-table DELETE with a self-join -- MySQL/MariaDB syntax the ORM cannot
             // express. Drops loser rows whose unique key the survivor already occupies.
-            $this->conn->execute(
+            $deleted = $this->conn->execute(
                 "DELETE l FROM `$table` l JOIN `$table` w ON $on WHERE l.`$col` = :l",
                 ['s' => $survivor, 'l' => $loser]
-            );
+            )->rowCount();
+            if ($deleted > 0) {
+                $this->dropped[$table] = ($this->dropped[$table] ?? 0) + $deleted;
+            }
         }
     }
 

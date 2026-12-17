@@ -19,7 +19,7 @@ $fields = [
     <?= $this->Html->link(
         '<i class="bi bi-calculator me-1"></i>' . __('Reconcile fees'),
         '/admin/payment/payments/reconcile-fees',
-        ['class' => 'btn btn-outline-secondary', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false],
     ) ?>
 </div>
 <div class="card">

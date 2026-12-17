@@ -123,7 +123,8 @@ numérisé). Les documents de compétition sont publics; rien sur vos membres n'
 <!-- /requires -->
 
 **2. Sessions.** La compétition découpée en séances — samedi matin, samedi après-midi. Chacune a son
-lieu et ses heures, ce qui permet d'exprimer une compétition répartie sur deux piscines.
+lieu et ses heures, ce qui permet d'exprimer une compétition répartie sur deux piscines. Une session en
+piscine a besoin de son bassin; une nouvelle session part de celui de la compétition.
 
 **3. Épreuves.** Ce qui se nage à chaque session : style, distance, genre, catégorie d'âge.
 Ajoutez-les par session, dans l'ordre où elles seront nagées. Pour une compétition organisée par un
@@ -147,9 +148,15 @@ boutique comme toute autre commande.
 
 **7. Aspects financiers.** *Compétitions du club seulement.* Ce que coûte une inscription : des frais
 de base par nageur, par épreuve individuelle, par relais, par entrée combinée, et des frais
-d'inscription tardive. C'est ce qui est facturé au nageur qui s'inscrit.
+d'inscription tardive. C'est ce qui est facturé au nageur qui s'inscrit, et le libellé d'un frais est
+le nom sous lequel il le voit sur sa facture.
 
 **8. Révision et création.** Tout au même endroit, avec un lien de modification vers chaque étape.
+
+**La compétition est enregistrée en entier, ou pas du tout.** Si quelque chose ne peut pas l'être (un
+libellé trop long, une session sans bassin), rien ne l'est : vous revenez à l'étape en cause, avec
+l'explication, et ce que vous avez saisi y est encore. L'éditeur fait de même : un enregistrement qui
+échoue laisse la compétition telle qu'elle était.
 
 <!-- requires: ai:drafting -->
 ## Rédiger l'annonce

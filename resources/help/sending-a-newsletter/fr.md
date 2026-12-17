@@ -102,7 +102,9 @@ qui n'est pas une infolettre et la zone de période n'apparaît tout simplement 
 
 Ce sont les groupes de destinataires qui sont utiles :
 
-- **Membres de la saison** — tous les inscrits de la saison choisie. Un entraîneur qui ne nage pas
+- **Membres de la saison** — toutes les personnes qui ont terminé leur inscription à la saison choisie
+  et ne l'ont pas annulée, y compris celles dont le chèque n'est pas encore arrivé. Une inscription
+  laissée en chemin ne compte pas. Un entraîneur qui ne nage pas
   n'est pas membre : c'est pourquoi *Entraîneurs* est coché à côté dès le départ.
 - **Entraîneurs** — le personnel d'entraînement de la saison, tel qu'il est défini dans l'assistant
   de saison.
@@ -115,6 +117,17 @@ Ce sont les groupes de destinataires qui sont utiles :
 - **Membres du comité** — les personnes siégeant à l'un des comités du club. Une liste différente :
   les dirigeants sont élus pour une saison, un comité est un groupe permanent avec ses propres
   membres.
+
+## Ceux qui ont demandé à ne pas les recevoir
+
+Chaque infolettre et chaque courriel de groupe se termine par un lien pour ne plus les recevoir, et les
+membres trouvent le même choix dans leur profil (*Infolettres*). Qui les arrête est laissé de côté dans
+tous les groupes, et **Aperçu du nombre de destinataires** dit combien l'ont été. Le choix est
+retenu par adresse : il vaut donc aussi pour les invités d'une compétition, qui n'ont pas de compte. Ils
+peuvent les recevoir de nouveau à la même page ; personne au club ne peut le faire à leur place.
+
+Cela ne touche que ce que vous envoyez à partir de cet écran. Ce que le site envoie au sujet d'une
+personne, comme un reçu, une inscription ou un lien de connexion, part toujours.
 
 ## Avant d'envoyer
 

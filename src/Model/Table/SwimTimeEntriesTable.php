@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Service\Cms\Wording;
 use Cake\Database\Expression\FunctionExpression;
 use Cake\Database\ExpressionInterface;
+use Cake\Datasource\EntityInterface;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -18,6 +20,8 @@ use Cake\Validation\Validator;
  * @property \App\Model\Table\SwimGendersTable&\Cake\ORM\Association\BelongsTo $SwimGenders
  * @property \App\Model\Table\MeetsTable&\Cake\ORM\Association\BelongsTo $Meets
  * @property \App\Model\Table\SeasonPracticesTable&\Cake\ORM\Association\BelongsTo $SeasonPractices
+ * @property \App\Model\Table\MeetSessionEventsTable&\Cake\ORM\Association\BelongsTo $MeetSessionEvents
+ * @property \App\Model\Table\MeetRelayTeamsTable&\Cake\ORM\Association\BelongsTo $MeetRelayTeams
  * @property \App\Model\Table\SwimEventsTable&\Cake\ORM\Association\BelongsTo $SwimEvents
  * @property \App\Model\Table\SwimCoursesTable&\Cake\ORM\Association\BelongsTo $SwimCourses
  * @property \App\Model\Table\SwimTimeEntrySwimmersTable&\Cake\ORM\Association\HasMany $SwimTimeEntrySwimmers
@@ -55,6 +59,10 @@ class SwimTimeEntriesTable extends Table
         $this->belongsTo('SwimGenders',    ['foreignKey' => 'swim_gender_id']);
         $this->belongsTo('Meets',          ['foreignKey' => 'meet_id']);
         $this->belongsTo('SeasonPractices', ['foreignKey' => 'practice_id']);
+        // From the timekeeper sheet only: which swim of the event it was, the heats' or the final's.
+        $this->belongsTo('MeetSessionEvents', ['foreignKey' => 'meet_session_event_id']);
+        // The same, for a relay: its time is the team's, and its swimmers are linked to it.
+        $this->belongsTo('MeetRelayTeams', ['foreignKey' => 'meet_relay_team_id']);
         $this->belongsTo('SwimEvents',     ['foreignKey' => 'swim_event_id']);
         // Practice times only; a meet result takes its course from the meet.
         $this->belongsTo('SwimCourses', ['foreignKey' => 'swim_course_id']);
@@ -73,46 +81,34 @@ class SwimTimeEntriesTable extends Table
     }
 
     /**
-     * Deletes a swimmer's imported entries that came from one import service,
-     * used when unlinking that service from the account.
+     * Delete the times one swim-service identity brought a swimmer, for when it turns out to be
+     * somebody else's. Only those: what was entered here stays, and so does what another identity,
+     * or the club's results page, brought. Times imported before their source was recorded
+     * (January 2027) say nothing of it, and stay too.
      *
-     * Bulk delete on purpose, matching the multi-table DELETE it replaces: neither
-     * this table nor its children define delete callbacks, and swim_time_entry_
-     * swimmers / _splits both cascade at the database level.
+     * Bulk delete on purpose: neither this table nor its children define delete callbacks, and
+     * swim_time_entry_swimmers / _splits both cascade at the database level.
      *
      * @return int rows deleted
      */
-    public function deleteForUserAndService(string $userId, string $serviceIdentifier): int
+    public function deleteBroughtBy(string $userId, string $serviceIdentifier, string $externalId): int
     {
-        $meetIds = $this->Meets->MeetExternalIds->unhydratedFind()
-            ->select(['MeetExternalIds.meet_id'])
-            ->where(['MeetExternalIds.service_identifier' => $serviceIdentifier])
-            ->distinct()
-            ->all()
-            ->extract('meet_id')
-            ->toList();
-
-        if (!$meetIds) {
-            return 0;
-        }
-
         $entryIds = $this->unhydratedFind()
             ->select(['SwimTimeEntries.id'])
             ->innerJoinWith(
                 'SwimTimeEntrySwimmers',
-                fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId])
+                fn($q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $userId]),
             )
-            ->where(['SwimTimeEntries.meet_id IN' => $meetIds])
-            ->distinct()
+            ->where([
+                'SwimTimeEntries.source_service' => $serviceIdentifier,
+                'SwimTimeEntries.source_external_id' => $externalId,
+            ])
             ->all()
             ->extract('id')
             ->toList();
 
-        if (!$entryIds) {
-            return 0;
-        }
-
-        return $this->deleteAll(['SwimTimeEntries.id IN' => $entryIds]);
+        // Hundreds at once. Change History has the identity that brought them being removed.
+        return $entryIds ? $this->deleteAll(['id IN' => $entryIds]) : 0;
     }
 
     /**
@@ -132,7 +128,8 @@ class SwimTimeEntriesTable extends Table
         $rows = $query
             ->select([
                 'SwimTimeEntries.meet_id',
-                'entry_count'   => $query->func()->count('SwimTimeEntries.id'),
+                // Distinct: a relay has several swimmers.
+                'entry_count'   => $query->func()->count($query->expr('DISTINCT SwimTimeEntries.id')),
                 'swimmer_count' => $query->func()->count(
                     $query->expr('DISTINCT SwimTimeEntrySwimmers.user_id')
                 ),
@@ -194,6 +191,7 @@ class SwimTimeEntriesTable extends Table
         if (!$dryRun) {
             foreach ([1 => 'to_eligible', 0 => 'to_excluded'] as $value => $key) {
                 if ($flip[$key]) {
+                    // Worked out again from the club's codes, not an edit: not in Change History.
                     $this->updateAll(
                         ['counts_for_club_records' => (bool)$value],
                         ['id IN' => $flip[$key]]
@@ -281,6 +279,9 @@ class SwimTimeEntriesTable extends Table
                 'SwimEventDefinitions.distance' => 'ASC',
                 'SwimEvents.swim_gender_id' => 'ASC',
                 'SwimTimeEntries.time' => 'ASC',
+                // Who swam it first keeps it; a time equalled is not a record broken.
+                'SwimTimeEntries.date' => 'ASC',
+                'SwimTimeEntries.id' => 'ASC',
             ])
             ->all()
             ->toList();
@@ -393,15 +394,16 @@ class SwimTimeEntriesTable extends Table
         }
 
         $names = [];
-        $meets = $this->Meets->find('translations', locales: [$locale, 'en'])
+        $wording = new Wording($locale);
+        $meets = $this->Meets->find('translations', locales: [$locale, ...Wording::languages()])
             ->select(['Meets.id'])
             ->where(['Meets.id IN' => $meetIds])
             ->all();
         foreach ($meets as $meet) {
-            $translations = (array)$meet->get('_translations');
-            $local = (string)(($translations[$locale] ?? null)?->get('name') ?? '');
-            $english = (string)(($translations['en'] ?? null)?->get('name') ?? '');
-            $names[(int)$meet->get('id')] = $local !== '' ? $local : $english;
+            $names[(int)$meet->get('id')] = $wording->among(array_map(
+                fn(EntityInterface $translation): string => (string)$translation->get('name'),
+                (array)$meet->get('_translations'),
+            ));
         }
 
         return $names;

@@ -95,7 +95,7 @@ foreach ($storeProducts as $product) {
                             </label>
                         </div>
                         <div class="small text-muted mt-1">
-                            <?php if ($product->base_price): ?>
+                            <?php if ((float)$product->base_price): ?>
                             <?= $this->Number->currency($product->base_price) ?>
                             &nbsp;·&nbsp;
                             <?php endif; ?>
@@ -183,7 +183,7 @@ foreach ($storeProducts as $product) {
                                 <?= hd($product->name) ?>
                             </label>
                         </div>
-                        <?php if ($product->base_price): ?>
+                        <?php if ((float)$product->base_price): ?>
                         <div class="small text-muted mt-1"><?= $this->Number->currency($product->base_price) ?></div>
                         <?php endif; ?>
                     </div>

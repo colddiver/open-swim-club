@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Staff;
 use App\Service\ContactFormGuard;
 use App\Service\MeetEntries\TestMeets;
 use App\Service\RequestThrottle;
@@ -48,6 +49,9 @@ class PagesController extends AppController
      */
     public const CMS_BACKED = ['about', 'contact'];
 
+    /** Templates here that an action of their own fills in, and its address. */
+    private const OWN_ACTION = ['coaches' => '/coaches', 'club_records' => '/club-records'];
+
     /**
      * The club's own words for a fixed page, if they have written any.
      *
@@ -62,7 +66,7 @@ class PagesController extends AppController
     {
         $identity = $this->request->getAttribute('identity');
         $conditions = ['CmsPages.slug' => $slug];
-        if (!($identity && (bool)$identity->get('is_superuser'))) {
+        if (!Staff::isSuperuser($identity)) {
             $conditions['CmsPages.status'] = 'published';
         }
 
@@ -82,6 +86,9 @@ class PagesController extends AppController
         }
 
         $page = $path[0] ?? null;
+        if (isset(self::OWN_ACTION[$page])) {
+            return $this->redirect(self::OWN_ACTION[$page], 301);
+        }
 
         match ($page) {
             'home'    => $this->_loadHomeData(),

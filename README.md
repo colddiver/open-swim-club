@@ -111,12 +111,12 @@ APP_ENV=dev                          # dev | prod
 
 # Unique random string — change this for every deployment.
 # Generate one with: php -r "echo bin2hex(random_bytes(32));"
-SECURITY_SALT=change_me_use_a_random_64_char_hex_string
+SECURITY_SALT=
 
 # Encrypts the secrets stored in site_settings (Stripe, SMTP, geocoding), separately from the
 # cookie salt above. Optional — unset falls back to SECURITY_SALT. Generate it the same way.
 # See "Rotating the secrets key" below to switch it on live without an outage.
-APP_ENCRYPTION_KEY=change_me_use_a_second_random_64_char_hex_string
+APP_ENCRYPTION_KEY=
 
 # ── Database ───────────────────────────────────────────────────────────────────
 DB_NAME=cakephp
@@ -144,6 +144,8 @@ SMTP_FROM=you@example.com
 | `DB_USER`       | MariaDB + CakePHP datasource     | Application DB user                        |
 | `DB_PASS`       | MariaDB + CakePHP datasource     | Application DB password                    |
 | `DB_ROOT_PASS`  | MariaDB only                     | Root password (not used by the app)        |
+| `TRUSTED_PROXIES` | `App\Service\RequestThrottle`   | The reverse proxy's address or network, whose `X-Forwarded-For` is believed. Empty = any private address |
+| `HTTP_BIND`     | `docker-compose.prod.yml`        | The host address the port is published on. `127.0.0.1` when the proxy runs on the same host |
 | `SMTP_HOST`     | msmtp + CakePHP email            | SMTP server hostname                       |
 | `SMTP_PORT`     | msmtp                            | Usually 587 (STARTTLS) or 465 (SSL)        |
 | `SMTP_USER`     | msmtp                            | SMTP authentication username               |
@@ -263,6 +265,7 @@ be re-entered through **Admin → Site → Settings**. The command leaves it unt
 | `docker/nginx.conf`           | Nginx server block (document root = `webroot/`)   |
 | `docker/supervisord.conf`     | Manages Nginx and PHP-FPM processes               |
 | `docker/msmtprc.template`     | msmtp config template (populated from env vars)   |
+| `docker/php-fpm.conf`         | How many requests are answered at once (20)       |
 | `docker/php-dev.ini`          | PHP settings for development (errors on, opcache off) |
 | `docker/php-prod.ini`         | PHP settings for production (errors off, opcache on)  |
 
@@ -293,6 +296,14 @@ To check migration status:
 ```bash
 docker exec open-swim-club bin/cake migrations status
 docker exec open-swim-club bin/cake migrations status --plugin CakeDC/Users
+```
+
+A migration that adds a unique key (one account per email address, say) does not stop where a value is
+already there twice: it leaves the key off and says so in the log. This lists those values, and adds the
+key once there are none; it changes no row:
+
+```bash
+docker exec open-swim-club bin/cake unique_keys
 ```
 
 ---
@@ -1027,12 +1038,14 @@ secrets, so with 2FA on, dev would demand a code from an app the developer does 
 **What deploying it does.** On their next sign-in, every superuser and executive who has not yet
 enrolled is walked through scanning a QR code and entering one code — they cannot reach admin
 functions until they have. Members are unaffected unless they turn it on from their profile.
+A one-time sign-in link asks for the code as well: it stands in for the password only.
 Have an authenticator app ready before you deploy.
 
 **Recovery.** If someone loses their authenticator device:
 
 - A **superuser** can reset any account's 2FA from *Admin → Users* (or the reset control on a
-  profile). A member can turn their own off the same way.
+  profile). A member can turn their own off the same way. Either asks for the password, and the code
+  if there is one, first.
 - A **locked-out sole superuser** — no one above them to reset it — uses the command line, which
   already has full access to the server:
 
@@ -1207,7 +1220,7 @@ overrides are deployed to `webroot/css/custom.css` from the database via
 |------------------------------|-----------------------------------|
 | `<pool>/apps/open-swim-club/db`        | MariaDB data files                |
 | `<pool>/apps/open-swim-club/logs`      | CakePHP log files                 |
-| `<pool>/apps/open-swim-club/tmp`       | CakePHP cache                     |
+| `<pool>/apps/open-swim-club/tmp`       | CakePHP cache, backups saved before a restore or reset |
 | `<pool>/apps/open-swim-club/files`     | User-uploaded files (`webroot/files`) |
 | `<pool>/apps/open-swim-club/media`     | Logo, favicon and CMS media (`webroot/media`) |
 | `<pool>/apps/open-swim-club/feedback_uploads` | Feedback screenshots (`feedback_uploads/`) |
@@ -1419,7 +1432,14 @@ docker exec open-swim-club bin/cake migrations migrate --plugin CakeDC/Users
 ```
 
 The setup wizard at `http://<truenas-ip>/setup` will then guide you through
-creating the first admin user and configuring site settings.
+creating the first admin user and configuring site settings. It asks for the site's public address,
+which the links in emails are built on. The wizard opens only while the site has no account. After a
+*Reset Site* it also asks for a code: the superuser who reset the site goes straight on, and anybody
+else reads it from `tmp/setup-code` on the server.
+
+The image checks itself once a minute (`HEALTHCHECK` in the `Dockerfile`): Docker and TrueNAS show the
+container as unhealthy when nginx, PHP and the database do not answer together. The first start is given
+ten minutes, for the migrations.
 
 #### Putting it behind Nginx Proxy Manager
 
@@ -1454,12 +1474,19 @@ headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
   contact-form and sign-in rate limits key on it, and read it from the *end* of the header
   so a visitor cannot forge their way out of a bucket. If you ever put a second proxy or
   a CDN in front of NPM, raise `PROXY_HOPS` in `src/Service/RequestThrottle.php`.
+- Nobody should reach the container's port except the proxy: whoever does writes that header
+  themselves. From the internet it is not believed, and `TRUSTED_PROXIES` names the proxy so that it
+  is not believed from your own network either. Do not forward the port on the router.
 - `X-Forwarded-Proto: https`, also sent by default, so the HTTPS check passes. Absolute
   URLs in emails (password resets, sign-in links, order confirmations) are built from the
   **Full base URL** site setting (Admin › Site settings), which must hold the public address,
   e.g. `https://www.club.example.org` — behind a proxy the container cannot work it out by itself.
 - `APP_ENV` must be exactly `prod` (not `production`) for the `Secure` cookie flags,
   OPcache and the production error handling to switch on.
+
+**Content-Security-Policy** is sent as *report only*: browsers refuse nothing, and say what they would
+have refused, which the site logs as `[CSP]` in `logs/error.log`, once a day each. When the log has been
+quiet for a few weeks, rename the header in `docker/nginx.conf` to enforce it.
 
 **Optional, at the proxy:** NPM's *Advanced* tab accepts raw nginx directives per host,
 which is the cheapest place for a request-rate limit on `/login`, `/users/`,
@@ -1754,4 +1781,5 @@ useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTA
 FOR A PARTICULAR PURPOSE. See [`LICENSE`](LICENSE) for the full text.
 
 Third-party code keeps its own license: the Composer dependencies, and the vendored copies of
-AdminLTE and the Monaco editor in `webroot/`, and Proffer in `plugins/Proffer/`.
+AdminLTE and the Monaco editor in `webroot/`, the libraries in `webroot/lib/`, and Proffer in
+`plugins/Proffer/`.

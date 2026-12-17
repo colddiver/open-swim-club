@@ -4,6 +4,9 @@
  * @var \App\Model\Entity\CmsMediaItem $item
  * @var string[] $configuredLocales
  */
+
+use App\Lib\LocalDate;
+
 $allowedExt = 'jpg, jpeg, png, gif, svg, webp, avif';
 ?>
 
@@ -113,7 +116,7 @@ $allowedExt = 'jpg, jpeg, png, gif, svg, webp, avif';
                     <dt class="col-5"><?= __('Size') ?></dt>
                     <dd class="col-7"><?= h($item->formattedSize()) ?></dd>
                     <dt class="col-5"><?= __('Uploaded') ?></dt>
-                    <dd class="col-7"><?= $item->created ? $item->created->format('Y-m-d H:i') : '—' ?></dd>
+                    <dd class="col-7"><?= $item->created ? LocalDate::moment($item->created) : '—' ?></dd>
                 </dl>
             </div>
         </div>

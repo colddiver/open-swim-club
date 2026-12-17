@@ -41,6 +41,7 @@ final class AuditSourceLabels
             'club_event_types' => __('Event types'),
             'club_events' => __('Events'),
             'club_executive_roles' => __('Executive roles'),
+            'club_executive_requests' => __('Changes to the executives'),
             'club_executives' => __('Executives'),
             'club_expense_types' => __('Expense types'),
             'club_expenses' => __('Expenses'),
@@ -72,6 +73,7 @@ final class AuditSourceLabels
             'content_translations' => __('Translations'),
             'email_templates' => __('Email templates'),
             'email_triggers' => __('Email triggers'),
+            // Gone since December 2026, with the admin role; the history still has what happened to them.
             'groups' => __('Groups'),
             'locations' => __('Locations'),
             'meet_event_combo_items' => __('Meet event combo items'),

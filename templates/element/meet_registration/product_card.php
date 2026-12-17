@@ -61,7 +61,7 @@ foreach ($variants as $v) {
                 <?php if (empty($variants)): ?>
                 <!-- No variants: checkbox + quantity -->
                 <?php
-                    $noVarPrice = $product->base_price ?? 0;
+                    $noVarPrice = (float)$product->base_price;
                     $noVarSaved = (int)($savedSelection[0] ?? 0);
                 ?>
                 <div class="d-flex align-items-center gap-3 flex-wrap">
@@ -105,7 +105,7 @@ foreach ($variants as $v) {
                 <div class="d-flex flex-wrap gap-2 align-items-start">
                     <?php foreach ($displayVariants as $variant): ?>
                     <?php
-                        $effectivePrice = $variant->effective_price ?? $product->base_price ?? 0;
+                        $effectivePrice = (float)($variant->effective_price ?? $product->base_price);
                         $priceLabel     = $effectivePrice ? $this->Number->currency($effectivePrice) : null;
                         $variantPhoto   = !empty($variant->store_product_photos)
                                           ? $variant->store_product_photos[0]->file_path

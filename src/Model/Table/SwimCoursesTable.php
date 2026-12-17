@@ -61,6 +61,15 @@ class SwimCoursesTable extends Table
         ]);
     }
 
+    /** The course of a pool this long, in metres; null when the club has none (a yards pool is none). */
+    public function idForLength(?int $metres): ?int
+    {
+        $row = $metres === null ? null : $this->find()->select(['id'])
+            ->where(['distance' => $metres])->orderBy(['SwimCourses.id' => 'ASC'])->first();
+
+        return $row === null ? null : (int)$row->get('id');
+    }
+
     public function validationDefault(Validator $validator): Validator
     {
         $validator

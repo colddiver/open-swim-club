@@ -6,6 +6,9 @@
  * @var \App\Model\Entity\ClubNewsArticle $article
  * @var bool $isSuperuser
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $article->title ?? __('News'));
 ?>
 
@@ -16,14 +19,14 @@ $this->assign('title', $article->title ?? __('News'));
         <?= $this->Html->link(
             '<i class="bi bi-arrow-left me-1"></i>' . __('All News'),
             ['controller' => 'ClubNewsArticles', 'action' => 'index'],
-            ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+            ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
         ) ?>
     </div>
     <?php if (!empty($isSuperuser)): ?>
     <?= $this->Html->link(
         '<i class="bi bi-pencil me-1"></i>' . __('Edit'),
         '/admin/club/news-articles/edit/' . $article->id,
-        ['class' => 'btn btn-sm btn-primary', 'escape' => false]
+        ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]
     ) ?>
     <?php endif; ?>
 </div>
@@ -32,13 +35,13 @@ $this->assign('title', $article->title ?? __('News'));
 
 <?php if (!empty($article->created)): ?>
 <p class="text-muted small mb-4">
-    <i class="bi bi-clock me-1"></i><?= $article->created->i18nFormat('MMMM d, y') ?>
+    <i class="bi bi-clock me-1"></i><?= LocalDate::parts($article->created, 'yMMMMd') ?>
 </p>
 <?php endif; ?>
 
 <div class="card border-0 shadow-sm">
     <div class="card-body">
-        <?= html_entity_decode($article->message ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+        <?= $this->RichText->html($article->message) ?>
     </div>
 </div>
 

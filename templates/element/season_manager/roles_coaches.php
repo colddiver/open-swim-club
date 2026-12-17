@@ -89,6 +89,9 @@ $base = '/admin/season/season-manager';
                             <td class="small">$<?= number_format((float)$coach->fee, 2) ?></td>
                             <?php if ($govYear): ?>
                             <td class="text-center">
+                                <?php // What the box said when the page was opened, so that only one that was
+                                      // changed is acted on. ?>
+                                <input type="hidden" name="reg[<?= h($coach->user_id) ?>][was]" value="<?= isset($govRegs[$coach->user_id]) ? 1 : 0 ?>" form="coach-gov-form">
                                 <input type="hidden" name="reg[<?= h($coach->user_id) ?>][registered]" value="0" form="coach-gov-form">
                                 <input type="checkbox" class="form-check-input" form="coach-gov-form"
                                        name="reg[<?= h($coach->user_id) ?>][registered]" value="1"
@@ -168,8 +171,8 @@ $base = '/admin/season/season-manager';
                                 <?php endif; ?>
                             </td>
                             <td class="text-end text-nowrap">
-                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/coaches/edit/' . $coach->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
-                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', $base . '/delete-coach/' . $season->id . '/' . $coach->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Remove this coach from the season?')]) ?>
+                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/coaches/edit/' . $coach->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', $base . '/delete-coach/' . $season->id . '/' . $coach->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this coach from the season?')]) ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
@@ -213,7 +216,7 @@ $base = '/admin/season/season-manager';
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Coach Roles') ?></span>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), '/admin/club/coach-roles/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), '/admin/club/coach-roles/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
@@ -221,7 +224,7 @@ $base = '/admin/season/season-manager';
                     <tr>
                         <td><?= h($rname) ?></td>
                         <td class="text-end">
-                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/coach-roles/edit/' . $rid, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/coach-roles/edit/' . $rid, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

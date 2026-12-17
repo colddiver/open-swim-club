@@ -67,19 +67,30 @@ et porte la dépense aux livres de la saison.
 Dans les deux cas, les entraînements sont marqués payés et les livres sont mis à jour. La seule
 différence est de savoir si c'est ce site qui a déplacé l'argent.
 
+**Si le fournisseur ne répond pas**, personne ne sait encore si l'argent est parti. Le paiement reste
+*en attente* et ses entraînements comptent comme payés, pour que personne ne les paie une deuxième
+fois. Ouvrez-le quelques minutes plus tard, dans les versements au personnel, et appuyez sur
+**Terminer ce paiement** : si l'argent est parti, c'est consigné ; sinon, il est envoyé à ce moment. Il
+ne peut pas être envoyé deux fois.
+
 ## Configurer un entraîneur pour le paiement direct
 
 Nécessaire seulement si le club veut payer ses entraîneurs directement depuis le site.
 
-1. Sur l'écran de paiement de l'entraîneur, appuyez sur **Inviter … à configurer cela**.
-2. Il reçoit un courriel du fournisseur de paiement — non du club.
+1. Sur l'écran de paiement de l'entraîneur, appuyez sur **Inviter … à configurer cela**. Le site lui
+   envoie un lien par courriel.
+2. L'entraîneur l'ouvre, se connecte et appuie sur **Configurer avec Stripe**. Le site lui redemande
+   son mot de passe, car c'est ici que se décide où va son argent.
 3. Il saisit lui-même ses coordonnées bancaires et fiscales auprès du fournisseur. **Le club ne les
-   voit jamais**, ce qui est la principale raison de procéder ainsi.
+   voit jamais**, et personne d'autre ne peut les saisir à sa place.
 4. Tant qu'il n'a pas terminé, le club le paie par tout autre moyen. Rien n'est bloqué.
 
-L'écran indique ce que cela coûte au club avant que vous ne commenciez. Un entraîneur qui commence
-sans terminer apparaît comme restant à configurer, et **Reprendre la configuration** le ramène là où
-il s'est arrêté.
+L'écran indique ce que cela coûte au club avant que vous ne commenciez, la date de la dernière
+invitation, et si l'entraîneur a commencé. **Renvoyer l'invitation** envoie un autre courriel. Le même
+lien ramène aussi là où il s'est arrêté l'entraîneur qui n'a pas terminé.
+
+Si le site dit que le courriel est désactivé, activez *Paiement des entraîneurs — invitation à le
+configurer* sous *Administration → Courriels → Déclencheurs*, ou donnez à l'entraîneur l'adresse affichée.
 
 Si le fournisseur de paiement n'est pas configuré pour le site, cela ne peut pas être mis en place
 et l'écran le dit. Les chèques et les virements fonctionnent toujours.

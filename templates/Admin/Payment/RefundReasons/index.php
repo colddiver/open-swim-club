@@ -10,7 +10,7 @@ $this->assign('title', __('Refund Reasons'));
     <p class="text-muted mb-0 small">
         <?= __('Why the club issued a refund. Stripe only accepts three reasons of its own, so each of these says which one to send with the card refund while the club’s wording is what the ledger keeps.') ?>
     </p>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Reason'), '/admin/payment/refund-reasons/add', ['class' => 'btn btn-primary btn-sm ms-3 text-nowrap', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Reason'), '/admin/payment/refund-reasons/add', ['class' => 'btn btn-primary btn-sm ms-3 text-nowrap', 'escapeTitle' => false]) ?>
 </div>
 
 <div class="card">
@@ -49,7 +49,7 @@ $this->assign('title', __('Refund Reasons'));
                         <?= $this->Form->postLink(
                             '<i class="bi bi-trash"></i>',
                             '/admin/payment/refund-reasons/delete/' . $reason->id,
-                            ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                            ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                              'confirm' => __('Delete the “{0}” reason?', $reason->name ?? $reason->code)]
                         ) ?>
                         <?php endif; ?>

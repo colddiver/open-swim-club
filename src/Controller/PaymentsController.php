@@ -3,14 +3,17 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\PaymentRefusedException;
 use App\Lib\PaymentRowNotReadyException;
+use App\Model\Entity\Payment;
+use App\Service\Checkout\CardCheckouts;
 use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\PaymentProblems;
+use App\Service\PaymentReturn;
 use App\Service\RefundService;
 use App\Service\StripeHealth;
 use App\Service\StripeService;
 use App\Service\StripeWebhookSources;
-use Cake\Http\Response;
 use Cake\Log\Log;
 use RuntimeException;
 
@@ -18,7 +21,6 @@ use RuntimeException;
  * Public PaymentsController — Stripe payment flow.
  *
  * webhook() POST /payments/webhook  Receive Stripe events (no CSRF, no auth).
- * return()  GET  /payments/return   Post-payment redirect landing page.
  *
  * @property \Authentication\Controller\Component\AuthenticationComponent $Authentication
  */
@@ -41,7 +43,7 @@ class PaymentsController extends AppController
     public function beforeFilter(\Cake\Event\EventInterface $event): void
     {
         parent::beforeFilter($event);
-        $this->Authentication->allowUnauthenticated(['webhook', 'return']);
+        $this->Authentication->allowUnauthenticated(['webhook']);
     }
 
     /**
@@ -98,9 +100,7 @@ class PaymentsController extends AppController
         if ($ignored !== null) {
             // Acknowledged, so the provider stops sending it, and otherwise left alone.
             Log::info(sprintf('[Stripe] Webhook %s %s ignored: %s.', $event->type, $event->id, $ignored));
-            $this->response = $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['received' => true, 'ignored' => $ignored]));
+            $this->response = $this->_json(['received' => true, 'ignored' => $ignored]);
 
             return;
         }
@@ -108,7 +108,6 @@ class PaymentsController extends AppController
         try {
             match ($event->type) {
                 'payment_intent.succeeded' => $this->_handlePaymentIntentSucceeded($event->data->object, $stripe),
-                'payment_intent.payment_failed' => $this->_handlePaymentIntentFailed($event->data->object),
                 'charge.refunded' => $this->_handleChargeRefunded($event->data->object),
                 // A refund's own state changing, under whichever name this API version sends it.
                 'charge.refund.updated', 'refund.updated', 'refund.failed'
@@ -124,21 +123,15 @@ class PaymentsController extends AppController
              * saying "received" to something we could not act on.
              *
              * This is the whole reason no Stripe payment has ever had its fee recorded
-             * automatically. Stripe confirms the card, delivers this within a second or two, and
-             * the member is still being redirected back -- the membership and meet flows do not
-             * write their payment row until they return. The event found nothing, said "received",
-             * and never came again. Meanwhile the flow's own attempt to read the fee runs about
-             * 2.7 seconds too early, because that is how long Stripe takes to attach the balance
-             * transaction a fee can be read from. Both halves miss, and the fee stays unknown
-             * until somebody runs a command.
+             * automatically: the event found nothing, said "received", and never came again. A payment
+             * is now delivered from here when it can be, so what is left is a refund that beats its
+             * payment, and a payment for something that has changed since.
              *
              * A 5xx puts it on Stripe's retry schedule, which is measured in minutes -- long past
              * the moment the row appears and the balance transaction with it.
              */
             Log::warning('[Stripe] ' . $e->getMessage() . ' — asking Stripe to retry.');
-            $this->response = $this->response->withStatus(503)
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'not_ready', 'retry' => true]));
+            $this->response = $this->_json(['error' => 'not_ready', 'retry' => true], 503);
 
             return;
         } catch (\Throwable $e) {
@@ -147,225 +140,123 @@ class PaymentsController extends AppController
             Log::error('[Stripe] Webhook handler error for ' . $event->type . ': ' . $e->getMessage());
             // Caught here, so the crash capture never sees it; this is how triage does.
             PaymentProblems::handlerFailed((string)$event->type, $e, $this->request);
-            $this->response = $this->response->withStatus(500)
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'processing_failed']));
+            $this->response = $this->_jsonError('processing_failed', 500);
             return;
         }
 
-        $this->response = $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode(['received' => true]));
-    }
-
-    // ── GET /payments/return ─────────────────────────────────────────────────
-
-    /**
-     * Post-payment redirect landing page.
-     * Stripe appends ?payment_intent=pi_xxx&redirect_status=succeeded to the return_url.
-     */
-    public function return(): ?Response
-    {
-        $this->Authorization->skipAuthorization();
-
-        $intentId      = $this->request->getQuery('payment_intent');
-        $redirectStatus = $this->request->getQuery('redirect_status');
-
-        if (!$intentId) {
-            $this->Flash->error(__('Invalid payment link.'));
-
-            return $this->redirect('/');
-        }
-
-        $paymentsTable = $this->fetchTable('Payments');
-        $payment = $paymentsTable->find()
-            ->where(['provider_transaction_id' => $intentId, 'provider' => 'stripe'])
-            ->contain(['PaymentItems'])
-            ->first();
-
-        // If webhook already processed this, just show the result.
-        if ($payment && $payment->status === 'succeeded') {
-            $this->set(compact('payment'));
-
-            return null;
-        }
-
-        // Fallback: verify with Stripe directly (in case webhook hasn't fired yet).
-        if ($redirectStatus === 'succeeded') {
-            try {
-                $stripe = new StripeService();
-                $intent = $stripe->retrievePaymentIntent($intentId);
-
-                if ($intent->status === 'succeeded' && $payment) {
-                    $this->_applySucceededIntent($payment, $intent, $stripe, $paymentsTable);
-                }
-            } catch (\Exception $e) {
-                Log::error('[Stripe] return() verify error: ' . $e->getMessage());
-                // Only for a payment of ours. The query string is anybody's to write, and an
-                // intent id nobody here holds is somebody trying the URL, not a member stranded.
-                if ($payment) {
-                    PaymentProblems::returnUnverified((string)$payment->get('id'), $e, $this->request);
-                }
-            }
-        }
-
-        $this->set(compact('payment', 'redirectStatus'));
-
-        return null;
+        $this->response = $this->_json(['received' => true]);
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**
-     * Handle payment_intent.succeeded webhook event.
+     * A card payment has been made.
+     *
+     * What it paid for may be delivered and in the books already, by the browser that came back; then
+     * all that is left is the processor's fee, when it was not known yet. Or that browser never came
+     * back, and this is the only word of it there will be: then it is delivered from here.
      */
     private function _handlePaymentIntentSucceeded(object $intent, StripeService $stripe): void
     {
-        $paymentsTable = $this->fetchTable('Payments');
-
-        // Two shapes of row can be waiting here. The generic checkout writes a
-        // pending row keyed by the intent id. The membership and meet flows write
-        // their own already-succeeded row the moment the member returns, keyed by
-        // the charge id -- so matching on the intent alone missed them, and the
-        // early return on 'succeeded' missed them again. Both cost the club the
-        // fee, which is only ever knowable from here.
-        $chargeId = is_string($intent->latest_charge ?? null)
-            ? $intent->latest_charge
-            : ($intent->latest_charge->id ?? null);
-
-        $ids = array_values(array_filter([$intent->id, $chargeId]));
-        $payment = $paymentsTable->find()
-            ->where(['provider_transaction_id IN' => $ids, 'provider' => 'stripe'])
-            ->orderBy(['Payments.created' => 'DESC'])
-            ->first();
-
-        // A club entry paid through its link, whose payer never came back: record it from here.
-        if (!$payment && (new ClubEntryPayments())->settleFromWebhook($intent)) {
-            return;
-        }
-
-        if (!$payment) {
-            /*
-             * The webhook beat the browser here.
-             *
-             * Stripe delivers this within a second or two of the card being confirmed, while the
-             * member is still being redirected back; the membership and meet flows do not write
-             * their payment row until they return. So the row this event is about often does not
-             * exist yet, and this used to return in silence -- no log, no retry, and the fee that
-             * only this event can supply was lost for good.
-             *
-             * Saying so is not the fix, but it is what makes the fix provable: until now there was
-             * no way to tell this apart from a webhook that never arrived.
-             */
-            /*
-             * Bounded by the event's own age. A young event is almost certainly the race above and
-             * deserves another go; an old one is a charge this application will never hold a row
-             * for -- somebody paying through the Stripe dashboard, or a test -- and retrying that
-             * for three days would be noise forever.
-             */
-            $ageSeconds = time() - (int)($intent->created ?? time());
-            if ($ageSeconds < self::WEBHOOK_RETRY_WINDOW) {
-                throw new PaymentRowNotReadyException(sprintf(
-                    'payment_intent.succeeded matched no payment row (intent %s, charge %s, %ds old)',
-                    $intent->id,
-                    $chargeId ?? 'none',
-                    $ageSeconds,
-                ));
+        $chargeId = StripeService::chargeIdOf($intent);
+        $payment = $this->_paymentHolding((string)$intent->id, $chargeId);
+        if ($payment !== null) {
+            if ($payment->fee === null) {
+                $this->_fillInFee($payment, (string)$intent->id, $chargeId, $stripe);
             }
 
-            Log::warning(sprintf(
-                '[Stripe] payment_intent.succeeded matched no payment row (intent %s, charge %s) and '
-                    . 'is %ds old — giving up; this charge has no payment in this application.',
+            return;
+        }
+        if ($this->_settle($intent)) {
+            return;
+        }
+
+        /*
+         * Money for something that is not there to be paid for: an entry changed after its price was
+         * agreed, one paid another way meanwhile, or a charge made in the processor's dashboard.
+         *
+         * Bounded by the event's own age. A young one deserves another go, since what it is for may be
+         * put back as it was; retrying an old one for three days would be noise, and somebody has to
+         * be told.
+         */
+        $ageSeconds = time() - (int)($intent->created ?? time());
+        if ($ageSeconds < self::WEBHOOK_RETRY_WINDOW) {
+            throw new PaymentRowNotReadyException(sprintf(
+                'payment_intent.succeeded matched no payment row (intent %s, charge %s, %ds old)',
                 $intent->id,
-                $chargeId ?? 'none',
+                $chargeId,
                 $ageSeconds,
             ));
-            PaymentProblems::unmatchedCharge(
-                (string)$intent->id,
-                $chargeId,
-                isset($intent->amount) ? (int)$intent->amount : null,
-                isset($intent->currency) ? (string)$intent->currency : null,
-                $this->request,
-            );
-
-            return;
         }
 
-        // Already settled and already costed: nothing left to learn.
-        if ($payment->status === 'succeeded' && $payment->fee !== null) {
-            return;
+        Log::warning(sprintf(
+            '[Stripe] payment_intent.succeeded matched no payment row (intent %s, charge %s) and '
+                . 'is %ds old — giving up; this charge has no payment in this application.',
+            $intent->id,
+            $chargeId,
+            $ageSeconds,
+        ));
+        PaymentProblems::unmatchedCharge(
+            (string)$intent->id,
+            $chargeId,
+            isset($intent->amount) ? (int)$intent->amount : null,
+            isset($intent->currency) ? (string)$intent->currency : null,
+            $this->request,
+        );
+    }
+
+    /** Deliver what a payment is for. False when it is not for anything here, or not for what it costs. */
+    private function _settle(object $intent): bool
+    {
+        try {
+            if ((new CardCheckouts())->settle($intent) !== null) {
+                return true;
+            }
+        } catch (PaymentRefusedException) {
+            // Logged where it was refused. Recorded in the meantime is as good as delivered.
+            return PaymentReturn::isRecorded((string)$intent->id, StripeService::chargeIdOf($intent));
         }
 
-        $this->_applySucceededIntent($payment, $intent, $stripe, $paymentsTable);
+        // A club entry, paid through its link.
+        return (new ClubEntryPayments())->settleFromWebhook($intent);
+    }
+
+    /** The payment received that a processor's intent or charge is in the books as. */
+    private function _paymentHolding(?string ...$ids): ?Payment
+    {
+        $payment = $this->fetchTable('Payments')->find('byProcessorId', ...$ids)->first();
+
+        return $payment instanceof Payment ? $payment : null;
     }
 
     /**
-     * Update a payment record after a succeeded PaymentIntent.
-     * Fetches the balance transaction to get the gross amount and Stripe fee.
+     * Record what the processor kept of a payment, which it did not know yet when the payment was
+     * recorded. Never the amount: the row says what was paid for what, and this only what it cost.
      */
-    private function _applySucceededIntent(
-        \App\Model\Entity\Payment $payment,
-        object $intent,
-        StripeService $stripe,
-        \App\Model\Table\PaymentsTable $paymentsTable
-    ): void {
-        $chargeId = null;
+    private function _fillInFee(Payment $payment, string $intentId, string $chargeId, StripeService $stripe): void
+    {
+        // Three attempts, as the flows make: this arrives about a second after the card clears, and the
+        // fee is known after about 2.7. Nobody is waiting on a webhook.
+        $settlement = $stripe->feeForCharge($chargeId, 3);
+        if ($settlement === null) {
+            // Left null, not zero: a fee of zero is a claim that the payment cost the club nothing.
+            Log::warning(sprintf(
+                '[Stripe] No fee available for charge %s (payment %s); fee left unknown.',
+                $chargeId,
+                $payment->id,
+            ));
 
-        // latest_charge may be an expanded Charge object or just an ID string.
-        if (!empty($intent->latest_charge)) {
-            $chargeId = is_string($intent->latest_charge)
-                ? $intent->latest_charge
-                : ($intent->latest_charge->id ?? null);
+            return;
         }
-
-        // Null, not zero, when Stripe cannot tell us: a fee of zero is a claim
-        // that the payment cost the club nothing, and that is rarely true.
-        $fee    = $payment->fee;
-        $amount = $payment->amount; // fall back to what we stored
-
-        $settlement = null;
-        if ($chargeId) {
-            // Three attempts for the same reason the flows use three: this event is delivered
-            // about a second after the card clears, and Stripe does not attach the balance
-            // transaction for about 2.7. Arriving before the thing you came to read is the whole
-            // failure. Nobody is waiting on a webhook, so the couple of seconds costs nothing.
-            $settlement = $stripe->feeForCharge($chargeId, 3);
-            if ($settlement === null) {
-                // Measured against the sandbox: Stripe attaches the balance transaction about
-                // 2.7 seconds after the charge is confirmed, so anything that asks sooner gets
-                // nothing. Worth a line either way -- a fee left unknown is money the club spent
-                // and cannot see.
-                Log::warning(sprintf(
-                    '[Stripe] No fee available for charge %s (payment %s); fee left unknown.',
-                    $chargeId,
-                    $payment->id,
-                ));
-            }
-            if ($settlement !== null) {
-                $fee = $settlement['fee'];
-                // Only the generic checkout's pending row has an amount worth
-                // correcting. A row written by the membership or meet flow holds
-                // that flow's share of a charge that may also cover a store
-                // order, and the gross would overwrite it with the whole charge.
-                if ($payment->status !== 'succeeded') {
-                    $amount = $settlement['amount'];
-                }
-            }
-        }
-
-        $payment->status                  = 'succeeded';
-        $payment->amount                  = $amount;
-        $payment->fee                     = $fee;
-        $payment->provider_transaction_id = $chargeId ?? $payment->provider_transaction_id;
-        // The settlement, not the intent: it is where the fee comes from, so it is
-        // what makes the recorded figures checkable later. Falls back to the
-        // intent when Stripe could not give us a balance transaction.
-        $payment->raw_metadata = json_encode(
-            $settlement['raw']
-            ?? (is_object($intent) && method_exists($intent, 'toArray') ? $intent->toArray() : (array)$intent)
-        );
-
-        $paymentsTable->save($payment);
+        $payment->patch([
+            'fee' => $settlement['fee'],
+            // The settlement, not the intent: it is what makes the recorded figures checkable later.
+            'raw_metadata' => json_encode($settlement['raw']),
+            'provider_transaction_id' => $chargeId,
+            // The other id stays known, for whatever kept that one.
+            'provider_payment_intent_id' => $payment->provider_payment_intent_id ?? $intentId,
+        ], ['guard' => false]);
+        $this->fetchTable('Payments')->saveOrFail($payment);
     }
 
     /**
@@ -384,17 +275,11 @@ class PaymentsController extends AppController
      */
     private function _handleChargeRefunded(object $charge): void
     {
-        $paymentsTable = $this->fetchTable('Payments');
-
         $intentId = is_string($charge->payment_intent ?? null)
             ? $charge->payment_intent
             : ($charge->payment_intent->id ?? null);
 
-        $ids = array_values(array_filter([$charge->id ?? null, $intentId]));
-        $payment = $ids ? $paymentsTable->find()
-            ->where(['provider_transaction_id IN' => $ids, 'provider' => 'stripe', 'direction' => 'inbound'])
-            ->orderBy(['Payments.created' => 'DESC'])
-            ->first() : null;
+        $payment = $this->_paymentHolding($charge->id ?? null, $intentId);
 
         if (!$payment) {
             // Same race as a succeeded intent, and the same bound on retrying it.
@@ -456,15 +341,11 @@ class PaymentsController extends AppController
             ? $refund->payment_intent
             : ($refund->payment_intent->id ?? null);
 
-        $ids = array_values(array_filter([$chargeId, $intentId]));
-        if (!$ids) {
+        if (!$chargeId && !$intentId) {
             return;
         }
 
-        $payment = $this->fetchTable('Payments')->find()
-            ->where(['provider_transaction_id IN' => $ids, 'provider' => 'stripe', 'direction' => 'inbound'])
-            ->orderBy(['Payments.created' => 'DESC'])
-            ->first();
+        $payment = $this->_paymentHolding($chargeId, $intentId);
 
         // A refund that bounced has left a member unpaid and the books saying otherwise. Every
         // name this event goes by is the same refund, so they fold into one report.
@@ -521,19 +402,15 @@ class PaymentsController extends AppController
         $chargeId = is_string($dispute->charge ?? null)
             ? $dispute->charge
             : ($dispute->charge->id ?? null);
+        $intentId = is_string($dispute->payment_intent ?? null)
+            ? $dispute->payment_intent
+            : ($dispute->payment_intent->id ?? null);
 
         if (!$chargeId) {
             return;
         }
 
-        $payment = $this->fetchTable('Payments')->find()
-            ->where([
-                'provider_transaction_id' => $chargeId,
-                'provider' => 'stripe',
-                'direction' => 'inbound',
-            ])
-            ->orderBy(['Payments.created' => 'DESC'])
-            ->first();
+        $payment = $this->_paymentHolding($chargeId, $intentId);
 
         if (!$payment) {
             // Worth a line at warning rather than info: somebody has taken money back from this
@@ -563,25 +440,6 @@ class PaymentsController extends AppController
         $result = (new RefundService())->recordChargebacks($payment);
         if ($result['error'] !== null) {
             throw new RuntimeException($result['error']);
-        }
-    }
-
-    /**
-     * Handle payment_intent.payment_failed webhook event.
-     */
-    private function _handlePaymentIntentFailed(object $intent): void
-    {
-        $paymentsTable = $this->fetchTable('Payments');
-        $payment = $paymentsTable->find()
-            ->where(['provider_transaction_id' => $intent->id, 'provider' => 'stripe'])
-            ->first();
-
-        if ($payment && $payment->status === 'pending') {
-            $payment->status       = 'failed';
-            $payment->raw_metadata = json_encode(
-                is_object($intent) && method_exists($intent, 'toArray') ? $intent->toArray() : (array)$intent
-            );
-            $paymentsTable->save($payment);
         }
     }
 }

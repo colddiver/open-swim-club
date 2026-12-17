@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Lib\LocalDate;
 use App\Model\Entity\Payment;
 use App\Service\MeetEntries\TestMeets;
 use Cake\I18n\DateTime;
@@ -37,6 +38,7 @@ class PaymentLedgerService
      *   items: array<int, array{model: string, foreign_key: string, amount: float}>,
      *   status?: string,
      *   providerTransactionId?: ?string,
+     *   providerIntentId?: ?string,      // the card payment this records; one row each, by unique index
      *   fee?: ?float,                    // null = the processor could not tell us
      *   rawMetadata?: ?array,            // the processor's own settlement record
      *   notes?: ?string,
@@ -44,6 +46,7 @@ class PaymentLedgerService
      *   subjectLabel?: ?string,          // what the money was for, for the refund email
      *   refundedPaymentId?: ?string,
      *   refundReasonId?: ?int,
+     *   isTest?: bool,                   // a test meet's; worked out from the items when not said
      * } $opts
      */
     public function record(array $opts): Payment
@@ -80,7 +83,6 @@ class PaymentLedgerService
             : 0.0;
 
         $payment = $payments->newEntity([
-            'id'                       => Text::uuid(),
             'payment_type_id'          => $paymentTypes->idForCode($method),
             'user_id'                  => $userId,
             'direction'                => $direction,
@@ -88,6 +90,7 @@ class PaymentLedgerService
             'fee'                      => $fee,
             'provider'                 => $method,
             'provider_transaction_id'  => (string)($opts['providerTransactionId'] ?? ''),
+            'provider_payment_intent_id' => $opts['providerIntentId'] ?? null,
             'status'                   => (string)($opts['status'] ?? 'succeeded'),
             'notes'                    => $opts['notes'] ?? null,
             // Kept verbatim so the figures above can be re-derived, or argued
@@ -98,9 +101,11 @@ class PaymentLedgerService
             'refunded_payment_id'      => $opts['refundedPaymentId'] ?? null,
             'payment_refund_reason_id' => $opts['refundReasonId'] ?? null,
         ]);
+        // A form that names the payment it makes can be sent twice and still make one.
+        $payment->set('id', $opts['id'] ?? Text::uuid(), ['guard' => false]);
         // Money for a test meet is recorded like any other, so the test is real, and marked so that
         // every figure leaves it out. A refund is marked as the payment it gives back.
-        $payment->set('is_test', TestMeets::paymentIsTest(
+        $payment->set('is_test', $opts['isTest'] ?? TestMeets::paymentIsTest(
             (array)($opts['items'] ?? []),
             isset($opts['refundedPaymentId']) ? (string)$opts['refundedPaymentId'] : null,
         ), ['guard' => false]);
@@ -108,16 +113,19 @@ class PaymentLedgerService
         // columns explicitly.
         $payment->set('created_by', $actorId, ['guard' => false]);
         $payment->set('modified_by', $actorId, ['guard' => false]);
-        $payments->saveOrFail($payment);
 
-        foreach ($opts['items'] ?? [] as $item) {
-            $itemsTable->saveOrFail($itemsTable->newEntity([
-                'payment_id'  => $payment->id,
-                'model'       => (string)$item['model'],
-                'foreign_key' => (string)$item['foreign_key'],
-                'amount'      => round((float)$item['amount'], 2),
-            ]));
-        }
+        // Together, or not at all: a payment that does not say what it was for is in no figure.
+        $payments->getConnection()->transactional(function () use ($payments, $payment, $itemsTable, $opts): void {
+            $payments->saveOrFail($payment);
+            foreach ($opts['items'] ?? [] as $item) {
+                $itemsTable->saveOrFail($itemsTable->newEntity([
+                    'payment_id'  => $payment->id,
+                    'model'       => (string)$item['model'],
+                    'foreign_key' => (string)$item['foreign_key'],
+                    'amount'      => round((float)$item['amount'], 2),
+                ]));
+            }
+        });
 
         if ($direction === 'outbound') {
             $this->announceRefund($payment, $opts['subjectLabel'] ?? null);
@@ -139,25 +147,21 @@ class PaymentLedgerService
     private function announceRefund(Payment $payment, ?string $subjectLabel): void
     {
         try {
-            $reason = $payment->payment_refund_reason_id !== null
-                ? TableRegistry::getTableLocator()->get('PaymentRefundReasons')
-                    ->find('translations')
-                    ->where(['PaymentRefundReasons.id' => $payment->payment_refund_reason_id])
-                    ->first()?->name
-                : null;
-
-            $method = TableRegistry::getTableLocator()->get('PaymentTypes')
-                ->find('translations')
-                ->where(['PaymentTypes.id' => $payment->payment_type_id])
-                ->first()?->name;
+            // Read as the email is worded: both are translated.
+            $named = fn(string $table, mixed $id): ?string => $id === null ? null : TableRegistry::getTableLocator()
+                ->get($table)->find()->where([$table . '.id' => $id])->first()?->get('name');
 
             (new \App\Service\Email\EmailDispatcher())->dispatch('payment.refund_issued', $payment, [
-                'tokens' => [
+                'tokens' => fn(): array => [
                     'refund.amount'  => Number::currency((float)$payment->amount),
-                    'refund.method'  => (string)($method ?? $payment->provider),
-                    'refund.reason'  => (string)($reason ?? $payment->notes ?? ''),
+                    'refund.method'  => (string)(
+                        $named('PaymentTypes', $payment->payment_type_id) ?? $payment->provider
+                    ),
+                    'refund.reason'  => (string)(
+                        $named('PaymentRefundReasons', $payment->payment_refund_reason_id) ?? $payment->notes ?? ''
+                    ),
                     'refund.for'     => (string)($subjectLabel ?? __('a payment to the club')),
-                    'refund.date'    => DateTime::now()->i18nFormat(\IntlDateFormatter::MEDIUM),
+                    'refund.date'    => LocalDate::day(DateTime::now()),
                     'refund.is_card' => $payment->provider === 'stripe' ? '1' : '',
                 ],
             ]);

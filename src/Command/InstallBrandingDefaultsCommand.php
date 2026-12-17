@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Model\Entity\CmsMediaItem;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
@@ -127,7 +128,7 @@ class InstallBrandingDefaultsCommand extends Command
                 'file_path'              => $def['path'],
                 'mime_type'              => $def['mime'],
                 'file_size'              => $this->_shippedFileSize($def['file']),
-            ]);
+            ], ['accessibleFields' => CmsMediaItem::FILE_FIELDS]);
             if ($table->save($item)) {
                 $log("create {$def['name']} -> {$def['path']}");
                 $counts['created']++;

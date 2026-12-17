@@ -48,9 +48,9 @@ if ($meet->is_externally_hosted) {
             <?= hd($meet->name ?? '') ?>
         </h5>
         <small class="text-muted">
-            <?= h($meet->start_datetime?->format('M j, Y') ?? '') ?>
+            <?= h($meet->start_datetime?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE]) ?? '') ?>
             <?php if ($meet->end_datetime): ?>
-                – <?= h($meet->end_datetime->format('M j, Y')) ?>
+                – <?= h($meet->end_datetime->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE])) ?>
             <?php endif; ?>
         </small>
     </div>

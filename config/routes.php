@@ -56,7 +56,9 @@ return function (RouteBuilder $routes): void {
         $builder->connect('/backup',           ['controller' => 'Database', 'action' => 'backup']);
         $builder->connect('/backup/download',  ['controller' => 'Database', 'action' => 'downloadBackup']);
         $builder->connect('/backup/stored/download', ['controller' => 'Database', 'action' => 'downloadStoredBackup']);
+        $builder->connect('/backup/stored/delete', ['controller' => 'Database', 'action' => 'deleteStoredBackup']);
         $builder->connect('/backup/validate',  ['controller' => 'Database', 'action' => 'validateBackup']);
+        $builder->connect('/backup/discard', ['controller' => 'Database', 'action' => 'discardUpload']);
         $builder->connect('/backup/restore',   ['controller' => 'Database', 'action' => 'confirmRestore']);
 
         // ── Widget sub-resources (URL aliases — sibling URLs but distinct controllers) ──
@@ -145,10 +147,13 @@ return function (RouteBuilder $routes): void {
         // Member opt-in enrolment for two-factor (audit finding F10); admins are enrolled through
         // the login flow's verify step instead.
         $builder->connect('/users/two-factor-setup', ['controller' => 'Users', 'action' => 'twoFactorSetup']);
+        // A coach's own: being paid to their bank account. The invitation links here.
+        $builder->connect('/payout-setup', ['controller' => 'PayoutSetup', 'action' => 'index']);
         // Re-authentication before a destructive tool (audit finding F12).
         $builder->connect('/users/step-up', ['controller' => 'Users', 'action' => 'stepUp']);
         // Confirm a new email address from the link mailed to it (audit finding F9).
         $builder->connect('/users/confirm-email-change/*', ['controller' => 'Users', 'action' => 'confirmEmailChange']);
+        $builder->connect('/users/cancel-email-change', ['controller' => 'Users', 'action' => 'cancelEmailChange']);
 
         // Reset a user's 2FA (recovery / member turn-off). The plugin's own route carries no id;
         // this one does, so a superuser can reset another account and the URL is unambiguous.
@@ -169,8 +174,8 @@ return function (RouteBuilder $routes): void {
             ['slug' => '[a-z0-9\-]+', 'pass' => ['slug']]);
 
         // Stripe payments
+        $builder->connect('/csp-report', ['controller' => 'CspReports', 'action' => 'add']);
         $builder->connect('/payments/webhook', ['controller' => 'Payments', 'action' => 'webhook']);
-        $builder->connect('/payments/return',  ['controller' => 'Payments', 'action' => 'return']);
 
         // Meet pages where action name differs from URL path
         $builder->connect('/meets/complete/*',    ['controller' => 'Meets', 'action' => 'registerComplete']);

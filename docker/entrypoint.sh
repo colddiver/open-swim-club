@@ -1,6 +1,8 @@
 #!/bin/sh
 set -e
 
+sh /var/www/html/docker/check-secrets.sh
+
 # ── config/app_local.php ─────────────────────────────────────────────────────
 #
 # Generated here, at container start, and git-ignored — so no secret can be committed into it.

@@ -4,8 +4,10 @@ declare(strict_types=1);
 namespace App\Service;
 
 use Cake\Datasource\EntityInterface;
+use Cake\I18n\Time;
 use DateTimeImmutable;
 use DateTimeZone;
+use IntlDateFormatter;
 
 /**
  * Who may take attendance, run the stopwatch, or enter and delete times at a practice, and when.
@@ -33,7 +35,7 @@ final class PracticeAccess
         private readonly DateTimeZone $timezone,
         /** Coach, club executive, admin or superuser. */
         private readonly bool $isLeader,
-        /** Holds a season membership for this practice's season. */
+        /** Holds a membership for this practice's season, finished or paid: SeasonMembershipsTable::isMemberOf(). */
         private readonly bool $isMember,
         private readonly ?DateTimeImmutable $now = null,
     ) {}
@@ -52,6 +54,15 @@ final class PracticeAccess
     public function isLeader(): bool
     {
         return $this->isLeader;
+    }
+
+    /**
+     * Who is at the practice, in which lane, and their times: names, for the people they swim with.
+     * An account is not enough, because anybody can make one.
+     */
+    public function canSeeSwimmers(): bool
+    {
+        return $this->isLeader || $this->isMember;
     }
 
     /**
@@ -283,6 +294,6 @@ final class PracticeAccess
 
     private function localTime(DateTimeImmutable $moment): string
     {
-        return $moment->format('g:i a');
+        return (string)(new Time($moment))->i18nFormat(IntlDateFormatter::SHORT);
     }
 }

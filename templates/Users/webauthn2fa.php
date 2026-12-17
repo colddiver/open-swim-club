@@ -39,7 +39,7 @@ $this->assign('title', __d('cake_d_c/users', 'Two-factor authentication'));
                         <?= $this->Html->link(
                             '<span class="bi bi-arrow-clockwise me-1" aria-hidden="true"></span>' . __d('cake_d_c/users', 'Reload'),
                             ['action' => 'webauthn2fa'],
-                            ['class' => 'btn btn-primary', 'escape' => false]
+                            ['class' => 'btn btn-primary', 'escapeTitle' => false]
                         ) ?>
                     </p>
                 </div>

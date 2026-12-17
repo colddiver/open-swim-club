@@ -9,6 +9,7 @@ use Cake\Datasource\ConnectionManager;
 use Cake\Http\TestSuite\HttpClientTrait;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
+use Feedback\Service\AboutLink;
 
 /**
  * Filing a report through the form announces it, and filing it is never the announcement's hostage.
@@ -105,13 +106,39 @@ class FeedbackReportFormNotifiesTest extends AppTestCase
         $this->assertNull($report['notified_at'], 'left for bin/cake feedback notify');
     }
 
-    private function fileOne(): void
+    /** A report is answered by who was shown its error page, not by whoever types its number. */
+    public function testOnlyWhoSawTheErrorAnswersItsReport(): void
+    {
+        Configure::write('Feedback.telegram.enabled', false);
+        $conn = ConnectionManager::get('test');
+        $conn->insert('feedback_reports', [
+            'id' => 99601, 'kind' => 'bug', 'source' => 'auto', 'status' => 'new', 'title' => 'It crashed',
+            'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
+        ]);
+        $notes = fn(): int => (int)$conn->execute(
+            'SELECT COUNT(*) c FROM feedback_report_events WHERE report_id = 99601',
+        )->fetch('assoc')['c'];
+
+        $this->fileOne('?about=99601');
+        $typed = $notes();
+        $this->fileOne('?about=' . AboutLink::make(99601, 'somebody-else'));
+        $others = $notes();
+        $this->fileOne('?about=' . AboutLink::make(99601, self::REPORTER));
+        $own = $notes();
+        $conn->execute('DELETE FROM feedback_report_events WHERE report_id = 99601');
+        $conn->execute('UPDATE feedback_reports SET duplicate_of_id = NULL WHERE duplicate_of_id = 99601');
+        $conn->execute('DELETE FROM feedback_reports WHERE id = 99601');
+
+        $this->assertSame([0, 0, 1], [$typed, $others, $own]);
+    }
+
+    private function fileOne(string $query = ''): void
     {
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::REPORTER)]);
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
 
-        $this->post('/feedback/new/bug', [
+        $this->post('/feedback/new/bug' . $query, [
             'title' => self::TITLE,
             'summary' => 'I picked a swim group and pressed Register and nothing happened.',
             'expected' => 'It should have taken me to the next step.',

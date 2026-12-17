@@ -18,6 +18,7 @@ $roleLabels = [
     'subject'    => __('Subject (the registrant / member)'),
     'executives' => __('Club executives (current season)'),
     'coaches'    => __('Coaches (current season)'),
+    'superusers' => __('Superusers (who run the site)'),
 ];
 $isEdit = !$trigger->isNew();
 ?>
@@ -75,12 +76,12 @@ $isEdit = !$trigger->isNew();
                             $curBody    = $etShow ? ($templateContents[$trigger->email_template_id][$locale]['body'] ?? '') : '';
                         ?>
                         <div class="mb-2">
-                            <label class="form-label form-label-sm"><?= __('Subject') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
+                            <label class="form-label form-label-sm" for="et-subject-<?= h($locale) ?>"><?= __('Subject') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
                             <input type="text" class="form-control form-control-sm" id="et-subject-<?= h($locale) ?>"
                                    name="existing_template[subject][<?= h($locale) ?>]" maxlength="300" value="<?= h($curSubject) ?>">
                         </div>
                         <div class="mb-2">
-                            <label class="form-label form-label-sm"><?= __('Body') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
+                            <label class="form-label form-label-sm" for="et-body-<?= h($locale) ?>"><?= __('Body') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
                             <textarea class="form-control rtEditor" id="et-body-<?= h($locale) ?>"
                                       name="existing_template[body][<?= h($locale) ?>]" rows="6"><?= h($curBody) ?></textarea>
                         </div>
@@ -95,12 +96,12 @@ $isEdit = !$trigger->isNew();
                     </div>
                     <?php foreach ($configuredLocales as $locale): ?>
                     <div class="mb-2">
-                        <label class="form-label form-label-sm"><?= __('Subject') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
-                        <input type="text" class="form-control form-control-sm" name="new_template[subject][<?= h($locale) ?>]" maxlength="300">
+                        <label class="form-label form-label-sm" for="new_template-subject-<?= h($locale) ?>"><?= __('Subject') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
+                        <input id="new_template-subject-<?= h($locale) ?>" type="text" class="form-control form-control-sm" name="new_template[subject][<?= h($locale) ?>]" maxlength="300">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label form-label-sm"><?= __('Body') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
-                        <textarea class="form-control rtEditor" name="new_template[body][<?= h($locale) ?>]" rows="4"></textarea>
+                        <label class="form-label form-label-sm" for="new_template-body-<?= h($locale) ?>"><?= __('Body') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span></label>
+                        <textarea id="new_template-body-<?= h($locale) ?>" class="form-control rtEditor" name="new_template[body][<?= h($locale) ?>]" rows="4"></textarea>
                     </div>
                     <?php endforeach; ?>
                     <div class="form-text"><?= __('A standard branded shell is applied automatically — just write the subject and body. Tokens like {{user.first_name}} work here too.') ?></div>
@@ -145,6 +146,9 @@ $isEdit = !$trigger->isNew();
                 <p class="text-muted small">
                     <?= __('Choose who receives the email. Group roles are always pinned to the <strong>current/active season</strong> — never all seasons.') ?>
                 </p>
+                <?php if ($trigger->getError('recipient_roles')): ?>
+                <div class="alert alert-danger small py-2"><?= h(implode(' ', $trigger->getError('recipient_roles'))) ?></div>
+                <?php endif; ?>
                 <?php foreach ($allRoles as $role):
                     $checked = in_array($role, $selectedRoles, true);
                     $preview = $rolePreviews[$role] ?? null;
@@ -160,7 +164,7 @@ $isEdit = !$trigger->isNew();
                     <?php if ($preview !== null && !$preview['contextual']): ?>
                         <?php $recips = $preview['recipients']; ?>
                         <div class="small mt-1 ms-4">
-                            <span class="badge text-bg-info"><?= __('{0} recipient(s)', count($recips)) ?></span>
+                            <span class="badge text-bg-info"><?= __n('{0} recipient', '{0} recipients', count($recips), count($recips)) ?></span>
                             <?php if (!empty($recips)): ?>
                                 <span class="text-muted"><?= h(implode(', ', array_slice(array_map(fn($r) => $r['name'], $recips), 0, 12))) ?><?= count($recips) > 12 ? '…' : '' ?></span>
                             <?php else: ?>
@@ -175,9 +179,13 @@ $isEdit = !$trigger->isNew();
 
                 <div class="mt-3">
                     <label class="form-label fw-semibold" for="recipient-emails"><?= __('Also send to (email addresses)') ?></label>
-                    <input type="text" class="form-control" id="recipient-emails" name="recipient_emails_raw"
-                           value="<?= h(implode(', ', (array)$trigger->recipient_emails_list)) ?>"
+                    <?php $emailError = $trigger->getError('recipient_emails'); ?>
+                    <input type="text" class="form-control<?= $emailError ? ' is-invalid' : '' ?>" id="recipient-emails" name="recipient_emails_raw"
+                           value="<?= h((string)($this->request->getData('recipient_emails_raw') ?? implode(', ', (array)$trigger->recipient_emails_list))) ?>"
                            placeholder="club@example.com, registrar@example.com">
+                    <?php if ($emailError): ?>
+                    <div class="invalid-feedback"><?= h(implode(' ', $emailError)) ?></div>
+                    <?php endif; ?>
                     <div class="form-text"><?= __('Optional fixed addresses (e.g. a club inbox), comma-separated. Added on top of the roles above.') ?></div>
                 </div>
             </div>
@@ -224,7 +232,6 @@ $isEdit = !$trigger->isNew();
     var sel       = document.getElementById('trigger-event');
     var tokenList = document.getElementById('event-token-list');
 
-    function escHtml(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
 
     function syncEvent() {
         var meta = events[sel.value];
@@ -233,11 +240,11 @@ $isEdit = !$trigger->isNew();
         if (tokenList) {
             var entries = meta ? Object.entries(meta.tokens || {}) : [];
             if (!entries.length) {
-                tokenList.innerHTML = '<span class="text-muted small"><?= addslashes(__('Choose an event above.')) ?></span>';
+                tokenList.innerHTML = '<span class="text-muted small">' + <?= json_encode(h(__('Choose an event above.'))) ?> + '</span>';
             } else {
                 tokenList.innerHTML = entries.map(function (e) {
                     return '<div class="d-flex justify-content-between align-items-start mb-1">' +
-                        '<code class="token-copy small border rounded px-1" role="button" title="<?= addslashes(__('Click to copy')) ?>" data-token="{{' + e[0] + '}}">{{' + e[0] + '}}</code>' +
+                        '<code class="token-copy small border rounded px-1" role="button" title="' + <?= json_encode(h(__('Click to copy'))) ?> + '" data-token="{{' + e[0] + '}}">{{' + e[0] + '}}</code>' +
                         '<span class="text-muted small ms-2 text-end">' + escHtml(e[1]) + '</span>' +
                         '</div>';
                 }).join('');

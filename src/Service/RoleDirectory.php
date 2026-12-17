@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Auth\ClubRoles;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\TableRegistry;
 
@@ -18,14 +19,13 @@ use Cake\ORM\TableRegistry;
  *
  * **Earned roles** -- coach, executive, season member -- are not stored anywhere as roles. They
  * are worked out from club data every time they are asked for: a row in this season's coaching
- * staff, a seat on the committee, a membership that has not been cancelled. They cannot be granted
+ * staff, a seat on the committee, a membership that is finished or paid for. They cannot be granted
  * or revoked on the user at all, because they are consequences. Removing somebody's access means
  * changing the thing that gives it, which is on a different screen entirely, and saying which
  * screen is most of what this class is for.
  *
- * The rules are duplicated from User::_getIsCoach(), _getIsExecutive() and _getIsValidMember()
- * rather than derived from them, because the entity answers for one person at a time and these
- * screens ask about everybody at once. The tests hold the two in step.
+ * For which seasons somebody is a coach or an executive is `App\Auth\ClubRoles`, which the account
+ * asks as well; this screen asks about everybody at once.
  */
 class RoleDirectory
 {
@@ -66,12 +66,10 @@ class RoleDirectory
                 'kind' => self::EARNED,
                 'grants' => __('The administration area for club business: registrations, seasons, finances, '
                     . 'attendance.'),
-                'from' => __('Holding a seat on the committee of the current season, the season open for '
-                    . 'registration, or the most recent season that has a committee at all.'),
-                'change' => __('Season Management → the season → Committee. The last clause is deliberate: '
-                    . 'between one season ending and the next being set up there is no current '
-                    . 'season, and without it the committee would lose the admin panel the '
-                    . 'morning after the old season ended.'),
+                // phpcs:disable Generic.Files.LineLength.TooLong -- translatable sentences
+                'from' => __('Being an executive of the current season, or of the season open for registration. Between seasons, those of the last committee keep it until there is a new one.'),
+                'change' => __('Season Management → the season → Roles. An executive asks for somebody to be added or removed; a superuser decides.'),
+                // phpcs:enable
                 'editable' => false,
             ],
             [
@@ -80,10 +78,10 @@ class RoleDirectory
                 'kind' => self::EARNED,
                 'grants' => __('The members-only parts of the site, and the practice stopwatch during a '
                     . 'practice.'),
-                'from' => __('Holding a registration for the current season that has not been cancelled. '
-                    . 'Note that this does not depend on having paid.'),
-                'change' => __('Registrations → the member. Cancelling their registration takes it away; '
-                    . 'marking it unpaid does not.'),
+                'from' => __('Holding a registration for the current season that is finished or paid for. One that was '
+                    . 'only started does not count, nor one whose cheque or transfer is not recorded yet.'),
+                'change' => __('Registrations → the member. Recording their payment gives it; cancelling their '
+                    . 'registration takes it away.'),
                 'editable' => false,
             ],
         ];
@@ -96,11 +94,24 @@ class RoleDirectory
      */
     public function holders(string $key): array
     {
+        return $this->holding($key, []);
+    }
+
+    /**
+     * @param array<string, mixed> $who Conditions on the account: nobody in particular, or one person.
+     * @return array<int, array{id: string, name: string, detail: string|null}>
+     */
+    private function holding(string $key, array $who): array
+    {
         return match ($key) {
-            'superuser' => $this->accountHolders(['Users.is_superuser' => true]),
-            'coach' => $this->coachHolders(),
-            'executive' => $this->executiveHolders(),
-            'member' => $this->memberHolders(),
+            'superuser' => $this->accountHolders(['Users.is_superuser' => true] + $who),
+            'coach' => $this->seasonScoped('ClubCoaches', (new ClubRoles())->seasons(ClubRoles::COACHES), $who),
+            'executive' => $this->seasonScoped(
+                'ClubExecutives',
+                (new ClubRoles())->seasons(ClubRoles::EXECUTIVES),
+                $who,
+            ),
+            'member' => $this->memberHolders($who),
             default => [],
         };
     }
@@ -117,12 +128,8 @@ class RoleDirectory
     {
         $held = [];
         foreach ($this->roles() as $role) {
-            $holders = $this->holders($role['key']);
-            foreach ($holders as $holder) {
-                if ((string)$holder['id'] === (string)$user->get('id')) {
-                    $held[] = $role + ['detail' => $holder['detail']];
-                    break;
-                }
+            foreach ($this->holding($role['key'], ['Users.id' => (string)$user->get('id')]) as $holder) {
+                $held[] = $role + ['detail' => $holder['detail']];
             }
         }
 
@@ -130,26 +137,6 @@ class RoleDirectory
     }
 
     // ── Where each earned role actually comes from ────────────────────────────
-
-    /** @return array<int, int> */
-    private function activeSeasonIds(bool $includeLatestWithExecutives = false): array
-    {
-        $seasons = TableRegistry::getTableLocator()->get('Seasons');
-        $ids = [
-            $seasons->find('currentSeason')->first()?->get('id'),
-            $seasons->find('currentRegistrationSeason')->first()?->get('id'),
-        ];
-
-        if ($includeLatestWithExecutives) {
-            $ids[] = TableRegistry::getTableLocator()->get('ClubExecutives')->unhydratedFind()
-                ->select(['ClubExecutives.season_id'])
-                ->innerJoinWith('Seasons')
-                ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'])
-                ->first()['season_id'] ?? null;
-        }
-
-        return array_values(array_unique(array_filter($ids)));
-    }
 
     /**
      * @param array<string, mixed> $conditions
@@ -170,20 +157,11 @@ class RoleDirectory
             ->toList();
     }
 
-    /** @return array<int, array{id: string, name: string, detail: string|null}> */
-    private function coachHolders(): array
-    {
-        return $this->seasonScoped('ClubCoaches', $this->activeSeasonIds(), []);
-    }
-
-    /** @return array<int, array{id: string, name: string, detail: string|null}> */
-    private function executiveHolders(): array
-    {
-        return $this->seasonScoped('ClubExecutives', $this->activeSeasonIds(true), []);
-    }
-
-    /** @return array<int, array{id: string, name: string, detail: string|null}> */
-    private function memberHolders(): array
+    /**
+     * @param array<string, mixed> $who
+     * @return array<int, array{id: string, name: string, detail: string|null}>
+     */
+    private function memberHolders(array $who): array
     {
         $seasons = TableRegistry::getTableLocator()->get('Seasons');
         $current = $seasons->find('currentSeason')->first();
@@ -194,7 +172,8 @@ class RoleDirectory
         return $this->seasonScoped(
             'SeasonMemberships',
             [(int)$current->get('id')],
-            ['SeasonMemberships.is_cancelled' => false],
+            $who,
+            'held',
         );
     }
 
@@ -202,16 +181,18 @@ class RoleDirectory
      * Everyone attached to one of these seasons through the given table.
      *
      * @param array<int, int> $seasonIds
-     * @param array<string, mixed> $extra
+     * @param array<string, mixed> $who
+     * @param string $finder Which of the table's rows count.
      * @return array<int, array{id: string, name: string, detail: string|null}>
      */
-    private function seasonScoped(string $table, array $seasonIds, array $extra): array
+    private function seasonScoped(string $table, array $seasonIds, array $who, string $finder = 'all'): array
     {
         if (!$seasonIds) {
             return [];
         }
 
         $rows = TableRegistry::getTableLocator()->get($table)->unhydratedFind()
+            ->find($finder)
             ->select([
                 'user_id' => $table . '.user_id',
                 'season_id' => $table . '.season_id',
@@ -220,7 +201,7 @@ class RoleDirectory
                 'email' => 'Users.email',
             ])
             ->innerJoinWith('Users')
-            ->where([$table . '.season_id IN' => $seasonIds] + $extra)
+            ->where([$table . '.season_id IN' => $seasonIds] + $who)
             ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
             ->all()
             ->toList();

@@ -3,13 +3,16 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubLiabilityWaiver $liabilityWaiver
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Liability Waiver') . ' #' . $liabilityWaiver->id);
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/liability-waivers', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/liability-waivers', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/liability-waivers/edit/' . $liabilityWaiver->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/liability-waivers/delete/' . $liabilityWaiver->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this liability waiver?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/liability-waivers/edit/' . $liabilityWaiver->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/liability-waivers/delete/' . $liabilityWaiver->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this liability waiver?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -17,7 +20,7 @@ $this->assign('title', __('Liability Waiver') . ' #' . $liabilityWaiver->id);
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Waiver Body') ?> <span class="badge bg-secondary">EN</span></div>
             <div class="card-body">
-                <div><?= html_entity_decode($liabilityWaiver->translation('en')->waiver_body ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+                <div><?= $this->RichText->html($liabilityWaiver->translation('en')->waiver_body) ?></div>
             </div>
         </div>
     </div>
@@ -25,7 +28,7 @@ $this->assign('title', __('Liability Waiver') . ' #' . $liabilityWaiver->id);
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Waiver Body') ?> <span class="badge bg-secondary">FR</span></div>
             <div class="card-body">
-                <div><?= html_entity_decode($liabilityWaiver->translation('fr')->waiver_body ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+                <div><?= $this->RichText->html($liabilityWaiver->translation('fr')->waiver_body) ?></div>
             </div>
         </div>
     </div>
@@ -46,8 +49,8 @@ $this->assign('title', __('Liability Waiver') . ' #' . $liabilityWaiver->id);
                         <?php foreach ($liabilityWaiver->seasons as $season): ?>
                         <tr>
                             <td><?= hd($season->name ?? '') ?></td>
-                            <td><?= h($season->start_date?->format('Y-m-d') ?? '') ?></td>
-                            <td><?= h($season->end_date?->format('Y-m-d') ?? '') ?></td>
+                            <td><?= h(LocalDate::day($season->start_date)) ?></td>
+                            <td><?= h(LocalDate::day($season->end_date)) ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>

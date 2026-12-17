@@ -64,7 +64,7 @@ $versus = function (?array $other): string {
                 <?= $this->Html->link(
                     h($date->i18nFormat(\IntlDateFormatter::MEDIUM)),
                     ['controller' => 'SeasonPractices', 'action' => 'view', $t['practice_id'], 'prefix' => false, 'plugin' => false],
-                    ['escape' => false],
+                    ['escapeTitle' => false],
                 ) ?>
             </td>
             <td>

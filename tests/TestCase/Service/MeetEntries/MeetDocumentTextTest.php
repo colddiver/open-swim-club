@@ -5,7 +5,9 @@ namespace App\Test\TestCase\Service\MeetEntries;
 
 use App\Service\MeetEntries\MeetDocumentText;
 use App\Test\TestCase\AppTestCase;
+use ReflectionMethod;
 use RuntimeException;
+use ZipArchive;
 
 /**
  * The text of a meet document: a PDF's text layer, a Word file's paragraphs, a scan's pages.
@@ -81,5 +83,30 @@ class MeetDocumentTextTest extends AppTestCase
 
         $this->expectException(RuntimeException::class);
         MeetDocumentText::read($this->dir . DS . 'bad.pdf');
+    }
+
+    /** A tool with a lot to complain of waited for somebody to listen, until it was stopped a minute later. */
+    public function testAToolThatWarnsALotIsNotWaitedFor(): void
+    {
+        $run = new ReflectionMethod(MeetDocumentText::class, 'run');
+        $started = microtime(true);
+
+        $this->assertSame('read', $run->invoke(null, ['sh', '-c', 'head -c 300000 /dev/zero >&2; printf read']));
+        $this->assertLessThan(10, microtime(true) - $started);
+    }
+
+    /** A few kilobytes of zip can hold gigabytes of nothing. */
+    public function testAWordDocumentTooBigOnceOpenedIsRefused(): void
+    {
+        $path = $this->dir . DS . 'bomb.docx';
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::CREATE);
+        $zip->addFromString('word/document.xml', '<w:p>' . str_repeat('a', 21_000_000) . '</w:p>');
+        $zip->close();
+        $this->assertLessThan(100_000, filesize($path));
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The Word document is too big to be read.');
+        MeetDocumentText::read($path);
     }
 }

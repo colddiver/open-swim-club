@@ -15,6 +15,9 @@
  * @var array<string,int> $loserSummary
  * @var array<string,string> $contentLabels
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Merge Accounts'));
 
 /** Compact one-line identity for a user row. */
@@ -29,7 +32,7 @@ $identityLine = function ($u): string {
 };
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back to Users'), '/admin/users', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back to Users'), '/admin/users', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <h1 class="h4 mb-3"><i class="bi bi-people me-1"></i> <?= __('Merge Duplicate Accounts') ?></h1>
@@ -61,7 +64,7 @@ $identityLine = function ($u): string {
             <div class="card-body">
                 <div class="fw-semibold"><?= h($survivorName) ?></div>
                 <div class="small text-muted"><?= h($survivor->email ?? '—') ?> · <?= h($survivor->username) ?></div>
-                <div class="small text-muted"><?= __('Created') ?>: <?= h($survivor->created?->format('Y-m-d') ?? '—') ?></div>
+                <div class="small text-muted"><?= __('Created') ?>: <?= h(LocalDate::day($survivor->created) ?: '—') ?></div>
             </div>
         </div>
     </div>
@@ -74,7 +77,7 @@ $identityLine = function ($u): string {
             <div class="card-body">
                 <div class="fw-semibold text-decoration-line-through"><?= h($loserName) ?></div>
                 <div class="small text-muted"><?= h($loser->email ?? '—') ?> · <?= h($loser->username) ?></div>
-                <div class="small text-muted"><?= __('Created') ?>: <?= h($loser->created?->format('Y-m-d') ?? '—') ?></div>
+                <div class="small text-muted"><?= __('Created') ?>: <?= h(LocalDate::day($loser->created) ?: '—') ?></div>
             </div>
         </div>
     </div>
@@ -190,7 +193,7 @@ $identityLine = function ($u): string {
             <div><?= $identityLine($c) ?></div>
             <?= $this->Html->link('<i class="bi bi-arrow-left-right"></i> ' . __('Compare'),
                 '/admin/users/merge?a=' . $userA->id . '&b=' . $c->id,
-                ['class' => 'btn btn-sm btn-primary', 'escape' => false]) ?>
+                ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]) ?>
         </div>
         <?php endforeach; ?>
     </div>
@@ -222,11 +225,11 @@ $identityLine = function ($u): string {
             <?php if ($stage === 'pickB' && $userA): ?>
             <?= $this->Html->link('<i class="bi bi-arrow-left-right"></i> ' . __('Compare'),
                 '/admin/users/merge?a=' . $userA->id . '&b=' . $c->id,
-                ['class' => 'btn btn-sm btn-primary', 'escape' => false]) ?>
+                ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]) ?>
             <?php else: ?>
             <?= $this->Html->link(__('Select') . ' <i class="bi bi-arrow-right"></i>',
                 '/admin/users/merge?a=' . $c->id,
-                ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false]) ?>
+                ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false]) ?>
             <?php endif; ?>
         </div>
         <?php endforeach; ?>

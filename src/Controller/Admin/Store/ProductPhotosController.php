@@ -5,6 +5,7 @@ namespace App\Controller\Admin\Store;
 
 use App\Controller\AppController;
 use App\Model\Table\StoreProductPhotosTable;
+use App\Service\ServableImage;
 use Cake\Http\Exception\BadRequestException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
@@ -48,7 +49,7 @@ class ProductPhotosController extends AppController
      * Expects a multipart upload with field "photo".
      * Saves the file to webroot/files/store_product_photos/{ownerType}/{ownerId}/
      * Creates a StoreProductPhoto record.
-     * Returns JSON: {success, photo: {id, file_path, display_order}}
+     * Returns JSON: {success, photo: {id, file_path, url, display_order}}
      */
     public function upload(string $ownerType, int $ownerId): void
     {
@@ -75,7 +76,7 @@ class ProductPhotosController extends AppController
         $upload->moveTo($landed);
         $photo = $this->StoreProductPhotos->storeFile($landed, $ext, $productId, $variantId);
         if ($photo === null) {
-            $this->set(['success' => false, 'error' => __('Could not save photo record.'), 'photo' => null]);
+            $this->set(['success' => false, 'error' => ServableImage::uncleanMessage(), 'photo' => null]);
             return;
         }
         $filePath = $photo->file_path;
@@ -87,6 +88,7 @@ class ProductPhotosController extends AppController
             'photo'   => [
                 'id'            => $photo->id,
                 'file_path'     => $filePath,
+                'url'           => $photo->get('url'),
                 'display_order' => $nextOrder,
             ],
         ]);
@@ -107,18 +109,12 @@ class ProductPhotosController extends AppController
         $this->viewBuilder()->setOption('serialize', ['success', 'error']);
 
         $photo = $this->StoreProductPhotos->find()
-            ->where(['id' => $id])
+            ->where(['StoreProductPhotos.id' => $id])
             ->first();
 
         if (!$photo) {
             $this->set(['success' => false, 'error' => __('Photo not found.')]);
             return;
-        }
-
-        // Delete file from disk (only files under our managed directory)
-        $absPath = $photo->absolute_path;
-        if ($absPath && str_contains($absPath, 'store_product_photos') && file_exists($absPath)) {
-            unlink($absPath);
         }
 
         if ($this->StoreProductPhotos->delete($photo)) {
@@ -210,6 +206,7 @@ class ProductPhotosController extends AppController
 
         $this->StoreProductPhotos->getConnection()->transactional(function () use ($ids) {
             foreach ($ids as $order => $id) {
+                // The order of the pictures is not one for Change History.
                 $this->StoreProductPhotos->updateAll(
                     ['display_order' => $order],
                     ['id' => (int)$id]

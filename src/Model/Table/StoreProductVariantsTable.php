@@ -56,6 +56,7 @@ class StoreProductVariantsTable extends Table
         $this->hasMany('StoreProductPhotos', [
             'foreignKey' => 'store_product_variant_id',
             'dependent'  => true,
+            'cascadeCallbacks' => true, // so that each photo takes its file with it
             'sort'       => ['StoreProductPhotos.display_order' => 'ASC'],
         ]);
         $this->belongsTo('StoreProducts', ['foreignKey' => 'store_product_id']);

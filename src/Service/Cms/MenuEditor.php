@@ -9,6 +9,7 @@ use App\Model\Entity\CmsPage;
 use App\Service\Cms\Builder\FooterBuilder;
 use App\Service\Cms\Builder\MenuBuilder;
 use App\Service\ContentTokens;
+use Cake\I18n\I18n;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\View\View;
 
@@ -42,12 +43,13 @@ class MenuEditor
     public function builder(): MenuBuilder
     {
         $pages = [];
+        $wording = new Wording(substr((string)I18n::getLocale(), 0, 2));
         $rows = $this->fetchTable('CmsPages')->find('translations')
             ->where(['status' => 'published'])
             ->orderBy(['CmsPages.slug' => 'ASC'])
             ->all();
         foreach ($rows as $page) {
-            $title = (string)($page->get('_translations')['en']->title ?? '');
+            $title = $wording->of($page, 'title');
             $path  = '/content/' . $page->get('slug');
             $pages[(int)$page->get('id')] = $title !== '' ? $title . ' (' . $path . ')' : $path;
         }
@@ -248,6 +250,7 @@ class MenuEditor
 
         // A blank is no translation, not an empty one: the English shows instead (see MenuTree).
         foreach ($clear as $locale => $fields) {
+            // Change History has the item itself.
             $this->fetchTable('ContentTranslations')->deleteAll([
                 'model'       => 'CmsMenuItems',
                 'foreign_key' => $saved->id,

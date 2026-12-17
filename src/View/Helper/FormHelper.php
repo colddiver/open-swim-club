@@ -10,6 +10,9 @@ use Cake\View\Helper\FormHelper as CakeFormHelper;
  * reader may not use is not drawn (AccessHelper). Loaded in place of Cake's wherever `Form` is
  * asked for.
  *
+ * A control also takes `help`: a sentence, in plain text, shown under the field. And a password box is
+ * always empty.
+ *
  * @property \App\View\Helper\AccessHelper $Access
  */
 class FormHelper extends CakeFormHelper
@@ -18,6 +21,36 @@ class FormHelper extends CakeFormHelper
      * @var array<string>
      */
     protected array $helpers = ['Url', 'Html', 'Access'];
+
+    /**
+     * @inheritDoc
+     */
+    public function control(string $fieldName, array $options = []): string
+    {
+        $help = (string)($options['help'] ?? '');
+        unset($options['help']);
+        if ($help !== '') {
+            $id = ($options['id'] ?? $this->_domId($fieldName)) . '-help';
+            $options['aria-describedby'] = $id;
+            $options['templateVars']['help'] = '<div class="form-text" id="' . h($id) . '">' . h($help) . '</div>';
+        }
+
+        return parent::control($fieldName, $options);
+    }
+
+    /**
+     * A control takes its value from the record the form is for, and what an account holds under
+     * `password` is the hash: it went into the page, and back as the new password with the form.
+     *
+     * @param string $fieldName The field.
+     * @param array<string, mixed> $options Its attributes.
+     */
+    public function password(string $fieldName, array $options = []): string
+    {
+        unset($options['val']);
+
+        return (string)parent::__call('password', [$fieldName, ['value' => ''] + $options]);
+    }
 
     /**
      * @inheritDoc

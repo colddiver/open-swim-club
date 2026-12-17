@@ -14,10 +14,10 @@ $this->assign('title', hd($award->name ?? ''));
 $self = '/admin/club/awards/view/' . $award->id;
 ?>
 <div class="d-flex align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/awards', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/awards', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2 ms-auto">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/awards/edit/' . $award->id . '?' . http_build_query(['back' => $self]), ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/awards/delete/' . $award->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this award?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/awards/edit/' . $award->id . '?' . http_build_query(['back' => $self]), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/awards/delete/' . $award->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this award?')]) ?>
     </div>
 </div>
 
@@ -25,7 +25,7 @@ $self = '/admin/club/awards/view/' . $award->id;
     <div class="card-header fw-semibold"><?= hd($award->name ?? '') ?></div>
     <div class="card-body">
         <?php if (trim(strip_tags((string)$award->description)) !== ''): ?>
-        <div><?= html_entity_decode($award->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+        <div><?= $this->RichText->html($award->description) ?></div>
         <?php else: ?>
         <span class="text-muted"><?= __('No description.') ?></span>
         <?php endif; ?>
@@ -56,7 +56,7 @@ $self = '/admin/club/awards/view/' . $award->id;
                         ) ?>
                     </td>
                     <td><?= $this->Html->link(h($recipient->user->full_name ?? '—'), '/admin/users/view/' . $recipient->user_id) ?></td>
-                    <td class="small"><?= html_entity_decode((string)$recipient->message, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></td>
+                    <td class="small"><?= $this->RichText->html($recipient->message) ?></td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>

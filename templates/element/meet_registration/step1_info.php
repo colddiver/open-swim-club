@@ -26,22 +26,37 @@ $d1    = $wizardData['step1'] ?? [];
 
     <div class="row g-3 mb-3">
         <div class="col-sm-6">
-            <label class="form-label" for="first-name"><?= __('First Name') ?> <span class="text-danger">*</span></label>
-            <input type="text" name="first_name" id="first-name" class="form-control" required autocomplete="given-name"
-                   value="<?= h($d1['first_name'] ?? '') ?>">
+            <?= $this->Form->control('first_name', [
+                'type' => 'text',
+                'label' => ['text' => __('First Name') . ' <span class="text-danger">*</span>', 'escape' => false],
+                'value' => $d1['first_name'] ?? '',
+                'id' => 'first-name',
+                'required' => true,
+                'autocomplete' => 'given-name',
+            ]) ?>
         </div>
         <div class="col-sm-6">
-            <label class="form-label" for="last-name"><?= __('Last Name') ?> <span class="text-danger">*</span></label>
-            <input type="text" name="last_name" id="last-name" class="form-control" required autocomplete="family-name"
-                   value="<?= h($d1['last_name'] ?? '') ?>">
+            <?= $this->Form->control('last_name', [
+                'type' => 'text',
+                'label' => ['text' => __('Last Name') . ' <span class="text-danger">*</span>', 'escape' => false],
+                'value' => $d1['last_name'] ?? '',
+                'id' => 'last-name',
+                'required' => true,
+                'autocomplete' => 'family-name',
+            ]) ?>
         </div>
     </div>
 
     <div class="row g-3 mb-3">
         <div class="col-sm-6">
-            <label class="form-label" for="date-of-birth"><?= __('Date of Birth') ?></label>
-            <input type="date" max="<?= date('Y-m-d') ?>" name="date_of_birth" id="date-of-birth" class="form-control" autocomplete="bday"
-                   value="<?= h($d1['date_of_birth'] ?? '') ?>">
+            <?= $this->Form->control('date_of_birth', [
+                'type' => 'date',
+                'label' => __('Date of Birth'),
+                'value' => $d1['date_of_birth'] ?? '',
+                'max' => date('Y-m-d'),
+                'id' => 'date-of-birth',
+                'autocomplete' => 'bday',
+            ]) ?>
         </div>
         <div class="col-sm-6">
             <label class="form-label" for="swim-gender"><?= __('Swimming Gender Category') ?></label>
@@ -58,14 +73,23 @@ $d1    = $wizardData['step1'] ?? [];
 
     <div class="row g-3 mb-3">
         <div class="col-sm-6">
-            <label class="form-label" for="club-name"><?= __('Club / Team Name') ?></label>
-            <input type="text" name="club_name" id="club-name" class="form-control"
-                   value="<?= h($d1['club_name'] ?? '') ?>" placeholder="<?= __('e.g. Masters Aquatics') ?>">
+            <?= $this->Form->control('club_name', [
+                'type' => 'text',
+                'label' => __('Club / Team Name'),
+                'value' => $d1['club_name'] ?? '',
+                'id' => 'club-name',
+                'placeholder' => __('e.g. Masters Aquatics'),
+            ]) ?>
         </div>
         <div class="col-sm-6">
-            <label class="form-label" for="club-code"><?= __('Club Code') ?></label>
-            <input type="text" name="club_code" id="club-code" class="form-control" maxlength="10"
-                   value="<?= h($d1['club_code'] ?? '') ?>" placeholder="<?= __('e.g. MA') ?>">
+            <?= $this->Form->control('club_code', [
+                'type' => 'text',
+                'label' => __('Club Code'),
+                'value' => $d1['club_code'] ?? '',
+                'id' => 'club-code',
+                'maxlength' => '10',
+                'placeholder' => __('e.g. MA'),
+            ]) ?>
         </div>
     </div>
 

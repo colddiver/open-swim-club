@@ -18,7 +18,7 @@ $this->assign('title', __('New Variant'));
 </div>
 <?php endif; ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $storeProductVariant->store_product_id ? '/admin/store/products/view/' . $storeProductVariant->store_product_id : '/admin/store/products', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $storeProductVariant->store_product_id ? '/admin/store/products/view/' . $storeProductVariant->store_product_id : '/admin/store/products', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($storeProductVariant, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
@@ -46,8 +46,13 @@ $this->assign('title', __('New Variant'));
                         <div class="form-text"><?= __('Leave blank to use the product base price.') ?></div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label" for="quantity"><?= __('Stock Qty') ?></label>
-                        <input type="number" name="quantity" id="quantity" class="form-control" value="<?= h($storeProductVariant->quantity ?? 0) ?>" min="0">
+                        <?= $this->Form->control('quantity', [
+                            'type' => 'number',
+                            'label' => __('Stock Qty'),
+                            'value' => $storeProductVariant->quantity ?? 0,
+                            'id' => 'quantity',
+                            'min' => '0',
+                        ]) ?>
                     </div>
                 </div>
                 <p class="text-muted small"><i class="bi bi-info-circle"></i> <?= __('Photos can be uploaded after saving the variant.') ?></p>

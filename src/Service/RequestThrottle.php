@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use Cake\Cache\Cache;
+use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
 use Cake\Log\Log;
 use Throwable;
@@ -88,6 +89,33 @@ final class RequestThrottle
     }
 
     /**
+     * The two-factor code at sign-in, counted per account wherever the guesses come from: whoever
+     * gets this far already has the password, so nobody else can use up the owner's tries. A code
+     * is six digits and a new one comes every thirty seconds, hence the cap on the day as well.
+     */
+    public static function forCodes(): self
+    {
+        return new self(
+            'code',
+            [['window' => 900, 'max' => 5], ['window' => 86400, 'max' => 20]],
+            [['window' => 900, 'max' => 30]],
+        );
+    }
+
+    /**
+     * The current password (and code) asked again of somebody signed in. Per account, like the
+     * codes, so that a second session is not a second set of tries.
+     */
+    public static function forConfirmations(): self
+    {
+        return new self(
+            'confirm',
+            [['window' => 900, 'max' => 5], ['window' => 86400, 'max' => 20]],
+            [['window' => 900, 'max' => 30]],
+        );
+    }
+
+    /**
      * Password reset and one-time sign-in link. Three per address in ten minutes leaves room
      * for the "which account?" step that a shared address goes through; eight a day is more
      * than any person needs and enough to keep the club's mail reputation intact.
@@ -97,6 +125,18 @@ final class RequestThrottle
         return new self(
             'account_link',
             [['window' => 600, 'max' => 3], ['window' => 86400, 'max' => 8]],
+            [['window' => 600, 'max' => 10], ['window' => 86400, 'max' => 40]],
+        );
+    }
+
+    /**
+     * The link to choose which emails an address gets. Public, and it sends an email to whatever is typed.
+     */
+    public static function forEmailPreferences(): self
+    {
+        return new self(
+            'email_preferences',
+            [['window' => 600, 'max' => 2], ['window' => 86400, 'max' => 5]],
             [['window' => 600, 'max' => 10], ['window' => 86400, 'max' => 40]],
         );
     }
@@ -227,6 +267,10 @@ final class RequestThrottle
      * that many places from the end -- everything after it was written by our own
      * infrastructure, and everything before it is attacker-controlled noise.
      *
+     * And only when a proxy wrote it: whoever reaches the app's own port writes the whole header, so a
+     * request from anywhere else goes by the address it came from. The proxies are those named in
+     * `App.trustedProxies` (TRUSTED_PROXIES), or any private address when none is.
+     *
      * Falls back to REMOTE_ADDR when the header is missing or malformed, which is also the right
      * answer for a direct connection in local development.
      */
@@ -234,7 +278,7 @@ final class RequestThrottle
     {
         $forwarded = (string)$request->getHeaderLine('X-Forwarded-For');
 
-        if ($forwarded !== '') {
+        if ($forwarded !== '' && self::isTrustedProxy((string)$request->getEnv('REMOTE_ADDR'))) {
             $addresses = array_values(array_filter(array_map('trim', explode(',', $forwarded))));
             $index     = count($addresses) - self::PROXY_HOPS;
             $candidate = $addresses[max($index, 0)] ?? null;
@@ -247,6 +291,62 @@ final class RequestThrottle
         $remote = $request->clientIp();
 
         return $remote !== '' ? $remote : null;
+    }
+
+    /**
+     * One line in the log for every refusal, with the address the throttle keyed on: behind a proxy
+     * REMOTE_ADDR is the proxy for everyone.
+     */
+    public static function logRefusal(ServerRequest $request, string $what, string $target): void
+    {
+        Log::warning(sprintf(
+            '[Throttle] %s | ip=%s | target=%s',
+            $what,
+            self::resolveClientIp($request) ?? 'unknown',
+            $target,
+        ));
+    }
+
+    private static function isTrustedProxy(string $address): bool
+    {
+        $named = preg_split('/[\s,]+/', (string)Configure::read('App.trustedProxies'), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($named === []) {
+            return $address === '' || filter_var(
+                $address,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+            ) === false;
+        }
+        foreach ($named as $range) {
+            if (self::isWithin($address, $range)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether an address is the one given, or in the network given as `172.16.0.0/16`. */
+    private static function isWithin(string $address, string $range): bool
+    {
+        [$network, $bits] = explode('/', $range, 2) + [1 => null];
+        if (filter_var($address, FILTER_VALIDATE_IP) === false || filter_var($network, FILTER_VALIDATE_IP) === false) {
+            return false;
+        }
+        $address = (string)inet_pton($address);
+        $network = (string)inet_pton($network);
+        $length = strlen($network) * 8;
+        $bits ??= (string)$length;
+        if (strlen($address) !== strlen($network) || !ctype_digit($bits) || (int)$bits > $length) {
+            return false;
+        }
+        $whole = intdiv((int)$bits, 8);
+        if (substr($address, 0, $whole) !== substr($network, 0, $whole)) {
+            return false;
+        }
+        $rest = (int)$bits % 8;
+
+        return $rest === 0 || (ord($address[$whole]) ^ ord($network[$whole])) >> 8 - $rest === 0;
     }
 
     // ── Internals ─────────────────────────────────────────────────────────────

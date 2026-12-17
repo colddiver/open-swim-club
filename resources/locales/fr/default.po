@@ -303,8 +303,8 @@ msgstr "Le formulaire a été enregistré."
 #: src/Controller/Admin/Swim/StrokesController.php:100
 #: src/Controller/UsersController.php:861
 #: src/Controller/UsersController.php:886
-msgid "The form could not be saved because error(s) were found."
-msgstr "Le formulaire n'a pas pu être enregistré en raison d'erreur(s)."
+msgid "The form could not be saved because errors were found."
+msgstr "Le formulaire n'a pas pu être enregistré en raison d'erreurs."
 
 #: src/Controller/Admin/Club/AssetsController.php:124
 #: src/Controller/Admin/Club/AwardRecipientsController.php:132
@@ -690,10 +690,6 @@ msgstr ""
 #: src/Controller/Admin/DatabaseController.php:379
 msgid "Could not open backup archive."
 msgstr "Impossible d'ouvrir l'archive de sauvegarde."
-
-#: src/Controller/Admin/DatabaseController.php:392
-msgid "Database restore error: {0}"
-msgstr "Erreur de restauration de la base de données : {0}"
 
 #: src/Controller/Admin/DatabaseController.php:395
 msgid "database.sql not found in archive."
@@ -1177,7 +1173,7 @@ msgstr "L'inscription à l'épreuve du nageur a été enregistrée."
 
 #: src/Controller/Admin/Meet/RegistrationEventsController.php:72
 #: src/Controller/Admin/Meet/RegistrationEventsController.php:101
-msgid "The swimmer event entry could not be saved because error(s) were found."
+msgid "The swimmer event entry could not be saved because errors were found."
 msgstr ""
 "L'inscription à l'épreuve du nageur n'a pas pu être enregistrée en raison "
 "d'erreur(s)."
@@ -1199,7 +1195,7 @@ msgstr "L'épreuve de la session de compétition a été enregistrée."
 
 #: src/Controller/Admin/Meet/SessionEventsController.php:73
 #: src/Controller/Admin/Meet/SessionEventsController.php:102
-msgid "The meet session event could not be saved because error(s) were found."
+msgid "The meet session event could not be saved because errors were found."
 msgstr ""
 "L'épreuve de la session de compétition n'a pas pu être enregistrée en raison "
 "d'erreur(s)."
@@ -1222,9 +1218,9 @@ msgstr "L'inscription du nageur a été enregistrée."
 #: src/Controller/Admin/Meet/SwimmersController.php:76
 #: src/Controller/Admin/Meet/SwimmersController.php:105
 msgid ""
-"The swimmer registration could not be saved because error(s) were found."
+"The swimmer registration could not be saved because errors were found."
 msgstr ""
-"L'inscription du nageur n'a pas pu être enregistrée en raison d'erreur(s)."
+"L'inscription du nageur n'a pas pu être enregistrée en raison d'erreurs."
 
 #: src/Controller/Admin/Meet/SwimmersController.php:126
 msgid "The swimmer registration has been deleted."
@@ -1989,13 +1985,9 @@ msgstr "Fichier #{0} : erreur de téléversement."
 msgid "File #{0}: name is required."
 msgstr "Fichier #{0} : le nom est requis."
 
-#: src/Controller/Admin/SettingsController.php:834
-msgid "\"{0}\": file type not allowed."
-msgstr "« {0} » : type de fichier non autorisé."
-
-#: src/Controller/Admin/SettingsController.php:847
-msgid "\"{0}\": could not write file."
-msgstr "« {0} » : impossible d'écrire le fichier."
+#: src/Controller/Admin/SettingsController.php
+msgid "\"{0}\": {1}"
+msgstr "« {0} » : {1}"
 
 #: src/Controller/Admin/SettingsController.php:875
 msgid "\"{0}\": could not save."
@@ -2207,8 +2199,8 @@ msgstr "La commande a été enregistrée."
 
 #: src/Controller/Admin/Store/OrdersController.php:56
 #: src/Controller/Admin/Store/OrdersController.php:80
-msgid "The order could not be saved because error(s) were found."
-msgstr "La commande n'a pas pu être enregistrée en raison d'erreur(s)."
+msgid "The order could not be saved because errors were found."
+msgstr "La commande n'a pas pu être enregistrée en raison d'erreurs."
 
 #: src/Controller/Admin/Store/ProductPhotosController.php:50
 msgid "No valid file received."
@@ -2249,8 +2241,8 @@ msgstr "La variante a été enregistrée."
 
 #: src/Controller/Admin/Store/ProductVariantsController.php:48
 #: src/Controller/Admin/Store/ProductVariantsController.php:80
-msgid "The variant could not be saved because error(s) were found."
-msgstr "La variante n'a pas pu être enregistrée en raison d'erreur(s)."
+msgid "The variant could not be saved because errors were found."
+msgstr "La variante n'a pas pu être enregistrée en raison d'erreurs."
 
 #: src/Controller/Admin/Store/ProductVariantsController.php:96
 msgid "The variant has been deleted."
@@ -2267,8 +2259,8 @@ msgstr "Le produit a été enregistré."
 
 #: src/Controller/Admin/Store/ProductsController.php:120
 #: src/Controller/Admin/Store/ProductsController.php:146
-msgid "The product could not be saved because error(s) were found."
-msgstr "Le produit n'a pas pu être enregistré en raison d'erreur(s)."
+msgid "The product could not be saved because errors were found."
+msgstr "Le produit n'a pas pu être enregistré en raison d'erreurs."
 
 #: src/Controller/Admin/Store/ProductsController.php:159
 msgid "The product has been deleted."
@@ -2305,8 +2297,8 @@ msgstr "Le parcours a été enregistré."
 
 #: src/Controller/Admin/Swim/CoursesController.php:45
 #: src/Controller/Admin/Swim/CoursesController.php:60
-msgid "The course could not be saved because error(s) were found."
-msgstr "Le parcours n'a pas pu être enregistré en raison d'erreur(s)."
+msgid "The course could not be saved because errors were found."
+msgstr "Le parcours n'a pas pu être enregistré en raison d'erreurs."
 
 #: src/Controller/Admin/Swim/CoursesController.php:70
 msgid "The course has been deleted."
@@ -7695,15 +7687,6 @@ msgstr "Télécharger la sauvegarde"
 msgid "Stored Backups"
 msgstr "Sauvegardes enregistrées"
 
-#: templates/Admin/Database/backup.php:54
-msgid ""
-"Backups saved on the server automatically before a site reset. Download one "
-"to keep it safe, then restore it above if needed."
-msgstr ""
-"Sauvegardes enregistrées automatiquement sur le serveur avant une "
-"réinitialisation du site. Téléchargez-en une pour la conserver, puis "
-"restaurez-la ci-dessus au besoin."
-
 #: templates/Admin/Database/backup.php:57
 msgid "No stored backups yet."
 msgstr "Aucune sauvegarde enregistrée pour l'instant."
@@ -10156,6 +10139,10 @@ msgstr "Aucune séance trouvée pour cette compétition."
 #: templates/Admin/Meet/Meets/times.php:167
 msgid "No times entered."
 msgstr "Aucun temps saisi."
+
+#: templates/Admin/Meet/Meets/times.php
+msgid "Not saved: {0}. The rows are marked in red; write a time as 1:02.34 or 59.80."
+msgstr "Non enregistrés : {0}. Les lignes sont marquées en rouge ; écrivez un temps comme 1:02.34 ou 59.80."
 
 #: templates/Admin/Meet/Meets/times.php:176
 msgid "Saved {0} time entries."
@@ -13919,9 +13906,11 @@ msgstr ""
 
 #: templates/Admin/Settings/site_settings.php:57
 msgid ""
-"Age on December 31 of the current year (most common in masters swimming)"
+"Age on December 31 of the year the season starts (most common in masters "
+"swimming)"
 msgstr ""
-"Âge au 31 décembre de l'année en cours (le plus courant en natation maîtres)"
+"Âge au 31 décembre de l'année où commence la saison (le plus courant en "
+"natation maîtres)"
 
 #: templates/Admin/Settings/site_settings.php:58
 msgid "Age at the time of registration"
@@ -17132,12 +17121,14 @@ msgstr "Note :"
 #: templates/Meets/volunteer_confirm.php:32
 msgid ""
 "One or more of your selected roles was filled by another volunteer just "
-"before your submission. The meet coordinator has been notified and will "
-"follow up with an alternative assignment."
+"before your submission. You can choose another one."
 msgstr ""
 "Un ou plusieurs des rôles que vous avez sélectionnés ont été pourvus par un "
-"autre bénévole juste avant votre soumission. Le coordonnateur de la "
-"compétition a été informé et vous proposera une affectation alternative."
+"autre bénévole juste avant votre soumission. Vous pouvez en choisir un autre."
+
+#: templates/Meets/volunteer_confirm.php
+msgid "Choose another role"
+msgstr "Choisir un autre rôle"
 
 #: templates/Meets/volunteer_confirm.php:37
 msgid ""
@@ -18936,8 +18927,8 @@ msgid "No active products. Create a product first."
 msgstr "Aucun produit actif. Créez d'abord un produit."
 
 #: templates/element/Admin/Store/product_entitlements.php:11
-msgid "Active members (current season)"
-msgstr "Membres actifs (saison en cours)"
+msgid "Members (current season, once their payment is recorded)"
+msgstr "Membres (saison courante, une fois leur paiement enregistré)"
 
 #: templates/element/Admin/Store/product_entitlements.php:17
 msgid "Who can order this product"
@@ -21113,10 +21104,11 @@ msgstr "{0} à venir."
 
 #: templates/element/season_wizard/step3.php:73
 msgid ""
-"{0} have attendance or coach data and will <strong>never</strong> be deleted."
+"{0} are cancelled, moved, or have attendance, coaches, a workout, times or photos, "
+"and will <strong>never</strong> be deleted."
 msgstr ""
-"{0} ont des données de présence ou d'entraîneur et ne seront <strong>jamais</"
-"strong> supprimés."
+"{0} sont annulés, déplacés, ou ont des présences, des entraîneurs, une séance, des temps "
+"ou des photos, et ne seront <strong>jamais</strong> supprimés."
 
 #: templates/element/season_wizard/step3.php:84
 msgid "Apply the schedule below to this season"
@@ -21126,12 +21118,13 @@ msgstr "Appliquer le calendrier ci-dessous à cette saison"
 msgid ""
 "When enabled, future unprotected practices in the chosen date range are "
 "deleted and replaced with the schedule defined below. Protected practices "
-"(those with attendance records or coach assignments) are always kept."
+"(cancelled or moved ones, and those with attendance, coaches, a workout, times or "
+"photos) are always kept."
 msgstr ""
 "Lorsqu'activé, les entraînements futurs non protégés dans la plage de dates "
 "choisie sont supprimés et remplacés par le calendrier défini ci-dessous. Les "
-"entraînements protégés (ceux avec des enregistrements de présence ou des "
-"assignations d'entraîneur) sont toujours conservés."
+"entraînements protégés (ceux qui sont annulés ou déplacés, et ceux qui ont des présences, "
+"des entraîneurs, une séance, des temps ou des photos) sont toujours conservés."
 
 #: templates/element/season_wizard/step3.php:93
 msgid "Apply changes starting from:"
@@ -21830,10 +21823,12 @@ msgid "These are unprotected practices from {0} through {1}."
 msgstr "Ce sont des entraînements non protégés du {0} au {1}."
 
 #: templates/element/season_wizard/step8.php:239
-msgid "practice(s) have attendance or coach data and will NOT be deleted."
+msgid ""
+"practice(s) are cancelled, moved, or have attendance, coaches, a workout, times or "
+"photos, and will NOT be deleted."
 msgstr ""
-"entraînement(s) ont des données de présence ou d'entraîneur et ne seront PAS "
-"supprimés."
+"entraînement(s) sont annulés, déplacés, ou ont des présences, des entraîneurs, une "
+"séance, des temps ou des photos, et ne seront PAS supprimés."
 
 #: templates/element/season_wizard/step8.php:251
 msgid "What will be CREATED"
@@ -23415,7 +23410,7 @@ msgstr "Le club a été enregistré."
 msgid "The club has been removed."
 msgstr "Le club a été retiré."
 
-msgid "The club could not be saved because error(s) were found."
+msgid "The club could not be saved because errors were found."
 msgstr "Le club n’a pas pu être enregistré car des erreurs ont été trouvées."
 
 msgid "The club could not be removed. Please, try again."
@@ -25064,7 +25059,7 @@ msgid "Cancel this membership"
 msgstr "Annuler cette adhésion"
 
 msgid "Never mind"
-msgstr "Laisser tomber"
+msgstr "Abandonner"
 
 msgid "Cancel this membership and refund ${0}? Card payments are sent back through Stripe immediately."
 msgstr "Annuler cette adhésion et rembourser {0} $? Les paiements par carte sont renvoyés immédiatement par Stripe."
@@ -25171,7 +25166,7 @@ msgstr "Remboursement émis par un administrateur."
 msgid "The refund reason has been saved."
 msgstr "La raison de remboursement a été enregistrée."
 
-msgid "The refund reason could not be saved because error(s) were found."
+msgid "The refund reason could not be saved because errors were found."
 msgstr "La raison de remboursement n'a pas pu être enregistrée car des erreurs ont été trouvées."
 
 msgid "The refund reason has been deleted."
@@ -25643,7 +25638,7 @@ msgstr "Le réapprovisionnement a été enregistré. Marquez-le comme reçu à l
 msgid "Add at least one product to the order."
 msgstr "Ajoutez au moins un produit à la commande."
 
-msgid "The restock could not be saved because error(s) were found."
+msgid "The restock could not be saved because errors were found."
 msgstr "Le réapprovisionnement n'a pas pu être enregistré car des erreurs ont été trouvées."
 
 msgid "The restock has been deleted."
@@ -28612,10 +28607,6 @@ msgid "Every statement in the uploaded file is executed. A full database dump wi
 msgstr "Chaque instruction du fichier téléversé est exécutée. Un vidage complet remplacera ce qui s'y trouve ; un fichier d'instructions INSERT s'y ajoutera. Ne téléversez que des fichiers de confiance."
 
 #: templates/Admin/Database/index.php
-msgid "It runs as one transaction: either every statement succeeds, or nothing is changed."
-msgstr "Tout s'exécute en une seule transaction : ou bien chaque instruction réussit, ou bien rien n'est modifié."
-
-#: templates/Admin/Database/index.php
 msgid "Run every statement in this file? A full dump will overwrite existing data."
 msgstr "Exécuter chaque instruction de ce fichier ? Un vidage complet écrasera les données existantes."
 
@@ -28748,11 +28739,11 @@ msgstr "Membre de la saison"
 msgid "The members-only parts of the site, and the practice stopwatch during a practice."
 msgstr "Les sections réservées aux membres, et le chronomètre pendant un entraînement."
 
-msgid "Holding a registration for the current season that has not been cancelled. Note that this does not depend on having paid."
-msgstr "Avoir une inscription non annulée pour la saison courante. À noter que cela ne dépend pas du paiement."
+msgid "Holding a registration for the current season that is finished or paid for. One that was only started does not count, nor one whose cheque or transfer is not recorded yet."
+msgstr "Avoir une inscription terminée ou payée pour la saison courante. Une inscription seulement commencée ne compte pas, ni celle dont le chèque ou le virement n’est pas encore enregistré."
 
-msgid "Registrations → the member. Cancelling their registration takes it away; marking it unpaid does not."
-msgstr "Inscriptions → le membre. Annuler son inscription révoque le rôle ; la marquer impayée ne le fait pas."
+msgid "Registrations → the member. Recording their payment gives it; cancelling their registration takes it away."
+msgstr "Inscriptions → le membre. Enregistrer son paiement donne le rôle ; annuler son inscription le retire."
 
 msgid "account is inactive"
 msgstr "compte inactif"
@@ -28817,8 +28808,8 @@ msgstr "Comment fonctionnent les accès"
 msgid "This person has no permissions beyond being signed in."
 msgstr "Cette personne n’a aucune permission au-delà d’être connectée."
 
-msgid "You are signed in, and that is all. Registering for the current season is what opens the members-only parts of the site."
-msgstr "Vous êtes connecté, et c’est tout. C’est l’inscription à la saison courante qui ouvre les sections réservées aux membres."
+msgid "You are signed in, and that is all. The members-only parts of the site open once your registration for the current season is paid."
+msgstr "Vous êtes connecté, et c’est tout. Les sections réservées aux membres s’ouvrent une fois votre inscription à la saison courante payée."
 
 msgid "See how access actually works"
 msgstr "Voir comment les accès fonctionnent réellement"
@@ -34468,3 +34459,1224 @@ msgstr "L'entraînement est enregistré."
 
 msgid "Extra practice"
 msgstr "Entraînement supplémentaire"
+
+msgid "This payment has already been recorded."
+msgstr "Ce paiement a déjà été enregistré."
+
+msgid "Your card was charged, but the amount no longer matches your order, so nothing has been confirmed. Please do not pay again: contact the club, who will complete the order or return the money."
+msgstr "Votre carte a été débitée, mais le montant ne correspond plus à votre commande; rien n’a donc été confirmé. Ne payez pas une deuxième fois : communiquez avec le club, qui complétera la commande ou vous remboursera."
+
+msgid "This registration is complete and can no longer be changed here."
+msgstr "Cette inscription est terminée et ne peut plus être modifiée ici."
+
+msgid "This refund had already been sent and recorded. Nothing more was returned."
+msgstr "Ce remboursement avait déjà été envoyé et enregistré. Rien de plus n’a été remboursé."
+
+msgid "Please choose a password for your account first."
+msgstr "Veuillez d’abord choisir un mot de passe pour votre compte."
+
+msgid "Confirm that it is you, then press the button again."
+msgstr "Confirmez qu’il s’agit bien de vous, puis appuyez de nouveau sur le bouton."
+
+msgid "You have been signed out here, so that you can choose a new password."
+msgstr "Votre session sur cet appareil a été fermée afin de pouvoir choisir un nouveau mot de passe."
+
+msgid "Please enter your current password to change your password or email address."
+msgstr "Veuillez saisir votre mot de passe actuel pour changer votre mot de passe ou votre adresse courriel."
+
+msgid "This email is not for all of the groups chosen."
+msgstr "Ce courriel ne s’adresse pas à tous les groupes choisis."
+
+msgid "One of these is not a valid email address."
+msgstr "L’une de ces adresses courriel n’est pas valide."
+
+msgid "Please enter your current password."
+msgstr "Veuillez saisir votre mot de passe actuel."
+
+msgid "Please enter your password again, so that we know it is you."
+msgstr "Veuillez saisir de nouveau votre mot de passe afin de confirmer qu’il s’agit bien de vous."
+
+msgid "Needed to change your password or your email address."
+msgstr "Requis pour changer votre mot de passe ou votre adresse courriel."
+
+msgid "Coach memberships cancelled instead of deleted, because they have attendance or payments: {0}. Nothing was refunded."
+msgstr "Adhésions d’entraîneurs annulées plutôt que supprimées, car elles comportent des présences ou des paiements : {0}. Rien n’a été remboursé."
+
+msgid "Not removed, because volunteers have signed up or relay teams are entered: {0}. Move or remove those first."
+msgstr "Non retiré, car des bénévoles sont inscrits ou des équipes de relais sont engagées : {0}. Déplacez-les ou retirez-les d’abord."
+
+msgid "Events not removed, because relay teams are entered in them: {0}. Remove the teams first."
+msgstr "Épreuves non retirées, car des équipes de relais y sont engagées : {0}. Retirez d’abord les équipes."
+
+msgid "Too many attempts. Please try again later, or reset your password."
+msgstr "Trop de tentatives. Veuillez réessayer plus tard, ou réinitialisez votre mot de passe."
+
+msgid "Scripts, forms, styles and comments can only be saved by a superuser, so they were removed."
+msgstr "Seul un superutilisateur peut enregistrer des scripts, des formulaires, des styles et des commentaires : ils ont été retirés."
+
+msgid "Use a web address that starts with https://."
+msgstr "Utilisez une adresse web qui commence par https://."
+
+msgid "This team has a time in the results, so it was not deleted."
+msgstr "Cette équipe a un temps dans les résultats : elle n’a pas été supprimée."
+
+msgid "{0}, relay"
+msgstr "{0}, relais"
+
+msgid "combos selected across all sessions"
+msgstr "combinaisons sélectionnées dans toutes les sessions"
+
+msgid "combos selected in this session"
+msgstr "combinaisons sélectionnées dans cette séance"
+
+msgid "of these events: {0}"
+msgstr "de ces épreuves : {0}"
+
+msgid "{0} registration does not follow the registration rules. The rule is named beside it."
+msgid_plural "{0} registrations do not follow the registration rules. The rules are named beside each one."
+msgstr[0] "{0} inscription ne respecte pas les règles d’inscription. La règle est nommée à côté."
+msgstr[1] "{0} inscriptions ne respectent pas les règles d’inscription. Les règles sont nommées à côté de chacune."
+
+msgid "Nothing was changed: ask the swimmer to correct it, or let it stand."
+msgstr "Rien n’a été changé : demandez au nageur de la corriger, ou laissez-la."
+
+msgid "If a statement fails, the ones before it are undone, unless the file creates or drops a table: that cannot be undone, and the message says so."
+msgstr "Si une instruction échoue, celles d’avant sont annulées, sauf si le fichier crée ou supprime une table : cela ne peut pas être annulé, et le message le dit."
+
+msgid "The script failed. What it did before that is still in place, because creating or dropping a table cannot be undone: {0}"
+msgstr "Le script a échoué. Ce qu’il a fait avant est toujours en place, car créer ou supprimer une table ne peut pas être annulé : {0}"
+
+msgid "The file is larger than this server accepts ({0} MB)."
+msgstr "Le fichier est plus gros que ce que ce serveur accepte ({0} Mo)."
+
+msgid "Up to {0} MB"
+msgstr "Jusqu’à {0} Mo"
+
+msgid "The restore stopped partway through the database, which now holds part of the backup and part of what was there. Restore a complete backup before anybody uses the site. The uploaded files were not touched. {0}"
+msgstr "La restauration s’est arrêtée en cours de route dans la base de données, qui contient maintenant une partie de la sauvegarde et une partie de ce qui s’y trouvait. Restaurez une sauvegarde complète avant que quiconque utilise le site. Les fichiers téléversés sont restés intacts. {0}"
+
+msgid "The restore failed and nothing was changed: {0}"
+msgstr "La restauration a échoué et rien n’a été modifié : {0}"
+
+msgid "The restore did not start, because the site as it is now could not be saved first. Nothing was changed. {0}"
+msgstr "La restauration n’a pas commencé, car le site tel qu’il est n’a pas pu être sauvegardé d’abord. Rien n’a été modifié. {0}"
+
+msgid "The site as it was before is saved under Stored Backups: {0}"
+msgstr "Le site tel qu’il était avant est conservé sous Sauvegardes enregistrées : {0}"
+
+msgid "Save a backup of the site as it is now first"
+msgstr "Sauvegarder d’abord le site tel qu’il est"
+
+msgid "It is kept under Stored Backups. Uncheck only if it cannot be saved and you still need to restore."
+msgstr "La sauvegarde est gardée sous Sauvegardes enregistrées. Décochez seulement si elle ne peut pas être faite et que vous devez restaurer quand même."
+
+msgid "Backups saved on the server automatically before a site reset or a restore. They are kept until you delete them, and each takes about as much room as the site. Download one to keep it somewhere safer."
+msgstr "Sauvegardes faites automatiquement sur le serveur avant une réinitialisation du site ou une restauration. Elles sont gardées jusqu’à ce que vous les supprimiez, et chacune prend à peu près autant de place que le site. Téléchargez-en une pour la garder en lieu plus sûr."
+
+msgid "The uploaded files could not be unpacked from the backup, so they were left as they are."
+msgstr "Les fichiers téléversés n’ont pas pu être extraits de la sauvegarde ; ils ont donc été laissés tels quels."
+
+msgid "The backup {0} was deleted."
+msgstr "La sauvegarde {0} a été supprimée."
+
+msgid "The backup {0} could not be deleted."
+msgstr "La sauvegarde {0} n’a pas pu être supprimée."
+
+msgid "Delete the backup {0}? This cannot be undone."
+msgstr "Supprimer la sauvegarde {0} ? Cette action est irréversible."
+
+msgid "Restore {0}"
+msgstr "Restaurer {0}"
+
+msgid "Download {0}"
+msgstr "Télécharger {0}"
+
+msgid "You were signed out because the password of your account was changed. Please sign in again."
+msgstr "Vous avez été déconnecté parce que le mot de passe de votre compte a été changé. Veuillez vous reconnecter."
+
+msgid "You were signed out because this account can no longer be used. If you think this is a mistake, contact the club."
+msgstr "Vous avez été déconnecté parce que ce compte ne peut plus être utilisé. Si vous croyez qu’il s’agit d’une erreur, communiquez avec le club."
+
+msgid "Switched off"
+msgstr "Désactivé"
+
+msgid "Switched off on"
+msgstr "Désactivé le"
+
+msgid "Who swims and their times are shown to this season’s members, once their payment is recorded."
+msgstr "Les membres de la saison voient qui nage et leurs temps, une fois leur paiement enregistré."
+
+msgid "Club members can see who, and who is sharing a ride."
+msgstr "Les membres du club voient qui y va et qui offre ou cherche du covoiturage."
+
+msgid "{0} person is going."
+msgid_plural "{0} people are going."
+msgstr[0] "{0} personne y va."
+msgstr[1] "{0} personnes y vont."
+
+msgid "Item cancelled and refunded. A notification has been sent."
+msgstr "Article annulé et remboursé. Un avis a été envoyé."
+
+msgid "That item was cancelled, so there is nothing to pick up."
+msgstr "Cet article a été annulé ; il n'y a rien à récupérer."
+
+msgid "The item could not be updated."
+msgstr "L'article n'a pas pu être mis à jour."
+
+msgid "This item has already been cancelled."
+msgstr "Cet article a déjà été annulé."
+
+msgid "Reload this page before paying."
+msgstr "Rechargez cette page avant de payer."
+
+msgid "Please accept the liability waiver before going on."
+msgstr "Veuillez accepter la décharge de responsabilité avant de continuer."
+
+msgid "Please accept the liability waiver before paying."
+msgstr "Veuillez accepter la décharge de responsabilité avant de payer."
+
+msgid "Please select a practice group for this package."
+msgstr "Veuillez choisir un groupe d'entraînement pour ce forfait."
+
+msgid "This was not paid by card through the site. Choose how the club is paying it back."
+msgstr "Cet achat n'a pas été payé par carte sur le site. Choisissez comment le club le rembourse."
+
+msgid "Something you chose is no longer available, so it was taken off your order."
+msgstr "Un article que vous aviez choisi n'est plus offert ; il a été retiré de votre commande."
+
+msgid "Cancel and refund"
+msgstr "Annuler et rembourser"
+
+msgid "Cancel the item"
+msgstr "Annuler l'article"
+
+msgid "Cancel this item and refund what was paid? This cannot be undone."
+msgstr "Annuler cet article et rembourser ce qui a été payé ? Cette action est irréversible."
+
+msgid "Your payment could not be confirmed yet. If your card was charged, your registration will be completed shortly. Please do not pay again."
+msgstr "Votre paiement n’a pas encore pu être confirmé. Si votre carte a été débitée, votre inscription sera complétée sous peu. Veuillez ne pas payer de nouveau."
+
+msgid "Your payment could not be confirmed yet. If your card was charged, your order will be completed shortly. Please do not pay again."
+msgstr "Votre paiement n’a pas encore pu être confirmé. Si votre carte a été débitée, votre commande sera complétée sous peu. Veuillez ne pas payer de nouveau."
+
+msgid "Something in your order was just taken by somebody else. Reload this page to see what is left."
+msgstr "Un article de votre commande vient d’être pris par quelqu’un d’autre. Rechargez cette page pour voir ce qu’il reste."
+
+#: src/Controller/Admin/Payment/StaffPayoutsController.php
+msgid "The payment provider refused this payment: {0} Nothing was sent, and its practices can be paid again."
+msgstr "Le fournisseur de paiement a refusé ce paiement : {0} Rien n’a été envoyé, et ses entraînements peuvent être payés de nouveau."
+
+#: src/Controller/Admin/Payment/StaffPayoutsController.php
+msgid "The payment provider did not answer, so it is not known yet whether the money was sent. Do not pay this again: press “Finish this payment” in a few minutes."
+msgstr "Le fournisseur de paiement n’a pas répondu; on ne sait donc pas encore si l’argent a été envoyé. Ne payez pas de nouveau : appuyez sur « Terminer ce paiement » dans quelques minutes."
+
+#: src/Controller/Admin/Season/MembershipsController.php
+msgid "Something went wrong while refunding. Check this membership’s payments before trying again: some of the money may already have gone back."
+msgstr "Un problème est survenu pendant le remboursement. Vérifiez les paiements de cette adhésion avant de réessayer : une partie de l’argent a peut-être déjà été remboursée."
+
+#: src/Lib/AlreadyPaidException.php
+msgid "Some of these practices have just been paid for. Nothing more was paid. Check what is left below."
+msgstr "Certains de ces entraînements viennent d’être payés. Rien de plus n’a été payé. Vérifiez ci-dessous ce qu’il reste."
+
+#: templates/Admin/Payment/StaffPayouts/view.php
+msgid "The payment provider did not answer, so it is not known whether this money was sent. Its practices count as paid until it is."
+msgstr "Le fournisseur de paiement n’a pas répondu; on ne sait donc pas si cet argent a été envoyé. D’ici là, ses entraînements comptent comme payés."
+
+#: templates/Admin/Payment/StaffPayouts/view.php
+msgid "Finishing it asks the provider again. If the money went, that is recorded. If it did not, it is sent now. It cannot be sent twice."
+msgstr "Terminer ce paiement interroge de nouveau le fournisseur. Si l’argent est parti, c’est consigné. Sinon, il est envoyé maintenant. Il ne peut pas être envoyé deux fois."
+
+#: templates/Admin/Payment/StaffPayouts/view.php
+msgid "Finish this payment"
+msgstr "Terminer ce paiement"
+
+#: src/Controller/Admin/Payment/StaffPayoutsController.php
+msgid "{0} has finished setting this up, and can be paid now."
+msgstr "{0} a terminé cette configuration et peut être payé maintenant."
+
+#: src/Controller/Admin/Payment/StaffPayoutsController.php
+msgid "The email for this is switched off, under Email → Triggers, so nothing was sent. You can give {0} this address yourself: {1}"
+msgstr "Le courriel pour ceci est désactivé, sous Courriel → Déclencheurs; rien n’a donc été envoyé. Vous pouvez donner vous-même cette adresse à {0} : {1}"
+
+#: src/Controller/Admin/Payment/StaffPayoutsController.php
+msgid "An email is on its way to {0}, with a link to set this up."
+msgstr "Un courriel est en route vers {0}, avec un lien pour faire cette configuration."
+
+#: src/Controller/PayoutSetupController.php
+msgid "The payment provider could not open its form. Please try again later."
+msgstr "Le fournisseur de paiement n’a pas pu ouvrir son formulaire. Veuillez réessayer plus tard."
+
+#: src/Service/Email/EmailEventRegistry.php
+msgid "Coach invited to be paid to their bank account"
+msgstr "Entraîneur invité à être payé dans son compte bancaire"
+
+#: src/Service/Email/EmailEventRegistry.php
+msgid "Link to the page where the coach sets it up, once signed in"
+msgstr "Lien vers la page où l’entraîneur fait la configuration, une fois connecté"
+
+#: templates/Admin/Payment/StaffPayouts/pay.php
+msgid "You invite the coach. The site emails them a link, which opens once they have signed in."
+msgstr "Vous invitez l’entraîneur. Le site lui envoie par courriel un lien, qui s’ouvre une fois qu’il s’est connecté."
+
+#: templates/Admin/Payment/StaffPayouts/pay.php
+msgid "{0} has started but not finished."
+msgstr "{0} a commencé, mais n’a pas terminé."
+
+#: templates/Admin/Payment/StaffPayouts/pay.php
+msgid "Last invited on {0}."
+msgstr "Dernière invitation : {0}."
+
+#: templates/Admin/Payment/StaffPayouts/pay.php
+msgid "Send the invitation again"
+msgstr "Renvoyer l’invitation"
+
+#: templates/PayoutSetup/index.php
+msgid "Being paid to your bank account"
+msgstr "Être payé dans votre compte bancaire"
+
+#: templates/PayoutSetup/index.php
+msgid "The club cannot pay this way at the moment. Please ask the treasurer."
+msgstr "Le club ne peut pas payer de cette façon pour le moment. Adressez-vous au trésorier."
+
+#: templates/PayoutSetup/index.php
+msgid "All set. The club can now pay you straight to your bank account."
+msgstr "Tout est prêt. Le club peut maintenant vous payer directement dans votre compte bancaire."
+
+#: templates/PayoutSetup/index.php
+msgid "The club can pay you, but the payment provider is holding your money until it has everything it needs."
+msgstr "Le club peut vous payer, mais le fournisseur de paiement retient votre argent jusqu’à ce qu’il ait tout ce qu’il lui faut."
+
+#: templates/PayoutSetup/index.php
+msgid "This is not finished yet. The payment provider still needs some of your details."
+msgstr "Ce n’est pas encore terminé. Il manque certains renseignements au fournisseur de paiement."
+
+#: templates/PayoutSetup/index.php
+msgid "The club would like to pay you for your coaching straight to your bank account, through its payment provider, Stripe."
+msgstr "Le club aimerait vous payer pour votre travail d’entraîneur directement dans votre compte bancaire, par l’intermédiaire de Stripe, son fournisseur de paiement."
+
+#: templates/PayoutSetup/index.php
+msgid "You give your banking and tax details to Stripe. The club never sees them."
+msgstr "Vous donnez vos renseignements bancaires et fiscaux à Stripe. Le club ne les voit jamais."
+
+#: templates/PayoutSetup/index.php
+msgid "It costs you nothing, and you can stop and finish it later."
+msgstr "Cela ne vous coûte rien, et vous pouvez vous arrêter et terminer plus tard."
+
+#: templates/PayoutSetup/index.php
+msgid "If you would rather not, the club can pay you another way."
+msgstr "Si vous préférez, le club peut vous payer autrement."
+
+#: templates/PayoutSetup/index.php
+msgid "You may be asked for your password first, so that we know it is you."
+msgstr "Votre mot de passe pourrait d’abord vous être demandé, pour confirmer que c’est bien vous."
+
+#: templates/PayoutSetup/index.php
+msgid "Continue with Stripe"
+msgstr "Continuer avec Stripe"
+
+#: templates/PayoutSetup/index.php
+msgid "Set it up with Stripe"
+msgstr "Configurer avec Stripe"
+
+msgid "The heat sheet could not be saved, so the one before it still stands."
+msgstr "La feuille de séries n’a pas pu être enregistrée; la précédente reste donc en vigueur."
+
+msgid "That is not a relay of this meet."
+msgstr "Ce n’est pas un relais de cette compétition."
+
+msgid "Only somebody whose entry in this meet is confirmed can swim a relay."
+msgstr "Seule une personne dont l’inscription à cette compétition est confirmée peut nager un relais."
+
+msgid "This swimmer is in the team already."
+msgstr "Cette personne fait déjà partie de l’équipe."
+
+msgid "Choose a stroke, a distance and at least one gender."
+msgstr "Choisissez un style, une distance et au moins un genre."
+
+msgid "Choose how many swim in the relay."
+msgstr "Choisissez combien de personnes nagent le relais."
+
+msgid "This site already has a relay over that distance and stroke, for {0} swimmers, and can hold only one."
+msgstr "Ce site a déjà un relais sur cette distance et dans ce style, pour {0} personnes, et ne peut en avoir qu’un."
+
+msgid "The event could not be saved."
+msgstr "L’épreuve n’a pas pu être enregistrée."
+
+msgid "This page had been open too long, so your changes were not saved. The meet is shown again as it is now; make them again."
+msgstr "Cette page était ouverte depuis trop longtemps : vos modifications n’ont pas été enregistrées. La compétition est affichée de nouveau telle qu’elle est maintenant; refaites-les."
+
+msgid "{0} was not attached: that copy belongs to another meet. Upload it again for this one."
+msgstr "{0} n’a pas été joint : cette copie appartient à une autre compétition. Téléversez-le de nouveau pour celle-ci."
+
+msgid "One of the events chosen is not open to you, or is no longer in this meet. Please choose your events again."
+msgstr "Une des épreuves choisies ne vous est pas ouverte, ou n’est plus dans cette compétition. Veuillez choisir vos épreuves de nouveau."
+
+msgid "Nothing was saved: something in this step could not be. Check it, and save again."
+msgstr "Rien n’a été enregistré : quelque chose dans cette étape ne peut pas l’être. Vérifiez-la, puis enregistrez de nouveau."
+
+msgid "Nothing was saved, because of {0}: {1} Correct it here, and save again."
+msgstr "Rien n’a été enregistré. Le problème : {0}. {1} Corrigez-le ici, puis enregistrez de nouveau."
+
+msgid "it was refused"
+msgstr "la valeur a été refusée"
+
+msgid "session {0}"
+msgstr "session {0}"
+
+msgid "combo {0}"
+msgstr "combinaison {0}"
+
+msgid "rule {0}"
+msgstr "règle {0}"
+
+msgid "the volunteers needed"
+msgstr "les bénévoles requis"
+
+msgid "fee {0}"
+msgstr "frais {0}"
+
+msgid "Nothing was saved: choose a course for {0}, and save again."
+msgstr "Rien n’a été enregistré : choisissez un bassin pour {0}, puis enregistrez de nouveau."
+
+msgid "event {0}"
+msgstr "épreuve {0}"
+
+msgid "the group order"
+msgstr "la commande groupée"
+
+msgid "Have an account? Sign in with your password instead."
+msgstr "Vous avez un compte ? Connectez-vous plutôt avec votre mot de passe."
+
+msgid "Some of the events you had chosen are not open to you, and were taken out."
+msgstr "Certaines des épreuves que vous aviez choisies ne vous sont pas ouvertes et ont été retirées."
+
+msgid "There are age groups already. Change them below, or delete them all to start over."
+msgstr "Il y a déjà des groupes d’âge. Modifiez-les ci-dessous, ou supprimez-les tous pour recommencer."
+
+msgid "No age group was created: check row {0}."
+msgstr "Aucun groupe d’âge n’a été créé : vérifiez la ligne {0}."
+
+msgid "No age group was created: none was filled in."
+msgstr "Aucun groupe d’âge n’a été créé : aucun n’était rempli."
+
+msgid "The meet chosen for {0} is no longer there. Choose another; nothing was imported."
+msgstr "La compétition choisie pour {0} n’existe plus. Choisissez-en une autre; rien n’a été importé."
+
+msgid "That import was approved or rejected already, so nothing was changed."
+msgstr "Cette importation a déjà été approuvée ou rejetée; rien n’a été changé."
+
+msgid "That meet ID is not linked to this meet."
+msgstr "Ce numéro n’est pas relié à cette compétition."
+
+msgid "Could not read the results of meet {0} from {1}: {2}"
+msgstr "Impossible de lire les résultats de la compétition {0} sur {1} : {2}"
+
+msgid "the service’s page has no records on it. Those here were kept."
+msgstr "la page du service ne contient aucun record. Ceux d’ici ont été conservés."
+
+msgid "That account is no longer there."
+msgstr "Ce compte n’existe plus."
+
+msgid "That identity is already linked to another account. It has to be removed there first."
+msgstr "Cette identité est déjà reliée à un autre compte. Il faut d’abord l’en retirer."
+
+msgid "That identity could not be linked."
+msgstr "Cette identité n’a pas pu être reliée."
+
+msgid "The file gives a pool length this site does not have (yards, for example), so the new sessions were given one of its own. Check the course of each session in the meet wizard."
+msgstr "Le fichier indique une longueur de bassin que ce site n’a pas (en verges, par exemple); les nouvelles séances en ont donc reçu une du site. Vérifiez le bassin de chaque séance dans l’assistant de compétition."
+
+msgid "The course and dates in the file could not be saved on the meet. Enter them in the meet wizard."
+msgstr "Le bassin et les dates du fichier n’ont pas pu être enregistrés dans la compétition. Saisissez-les dans l’assistant de compétition."
+
+msgid "These events could not be read or saved, and were skipped: {0}."
+msgstr "Ces épreuves n’ont pas pu être lues ou enregistrées et ont été ignorées : {0}."
+
+msgid "Nothing here says how long the pool is, so the file will say short course metres. Set the course in the meet wizard if that is wrong."
+msgstr "Rien ici n’indique la longueur du bassin; le fichier indiquera donc le petit bassin (25 m). Si c’est inexact, choisissez le bassin dans l’assistant de compétition."
+
+msgid "An entry file has no code for the stroke of these events, so their entries are left out: {0}. Enter them with the host by hand."
+msgstr "Un fichier d’inscriptions n’a pas de code pour le style de ces épreuves; leurs inscriptions sont donc laissées de côté : {0}. Faites-les à la main auprès de l’hôte."
+
+msgid "Link another ID"
+msgstr "Relier un autre numéro"
+
+msgid "The times fetched through this identity will be deleted. Other times stay. This cannot be undone."
+msgstr "Les temps récupérés par cette identité seront supprimés. Les autres restent. Cette action est irréversible."
+
+msgid "Remove identity {0} from {1}?"
+msgstr "Retirer l’identité {0} de {1} ?"
+
+msgid "Remove the identity “{0}”?"
+msgstr "Retirer l’identité « {0} » ?"
+
+msgid "A fee could not be removed, so nothing was changed."
+msgstr "Un frais n’a pas pu être supprimé; rien n’a donc été modifié."
+
+msgid "That is nothing an amount can be recorded against."
+msgstr "Aucun montant ne peut être inscrit à cet élément."
+
+msgid "That package belongs to another season. Choose one of this season’s."
+msgstr "Ce forfait appartient à une autre saison. Choisissez-en un de cette saison-ci."
+
+msgid "This season’s accounts are closed, so nobody can be registered in it."
+msgstr "Les comptes de cette saison sont fermés; personne ne peut y être inscrit."
+
+msgid "This person is already registered for that season. Open their membership instead."
+msgstr "Cette personne est déjà inscrite à cette saison. Ouvrez plutôt son adhésion."
+
+msgid "This season’s accounts are closed, so what a membership cost can no longer be changed. {0}"
+msgstr "Les comptes de cette saison sont fermés; le coût d’une adhésion ne peut plus être modifié. {0}"
+
+msgid "This payment is already recorded."
+msgstr "Ce paiement est déjà enregistré."
+
+msgid "Nobody in this season was selected."
+msgstr "Aucune personne de cette saison n’a été sélectionnée."
+
+msgid "Somebody who is not in this season was left out."
+msgstr "Une personne qui ne fait pas partie de cette saison a été ignorée."
+
+msgid "The coach could not be taken off that practice."
+msgstr "L’entraîneur n’a pas pu être retiré de cet entraînement."
+
+msgid "Coach assigned to {0} practice(s) still to come."
+msgstr "Entraîneur affecté à {0} entraînement(s) à venir."
+
+msgid "The executive could not be removed."
+msgstr "Le membre de l’exécutif n’a pas pu être retiré."
+
+msgid "The committee member could not be removed."
+msgstr "Le membre du comité n’a pas pu être retiré."
+
+msgid "The coach could not be removed."
+msgstr "L’entraîneur n’a pas pu être retiré."
+
+msgid "The article could not be deleted."
+msgstr "L’article n’a pas pu être supprimé."
+
+msgid "This season’s accounts are closed, and the new end date would open them again. Ask an administrator."
+msgstr "Les comptes de cette saison sont fermés, et la nouvelle date de fin les rouvrirait. Adressez-vous à un administrateur."
+
+msgid "This person already coaches this season."
+msgstr "Cette personne est déjà entraîneur cette saison."
+
+msgid "This person is already on that committee this season."
+msgstr "Cette personne fait déjà partie de ce comité cette saison."
+
+msgid "This person already holds that role this season."
+msgstr "Cette personne occupe déjà ce rôle cette saison."
+
+msgid "Put somebody on an event"
+msgstr "Inscrire une personne à une activité"
+
+msgid "Change who is on an event"
+msgstr "Modifier une inscription à une activité"
+
+msgid "Recorded on the membership’s own page, with its date and number."
+msgstr "Consigné sur la page de l’adhésion, avec la date et le numéro."
+
+msgid "Open it"
+msgstr "L’ouvrir"
+
+msgid "Registration with {0}"
+msgstr "Inscription auprès de : {0}"
+
+msgid "Some practices could not be cancelled. The proposal stays here for them."
+msgstr "Certains entraînements n'ont pas pu être annulés. La proposition reste ici pour eux."
+
+msgid "This season was not deleted."
+msgstr "Cette saison n'a pas été supprimée."
+
+msgid "Nothing was saved: this season was changed elsewhere since you opened the wizard ({0}), and saving would undo that."
+msgstr "Rien n'a été enregistré : cette saison a été modifiée ailleurs depuis que vous avez ouvert l'assistant ({0}), et l'enregistrement annulerait ces changements."
+
+msgid "its name and dates"
+msgstr "son nom et ses dates"
+
+msgid "its fees"
+msgstr "ses frais"
+
+msgid "its packages"
+msgstr "ses forfaits"
+
+msgid "its executives and coaches"
+msgstr "ses dirigeants et ses entraîneurs"
+
+msgid "its store"
+msgstr "sa boutique"
+
+msgid "{0} practice added."
+msgid_plural "{0} practices added."
+msgstr[0] "{0} entraînement ajouté."
+msgstr[1] "{0} entraînements ajoutés."
+
+msgid "{0} event added."
+msgid_plural "{0} events added."
+msgstr[0] "{0} événement ajouté."
+msgstr[1] "{0} événements ajoutés."
+
+msgid "The season must end on or after the day it starts."
+msgstr "La saison doit se terminer le jour où elle commence ou après."
+
+msgid "{0} store order"
+msgid_plural "{0} store orders"
+msgstr[0] "{0} commande de la boutique"
+msgstr[1] "{0} commandes de la boutique"
+
+msgid "{0} entry in its accounts"
+msgid_plural "{0} entries in its accounts"
+msgstr[0] "{0} écriture dans ses comptes"
+msgstr[1] "{0} écritures dans ses comptes"
+
+msgid "{0} award"
+msgid_plural "{0} awards"
+msgstr[0] "{0} prix"
+msgstr[1] "{0} prix"
+
+msgid "{0} event sign-up"
+msgid_plural "{0} event sign-ups"
+msgstr[0] "{0} inscription à un événement"
+msgstr[1] "{0} inscriptions à des événements"
+
+msgid "{0} practice somebody coached"
+msgid_plural "{0} practices somebody coached"
+msgstr[0] "{0} entraînement déjà dirigé"
+msgstr[1] "{0} entraînements déjà dirigés"
+
+msgid "something in this step was refused"
+msgstr "quelque chose dans cette étape a été refusé"
+
+msgid "Nothing was saved: {0}. Correct it here, and save again."
+msgstr "Rien n'a été enregistré : {0}. Corrigez-le ici, puis enregistrez de nouveau."
+
+msgid "Step 1: the season must end on or after the day it starts."
+msgstr "Étape 1 : la saison doit se terminer le jour où elle commence ou après."
+
+msgid "Step 3: choose the date the schedule applies from."
+msgstr "Étape 3 : choisissez la date à partir de laquelle l'horaire s'applique."
+
+msgid "Step 5: choose the date each redefined event applies from."
+msgstr "Étape 5 : choisissez la date à partir de laquelle chaque événement redéfini s'applique."
+
+msgid "Practices are added from:"
+msgstr "Les entraînements sont ajoutés à partir du :"
+
+msgid "A practice the season already has at the same time and place is not added again."
+msgstr "Un entraînement que la saison a déjà, à la même heure et au même endroit, n'est pas ajouté de nouveau."
+
+msgid "This season was changed elsewhere since you opened the wizard: {0}."
+msgstr "Cette saison a été modifiée ailleurs depuis que vous avez ouvert l'assistant : {0}."
+
+msgid "It cannot be saved from here, since that would undo those changes. Open it again to see them; what you typed here is lost."
+msgstr "Elle ne peut pas être enregistrée d'ici, car cela annulerait ces changements. Ouvrez-la de nouveau pour les voir ; ce que vous avez saisi ici sera perdu."
+
+msgid "Open it again"
+msgstr "L'ouvrir de nouveau"
+
+msgid "Nothing was changed: that was decided already, or nothing was chosen."
+msgstr "Rien n’a changé : c’était déjà décidé, ou rien n’était choisi."
+
+msgid "Waiting"
+msgstr "En attente"
+
+msgid "Withdrawn"
+msgstr "Retirée"
+
+msgid "{0} request approved."
+msgid_plural "{0} requests approved."
+msgstr[0] "{0} demande approuvée."
+msgstr[1] "{0} demandes approuvées."
+
+msgid "{0} request refused."
+msgid_plural "{0} requests refused."
+msgstr[0] "{0} demande refusée."
+msgstr[1] "{0} demandes refusées."
+
+msgid "{0} request withdrawn."
+msgid_plural "{0} requests withdrawn."
+msgstr[0] "{0} demande retirée."
+msgstr[1] "{0} demandes retirées."
+
+msgid "A superuser has been asked, and will decide. Nothing has changed yet."
+msgstr "La demande est faite à un superutilisateur, qui décidera. Rien n’a encore changé."
+
+msgid "This season has no executives now. Until one season or the other has some, the last committee has the administration area."
+msgstr "Cette saison n’a plus de dirigeants. Tant qu’aucune saison en cours n’en a, les derniers dirigeants gardent l’accès à l’administration."
+
+msgid "{0} change to the executives waits for a superuser, who has been told. Everything else is saved."
+msgid_plural "{0} changes to the executives wait for a superuser, who has been told. Everything else is saved."
+msgstr[0] "{0} changement aux dirigeants attend un superutilisateur, qui en est averti. Tout le reste est enregistré."
+msgstr[1] "{0} changements aux dirigeants attendent un superutilisateur, qui en est averti. Tout le reste est enregistré."
+
+msgid "The service did not answer as expected. Try again later."
+msgstr "Le service n’a pas répondu comme prévu. Réessayez plus tard."
+
+msgid "Something is missing from the request. Load the page again."
+msgstr "Il manque quelque chose à la demande. Rechargez la page."
+
+msgid "This person is not a member of the club now."
+msgstr "Cette personne n’est pas membre du club en ce moment."
+
+msgid "That identity is not linked to this swimmer."
+msgstr "Cette identité n’est pas liée à ce nageur."
+
+msgid "Add {0} as {1}"
+msgstr "Ajouter {0} : {1}"
+
+msgid "Remove {0}, {1}"
+msgstr "Retirer {0} : {1}"
+
+msgid "Choose somebody."
+msgstr "Choisissez une personne."
+
+msgid "Choose a role."
+msgstr "Choisissez un rôle."
+
+msgid "That has been asked for already, and waits for a superuser."
+msgstr "C’est déjà demandé, et un superutilisateur doit décider."
+
+msgid "An executive asked for it, and only a superuser can decide."
+msgstr "C’est la demande d’un dirigeant, et seul un superutilisateur peut décider."
+
+msgid "Decide"
+msgstr "Décider"
+
+msgid "{0} change to the executives waits for you."
+msgid_plural "{0} changes to the executives wait for you."
+msgstr[0] "{0} changement aux dirigeants attend votre décision."
+msgstr[1] "{0} changements aux dirigeants attendent votre décision."
+
+msgid "Changes to the executives"
+msgstr "Changements aux dirigeants"
+
+msgid "Change to the executives asked for"
+msgstr "Changement aux dirigeants demandé"
+
+msgid "Name of the executive who asked"
+msgstr "Nom du dirigeant qui a fait la demande"
+
+msgid "Everything that waits for that season (HTML list)"
+msgstr "Tout ce qui attend pour cette saison (liste HTML)"
+
+msgid "Link to the page where a superuser decides"
+msgstr "Lien vers la page où un superutilisateur décide"
+
+msgid "Change to the executives decided"
+msgstr "Changement aux dirigeants décidé"
+
+msgid "What was asked for"
+msgstr "Ce qui était demandé"
+
+msgid "Approved or refused"
+msgstr "Approuvée ou refusée"
+
+msgid "Being an executive of the current season, or of the season open for registration. Between seasons, those of the last committee keep it until there is a new one."
+msgstr "Être dirigeant de la saison en cours, ou de celle dont les inscriptions sont ouvertes. Entre deux saisons, les derniers dirigeants le restent jusqu’à ce qu’il y en ait de nouveaux."
+
+msgid "Season Management → the season → Roles. An executive asks for somebody to be added or removed; a superuser decides."
+msgstr "Gestion des saisons → la saison → Rôles. Un dirigeant demande l’ajout ou le retrait de quelqu’un ; un superutilisateur décide."
+
+msgid "An executive can open the whole administration area. So an executive asks for somebody to be added or removed, and a superuser decides."
+msgstr "Un dirigeant a accès à toute l’administration. Un dirigeant demande donc l’ajout ou le retrait de quelqu’un, et un superutilisateur décide."
+
+msgid "Waiting for a superuser"
+msgstr "En attente d’un superutilisateur"
+
+msgid "Nothing is waiting."
+msgstr "Rien n’est en attente."
+
+msgid "Decided lately"
+msgstr "Décidé récemment"
+
+msgid "Asked for"
+msgstr "Demande"
+
+msgid "Asked by"
+msgstr "Demandé par"
+
+msgid "Superusers"
+msgstr "Superutilisateurs"
+
+msgid "Superusers (who run the site)"
+msgstr "Superutilisateurs (qui s’occupent du site)"
+
+msgid "Approve"
+msgstr "Approuver"
+
+msgid "Refuse"
+msgstr "Refuser"
+
+msgid "Withdraw"
+msgstr "Retirer la demande"
+
+msgid "Ask a superuser to remove this executive?"
+msgstr "Demander à un superutilisateur de retirer ce dirigeant ?"
+
+msgid "You are asking: a superuser decides, and is told at once."
+msgstr "Vous faites une demande : un superutilisateur décide, et en est averti aussitôt."
+
+msgid "Ask to add"
+msgstr "Demander l’ajout"
+
+msgid "Not an email address: {0}"
+msgstr "Adresse courriel non valide : {0}"
+
+msgid "Done. {0} will not get the club’s newsletters and announcements any more."
+msgstr "C’est fait. {0} ne recevra plus les infolettres et les annonces du club."
+
+msgid "Done. {0} gets the club’s newsletters and announcements."
+msgstr "C’est fait. {0} reçoit les infolettres et les annonces du club."
+
+msgid "Newsletters and announcements"
+msgstr "Infolettres et annonces"
+
+msgid "If the club writes to that address, a message is on its way to it with a link to choose which emails it gets."
+msgstr "Si le club écrit à cette adresse, un message vient de lui être envoyé avec un lien pour choisir les courriels qu’elle reçoit."
+
+msgid "Somebody, probably you, asked to choose which emails {0} sends to this address. Open the page below to stop its newsletters and announcements, or to get them again."
+msgstr "Quelqu’un, probablement vous, a demandé à choisir les courriels que {0} envoie à cette adresse. Ouvrez la page ci-dessous pour ne plus recevoir ses infolettres et ses annonces, ou pour les recevoir de nouveau."
+
+msgid "If you did not ask for this, you can ignore this message — nothing changes until you choose."
+msgstr "Si vous n’avez rien demandé, ignorez ce message : rien ne change tant que vous n’avez pas choisi."
+
+msgid "Which emails you get from {0}"
+msgstr "Les courriels que vous recevez de {0}"
+
+msgid "Stop receiving the club’s newsletters and announcements"
+msgstr "Ne plus recevoir les infolettres et les annonces du club"
+
+msgid "for {0}"
+msgstr "pour {0}"
+
+msgid "Period start date [{0}]"
+msgstr "Début de la période [{0}]"
+
+msgid "Period end date [{0}]"
+msgstr "Fin de la période [{0}]"
+
+msgid "{0} in these groups asked not to get newsletters, and are left out."
+msgstr "Dans ces groupes, {0} ont demandé à ne pas recevoir d’infolettres et sont laissés de côté."
+
+msgid "Newsletters"
+msgstr "Infolettres"
+
+msgid "Type your email address. We send it a link to choose which emails it gets."
+msgstr "Saisissez votre adresse courriel. Nous lui envoyons un lien pour choisir les courriels qu’elle reçoit."
+
+msgid "Send me the link"
+msgstr "Envoyez-moi le lien"
+
+msgid "{0} does not get the club’s newsletters and announcements."
+msgstr "{0} ne reçoit pas les infolettres et les annonces du club."
+
+msgid "{0} gets the club’s newsletters and announcements."
+msgstr "{0} reçoit les infolettres et les annonces du club."
+
+msgid "Messages about you are always sent: your registrations, orders, payments and account."
+msgstr "Les messages qui vous concernent sont toujours envoyés : vos inscriptions, commandes, paiements et compte."
+
+msgid "Get them again"
+msgstr "Les recevoir de nouveau"
+
+msgid "Stop sending them"
+msgstr "Ne plus les recevoir"
+
+msgid "That is not the code."
+msgstr "Ce n’est pas le bon code."
+
+msgid "Type the address of the site in full, e.g. https://www.yourclub.ca"
+msgstr "Tapez l’adresse complète du site, par exemple https://www.votreclub.ca"
+
+msgid "Your email address stays as it is."
+msgstr "Votre adresse courriel reste la même."
+
+msgid "The older account is the one that is kept. Check the two accounts again."
+msgstr "C’est le compte le plus ancien qui est conservé. Vérifiez de nouveau les deux comptes."
+
+msgid "Deleted with the duplicate, because the kept account already had the same: {0}."
+msgstr "Supprimé avec le doublon, parce que le compte conservé l’avait déjà : {0}."
+
+msgid "The site does not know its own address."
+msgstr "Le site ne connaît pas sa propre adresse."
+
+msgid "Links in emails, a password reset among them, can be made to lead to another site until the Public Base URL is set."
+msgstr "Tant que l’adresse publique de base n’est pas définie, les liens des courriels, dont ceux de réinitialisation de mot de passe, peuvent être détournés vers un autre site."
+
+msgid "Set the address"
+msgstr "Définir l’adresse"
+
+msgid "This site was reset"
+msgstr "Ce site a été réinitialisé"
+
+msgid "To set it up again, type the code from the file {0} in the site’s folder on the server."
+msgstr "Pour le configurer de nouveau, tapez le code du fichier {0}, dans le dossier du site sur le serveur."
+
+msgid "Address of the site"
+msgstr "Adresse du site"
+
+msgid "What people type to open it, e.g. https://www.yourclub.ca. The links in emails are built on it."
+msgstr "Ce qu’on tape pour l’ouvrir, par exemple https://www.votreclub.ca. Les liens des courriels en dépendent."
+
+msgid "Waiting for {0} to be confirmed, by the link sent there."
+msgstr "En attente de la confirmation de {0}, par le lien qui y a été envoyé."
+
+msgid "Call off the change"
+msgstr "Annuler le changement"
+
+msgid "Too many addresses in a short time. Wait a minute and try again."
+msgstr "Trop d’adresses en peu de temps. Attendez une minute et réessayez."
+
+msgid "This picture is too large or damaged to be made safe to share. Save a smaller copy of it as a JPEG and try again."
+msgstr "Cette image est trop grande ou abîmée pour être partagée sans risque. Enregistrez-en une copie plus petite en JPEG et réessayez."
+
+msgid "The Word document is too big to be read."
+msgstr "Le document Word est trop volumineux pour être lu."
+
+msgid "These seasons could not be read from {0}, so the list is not complete: {1}. Open this page again in a few minutes to read the rest."
+msgstr "Ces saisons n’ont pas pu être lues sur {0}; la liste est donc incomplète : {1}. Rouvrez cette page dans quelques minutes pour lire le reste."
+
+msgid "{0} swimmer(s) are still to be read. Press Fetch splits again."
+msgstr "Il reste {0} nageur(s) à lire. Appuyez de nouveau sur « Récupérer les temps de passage »."
+
+msgid "Recorded by hand in the store’s finances"
+msgstr "Inscrits à la main dans les finances de la boutique"
+
+msgid "The service did not give these meets. Try again later: {0}"
+msgstr "Le service n’a pas donné ces compétitions. Réessayez plus tard : {0}"
+
+msgid "{0} could not be read."
+msgstr "{0} n’a pas pu être lue."
+
+msgid "The navigation menu, the breadcrumbs and the sign-in banner are drawn by the site itself, so they are not listed here."
+msgstr "Le menu de navigation, le fil d’Ariane et la bannière de connexion sont produits par le site lui-même ; ils ne figurent donc pas dans cette liste."
+
+msgctxt "stroke"
+msgid "Back"
+msgstr "Dos"
+
+msgctxt "workout"
+msgid "Add Item"
+msgstr "Ajouter un élément"
+
+msgid "Nothing was saved, because this wording could not be: {0}"
+msgstr "Rien n'a été enregistré, car ce texte n'a pas pu l'être : {0}"
+
+msgid "{0} more after these."
+msgstr "{0} de plus après ceux-ci."
+
+msgid "Go on to the next ones"
+msgstr "Passer aux suivants"
+
+msgid "Skip to the next ones"
+msgstr "Sauter aux suivants"
+
+msgid "Other tokens"
+msgstr "Autres jetons"
+
+msgid "Nothing on the site uses this token. It is safe to delete."
+msgstr "Rien sur le site n'utilise ce jeton. Il peut être supprimé sans risque."
+
+msgid "Select date…"
+msgstr "Choisir une date…"
+
+msgid "Select time…"
+msgstr "Choisir une heure…"
+
+msgid "Select date & time…"
+msgstr "Choisir la date et l'heure…"
+
+msgid "Month"
+msgstr "Mois"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "Hour"
+msgstr "Heure"
+
+msgid "Minute"
+msgstr "Minute"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Pace"
+msgstr "Allure"
+
+msgid "Time on"
+msgstr "Départ"
+
+msgid "Instructions"
+msgstr "Consignes"
+
+msgid "Instructions…"
+msgstr "Consignes…"
+
+msgid "Reps"
+msgstr "Rép."
+
+msgid "Stroke / Mod"
+msgstr "Nage / Variante"
+
+msgid "Item rest"
+msgstr "Repos"
+
+msgid "Use the {0} to set up a product with variants in one guided flow."
+msgstr "Utilisez l''{0} pour créer un produit et ses variantes en une seule démarche guidée."
+
+msgid "{0} record"
+msgid_plural "{0} records"
+msgstr[0] "{0} record"
+msgstr[1] "{0} records"
+
+msgid "{0} pending"
+msgstr "{0} en attente"
+
+msgid "{0} individual and {1} relay heats"
+msgstr "{0} séries individuelles et {1} de relais"
+
+msgid "{0} lane"
+msgid_plural "{0} lanes"
+msgstr[0] "{0} couloir"
+msgstr[1] "{0} couloirs"
+
+msgid "{0} heat"
+msgid_plural "{0} heats"
+msgstr[0] "{0} série"
+msgstr[1] "{0} séries"
+
+msgid "{0} team"
+msgid_plural "{0} teams"
+msgstr[0] "{0} équipe"
+msgstr[1] "{0} équipes"
+
+msgid "{0} charged back"
+msgstr "{0} en rétrofacturation"
+
+msgid "{0} refunded"
+msgstr "{0} remboursés"
+
+msgid "{0} registered"
+msgstr "Inscrits : {0}"
+
+msgid "{0} of {1} filled"
+msgstr "{0} sur {1} comblés"
+
+msgid "{0} assigned"
+msgstr "Affectés : {0}"
+
+msgid "{0} of {1} needed"
+msgstr "{0} sur {1} requis"
+
+msgid "{0} confirmed"
+msgstr "Confirmées : {0}"
+
+msgid "{0} without a coach"
+msgstr "{0} sans entraîneur"
+
+msgid "{0} complete"
+msgstr "Complètes : {0}"
+
+msgid "{0} paid"
+msgstr "Payées : {0}"
+
+msgid "{0} revenue"
+msgstr "Revenus : {0}"
+
+msgid "{0} expenses"
+msgstr "Dépenses : {0}"
+
+msgid "{0} future practice with no coach"
+msgid_plural "{0} future practices with no coach"
+msgstr[0] "{0} entraînement à venir sans entraîneur"
+msgstr[1] "{0} entraînements à venir sans entraîneur"
+
+msgid "{0} open"
+msgstr "Places libres : {0}"
+
+msgid "{0} swim"
+msgid_plural "{0} swims"
+msgstr[0] "{0} nage"
+msgstr[1] "{0} nages"
+
+msgid "{0} week"
+msgid_plural "{0} weeks"
+msgstr[0] "{0} semaine"
+msgstr[1] "{0} semaines"
+
+msgid "{0} time slot"
+msgid_plural "{0} time slots"
+msgstr[0] "{0} plage horaire"
+msgstr[1] "{0} plages horaires"
+
+msgid "new practice will be <strong>created</strong>."
+msgid_plural "new practices will be <strong>created</strong>."
+msgstr[0] "nouvel entraînement sera <strong>créé</strong>."
+msgstr[1] "nouveaux entraînements seront <strong>créés</strong>."
+
+msgid "<small>on</small> {0}"
+msgstr "<small>départ</small> {0}"
+
+msgid "<small>rest</small> {0}"
+msgstr "<small>repos</small> {0}"
+
+msgid "{0} meet"
+msgid_plural "{0} meets"
+msgstr[0] "{0} compétition"
+msgstr[1] "{0} compétitions"
+
+msgid "{0} place"
+msgid_plural "{0} places"
+msgstr[0] "{0} lieu"
+msgstr[1] "{0} lieux"
+
+msgid "Done: {0} new times, for {1} swimmers."
+msgstr "Terminé : {0} nouveaux temps, pour {1} nageurs."
+
+msgid "Meets waiting for review: {0}."
+msgstr "Compétitions à vérifier : {0}."
+
+msgid "Ends in {0} day"
+msgid_plural "Ends in {0} days"
+msgstr[0] "Se termine dans {0} jour"
+msgstr[1] "Se termine dans {0} jours"
+
+msgid "Record this fee"
+msgid_plural "Record these {0} fees"
+msgstr[0] "Enregistrer ces frais"
+msgstr[1] "Enregistrer ces {0} frais"
+
+msgid "Restocking, one order"
+msgid_plural "Restocking, across {0} orders"
+msgstr[0] "Réapprovisionnement, une commande"
+msgstr[1] "Réapprovisionnement, {0} commandes"
+
+msgid "Coach: {0}"
+msgid_plural "Coaches: {0}"
+msgstr[0] "Entraîneur : {0}"
+msgstr[1] "Entraîneurs : {0}"
+
+msgid "(rows: {0})"
+msgstr "(lignes : {0})"
+
+msgid "In one meet this season"
+msgid_plural "Across {0} meets this season"
+msgstr[0] "Dans une compétition cette saison"
+msgstr[1] "Dans {0} compétitions cette saison"
+
+msgid "Coach assigned to {0} practice still to come."
+msgid_plural "Coach assigned to {0} practices still to come."
+msgstr[0] "Entraîneur affecté à {0} entraînement à venir."
+msgstr[1] "Entraîneur affecté à {0} entraînements à venir."
+
+msgid "Linked {0} swimmer."
+msgid_plural "Linked {0} swimmers."
+msgstr[0] "{0} nageur lié."
+msgstr[1] "{0} nageurs liés."
+
+msgid "I confirm that {0} new event will be created as shown above."
+msgid_plural "I confirm that {0} new events will be created as shown above."
+msgstr[0] "Je confirme que {0} nouvel événement sera créé comme indiqué ci-dessus."
+msgstr[1] "Je confirme que {0} nouveaux événements seront créés comme indiqué ci-dessus."
+
+msgid "Practices included: {0} a week, {1} in total"
+msgstr "Entraînements compris : {0} par semaine, {1} au total"
+
+msgid "Practices included: {0} a week"
+msgstr "Entraînements compris : {0} par semaine"
+
+msgid "Practices included over this period: {0}"
+msgstr "Entraînements compris pour cette période : {0}"
+
+msgid "Practices included for the season: {0}"
+msgstr "Entraînements compris pour la saison : {0}"
+
+msgid "Practices left in your season package: {0}"
+msgstr "Entraînements restants dans votre forfait de saison : {0}"
+
+msgid "To look at: {0}, of which problems: {1}"
+msgstr "À voir : {0}, dont problèmes : {1}"
+
+msgid "{0} thing waiting"
+msgid_plural "{0} things waiting"
+msgstr[0] "{0} chose en attente"
+msgstr[1] "{0} choses en attente"
+
+msgid "Type {0} to confirm"
+msgstr "Tapez {0} pour confirmer"
+
+msgid "Edit with AI"
+msgstr "Modifier avec l'IA"
+
+msgid "What should change?"
+msgstr "Qu'est-ce qui doit changer ?"
+
+msgid "Show me the change"
+msgstr "Montrer la modification"
+
+msgid "Use this change"
+msgstr "Utiliser cette modification"
+
+msgid "What changes in the code"
+msgstr "Ce qui change dans le code"
+
+msgid "The home page with this change"
+msgstr "La page d'accueil avec cette modification"
+
+msgid "Working on it… this can take a minute."
+msgstr "En cours… cela peut prendre une minute."
+
+msgid "Say what should change first."
+msgstr "Dites d'abord ce qui doit changer."
+
+msgid "The editor is still loading. Try again in a moment."
+msgstr "L'éditeur est encore en chargement. Réessayez dans un instant."
+
+msgid "Here is the change. Nothing is in the editor yet."
+msgstr "Voici la modification. Rien n'est encore dans l'éditeur."
+
+msgid "The change is in the editor. Look it over, then save. Ctrl+Z in the editor takes it out again."
+msgstr "La modification est dans l'éditeur. Relisez-la, puis enregistrez. Ctrl+Z dans l'éditeur la retire."
+
+msgid "The code was changed since you asked, so this no longer fits. Ask again."
+msgstr "Le code a changé depuis votre demande, et la modification n'y correspond plus. Redemandez-la."
+
+msgid "The new wording could not be saved. Ask for the change again."
+msgstr "Les nouveaux textes n'ont pas pu être enregistrés. Redemandez la modification."
+
+msgid "e.g. Make the menu bar darker, and the headings a little smaller"
+msgstr "p. ex. Rendre la barre de menu plus foncée et les titres un peu plus petits"
+
+msgid "e.g. Put our postal address in the footer: 12 Main Street, Riverbend"
+msgstr "p. ex. Mettre notre adresse postale dans le pied de page : 12, rue Principale, Riverbend"
+
+msgid "e.g. Add a button that says “Join us” and goes to /seasons"
+msgstr "p. ex. Ajouter un bouton « Joignez-vous à nous » qui mène à /seasons"
+
+msgid "Say it in your own words. You see the result before anything goes into the editor, and nothing is saved until you save."
+msgstr "Dites-le dans vos mots. Vous voyez le résultat avant que quoi que ce soit n'aille dans l'éditeur, et rien n'est enregistré tant que vous n'enregistrez pas."
+
+msgid "This code had scripts, forms, styles or comments, which only a superuser can save. They are left out here, as they would be when you save."
+msgstr "Ce code contenait des scripts, des formulaires, des styles ou des commentaires, que seul un superutilisateur peut enregistrer. Ils sont retirés ici, comme ils le seraient à l'enregistrement."
+
+msgid "The change needed a script, a form or something else that runs on the page, which this panel does not add. Nothing was changed."
+msgstr "La modification demandait un script, un formulaire ou autre chose qui s'exécute dans la page, ce que ce panneau n'ajoute pas. Rien n'a été changé."
+
+msgid "The change used an address you did not give, so nothing was changed. Write the full address in your request and try again."
+msgstr "La modification utilisait une adresse que vous n'avez pas donnée ; rien n'a donc été changé. Écrivez l'adresse complète dans votre demande et réessayez."
+
+msgid "The change lost a part the code cannot do without, so nothing was changed. Try again, or ask for less at once."
+msgstr "La modification perdait une partie dont le code ne peut se passer ; rien n'a donc été changé. Réessayez, ou demandez moins de choses à la fois."
+
+msgid "The change did not pass the checks (it could not be placed, left something open, or used a token that does not exist), so nothing was changed. Try again, or say it another way."
+msgstr "La modification n'a pas réussi les vérifications (elle n'a pas pu être placée, laissait quelque chose d'ouvert ou utilisait un jeton qui n'existe pas) ; rien n'a donc été changé. Réessayez, ou dites-le autrement."
+
+msgid "There is too much code here to work on in one request."
+msgstr "Il y a trop de code ici pour une seule demande."
+
+msgid "The change could not be read, so nothing was changed. Try again."
+msgstr "La modification n'a pas pu être lue ; rien n'a donc été changé. Réessayez."
+
+msgid "Discard"
+msgstr "Abandonner"

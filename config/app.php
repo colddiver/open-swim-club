@@ -5,6 +5,7 @@ use Cake\Database\Connection;
 use Cake\Database\Driver\Mysql;
 use Cake\Log\Engine\FileLog;
 use Cake\Mailer\Transport\MailTransport;
+use Pdo\Mysql as PdoMysql;
 use function Cake\Core\env;
 
 return [
@@ -48,6 +49,9 @@ return [
      *   paths for plugins, view templates and locale files respectively.
      */
     'App' => [
+        // The proxies whose X-Forwarded-For is believed (RequestThrottle::resolveClientIp()): addresses or
+        // networks, separated by commas. None: any private address.
+        'trustedProxies' => env('TRUSTED_PROXIES', ''),
         'namespace' => 'App',
         'encoding' => env('APP_ENCODING', 'UTF-8'),
         'defaultLocale' => env('APP_DEFAULT_LOCALE', 'en'),
@@ -88,7 +92,9 @@ return [
      * enable timestamping regardless of debug value.
      */
     'Asset' => [
-        //'timestamp' => true,
+        // The time a file changed, on every script and stylesheet of ours: without it a browser keeps
+        // the one it fetched last, and a release reaches nobody who has been here before.
+        'timestamp' => 'force',
         // 'cacheTime' => '+1 year'
     ],
 
@@ -172,6 +178,19 @@ return [
             'mask' => 0666,
             'duration' => '+1 hour',
             'prefix' => 'swh_',
+        ],
+
+        /*
+         * How many records still name a deleted account (App\Service\OrphanedUserReferences), for the
+         * card on the admin's first page. Counting them reads the description of every table, some
+         * 900 queries, so the count is kept for an hour; a clean-up clears it.
+         */
+        'orphan_count' => [
+            'className' => FileEngine::class,
+            'path' => CACHE . 'models' . DS,
+            'mask' => 0666,
+            'duration' => '+1 hour',
+            'prefix' => 'orphans_',
         ],
 
         /*
@@ -416,7 +435,9 @@ return [
              * then you MUST use the `flags` config to set your charset encoding.
              * For e.g. `'flags' => [\PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8mb4']`
              */
-            'flags' => [],
+            // One statement at a time: what is slipped into a query cannot start another, and the SQL
+            // console does not run a second statement without a word about how it went.
+            'flags' => [PdoMysql::ATTR_MULTI_STATEMENTS => false],
             'cacheMetadata' => true,
             'log' => false,
 
@@ -449,7 +470,7 @@ return [
             'persistent' => false,
             'timezone' => 'UTC',
             'encoding' => 'utf8mb4',
-            'flags' => [],
+            'flags' => [PdoMysql::ATTR_MULTI_STATEMENTS => false],
             'cacheMetadata' => true,
             'quoteIdentifiers' => false,
             'log' => false,
@@ -668,8 +689,13 @@ return [
      * acted and from where lifted out of the metadata into columns the screen filters on.
      */
     'AuditStash' => [
+        // Written with the change itself and undone with it. The plugin's default waits for a save to
+        // be committed, which one made inside a larger transaction never is: nothing that has to be
+        // saved together (a payment and what it pays for, a season, a meet) was in the history.
+        'saveType' => 'afterSave',
         'persisterConfig' => [
-            'extractMetaFields' => ['user_id', 'user_name', 'ip'],
+            // Not `user_id`: the plugin has moved that one by then, and asking for it again empties it.
+            'extractMetaFields' => ['user_name', 'ip'],
             'table' => 'AuditLogs',
         ],
     ],

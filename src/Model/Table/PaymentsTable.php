@@ -130,4 +130,28 @@ class PaymentsTable extends Table
     {
         return $query->where(['Payments.direction' => 'outbound']);
     }
+
+    /**
+     * Money received by card, found by either id the processor has for it: the intent's or the
+     * charge's. A row may hold the one, the other or both, depending on when and how it was written.
+     *
+     * @param string|null ...$ids In any order; those that are missing are left out.
+     */
+    public function findByProcessorId(SelectQuery $query, ?string ...$ids): SelectQuery
+    {
+        $ids = array_values(array_filter($ids, fn(?string $id): bool => (string)$id !== ''));
+        if ($ids === []) {
+            return $query->where(['1 = 0']);
+        }
+
+        return $query
+            ->where([
+                'Payments.direction' => 'inbound',
+                'OR' => [
+                    'Payments.provider_transaction_id IN' => $ids,
+                    'Payments.provider_payment_intent_id IN' => $ids,
+                ],
+            ])
+            ->orderBy(['Payments.created' => 'DESC']);
+    }
 }

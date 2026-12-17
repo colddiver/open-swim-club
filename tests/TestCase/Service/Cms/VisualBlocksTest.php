@@ -11,6 +11,7 @@ use App\Service\Cms\Builder\FooterBuilder;
 use App\Service\Cms\Builder\HeroBuilder;
 use App\Service\Cms\MenuEditor;
 use App\Service\Cms\MenuTree;
+use App\Service\Cms\SiteTokens;
 use App\Service\Cms\TokenUsages;
 use App\Service\Cms\VisualBlocks;
 use App\Test\TestCase\AppTestCase;
@@ -205,6 +206,17 @@ HTML;
         $this->assertStringContainsString('>{{meet.name}}</h1>', $result['html']);
         $this->assertStringContainsString('href="{{meet.register_url}}"', $result['html']);
         $this->assertSame([], $result['keys'], 'nothing of its own to write');
+    }
+
+    public function testAQuoteInAHeadingStaysInsideThePicturesDescription(): void
+    {
+        $html = (new CarouselBuilder())->render(['items' => [[
+            'type' => 'slide', 'fields' => ['image' => 'vb-pool', 'heading' => ['key' => 'vb.quote']],
+        ]]]);
+
+        $shown = SiteTokens::expand($html, ['vb.quote' => 'The "Big" meet', 'img.vb-pool' => '/media/img/p.jpg']);
+
+        $this->assertStringContainsString('alt="The &quot;Big&quot; meet"', $shown);
     }
 
     public function testHandEditedHtmlIsRecognised(): void

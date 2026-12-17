@@ -8,6 +8,5 @@
 if (!$this->request->getAttribute('identity')) {
     return;
 }
-$path = WWW_ROOT . 'js' . DS . 'session-timeout.js';
 ?>
-<script src="<?= $this->Url->build('/js/session-timeout.js') ?>?v=<?= file_exists($path) ? filemtime($path) : 0 ?>"></script>
+<?= $this->Html->script('session-timeout') ?>

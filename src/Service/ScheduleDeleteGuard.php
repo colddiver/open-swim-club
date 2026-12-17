@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Auth\Staff;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\Utility\Inflector;
 
@@ -30,8 +31,7 @@ class ScheduleDeleteGuard
      */
     public function isExempt(?object $identity): bool
     {
-        return (bool)$identity?->get('is_superuser')
-            || $identity?->get('role') === 'superuser';
+        return Staff::isSuperuser($identity);
     }
 
     /**

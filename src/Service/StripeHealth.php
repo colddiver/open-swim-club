@@ -117,7 +117,7 @@ class StripeHealth
         $secretMode = $this->stripe->secretKeyMode();
         $publishable = (string)Configure::read('Stripe.publishableKey', '');
         $publishableMode = StripeService::keyMode($publishable);
-        $siteCurrency = strtolower((string)Configure::read('App.currency', 'cad'));
+        $siteCurrency = StripeService::currency();
 
         $out = [
             'configured' => $this->stripe->isConfigured(),

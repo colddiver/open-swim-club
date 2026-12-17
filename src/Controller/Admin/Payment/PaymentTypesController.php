@@ -67,20 +67,13 @@ class PaymentTypesController extends AppController
         $paymentType = $this->PaymentTypes->newEmptyEntity();
         if ($this->request->is('post')) {
             $paymentType = $this->PaymentTypes->patchEntity($paymentType, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $paymentType->created_by = $user_id;
-            $paymentType->modified_by = $user_id;
-            
+
             if ($this->PaymentTypes->save($paymentType)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('paymentType'));
     }
@@ -97,23 +90,16 @@ class PaymentTypesController extends AppController
         $paymentType = $this->PaymentTypes->find('translations')->where(['PaymentTypes.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $paymentType = $this->PaymentTypes->patchEntity($paymentType, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $paymentType->modified_by = $user_id;
-            
+
             if ($this->PaymentTypes->save($paymentType)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('paymentType'));
-        
-        
+
     }
 
     /**

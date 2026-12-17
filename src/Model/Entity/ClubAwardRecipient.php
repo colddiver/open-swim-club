@@ -49,7 +49,7 @@ class ClubAwardRecipient extends AppEntity
         '_translations' => true,
         'message'       => true,
         'season' => true,
-        'user' => true,
+        'user' => false,
     ];
 
     protected array $_virtual = [

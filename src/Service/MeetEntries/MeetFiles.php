@@ -62,13 +62,27 @@ final class MeetFiles
         if ($duplicate !== null) {
             return ['file' => null, 'duplicate' => $duplicate, 'suggests' => null];
         }
-        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION)) ?: 'bin';
+        $extension = self::extension($kind, $name);
         $stored = MeetPackage::storeDocument($name, $extension, $bytes);
         if ($stored === null) {
             throw new RuntimeException(__('The file {0} could not be stored.', $name));
         }
 
         return $this->keep($meetId, $kind, $name, $stored[0], $stored[1], $bytes);
+    }
+
+    /**
+     * The extension a file is stored under. It is served from a public folder by it, and whoever
+     * uploads a file names it, so only the kinds a meet's files come in are taken from the name.
+     */
+    private static function extension(string $kind, string $name): string
+    {
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+        if ($kind === MeetFilesTable::EVENTS) {
+            return in_array($extension, ['ev3', 'hyv'], true) ? $extension : 'ev3';
+        }
+
+        return isset(MeetPackage::DOCUMENT_SIGNATURES[$extension]) ? $extension : 'bin';
     }
 
     /**
@@ -132,6 +146,7 @@ final class MeetFiles
             $newer->suggests_replacing_id = null;
             $this->files->saveOrFail($newer);
             // Another file that suggested replacing the one now gone has nothing left to replace.
+            // A suggestion that no longer stands, not an edit: not in Change History.
             $this->files->updateAll(
                 ['suggests_replacing_id' => null],
                 ['suggests_replacing_id' => $older->id],
@@ -154,6 +169,7 @@ final class MeetFiles
         $file->status = MeetFilesTable::REMOVED;
         $file->suggests_replacing_id = null;
         $this->files->saveOrFail($file);
+        // A suggestion that no longer stands, not an edit: not in Change History.
         $this->files->updateAll(['suggests_replacing_id' => null], ['suggests_replacing_id' => $file->id]);
         MeetFilesTable::deleteFromDisk($file);
         $this->syncDocument($file->meet_id);
@@ -356,6 +372,7 @@ final class MeetFiles
             ->orderBy(['MeetFiles.created' => 'DESC', 'MeetFiles.id' => 'DESC'])
             ->first();
         // Bookkeeping, not an edit of the meet: no behaviour (Proffer would try to upload it).
+        // Change History has the file.
         $this->fetchTable('Meets')->updateAll(
             [
                 'meet_package_dir' => $newest instanceof MeetFile ? $newest->dir : null,

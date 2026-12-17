@@ -95,7 +95,9 @@ and the period box simply does not appear.
 
 The recipient groups are the useful part:
 
-- **Season Members** — everyone registered for the chosen season. A coach who does not also
+- **Season Members** — everyone who finished registering for the chosen season and did not cancel,
+  including those whose cheque has not arrived yet. Somebody who left the registration half way is not
+  in it. A coach who does not also
   swim is not a member, which is why *Coaches* is ticked beside it to begin with.
 - **Coaches** — the season's coaching staff, as set up in the season wizard.
 - **Meet Swimmers** and **Meet Volunteers** — for one meet, optionally filtered by whether their
@@ -105,6 +107,16 @@ The recipient groups are the useful part:
 - **Club Executives** — whoever is recorded as running the club this season.
 - **Committee Members** — whoever sits on one of the club's committees. A different list: the
   executive is elected for a season, a committee is a standing group with its own membership.
+
+## People who asked not to get them
+
+Every newsletter and group email ends with a link to stop receiving them, and members find the same
+choice on their profile (*Newsletters*). Somebody who stops is left out of every group from then on,
+and **Preview Recipient Count** says how many were. It is by address, so it works for a meet's guests,
+who have no account. They can start again on the same page; nobody at the club can do it for them.
+
+It covers only what you send from this screen. What the site sends about a person, such as a receipt,
+a registration or a sign-in link, always goes out.
 
 ## Before you send
 

@@ -192,18 +192,38 @@ class BlockEditorController extends AppController
         $previous = I18n::getLocale();
         I18n::setLocale($lang);
         try {
-            $map = (new MenuTree())->tokensIn($html) + (new SiteTokens())->map($lang);
+            $menus = (new MenuTree())->tokensIn($html);
+            $map = (new SiteTokens())->map($lang) + $this->_unsavedWording($lang, $locales);
         } finally {
             I18n::setLocale($previous);
         }
 
         $this->viewBuilder()->setLayout('block_preview');
         $kind = (string)$this->request->getData('kind');
-        $this->set('html', SiteTokens::expand($html, $map));
+        $this->set('html', SiteTokens::expand($html, $map, $menus));
         $this->set('wrapper', in_array($kind, ['banner', 'footer'], true) ? $kind : 'widget');
         $this->set('lang', $lang);
 
         return $this->render('preview');
+    }
+
+    /**
+     * What a change *Edit with AI* proposes says, in one language, before its tokens are stored.
+     *
+     * @param array<string> $locales
+     * @return array<string, string>
+     */
+    private function _unsavedWording(string $lang, array $locales): array
+    {
+        $map = [];
+        foreach ((array)json_decode((string)$this->request->getData('wording'), true) as $item) {
+            $value = $item['values'][$lang] ?? $item['values'][$locales[0]] ?? null;
+            if (is_string($item['key'] ?? null) && is_string($value)) {
+                $map[$item['key']] = $value;
+            }
+        }
+
+        return $map;
     }
 
     /**
@@ -257,12 +277,6 @@ class BlockEditorController extends AppController
         return $this->_json(['success' => true, 'text' => $base . '.text', 'url' => $base . '.url']);
     }
 
-    /** @param array<string, mixed> $body */
-    private function _json(array $body): Response
-    {
-        return $this->response->withType('application/json')->withStringBody((string)json_encode($body));
-    }
-
     // ── Shared ───────────────────────────────────────────────────────────────
 
     /**
@@ -294,6 +308,10 @@ class BlockEditorController extends AppController
                 : null;
             $html   = (string)$subject->get($htmlField);
             $result = $this->visual->build($builder, $state, $owner, $previous, $html, $locales);
+            if ($result['failed']) {
+                // Nothing is kept: the wording it was to replace would go with what could not be saved.
+                return false;
+            }
 
             $subject->set($htmlField, $result['html']);
             $subject->set('builder', $builder->slug());
@@ -312,12 +330,11 @@ class BlockEditorController extends AppController
             $this->Flash->warning($warning);
         }
         if (!$saved) {
-            $this->Flash->error(__('The changes could not be saved. Please try again.'));
+            $this->Flash->error($result !== null && $result['failed']
+                ? __('Nothing was saved, because this wording could not be: {0}', implode(', ', $result['failed']))
+                : __('The changes could not be saved. Please try again.'));
 
             return false;
-        }
-        if ($result !== null && $result['failed']) {
-            $this->Flash->error(__('Some wording could not be saved: {0}', implode(', ', $result['failed'])));
         }
 
         return true;

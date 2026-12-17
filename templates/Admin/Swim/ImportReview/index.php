@@ -63,15 +63,15 @@ $CSRF = $this->request->getAttribute('csrfToken');
                             <td class="text-center"><?= $meetCounts[$s->id] ?? 0 ?></td>
                             <td class="text-center"><?= $entryCounts[$s->id] ?? 0 ?></td>
                             <td><?= $statusBadge($s->status) ?></td>
-                            <td class="small text-muted"><?= h($s->created?->format('M j, Y')) ?></td>
+                            <td class="small text-muted"><?= h($s->created?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE])) ?></td>
                             <td class="text-end text-nowrap">
                                 <?php if ($s->status === 'pending_review'): ?>
                                     <?= $this->Html->link('<i class="bi bi-eye"></i> ' . __('Review'),
                                         '/admin/swim/import-review/review/' . $s->id,
-                                        ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false]) ?>
+                                        ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false]) ?>
                                     <?= $this->Form->postLink('<i class="bi bi-x-circle"></i>',
                                         '/admin/swim/import-review/reject/' . $s->id,
-                                        ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                                        ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                                          'confirm' => __('Reject this import session?')]) ?>
                                 <?php endif; ?>
                             </td>
@@ -228,11 +228,11 @@ $CSRF = $this->request->getAttribute('csrfToken');
             '<td class="small font-monospace">' + escHtml(d.external_id) + '</td>' +
             '<td class="text-center">' + escHtml(d.staged_meets) + '</td>' +
             '<td class="text-center">' + escHtml(d.staged_entries || 0) + '</td>' +
-            '<td><span class="badge bg-warning text-dark"><?= addslashes(__('Pending Review')) ?></span></td>' +
+            '<td><span class="badge bg-warning text-dark">' + <?= json_encode(h(__('Pending Review'))) ?> + '</span></td>' +
             '<td class="small text-muted">' + escHtml(today) + '</td>' +
             '<td class="text-end text-nowrap">' +
                 '<a href="/admin/swim/import-review/review/' + encodeURIComponent(d.session_id) + '" class="btn btn-sm btn-outline-primary">' +
-                    '<i class="bi bi-eye"></i> <?= addslashes(__('Review')) ?>' +
+                    '<i class="bi bi-eye"></i> ' + <?= json_encode(h(__('Review'))) ?> +
                 '</a>' +
             '</td>';
         tbody.insertBefore(tr, tbody.firstChild);
@@ -248,7 +248,7 @@ $CSRF = $this->request->getAttribute('csrfToken');
     // ── Fetch one swimmer ────────────────────────────────────────────────────
     function fetchOne(userId, nameLabel, statusEl, btn) {
         if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>'; }
-        if (statusEl) statusEl.innerHTML = '<span class="text-muted"><?= addslashes(__('Fetching…')) ?></span>';
+        if (statusEl) statusEl.innerHTML = '<span class="text-muted">' + <?= json_encode(h(__('Fetching…'))) ?> + '</span>';
         return post('/admin/swim/import-review/fetch-swimmer-times', {user_id: userId})
             .then(function (d) {
                 if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-cloud-download"></i>'; }
@@ -256,9 +256,9 @@ $CSRF = $this->request->getAttribute('csrfToken');
                     if (statusEl) statusEl.innerHTML = '<span class="text-danger" title="' + escHtml(d.error) + '"><i class="bi bi-x-circle"></i></span>';
                     return {ok: false};
                 }
-                var tip = '+' + d.created + ' <?= addslashes(__('new')) ?>, ' + d.skipped + ' <?= addslashes(__('skipped')) ?>';
-                if (d.staged_meets) tip += ', ' + d.staged_meets + ' <?= addslashes(__('meets staged for review')) ?>';
-                if (d.fetch_errors && d.fetch_errors.length) tip += '\n<?= addslashes(__('Errors')) ?>:\n' + d.fetch_errors.join('\n');
+                var tip = '+' + d.created + ' ' + <?= json_encode(__('new')) ?> + ', ' + d.skipped + ' ' + <?= json_encode(__('skipped')) ?>;
+                if (d.staged_meets) tip += ', ' + d.staged_meets + ' ' + <?= json_encode(__('meets staged for review')) ?>;
+                if (d.fetch_errors && d.fetch_errors.length) tip += '\n' + <?= json_encode(__('Errors')) ?> + ':\n' + d.fetch_errors.join('\n');
                 var icon = d.fetch_errors && d.fetch_errors.length
                     ? 'bi-exclamation-triangle text-danger'
                     : (d.staged_meets ? 'bi-exclamation-circle text-warning' : 'bi-check-circle text-success');
@@ -279,7 +279,7 @@ $CSRF = $this->request->getAttribute('csrfToken');
             })
             .catch(function (err) {
                 if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-cloud-download"></i>'; }
-                if (statusEl) statusEl.innerHTML = '<span class="text-danger" title="' + err.message + '"><i class="bi bi-x-circle"></i></span>';
+                if (statusEl) statusEl.innerHTML = '<span class="text-danger" title="' + escHtml(err.message) + '"><i class="bi bi-x-circle"></i></span>';
                 return {ok: false};
             });
     }
@@ -298,7 +298,8 @@ $CSRF = $this->request->getAttribute('csrfToken');
             var name       = this.dataset.name;
             var service    = this.dataset.service;
             var externalId = this.dataset.externalId;
-            if (!confirm('<?= h(addslashes(__('Remove identity'))) ?> (' + externalId + ') <?= h(__('for')) ?> ' + name + '?\n<?= h(__('Times from meets exclusive to this identity will be deleted. This cannot be undone.')) ?>')) return;
+            var ask = <?= json_encode(__('Remove identity {0} from {1}?') . "\n" . __('The times fetched through this identity will be deleted. Other times stay. This cannot be undone.')) ?>;
+            if (!confirm(ask.replace('{0}', externalId).replace('{1}', name))) return;
             var row = document.getElementById('row-' + userId + '-' + externalId);
             btn.disabled = true;
             post('/admin/swim/import-review/unlink-swimmer', {user_id: userId, service_identifier: service, external_id: externalId})
@@ -317,7 +318,7 @@ $CSRF = $this->request->getAttribute('csrfToken');
                         if (fetchAllBtn) fetchAllBtn.disabled = document.querySelectorAll('.fetch-one-btn').length === 0;
                     } else {
                         btn.disabled = false;
-                        alert(d.error || '<?= h(__('Unlink failed.')) ?>');
+                        alert(d.error || <?= json_encode(__('Unlink failed.')) ?>);
                     }
                 })
                 .catch(function (err) {
@@ -351,8 +352,9 @@ $CSRF = $this->request->getAttribute('csrfToken');
 
             function next() {
                 if (done >= total) {
-                    var summary = '<?= addslashes(__('Done:')) ?> +' + created + ' <?= addslashes(__('new entries across')) ?> ' + total + ' <?= addslashes(__('swimmers.')) ?>';
-                    if (staged) summary += ' ' + staged + ' <?= addslashes(__('meets staged for review.')) ?>';
+                    var summary = <?= json_encode(__('Done: {0} new times, for {1} swimmers.')) ?>
+                        .replace('{0}', created).replace('{1}', total);
+                    if (staged) summary += ' ' + <?= json_encode(__('Meets waiting for review: {0}.')) ?>.replace('{0}', staged);
                     progressText.textContent = summary;
                     fetchAllBtn.disabled = false;
                     return;

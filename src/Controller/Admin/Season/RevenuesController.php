@@ -13,6 +13,8 @@ use App\Model\Table\ClubRevenuesTable;
  */
 class RevenuesController extends AppController
 {
+    use LedgerOwnerTrait;
+
     /**
      * Tables this controller reaches for, held as properties so its actions can read
      * `$this->Thing` rather than fetching one each time.
@@ -71,28 +73,18 @@ class RevenuesController extends AppController
         $owner = $this->_ownerFromQuery();
         if ($this->request->is('post')) {
             $data = $this->_withOwner($this->request->getData());
-            if ($blocked = $this->_blockedByClosedBooks(
-                (string)($data['model'] ?? 'Seasons'),
-                $data['foreign_key'] ?? null,
-                $data['date'] ?? null
-            )) {
+            $blocked = $this->_blockedByClosedBooks(null, $data);
+            if ($blocked) {
                 return $blocked;
             }
             $clubRevenue = $this->ClubRevenues->patchEntity($clubRevenue, $data);
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $clubRevenue->created_by = $user_id;
-            $clubRevenue->modified_by = $user_id;
-            
+
             if ($this->ClubRevenues->save($clubRevenue)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons = $this->fetchTable('Seasons')->find('list', limit: 200);
         
@@ -113,27 +105,18 @@ class RevenuesController extends AppController
         $clubRevenue = $this->ClubRevenues->find('translations')->where(['ClubRevenues.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $data = $this->_withOwner($this->request->getData());
-            if ($blocked = $this->_blockedByClosedBooks(
-                (string)($data['model'] ?? 'Seasons'),
-                $data['foreign_key'] ?? null,
-                $data['date'] ?? null
-            )) {
+            $blocked = $this->_blockedByClosedBooks($clubRevenue, $data);
+            if ($blocked) {
                 return $blocked;
             }
             $clubRevenue = $this->ClubRevenues->patchEntity($clubRevenue, $data);
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $clubRevenue->modified_by = $user_id;
-            
+
             if ($this->ClubRevenues->save($clubRevenue)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons = $this->fetchTable('Seasons')->find('list', limit: 200);
         
@@ -141,8 +124,7 @@ class RevenuesController extends AppController
         
         $owner = ['model' => (string)$clubRevenue->model, 'foreign_key' => (string)$clubRevenue->foreign_key];
         $this->set(compact('clubRevenue', 'seasons', 'revenueTypes', 'owner'));
-        
-        
+
     }
 
     /**
@@ -156,9 +138,8 @@ class RevenuesController extends AppController
     {
         $this->request->allowMethod(['post', 'delete']);
         $row = $this->ClubRevenues->get($id);
-        if ($blocked = $this->_blockedByClosedBooks(
-            (string)$row->model, $row->foreign_key, $row->date?->format('Y-m-d')
-        )) {
+        $blocked = $this->_blockedByClosedBooks($row);
+        if ($blocked) {
             return $blocked;
         }
 
@@ -170,74 +151,5 @@ class RevenuesController extends AppController
         }
 
         return $this->redirect(['action' => 'index']);
-    }
-
-    /**
-     * Turn what the form posted into the owner the ledger stores.
-     *
-     * These screens ask for a season, because that is what a club treasurer is
-     * usually recording against; the table names its owner instead, so a meet or
-     * the store can hold rows of its own. A caller that already knows better --
-     * the meet manager, say -- can post model and foreign_key directly and this
-     * leaves them alone.
-     */
-    private function _withOwner(array $data): array
-    {
-        if (!empty($data['model'])) {
-            unset($data['season_id']);
-
-            return $data;
-        }
-
-        if (isset($data['season_id']) && $data['season_id'] !== '') {
-            $data['model']       = 'Seasons';
-            $data['foreign_key'] = (string)(int)$data['season_id'];
-        }
-        unset($data['season_id']);
-
-        return $data;
-    }
-
-    /**
-     * The owner a caller named in the query string, if any.
-     *
-     * The meet manager links here with ?model=Meets&foreign_key=93 because it
-     * already knows what the row belongs to. The season screens name nothing and
-     * fall back to asking for a season.
-     *
-     * @return array{model: string, foreign_key: string}|null
-     */
-    private function _ownerFromQuery(): ?array
-    {
-        $model = (string)$this->request->getQuery('model');
-        $key   = (string)$this->request->getQuery('foreign_key');
-
-        // Whitelisted: this arrives in a URL and decides which record a financial
-        // row attaches itself to.
-        if (!in_array($model, ['Seasons', 'Meets', 'Store'], true)) {
-            return null;
-        }
-
-        return ['model' => $model, 'foreign_key' => $key];
-    }
-
-    /**
-     * Refuse to change money that belongs to closed books.
-     *
-     * Asked of the owner rather than of a season directly: a meet's expenses
-     * roll into the season its dates fall inside, so editing one here can
-     * rewrite a season settled months ago. FinancialLockService knows how each
-     * kind of owner reaches its season.
-     */
-    private function _blockedByClosedBooks(string $model, int|string|null $foreignKey, ?string $date = null): ?\Cake\Http\Response
-    {
-        $state = (new \App\Service\FinancialLockService())->forOwner($model, $foreignKey, $date);
-        if (!$state['locked']) {
-            return null;
-        }
-
-        $this->Flash->error(__('Those accounts are closed, so this can no longer be changed. {0}', $state['reason']));
-
-        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

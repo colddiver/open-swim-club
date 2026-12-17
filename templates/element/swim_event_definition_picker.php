@@ -88,14 +88,14 @@ $currentDefinitionId = $currentDefinitionId ?? null;
         clear('picker-relay');
         const scoped = defs.filter(d => d.type_id === state.typeId);
         if (scoped.some(d => !d.is_relay)) {
-            el.appendChild(btn('<?= addslashes(__('Individual')) ?>', state.isRelay === false, () => {
+            el.appendChild(btn(<?= json_encode(__('Individual')) ?>, state.isRelay === false, () => {
                 state = { typeId: state.typeId, isRelay: false, strokeId: null };
                 input.value = '';
                 renderAll();
             }));
         }
         if (scoped.some(d => d.is_relay)) {
-            el.appendChild(btn('<?= addslashes(__('Relay')) ?>', state.isRelay === true, () => {
+            el.appendChild(btn(<?= json_encode(__('Relay')) ?>, state.isRelay === true, () => {
                 state = { typeId: state.typeId, isRelay: true, strokeId: null };
                 input.value = '';
                 renderAll();

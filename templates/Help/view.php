@@ -61,7 +61,7 @@ echo $this->element('help_styles');
             <?= $this->Html->link(
                 '<i class="bi bi-arrow-left me-1"></i>' . h(__('All help topics')),
                 ['controller' => 'Help', 'action' => 'index'],
-                ['escape' => false],
+                ['escapeTitle' => false],
             ) ?>
         </p>
     </div>

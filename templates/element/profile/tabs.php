@@ -98,7 +98,7 @@ $swimFetchEnabled  = $swimFetchEnabled  ?? false;
                                             </div>
                                             <?php if ($e['left'] !== null): ?>
                                             <span class="badge <?= $e['over_total'] ? 'text-bg-danger' : 'text-bg-success' ?>"
-                                                  title="<?= h(__('You have {0} practice(s) left in your season package.', $fmtN($e['left']))) ?>">
+                                                  title="<?= h(__('Practices left in your season package: {0}', $fmtN($e['left']))) ?>">
                                                 <?= __('{0} left', $fmtN($e['left'])) ?>
                                             </span>
                                             <?php else: ?>

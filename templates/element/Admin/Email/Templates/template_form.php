@@ -24,13 +24,13 @@ $newsletterTokens = $tokenGroups['newsletter'];
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Back to Templates'),
         ['action' => 'index'],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
     <?php if ($isEdit): ?>
     <?= $this->Html->link(
         '<i class="bi bi-send me-1"></i>' . __('Send Campaign'),
         ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add', '?' => ['template_id' => $template->id]],
-        ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]
     ) ?>
     <?php endif; ?>
 </div>
@@ -60,6 +60,13 @@ $newsletterTokens = $tokenGroups['newsletter'];
                 <p class="text-muted small mb-2">
                     <?= __('Design the full HTML email wrapper here — header, footer, styles, layout. Use <kbd>{{</kbd> to autocomplete tokens. The <code>{{body}}</code> token (required) marks where the message body will be injected.') ?>
                 </p>
+                <?= $this->element('ai_code_panel', [
+                    'surface' => \App\Service\Ai\Drafting\CodeSurfaces::EMAIL_SHELL,
+                    'record'  => $isEdit ? $template->id : null,
+                    'editor'  => 'emailShellEditor',
+                    'help'    => 'email-templates',
+                    'preview' => 'email',
+                ]) ?>
                 <textarea name="body_html"
                           id="template-shell-editor"
                           class="form-control"
@@ -128,30 +135,34 @@ $newsletterTokens = $tokenGroups['newsletter'];
         <div class="card mb-3">
             <div class="card-header fw-semibold"><i class="bi bi-info-circle me-1"></i><?= __('Template Details') ?></div>
             <div class="card-body">
+                <?= $this->Form->control('name', [
+                    'type' => 'text',
+                    'label' => ['text' => __('Name') . ' <span class="text-danger">*</span>', 'escape' => false],
+                    'value' => $template->name ?? '',
+                    'required' => true,
+                    'maxlength' => '200',
+                ]) ?>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold"><?= __('Name') ?> <span class="text-danger">*</span></label>
-                    <input type="text" name="name" class="form-control"
-                           value="<?= h($template->name ?? '') ?>" required maxlength="200">
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-semibold"><?= __('Slug') ?> <span class="text-danger">*</span></label>
-                    <input type="text" name="slug" class="form-control font-monospace"
+                    <label class="form-label fw-semibold" for="slug"><?= __('Slug') ?> <span class="text-danger">*</span></label>
+                    <input id="slug" type="text" name="slug" class="form-control font-monospace"
                            value="<?= h($template->slug ?? '') ?>" required maxlength="100"
                            pattern="[a-z0-9_\-]+" placeholder="e.g. newsletter_weekly">
                     <div class="form-text"><?= __('Lowercase letters, numbers, hyphens, underscores only.') ?></div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold"><?= __('Category') ?> <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold" for="template-category"><?= __('Category') ?> <span class="text-danger">*</span></label>
                     <select name="category" class="form-select" id="template-category" required>
                         <option value="system"     <?= ($template->category ?? '') === 'system'     ? 'selected' : '' ?>><?= __('System / Transactional') ?></option>
                         <option value="group"      <?= ($template->category ?? '') === 'group'      ? 'selected' : '' ?>><?= __('Group Broadcast') ?></option>
                         <option value="newsletter" <?= ($template->category ?? '') === 'newsletter' ? 'selected' : '' ?>><?= __('Newsletter (periodic)') ?></option>
                     </select>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label fw-semibold"><?= __('Description') ?></label>
-                    <textarea name="description" class="form-control" rows="3"><?= h($template->description ?? '') ?></textarea>
-                </div>
+                <?= $this->Form->control('description', [
+                    'type' => 'textarea',
+                    'label' => __('Description'),
+                    'value' => $template->description ?? '',
+                    'rows' => '3',
+                ]) ?>
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" name="is_active" id="is-active"
                            value="1" <?= ($template->is_active ?? true) ? 'checked' : '' ?>>
@@ -330,6 +341,7 @@ require(['vs/editor/editor.main'], function () {
         fontSize:  13,
         automaticLayout: true,
     });
+    window.emailShellEditor = editor;
 
     // Sync on form submit
     document.getElementById('template-form').addEventListener('submit', function () {

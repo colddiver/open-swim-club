@@ -20,6 +20,6 @@ $this->assign('title', h($cmsPage->title ?? ''));
 <div class="container py-4" style="max-width:800px">
     <h1 class="mb-4"><?= h($cmsPage->title) ?></h1>
     <div class="cms-content">
-        <?= html_entity_decode($cmsPage->content ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+        <?= $this->RichText->html($cmsPage->content) ?>
     </div>
 </div>

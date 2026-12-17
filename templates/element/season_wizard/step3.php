@@ -5,6 +5,7 @@
  * @var \Cake\Collection\CollectionInterface $places
  * @var array $practiceGroups Array of ClubPracticeGroup entities
  * @var bool  $editMode
+ * @var string|null $periodLabel What the dates at the top are, when not the season's.
  * @var bool  $readsSchedule Whether a model is connected to read a pool's schedule.
  * @var array|null $scheduleProposals What the last schedule read proposes (SeasonWizardSchedule).
  */
@@ -47,14 +48,14 @@ foreach ($dayNames as $dow => $label) {
 <?= $this->Form->create(null, ['url' => ($wizardBase ?? '/seasons/wizard') . '/' . ($wizardStep ?? 3), 'id' => 'wizard-step3']) ?>
 
 <div class="alert alert-info" role="note">
-    <strong><?= __('Season period:') ?></strong>
-    <?= h($startDate) ?> <?= __('to') ?> <?= h($endDate) ?>
+    <strong><?= $periodLabel ?? __('Season period:') ?></strong>
+    <?= h($startDate) ?> – <?= h($endDate) ?>
 </div>
 
 <?php if ($editMode): ?>
 <?php
     $savedFrom     = $saved['regenerate_from'] ?? 'today';
-    $isCustom      = ($savedFrom !== '' && $savedFrom !== 'today' && $savedFrom !== 'season_start');
+    $isCustom      = $savedFrom === 'custom';
     $pi            = $practiceImpact ?? [];          // computed by controller
     $regenChecked  = !empty($saved['regenerate_practices']);
 ?>
@@ -75,7 +76,7 @@ foreach ($dayNames as $dow => $label) {
             <?= __('{0} upcoming.', $totalPracticeCount - $pastPracticeCount) ?>
             <?php if ($protectedByAssocCount > 0): ?>
             <span class="text-success ms-1"><i class="bi bi-shield-check"></i>
-                <?= __('{0} have attendance or coach data and will <strong>never</strong> be deleted.', $protectedByAssocCount) ?>
+                <?= __('{0} are cancelled, moved, or have attendance, coaches, a workout, times or photos, and will <strong>never</strong> be deleted.', $protectedByAssocCount) ?>
             </span>
             <?php endif; ?>
         </div>
@@ -90,7 +91,7 @@ foreach ($dayNames as $dow => $label) {
             </label>
         </div>
         <p class="text-muted small mb-2">
-            <?= __('When enabled, future unprotected practices in the chosen date range are deleted and replaced with the schedule defined below. Protected practices (those with attendance records or coach assignments) are always kept.') ?>
+            <?= __('When enabled, future unprotected practices in the chosen date range are deleted and replaced with the schedule defined below. Protected practices (cancelled or moved ones, and those with attendance, coaches, a workout, times or photos) are always kept.') ?>
         </p>
 
         <!-- From-date options — shown only when checkbox is checked -->
@@ -123,7 +124,7 @@ foreach ($dayNames as $dow => $label) {
                     <label class="form-check-label d-flex align-items-center gap-2" for="regen-from-custom-radio">
                         <strong><?= __('From a specific date:') ?></strong>
                         <input type="date" name="regenerate_from_custom" id="regen-from-custom-date"
-                               value="<?= h($isCustom ? $savedFrom : '') ?>"
+                               value="<?= h($isCustom ? ($saved['regenerate_from_custom'] ?? '') : '') ?>"
                                class="form-control form-control-sm" style="width:auto"
                                <?= $isCustom ? '' : 'disabled' ?>>
                     </label>

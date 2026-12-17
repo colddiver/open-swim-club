@@ -90,3 +90,6 @@ CLAUDE.local.md
 
 # IDE project settings
 /.settings/
+
+# Written by `bin/cake migrations` for `bake migration_diff`; a copy kept here only goes out of date.
+/config/Migrations/schema-dump-*.lock

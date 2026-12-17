@@ -7,6 +7,7 @@ use App\Lib\Sdif\Sd3EntryFile;
 use App\Model\Entity\Meet;
 use App\Model\Entity\MeetRelayTeam;
 use App\Model\Entity\MeetSwimmer;
+use App\Model\Entity\SwimGender;
 use Cake\I18n\Date;
 use Cake\I18n\DateTime;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -33,7 +34,8 @@ use DateTimeInterface;
  *
  * Registrations nobody finished are not entries at all and are listed separately. An event the
  * meet has no number for cannot be named in the file, so its entries are left out with a warning:
- * the number is the host's, and comes from their meet events file.
+ * the number is the host's, and comes from their meet events file. So are those of an event whose
+ * stroke the format has no code for: any other code would be an entry in some other event.
  *
  * **Who goes in is chosen.** Once the file is submitted the club owes the host for every swimmer
  * in it, paid or not, and a host rarely refunds an entry after its deadline. So each swimmer who
@@ -64,7 +66,6 @@ final class ClubEntryExport
     public const NO_GENDER = 'no_gender';
 
     /** The seeded genders: what SDIF calls them. */
-    private const SEX = [1 => 'M', 2 => 'F', 3 => 'X'];
 
     /** Stroke codes (SwimStrokesTable::codesById()) as SDIF's STROKE Code 012. */
     private const STROKE = ['FR' => 1, 'BK' => 2, 'BR' => 3, 'FL' => 4, 'IM' => 5];
@@ -111,6 +112,8 @@ final class ClubEntryExport
      *     incomplete: list<\App\Model\Entity\MeetSwimmer>,
      *     droppedRelays: list<string>,
      *     unnumbered: list<string>,
+     *     unwritable: list<string>,
+     *     poolUnknown: bool,
      *     noTime: int,
      *     choices: list<array{swimmer: \App\Model\Entity\MeetSwimmer, state: string, owed: float, events: int, byClub: bool}>,
      *     included: list<string>,
@@ -153,6 +156,7 @@ final class ClubEntryExport
         $dropped = [];
         $incomplete = [];
         $unnumbered = [];
+        $unwritable = [];
         $noTime = 0;
         $choices = [];
         $included = [];
@@ -172,7 +176,7 @@ final class ClubEntryExport
 
             $id = trim((string)$swimmer->registration_number)
                 ?: ($swimmer->user_id !== null ? ($memberIds[$swimmer->user_id] ?? '') : '');
-            $sex = self::SEX[(int)$swimmer->swim_gender_id] ?? null;
+            $sex = self::sex((int)$swimmer->swim_gender_id);
             $reasons = [];
             if ($id === '') {
                 $reasons[] = self::NO_ID;
@@ -216,7 +220,7 @@ final class ClubEntryExport
                 'id' => $id,
                 'birth' => $swimmer->date_of_birth,
                 'sex' => $sex,
-                'age' => $this->ageOf($swimmer->date_of_birth),
+                'age' => $this->meet->ageOn($swimmer->date_of_birth),
             ];
 
             // An event entered twice -- by the member and by the club -- is one entry.
@@ -236,6 +240,11 @@ final class ClubEntryExport
                         $unnumbered[$sessionEvent->id] = $this->eventLabel($sessionEvent, $strokes);
                         continue;
                     }
+                    $stroke = self::STROKE[$strokes[$definition->swim_stroke_id] ?? ''] ?? null;
+                    if ($stroke === null) {
+                        $unwritable[$sessionEvent->id] = $this->eventLabel($sessionEvent, $strokes);
+                        continue;
+                    }
                     if ($regEvent->seed_time === null) {
                         $noTime++;
                     }
@@ -243,9 +252,9 @@ final class ClubEntryExport
                         'swimmer' => $swimmer->id,
                         'number' => $sessionEvent->event_number,
                         'eventLetter' => $sessionEvent->event_letter,
-                        'sex' => self::SEX[(int)$sessionEvent->swim_event->swim_gender_id] ?? 'X',
+                        'sex' => self::sex((int)$sessionEvent->swim_event->swim_gender_id) ?? 'X',
                         'distance' => (int)$this->metres($sessionEvent),
-                        'stroke' => self::STROKE[$strokes[$definition->swim_stroke_id] ?? ''] ?? 1,
+                        'stroke' => $stroke,
                         'ageMin' => $sessionEvent->age_min,
                         'ageMax' => $sessionEvent->age_max,
                         'date' => $sessionEvent->meet_session?->date,
@@ -260,7 +269,7 @@ final class ClubEntryExport
             fn(array $a, array $b): int => [$a['number'], (string)$a['eventLetter'], $a['swimmer']]
                 <=> [$b['number'], (string)$b['eventLetter'], $b['swimmer']],
         );
-        [$relays, $droppedRelays] = $this->relays($swimmers, $strokes, $unnumbered);
+        [$relays, $droppedRelays] = $this->relays($swimmers, $strokes, $unnumbered, $unwritable);
 
         return $this->plans[$key] = [
             'swimmers' => $swimmers,
@@ -270,6 +279,8 @@ final class ClubEntryExport
             'incomplete' => $incomplete,
             'droppedRelays' => $droppedRelays,
             'unnumbered' => array_values($unnumbered),
+            'unwritable' => array_values(array_unique($unwritable)),
+            'poolUnknown' => $this->poolLength() === null,
             'noTime' => $noTime,
             'choices' => $choices,
             'included' => $included,
@@ -360,10 +371,17 @@ final class ClubEntryExport
         );
     }
 
+    /** The letter a file writes for a gender. */
+    private static function sex(int $genderId): ?string
+    {
+        return array_search($genderId, SwimGender::IDS, true) ?: null;
+    }
+
     /**
      * Each member's registration number: the number on their most recent governing-body registration that has one.
      * The ID does not change from season to season, so last season's will do when this season's
-     * row was saved without it.
+     * row was saved without it. Each body has numbers of its own, so only those of the body the season
+     * of the meet is under; of any body when that season names none.
      *
      * @param list<string> $userIds
      * @return array<string, string>
@@ -373,6 +391,11 @@ final class ClubEntryExport
         if (!$userIds) {
             return [];
         }
+        $season = $this->meet->start_datetime === null ? null : $this->fetchTable('Seasons')
+            ->find('covering', day: new Date($this->meet->start_datetime->format('Y-m-d')))
+            ->contain(['ClubGoverningBodyYears'])
+            ->first();
+        $body = $season?->get('club_governing_body_year')?->get('club_governing_body_id');
         $rows = $this->fetchTable('ClubGoverningBodyRegistrations')->unhydratedFind()
             ->select([
                 'user_id' => 'ClubGoverningBodyRegistrations.user_id',
@@ -384,6 +407,7 @@ final class ClubEntryExport
                 'ClubGoverningBodyRegistrations.registration_number IS NOT' => null,
                 'ClubGoverningBodyRegistrations.registration_number !=' => '',
             ])
+            ->where($body === null ? [] : ['ClubGoverningBodyYears.club_governing_body_id' => $body])
             ->orderBy(['ClubGoverningBodyYears.start_date' => 'DESC'])
             ->all();
 
@@ -401,9 +425,10 @@ final class ClubEntryExport
      * @param array<string, array<string, mixed>> $swimmers Swimmers going in the file.
      * @param array<int, string> $strokes
      * @param array<int|string, string> $unnumbered Filled with events that have no number.
+     * @param array<int|string, string> $unwritable Filled with events the format has no stroke for.
      * @return array{0: list<array<string, mixed>>, 1: list<string>}
      */
-    private function relays(array $swimmers, array $strokes, array &$unnumbered): array
+    private function relays(array $swimmers, array $strokes, array &$unnumbered, array &$unwritable): array
     {
         // The meet's events first, rather than a join through MeetSessions: it is translated, and
         // the Translate behaviour turns such a join into an eager load (see CONTRIBUTING.md, Gotchas).
@@ -441,6 +466,11 @@ final class ClubEntryExport
                 $unnumbered[$sessionEvent->id] = $label;
                 continue;
             }
+            $stroke = self::RELAY_STROKE[$strokes[$definition->swim_stroke_id] ?? ''] ?? null;
+            if ($stroke === null) {
+                $unwritable[$sessionEvent->id] = $label;
+                continue;
+            }
             $legs = array_map(fn($m): string => (string)$m->meet_swimmer_id, $team->meet_relay_team_members ?? []);
             $missing = array_filter($legs, fn(string $key): bool => !isset($swimmers[$key]));
             if (!$legs || $missing) {
@@ -452,9 +482,9 @@ final class ClubEntryExport
                 'letter' => chr(ord('A') + min($letters[$sessionEvent->id] - 1, 25)),
                 'number' => $sessionEvent->event_number,
                 'eventLetter' => $sessionEvent->event_letter,
-                'sex' => self::SEX[(int)$sessionEvent->swim_event->swim_gender_id] ?? 'X',
+                'sex' => self::sex((int)$sessionEvent->swim_event->swim_gender_id) ?? 'X',
                 'distance' => (int)$this->metres($sessionEvent),
-                'stroke' => self::RELAY_STROKE[$strokes[$definition->swim_stroke_id] ?? ''] ?? 6,
+                'stroke' => $stroke,
                 'ageMin' => $sessionEvent->age_min,
                 'ageMax' => $sessionEvent->age_max,
                 'date' => $sessionEvent->meet_session?->date,
@@ -466,35 +496,29 @@ final class ClubEntryExport
         return [$relays, $dropped];
     }
 
-    /**
-     * A swimmer's age by the meet's rule: on December 31 of the meet's year (Swimming Canada's,
-     * and the default), on its first day, or on a date the meet names.
-     */
-    private function ageOf(?Date $birth): ?int
-    {
-        return self::ageAtMeet($this->meet, $birth);
-    }
-
-    /** A swimmer's age for a meet, on the day its age rule names. */
-    public static function ageAtMeet(Meet $meet, ?Date $birth): ?int
-    {
-        if ($birth === null) {
-            return null;
-        }
-        $start = $meet->start_datetime ?? new DateTime();
-        $on = match ($meet->age_rule) {
-            'age_on_start_date' => new Date($start->format('Y-m-d')),
-            'age_on_specific_date' => $meet->age_rule_date ?? new Date($start->format('Y') . '-12-31'),
-            default => new Date($start->format('Y') . '-12-31'),
-        };
-
-        return $birth->diffInYears($on);
-    }
-
-    /** S or L: the meet's pool. A 50 m pool is long course; anything else is short. */
+    /** S or L. With no pool known the file still has to say one, and the plan says so (`poolUnknown`). */
     private function course(): string
     {
-        return (int)($this->meet->swim_course->distance ?? 25) === 50 ? 'L' : 'S';
+        return $this->poolLength() === 50 ? 'L' : 'S';
+    }
+
+    /** 25 or 50: the meet's pool, or the one its sessions agree on. Null when neither says. */
+    private function poolLength(): ?int
+    {
+        $length = (int)($this->meet->swim_course->distance ?? 0);
+        if ($length === 0) {
+            $lengths = $this->fetchTable('MeetSessions')->find()
+                ->contain(['SwimCourses'])
+                ->where(['MeetSessions.meet_id' => $this->meet->id])
+                ->all()
+                ->map(fn($session): int => (int)($session->get('swim_course')?->get('distance') ?? 0))
+                ->filter()
+                ->toList();
+            $lengths = array_values(array_unique($lengths));
+            $length = count($lengths) === 1 ? $lengths[0] : 0;
+        }
+
+        return in_array($length, [25, 50], true) ? $length : null;
     }
 
     private function metres(object $sessionEvent): float

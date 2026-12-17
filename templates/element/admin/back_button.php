@@ -17,13 +17,8 @@
  * @var string|null $label
  * @var string|null $class
  */
-$redirect = (string)$this->getRequest()->getQuery('redirect');
-$isLocal  = $redirect !== ''
-    && str_starts_with($redirect, '/')
-    && !str_starts_with($redirect, '//');
-
 echo $this->Html->link(
     '<i class="bi bi-arrow-left"></i> ' . ($label ?? __('Back')),
-    $isLocal ? $redirect : $default,
-    ['class' => $class ?? 'btn btn-outline-secondary btn-sm', 'escape' => false]
+    \App\Lib\LocalPath::from($this->getRequest()->getQuery('redirect')) ?? $default,
+    ['class' => $class ?? 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
 );

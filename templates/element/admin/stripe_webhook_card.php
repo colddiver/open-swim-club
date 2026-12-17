@@ -136,7 +136,7 @@ $unknown = !$status['reachable'];
             '/admin/settings/apply-stripe-webhook',
             [
                 'class' => 'btn btn-primary btn-sm',
-                'escape' => false,
+                'escapeTitle' => false,
                 'block' => 'settingsCheckForms',
                 'confirm' => $status['endpoint'] === null
                     ? __('Register this site with the payment provider and save the signing secret?')
@@ -175,7 +175,7 @@ $unknown = !$status['reachable'];
             '/admin/settings/replace-stripe-webhook',
             [
                 'class' => 'btn btn-outline-secondary btn-sm',
-                'escape' => false,
+                'escapeTitle' => false,
                 'block' => 'settingsCheckForms',
                 'confirm' => __(
                     'Register a new webhook and retire the current one?'

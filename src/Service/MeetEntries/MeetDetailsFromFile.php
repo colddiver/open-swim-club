@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace App\Service\MeetEntries;
 
+use App\Lib\PlainText;
 use App\Model\Entity\Meet;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use IntlDateFormatter;
-use Transliterator;
 
 /**
  * What the host's meet events file says about the meet itself, beside its events.
@@ -343,17 +343,10 @@ final class MeetDetailsFromFile
     /** S is a 25 m pool, L a 50 m one, as this database's course row; yards have none. */
     public static function courseId(string $course): ?int
     {
-        $metres = match ($course) {
-            'L' => 50,
-            'S' => 25,
-            default => null,
-        };
-        if ($metres === null) {
-            return null;
-        }
-        $row = (new self())->fetchTable('SwimCourses')->find()->select(['id'])->where(['distance' => $metres])->first();
+        /** @var \App\Model\Table\SwimCoursesTable $courses */
+        $courses = (new self())->fetchTable('SwimCourses');
 
-        return $row !== null ? (int)$row->get('id') : null;
+        return $courses->idForLength(['L' => 50, 'S' => 25][$course] ?? null);
     }
 
     /**
@@ -525,7 +518,7 @@ final class MeetDetailsFromFile
      */
     public function placeId(string $facility): ?int
     {
-        $want = self::simple($facility);
+        $want = PlainText::fold($facility);
         if (mb_strlen($want) < 4) {
             return null;
         }
@@ -535,7 +528,7 @@ final class MeetDetailsFromFile
                 $names[] = $translation->get('name');
             }
             foreach ($names as $name) {
-                $have = self::simple((string)$name);
+                $have = PlainText::fold((string)$name);
                 if ($have !== '' && ($have === $want || (mb_strlen($want) >= 15 && str_starts_with($have, $want)))) {
                     return (int)$place->get('id');
                 }
@@ -543,14 +536,6 @@ final class MeetDetailsFromFile
         }
 
         return null;
-    }
-
-    private static function simple(string $text): string
-    {
-        $toAscii = Transliterator::create('Any-Latin; Latin-ASCII; Lower()');
-        $ascii = (string)($toAscii?->transliterate($text) ?? mb_strtolower($text));
-
-        return trim((string)preg_replace('/[^a-z0-9]+/', ' ', $ascii));
     }
 
     /** @return list<\Cake\Datasource\EntityInterface> The meet-wide "most events" rules that apply to no particular event. */

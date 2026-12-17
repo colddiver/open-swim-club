@@ -4,19 +4,25 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Payment;
 
 use App\Controller\AppController;
+use App\Lib\AlreadyPaidException;
+use App\Model\Entity\ClubCoach;
+use App\Model\Entity\Payment;
 use App\Model\Table\ClubCoachesSeasonPracticesTable;
 use App\Model\Table\ClubCoachesTable;
-use App\Model\Table\ClubExpensesTable;
-use App\Model\Table\PaymentItemsTable;
 use App\Model\Table\PaymentsTable;
 use App\Model\Table\SeasonsTable;
 use App\Model\Table\UsersTable;
 use App\Service\CoachPayableService;
+use App\Service\CoachPayouts;
+use App\Service\CoachPayoutSetup;
 use App\Service\RefundService;
+use App\Service\RequestThrottle;
 use App\Service\StripeService;
-use Cake\Core\Configure;
-use Cake\I18n\Date;
+use Cake\Http\Exception\NotFoundException;
+use Cake\Http\Response;
 use Cake\Log\Log;
+use Stripe\Exception\ApiErrorException;
+use Throwable;
 
 /**
  * Admin Staff Payouts Controller
@@ -35,10 +41,8 @@ class StaffPayoutsController extends AppController
      * sent". The assignments themselves are unchanged.
      */
     protected PaymentsTable $Payments;
-    protected PaymentItemsTable $PaymentItems;
     protected ClubCoachesTable $ClubCoaches;
     protected ClubCoachesSeasonPracticesTable $ClubCoachesSeasonPractices;
-    protected ClubExpensesTable $ClubExpenses;
     protected SeasonsTable $Seasons;
     protected UsersTable $Users;
 
@@ -46,10 +50,8 @@ class StaffPayoutsController extends AppController
     {
         parent::initialize();
         $this->Payments                    = $this->fetchTable('Payments');
-        $this->PaymentItems                = $this->fetchTable('PaymentItems');
         $this->ClubCoaches                 = $this->fetchTable('ClubCoaches');
         $this->ClubCoachesSeasonPractices  = $this->fetchTable('ClubCoachesSeasonPractices');
-        $this->ClubExpenses              = $this->fetchTable('ClubExpenses');
         $this->Seasons                     = $this->fetchTable('Seasons');
         $this->Users                       = $this->fetchTable('Users');
     }
@@ -98,6 +100,7 @@ class StaffPayoutsController extends AppController
                     'ClubCoaches' => [
                         'conditions' => ['ClubCoaches.season_id' => $seasonId],
                         'Users',
+                        'ClubCoachRoles',
                     ],
                     'SeasonPractices',
                 ])
@@ -167,7 +170,7 @@ class StaffPayoutsController extends AppController
      * The list used to be every unpaid assignment, which in a season generated months ahead meant
      * offering to pay for work nobody had done yet, all of it ticked by default.
      */
-    public function pay(string $coachId): ?\Cake\Http\Response
+    public function pay(string $coachId): ?Response
     {
         $coach = $this->ClubCoaches->find()
             ->where(['ClubCoaches.id' => $coachId])
@@ -205,6 +208,7 @@ class StaffPayoutsController extends AppController
         if (!empty($payee->provider_payout_account_id)) {
             $connectState = $payee->provider_payout_onboarding_complete ? 'ready' : 'pending';
         }
+        $invitedAt = CoachPayoutSetup::invitedAt($payee);
 
         $stripeConfigured = (new StripeService())->isConfigured();
 
@@ -215,81 +219,66 @@ class StaffPayoutsController extends AppController
             'expenseTypes',
             'seasonId',
             'connectState',
+            'invitedAt',
             'stripeConfigured',
         ));
 
         return null;
     }
 
-    // ── Onboard: initiate Stripe Connect for a user ──────────────────────────
+    // ── Invite: ask a coach to set up being paid to their bank account ───────
 
-    public function onboard(string $userId): ?\Cake\Http\Response
+    public function invite(string $userId): ?Response
     {
-        $user = $this->Users->get($userId);
+        $this->request->allowMethod(['post']);
+        /** @var \App\Model\Entity\User $coach */
+        $coach = $this->Users->get($userId);
+        $setup = new CoachPayoutSetup();
+        $back = $this->referer(['action' => 'unpaid']);
 
-        $stripe = new StripeService();
-        if (!$stripe->isConfigured()) {
+        if (!$setup->isForCoach($coach->id)) {
+            throw new NotFoundException();
+        }
+        if (!(new StripeService())->isConfigured()) {
             $this->Flash->error(__('Stripe is not configured.'));
-            return $this->redirect(['action' => 'unpaid']);
+
+            return $this->redirect($back);
+        }
+        // They may have finished since, and not come back to say so.
+        $setup->refresh($coach);
+        if ($coach->provider_payout_onboarding_complete) {
+            $this->Flash->success(
+                __('{0} has finished setting this up, and can be paid now.', $coach->get('full_name')),
+            );
+
+            return $this->redirect($back);
+        }
+        if (!$setup->emailIsOn()) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $message = __('The email for this is switched off, under Email → Triggers, so nothing was sent. You can give {0} this address yourself: {1}', $coach->get('full_name'), CoachPayoutSetup::url());
+            $this->Flash->error($message);
+
+            return $this->redirect($back);
+        }
+        if (RequestThrottle::forAccountLinks()->hit($this->request, $coach->email)) {
+            $this->Flash->error(__('That address has been sent several messages already. Please wait a little while.'));
+
+            return $this->redirect($back);
         }
 
-        try {
-            if (empty($user->provider_payout_account_id)) {
-                $user->provider_payout_account_id          = $stripe->createConnectAccount(
-                    $user->email,
-                    $user->full_name,
-                );
-                $user->provider_payout_onboarding_complete = false;
-                $this->Users->save($user);
-            }
+        $setup->invite($coach, $this->request->getAttribute('identity')?->getIdentifier());
+        $this->Flash->success(__('An email is on its way to {0}, with a link to set this up.', $coach->email));
 
-            $baseUrl = $this->request->scheme() . '://' . $this->request->host();
-
-            return $this->redirect($stripe->createOnboardingLink(
-                $user->provider_payout_account_id,
-                $baseUrl . '/admin/payment/staff-payouts/onboard-return/' . $userId,
-                $baseUrl . '/admin/payment/staff-payouts/onboard/' . $userId,
-            ));
-
-        } catch (\Exception $e) {
-            Log::error('[StripeConnect] onboard() error for user ' . $userId . ': ' . $e->getMessage());
-            $this->Flash->error(__('Could not start Stripe onboarding: {0}', $e->getMessage()));
-            return $this->redirect(['action' => 'unpaid']);
-        }
-    }
-
-    // ── Onboard return: Stripe redirects here after onboarding ───────────────
-
-    public function onboardReturn(string $userId): void
-    {
-        $user = $this->Users->get($userId);
-        $payoutState = null;
-
-        $stripe = new StripeService();
-        if ($stripe->isConfigured() && !empty($user->provider_payout_account_id)) {
-            try {
-                // Being sent back here is not the same as having finished: the coach can close
-                // the tab part way through, or the provider can hold the account for review. Ask
-                // whether it can actually receive money rather than assume the return trip means
-                // it can -- believing otherwise shows the club a coach it cannot in fact pay.
-                $payoutState = $stripe->connectAccountState($user->provider_payout_account_id, 3);
-                $user->provider_payout_onboarding_complete = $payoutState['transfers'] === 'active';
-                $this->Users->save($user);
-            } catch (\Exception $e) {
-                Log::error('[StripeConnect] onboardReturn() error: ' . $e->getMessage());
-            }
-        }
-
-        $this->set(compact('user', 'payoutState'));
+        return $this->redirect($back);
     }
 
     // ── Private: process the payout POST ─────────────────────────────────────
 
     private function _processPayout(
-        \App\Model\Entity\ClubCoach $coach,
+        ClubCoach $coach,
         iterable $assignments,
         array $expenseTypes
-    ): \Cake\Http\Response {
+    ): Response {
         $data          = $this->request->getData();
         $selectedIds   = array_filter((array)($data['assignment_ids'] ?? []));
         $fees          = (array)($data['fees'] ?? []);
@@ -302,7 +291,7 @@ class StaffPayoutsController extends AppController
             return $this->redirect(['action' => 'pay', $coach->id]);
         }
 
-        if (!$expenseTypeId) {
+        if (!array_key_exists($expenseTypeId, $expenseTypes)) {
             $this->Flash->error(__('Please select an expense type.'));
             return $this->redirect(['action' => 'pay', $coach->id]);
         }
@@ -313,20 +302,24 @@ class StaffPayoutsController extends AppController
             $assignmentMap[$a->id] = $a;
         }
 
-        $totalCents = 0;
-        $selected   = [];
+        // By assignment: one named twice is still one practice.
+        $cents = [];
         foreach ($selectedIds as $aId) {
             if (!isset($assignmentMap[$aId])) continue;
-            $feeCents = (int)round((float)($fees[$aId] ?? 0) * 100);
-            if ($feeCents < 0) {
+            $cents[$aId] = (int)round((float)($fees[$aId] ?? 0) * 100);
+            if ($cents[$aId] < 0) {
                 $this->Flash->error(__('Fees cannot be negative.'));
                 return $this->redirect(['action' => 'pay', $coach->id]);
             }
-            $selected[]  = ['assignment' => $assignmentMap[$aId], 'fee_cents' => $feeCents];
-            $totalCents += $feeCents;
         }
 
-        if ($totalCents <= 0) {
+        if (array_diff(array_filter($selectedIds, 'is_string'), array_keys($cents)) !== []) {
+            $this->Flash->error((new AlreadyPaidException())->getMessage());
+
+            return $this->redirect(['action' => 'pay', $coach->id]);
+        }
+
+        if (array_sum($cents) <= 0) {
             $this->Flash->error(__('Total payout amount must be greater than zero.'));
             return $this->redirect(['action' => 'pay', $coach->id]);
         }
@@ -349,7 +342,6 @@ class StaffPayoutsController extends AppController
             return $this->redirect(['action' => 'pay', $coach->id]);
         }
 
-        $transfer = null;
         if ($isConnect) {
             if (empty($payee->provider_payout_account_id) || !$payee->provider_payout_onboarding_complete) {
                 $this->Flash->error(__('This coach has not finished setting up card payouts.'));
@@ -357,145 +349,89 @@ class StaffPayoutsController extends AppController
                 return $this->redirect(['action' => 'pay', $coach->id]);
             }
 
-            $stripe = new StripeService();
-            if (!$stripe->isConfigured()) {
+            if (!(new StripeService())->isConfigured()) {
                 $this->Flash->error(__('The payment provider is not configured.'));
 
                 return $this->redirect(['action' => 'pay', $coach->id]);
             }
-
-            $currency = strtolower(Configure::read('App.currency', 'cad'));
-
-            try {
-                $transfer = $stripe->createTransfer(
-                    $totalCents,
-                    $currency,
-                    $payee->provider_payout_account_id,
-                    [
-                        'coach_id'  => (string)$coach->id,
-                        'season_id' => (string)$coach->season_id,
-                        'user_id'   => (string)$payee->id,
-                    ]
-                );
-            } catch (\Stripe\Exception\ApiErrorException $e) {
-                Log::error('[StripeConnect] Transfer failed for coach ' . $coach->id . ': ' . $e->getMessage());
-                $this->Flash->error(__('The transfer failed: {0}', $e->getMessage()));
-
-                return $this->redirect(['action' => 'pay', $coach->id]);
-            }
         }
 
-        /*
-         * Create payment record.
-         *
-         * `payment_type_id` was never set here, and the column has no default, so this row could
-         * never be inserted -- the payout died on save every time, *after* the transfer had already
-         * gone out. Money left the club's balance and nothing recorded it.
-         *
-         * The type mirrors how the money moved, which is what `PaymentLedgerService` does for every
-         * other payment, so these group with the rest on the finance screens instead of alone.
-         */
-        $typeCode = $isConnect ? 'stripe' : $method;
-        $payment = $this->Payments->newEntity([
-            'payment_type_id'          => $this->fetchTable('PaymentTypes')->idForCode($typeCode),
-            'user_id'                  => $payee->id,
-            'direction'                => 'outbound',
-            'amount'                   => $totalCents / 100,
-            'fee'                      => 0,
-            'provider'                 => $isConnect ? 'stripe_connect' : $method,
-            // 'manual' is what this application writes wherever the club moved the money itself.
-            'provider_transaction_id'  => $isConnect ? $transfer->id : 'manual',
-            'provider_transfer_id'       => $isConnect ? $transfer->id : null,
-            'provider_transfer_status'   => $isConnect ? ($transfer->object ?? 'transfer') : null,
-            'provider_payout_account_id' => $isConnect ? $payee->provider_payout_account_id : null,
-            'status'                   => 'succeeded',
-            'raw_metadata'             => $isConnect ? json_encode($transfer->toArray()) : null,
-            'notes'                    => $notes ?: null,
-        ]);
-        $payment->created_by  = $userId;
-        $payment->modified_by = $userId;
+        try {
+            $payment = (new CoachPayouts())->pay($coach, $cents, $method, [
+                'expenseTypeId' => $expenseTypeId,
+                'notes' => $notes ?: null,
+                'actorId' => $userId,
+            ]);
+        } catch (AlreadyPaidException $e) {
+            $this->Flash->error($e->getMessage());
 
-        /*
-         * The id comes from the saved row, not from one made up beforehand.
-         *
-         * `id` is not in Payment::$_accessible, so passing it to newEntity() dropped it in silence
-         * and CakePHP generated a different one. Everything written afterwards -- the payment items,
-         * the season expense, the page this redirects to -- pointed at a payment that did not
-         * exist, which is the quietest way to lose a payout there is.
-         */
-        if (!$this->Payments->save($payment)) {
-            Log::error(sprintf(
-                '[StaffPayouts] Could not save payment record for coach %s (%s): %s',
-                $coach->id,
-                $isConnect ? 'transfer ' . $transfer->id : $method,
-                json_encode($payment->getErrors()),
+            return $this->redirect(['action' => 'pay', $coach->id]);
+        } catch (ApiErrorException $e) {
+            Log::error('[StaffPayouts] Transfer refused for coach ' . $coach->id, ['exception' => $e]);
+            $this->Flash->error(__('The transfer failed: {0}', $e->getMessage()));
+
+            return $this->redirect(['action' => 'pay', $coach->id]);
+        } catch (Throwable $e) {
+            Log::error('[StaffPayouts] Could not record a payment to coach ' . $coach->id, ['exception' => $e]);
+            $this->Flash->error(__('The payment could not be recorded. Nothing has been marked as paid.'));
+
+            return $this->redirect(['action' => 'pay', $coach->id]);
+        }
+
+        if ($isConnect) {
+            $this->_saySent($payment, $payee->full_name);
+        } else {
+            $this->Flash->success(__(
+                'Recorded a payment of ${0} to {1}. No money has moved — pay it yourself.',
+                number_format((float)$payment->amount, 2),
+                $payee->full_name,
             ));
-            $this->Flash->error($isConnect
-                ? __('The transfer was sent but could not be recorded. Transfer ID: {0}', $transfer->id)
-                : __('The payment could not be recorded. Nothing has been marked as paid.'));
+        }
+
+        return $this->redirect(['action' => 'view', $payment->id]);
+    }
+
+    /**
+     * Settle a payout the provider never answered about. Asking again cannot pay the coach twice.
+     */
+    public function finish(string $id): Response
+    {
+        $this->request->allowMethod(['post']);
+        /** @var \App\Model\Entity\Payment $payment */
+        $payment = $this->Payments->find('outbound')
+            ->where(['Payments.id' => $id, 'Payments.provider' => 'stripe_connect'])
+            ->contain(['Users'])
+            ->firstOrFail();
+
+        try {
+            $payment = (new CoachPayouts())->finish($payment);
+        } catch (ApiErrorException $e) {
+            Log::error('[StaffPayouts] Transfer refused for payment ' . $id, ['exception' => $e]);
+            $this->Flash->error(__(
+                'The payment provider refused this payment: {0} Nothing was sent, and its practices can be paid again.',
+                $e->getMessage(),
+            ));
 
             return $this->redirect(['action' => 'index']);
         }
+        $this->_saySent($payment, (string)$payment->user?->full_name);
 
-        $paymentId = $payment->id;
+        return $this->redirect(['action' => 'view', $id]);
+    }
 
-        // Create payment_items + mark practices paid.
-        foreach ($selected as $s) {
-            $this->PaymentItems->save($this->PaymentItems->newEntity([
-                'payment_id'  => $paymentId,
-                'model'       => 'ClubCoachesSeasonPractices',
-                'foreign_key' => $s['assignment']->id,
-                'amount'      => $s['fee_cents'] / 100,
-            ]));
-
-            $a = $s['assignment'];
-            $a->is_paid   = true;
-            $a->coach_fee = $s['fee_cents'] / 100;
-            $this->ClubCoachesSeasonPractices->save($a);
-        }
-
-        // Auto-create season_expense.
-        $expense = $this->ClubExpenses->newEntity([
-            // The ledger names its owner rather than carrying a season column;
-            // passing season_id wrote nothing at all, and the row failed on a
-            // missing `model` -- after the transfer had already gone out.
-            'model'                => 'Seasons',
-            'foreign_key'          => (string)$coach->season_id,
-            'club_expense_type_id' => $expenseTypeId,
-            'payment_id'           => $paymentId,
-            'amount'               => $totalCents / 100,
-            'date'                 => Date::now()->format('Y-m-d'),
-        ]);
-        // Set description translation.
-        $expenseTypeLabel = $expenseTypes[$expenseTypeId] ?? 'Staff Payment';
-        // Through translation() rather than set('_translations', [...]): the
-        // behaviour expects translation entities and raw arrays only survive the
-        // marshaller, so this threw on save -- after the Stripe transfer had
-        // already gone out, which is the worst point in the sequence to fail.
-        $descriptions = [
-            'en' => $expenseTypeLabel . ' — ' . $payee->full_name . ' (' . count($selected) . ' practices)',
-            'fr' => $expenseTypeLabel . ' — ' . $payee->full_name . ' (' . count($selected) . ' pratiques)',
-        ];
-        foreach ($descriptions as $locale => $description) {
-            $expense->translation($locale)->set('description', $description);
-        }
-        $expense->setDirty('_translations', true);
-        $expense->created_by  = $userId;
-        $expense->modified_by = $userId;
-        $this->ClubExpenses->save($expense);
-
-        $this->Flash->success($isConnect
-            ? __(
+    private function _saySent(Payment $payment, string $payee): void
+    {
+        if ($payment->status === 'succeeded') {
+            $this->Flash->success(__(
                 'Payment of ${0} sent to {1} (reference {2}).',
-                number_format($totalCents / 100, 2),
-                $payee->full_name,
-                $transfer->id,
-            )
-            : __(
-                'Recorded a payment of ${0} to {1}. No money has moved — pay it yourself.',
-                number_format($totalCents / 100, 2),
-                $payee->full_name,
+                number_format((float)$payment->amount, 2),
+                $payee,
+                $payment->provider_transfer_id,
             ));
-        return $this->redirect(['action' => 'view', $paymentId]);
+
+            return;
+        }
+        // phpcs:ignore Generic.Files.LineLength.TooLong
+        $this->Flash->warning(__('The payment provider did not answer, so it is not known yet whether the money was sent. Do not pay this again: press “Finish this payment” in a few minutes.'));
     }
 }

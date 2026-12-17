@@ -6,10 +6,10 @@
 $this->assign('title', hd($eventType->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-types', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-types', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/event-types/edit/' . $eventType->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/event-types/delete/' . $eventType->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this event type?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/event-types/edit/' . $eventType->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/event-types/delete/' . $eventType->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this event type?')]) ?>
     </div>
 </div>
 
@@ -48,7 +48,7 @@ $this->assign('title', hd($eventType->name ?? ''));
                     <tbody>
                     <?php foreach ($eventType->club_events as $ev): ?>
                     <tr>
-                        <td><?= $this->Html->link(hd($ev->name ?? ''), '/admin/club/events/view/' . $ev->id, ['escape' => false]) ?></td>
+                        <td><?= $this->Html->link(hd($ev->name ?? ''), '/admin/club/events/view/' . $ev->id, ['escapeTitle' => false]) ?></td>
                         <td><?= h($ev->date?->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></td>
                     </tr>
                     <?php endforeach; ?>

@@ -3,12 +3,18 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
-use Cake\Database\Expression\QueryExpression;
+use App\Lib\LocalDate;
+use Cake\Database\Expression\CaseStatementExpression;
+use Cake\Datasource\EntityInterface;
+use Cake\I18n\Date;
 use Cake\I18n\DateTime;
 use Cake\ORM\Query;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
+use DateTimeImmutable;
 
 /**
  * Seasons Model
@@ -261,14 +267,166 @@ class SeasonsTable extends Table
         return $validator;
     }
 
+    /**
+     * @param \Cake\ORM\RulesChecker $rules The rules object to be modified.
+     */
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        // It would never be running, and its accounts would read as closed.
+        $rules->add(
+            fn(EntityInterface $season): bool => !$season->get('start_date') || !$season->get('end_date')
+                || $season->get('end_date') >= $season->get('start_date'),
+            'endsAfterItStarts',
+            ['errorField' => 'end_date', 'message' => __('The season must end on or after the day it starts.')],
+        );
+        $rules->addDelete(
+            function (EntityInterface $season): bool|string {
+                $holds = $this->holds((int)$season->get('id'));
+
+                return $holds === [] ? true : __('It has {0}.', implode(', ', $holds));
+            },
+            'holdsNothing',
+            ['errorField' => 'id'],
+        );
+
+        return $rules;
+    }
+
+    /**
+     * What a season has that deleting it would take along, and that is somebody's, or the books':
+     * the database and the associations above cascade to all of it, and the payments would be left
+     * for nothing. Its schedule, packages and people are only its setup.
+     *
+     * @return list<string> Each said with its number, "12 memberships".
+     */
+    public function holds(int $id): array
+    {
+        $count = fn(string $table): int => $this->getAssociation($table)->find()
+            ->where([$this->getAssociation($table)->getAlias() . '.season_id' => $id])
+            ->count();
+        $ledger = fn(string $table): int => $this->getAssociation($table)->find()
+            ->where([$table . '.model' => 'Seasons', $table . '.foreign_key' => (string)$id])
+            ->count();
+        $members = $count('SeasonMemberships');
+        $orders = $count('StoreOrders');
+        // Joined by table name: some of these are translated, which a join through them breaks.
+        $within = fn(Table $table, string $key, string $parent, array $where = []): int => $table->find()
+            ->innerJoin(['p' => $parent], ['p.id = ' . $table->getAlias() . '.' . $key, 'p.season_id' => $id] + $where)
+            ->count();
+        $locator = TableRegistry::getTableLocator();
+        $groupOrders = $within($locator->get('StoreGroupOrderUserItems'), 'store_group_order_id', 'store_group_orders');
+        $entries = $ledger('ClubExpenses') + $ledger('ClubRevenues');
+        $awards = $count('ClubAwardRecipients');
+        $signUps = $within($locator->get('ClubEventParticipants'), 'club_event_id', 'club_events');
+        $coached = $within(
+            $locator->get('ClubCoachesSeasonPractices'),
+            'season_practice_id',
+            'season_practices',
+            ['p.date <' => DateTime::now()->format('Y-m-d')],
+        );
+
+        return array_values(array_filter([
+            $members ? __n('{0} membership', '{0} memberships', $members, $members) : '',
+            $orders + $groupOrders
+                ? __n('{0} store order', '{0} store orders', $orders + $groupOrders, $orders + $groupOrders) : '',
+            $entries ? __n('{0} entry in its accounts', '{0} entries in its accounts', $entries, $entries) : '',
+            $awards ? __n('{0} award', '{0} awards', $awards, $awards) : '',
+            $signUps ? __n('{0} event sign-up', '{0} event sign-ups', $signUps, $signUps) : '',
+            $coached ? __n('{0} practice somebody coached', '{0} practices somebody coached', $coached, $coached) : '',
+        ]));
+    }
+
     //Custom finder methods
 
-    public function findCurrentRegistrationSeason(Query $query)
+    /**
+     * The season a day falls in. Where two overlap, the one that started last: it is the one the club
+     * has moved on to, and every screen must name the same.
+     *
+     * @param \Cake\ORM\Query\SelectQuery $query The query to narrow.
+     * @param \Cake\I18n\Date|string $day The day, as a date or `Y-m-d`.
+     */
+    public function findCovering(SelectQuery $query, Date|string $day): SelectQuery
     {
         return $query
-            ->where(['Seasons.is_closed_for_registration' => 0,])
-            ->orderBy(['Seasons.id' => 'DESC'])
+            ->where(['Seasons.start_date <=' => $day, 'Seasons.end_date >=' => $day])
+            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'], true)
             ->limit(1);
+    }
+
+    /**
+     * The season each row's day falls in, as a CASE over every season: findCovering() for a query over
+     * many rows, with the same answer where two overlap. Null when the club has no season.
+     *
+     * An instant is stored in UTC while a season's days are the club's, so it is compared with the moments
+     * the first one begins and the last one ends: DATE() of a payment made at 23:30 on a season's last
+     * evening already says the next day.
+     *
+     * @param bool $isInstant Whether the column is one of those stored in UTC.
+     */
+    public function caseCovering(
+        SelectQuery $query,
+        string $column,
+        bool $isInstant = false,
+    ): ?CaseStatementExpression {
+        $timezone = $isInstant ? TableRegistry::getTableLocator()->get('SiteSettings')->timezone() : null;
+        $seasons = $this->unhydratedFind()
+            ->select(['Seasons.id', 'Seasons.start_date', 'Seasons.end_date'])
+            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'])
+            ->all();
+
+        $case = null;
+        foreach ($seasons as $season) {
+            $from = $season['start_date']->format('Y-m-d');
+            $until = $season['end_date']->addDays(1)->format('Y-m-d');
+            if ($timezone !== null) {
+                $from = new DateTimeImmutable($from, $timezone);
+                $until = new DateTimeImmutable($until, $timezone);
+            }
+            $case ??= $query->expr()->case();
+            $case
+                ->when(
+                    [$column . ' >=' => $from, $column . ' <' => $until],
+                    [$column => $isInstant ? 'datetimeutc' : 'string'],
+                )
+                ->then((int)$season['id'], 'integer');
+        }
+
+        return $case;
+    }
+
+    /**
+     * The seasons somebody can register for, the latest first. One that has ended is not, though nobody
+     * ticked the box that closes it.
+     */
+    public function findOpenForRegistration(SelectQuery $query): SelectQuery
+    {
+        return $query
+            ->where([
+                'Seasons.is_closed_for_registration' => false,
+                'Seasons.end_date >=' => DateTime::now()->format('Y-m-d'),
+            ])
+            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'], true);
+    }
+
+    /**
+     * Of those, the latest.
+     */
+    public function findCurrentRegistrationSeason(SelectQuery $query): SelectQuery
+    {
+        return $this->findOpenForRegistration($query)->limit(1);
+    }
+
+    /**
+     * The season running and the one open for registration, when there are.
+     *
+     * @return list<int>
+     */
+    public function active(): array
+    {
+        return array_values(array_unique(array_filter([
+            (int)$this->find('currentSeason')->first()?->get('id'),
+            (int)$this->find('currentRegistrationSeason')->first()?->get('id'),
+        ])));
     }
 
     public function findRecentSeasons(Query $query)
@@ -278,18 +436,12 @@ class SeasonsTable extends Table
             ->limit(5);
     }
 
-    public function findCurrentSeason(Query $query)
+    /**
+     * The season running today.
+     */
+    public function findCurrentSeason(SelectQuery $query): SelectQuery
     {
-        $now = DateTime::now();
-
-        return $query
-          ->where(function (QueryExpression $exp) use ($now) {
-              return $exp
-                ->lte('Seasons.start_date', $now)
-                ->gte('Seasons.end_date', $now);
-          })
-          ->orderBy(['Seasons.id' => 'DESC'])
-          ->limit(1);
+        return $this->findCovering($query, DateTime::now()->format('Y-m-d'));
     }
 
     /**
@@ -320,8 +472,10 @@ class SeasonsTable extends Table
                 'locked'   => true,
                 'explicit' => true,
                 'at'       => $lockedAt,
-                'reason'   => (string)__('The accounts for this season were closed on {0}.',
-                    $lockedAt->i18nFormat(\IntlDateFormatter::MEDIUM)),
+                'reason'   => (string)__(
+                    'The accounts for this season were closed on {0}.',
+                    LocalDate::day($lockedAt),
+                ),
             ];
         }
 
@@ -330,8 +484,10 @@ class SeasonsTable extends Table
                 'locked'   => false,
                 'explicit' => true,
                 'at'       => $unlockedAt,
-                'reason'   => (string)__('The accounts for this season were reopened on {0}.',
-                    $unlockedAt->i18nFormat(\IntlDateFormatter::MEDIUM)),
+                'reason'   => (string)__(
+                    'The accounts for this season were reopened on {0}.',
+                    LocalDate::day($unlockedAt),
+                ),
             ];
         }
 
@@ -353,6 +509,21 @@ class SeasonsTable extends Table
                 : (string)__('Its accounts close automatically on {0}.',
                     $closesOn->i18nFormat(\IntlDateFormatter::MEDIUM)),
         ];
+    }
+
+    /**
+     * Whether a season's new dates, not yet saved, would open accounts that are closed. Reopening them
+     * is a superuser's to do, and a later end did it without saying so.
+     */
+    public function datesReopenAccounts(EntityInterface $season): bool
+    {
+        if (!$season->isDirty('end_date')) {
+            return false;
+        }
+        $before = clone $season;
+        $before->set('end_date', $season->getOriginal('end_date'));
+
+        return $this->financialsLocked($before) && !$this->financialsLocked($season);
     }
 
     /** Shorthand for the common check. */

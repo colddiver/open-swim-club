@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\PaymentType $paymentType
  */
-$this->assign('title', __('Edit Payment Type') . ': ' . hd($paymentType->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Payment Type'), hd($paymentType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payment-types/view/' . $paymentType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payment-types/view/' . $paymentType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($paymentType, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

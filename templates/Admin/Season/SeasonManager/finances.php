@@ -94,7 +94,7 @@ $backToManager = '/admin/season/season-manager/finances/' . $season->id;
         '/admin/season/season-manager/set-financial-lock/' . $season->id,
         [
             'class'   => 'btn btn-sm text-nowrap ' . ($lockState['locked'] ? 'btn-outline-danger' : 'btn-outline-secondary'),
-            'escape'  => false,
+            'escapeTitle'  => false,
             'data'    => ['action' => $lockState['locked'] ? 'unlock' : 'lock'],
             'confirm' => $lockState['locked']
                 ? __('Reopen this season’s accounts? Its payments become editable again, and the reopening is recorded.')
@@ -112,7 +112,7 @@ $backToManager = '/admin/season/season-manager/finances/' . $season->id;
             <tbody>
                 <tr>
                     <td class="ps-3 text-muted"><?= __('Membership payments + manual revenue') ?></td>
-                    <td class="text-end pe-3"><?= $fmt(round($revenueGross - $revenueStore - $meetTotals['revenues'], 2)) ?></td>
+                    <td class="text-end pe-3"><?= $fmt(round($revenueGross - $revenueStore - $storeCosts['revenues'] - $meetTotals['revenues'], 2)) ?></td>
                 </tr>
                 <tr>
                     <td class="ps-3 text-muted"><?= __('Meet revenues') ?></td>
@@ -122,8 +122,9 @@ $backToManager = '/admin/season/season-manager/finances/' . $season->id;
                 </tr>
                 <tr>
                     <td class="ps-3 text-muted"><?= __('Store purchases received') ?></td>
-                    <td class="text-end pe-3 <?= $revenueStore > 0 ? '' : 'text-muted' ?>">
-                        <?= $revenueStore > 0 ? $fmt($revenueStore) : '—' ?>
+                    <?php $storeIn = round($revenueStore + $storeCosts['revenues'], 2); ?>
+                    <td class="text-end pe-3 <?= $storeIn > 0 ? '' : 'text-muted' ?>">
+                        <?= $storeIn > 0 ? $fmt($storeIn) : '—' ?>
                     </td>
                 </tr>
                 <tr class="table-light fw-semibold">
@@ -223,10 +224,18 @@ if ($revenueStore > 0) {
         'info'
     );
 }
+if ($storeCosts['revenues'] > 0) {
+    $revenueLines[] = $this->Finance->computed(
+        __('Store'),
+        __('Recorded by hand in the store’s finances'),
+        (float)$storeCosts['revenues'],
+        'info',
+    );
+}
 if ($meetTotals['revenues'] > 0) {
     $revenueLines[] = $this->Finance->computed(
         __('Meets'),
-        __('Across {0} meet(s) in this season', $meetTotals['meets']),
+        __n('In one meet this season', 'Across {0} meets this season', $meetTotals['meets'], $meetTotals['meets']),
         (float)$meetTotals['revenues'],
         'info'
     );
@@ -242,7 +251,7 @@ $expenseLines = $this->Finance->ledgerLines($expenses, 'expenses', $backToManage
 if ($storeCosts['expenses'] > 0) {
     $expenseLines[] = $this->Finance->computed(
         __('Store'),
-        __('Restocking, across {0} order(s)', $storeCosts['orders']),
+        __n('Restocking, one order', 'Restocking, across {0} orders', $storeCosts['orders'], $storeCosts['orders']),
         (float)$storeCosts['expenses'],
         'info'
     );
@@ -250,7 +259,7 @@ if ($storeCosts['expenses'] > 0) {
 if ($meetTotals['expenses'] > 0) {
     $expenseLines[] = $this->Finance->computed(
         __('Meets'),
-        __('Across {0} meet(s) in this season', $meetTotals['meets']),
+        __n('In one meet this season', 'Across {0} meets this season', $meetTotals['meets'], $meetTotals['meets']),
         (float)$meetTotals['expenses'],
         'info'
     );

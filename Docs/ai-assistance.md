@@ -586,6 +586,7 @@ few notes typed by the author.
 | Meets | A public announcement from the meet's own data: dates, sessions, fees, deadlines | Only fields of the meet are sent |
 | Store products | Product and variant descriptions | |
 | Media and product photos | Alt text from the image | Needs a model that reads images; offered only when the connection's test says it does |
+| Code editors: widgets, widget templates, theme blocks, site styles, the shell of an email | A change to the code, asked for in words | Below |
 | Workouts | A coach's shorthand ("10×100 fr @1:40 desc 1–5"), or a photograph of the board, made into the builder's rows and a description for the swimmers | The rows must add up to the shorthand's own distance and send-offs, counted by code; shorthand it cannot count is refused |
 
 **As built.** One *Draft with AI* panel (`templates/element/ai_draft_panel.php`) serves every
@@ -595,6 +596,26 @@ them. A news article has a title and a message (there is no summary field), and 
 has only its colour, so only the product is described. A meet's announcement and a product's
 description are told their record's own fields by `RecordFacts`. Tokens a visual editor owns are
 never offered.
+
+**Edit with AI.** Executives keep the code editors but what they save is cleaned, and most do not read
+code; this box (`templates/element/ai_code_panel.php`, `webroot/js/ai-code.js`, task `edit_code`) lets them
+ask in words. The editors are declared in `App\Service\Ai\Drafting\CodeSurfaces`. The SQL console is not
+one: what it runs cannot be judged by looking at a page.
+
+- **Sent:** the request, the code in the editor, the site's shared tokens with the first words of what
+  each says, and the site's own stylesheet for the styles. All of it is public.
+- **Answered:** replacements (`old`, found exactly once, and `new`), not the whole code, so what was not
+  asked about cannot change; a summary for somebody who does not read code; and new wording in every
+  language, which becomes tokens of the block.
+- **Held to** `App\Service\Ai\CodeGuards`, which compares the code before and after: nothing new that runs
+  (scripts, handlers, forms), no outside site that the request does not name, nothing left open. No token
+  that does not exist; `{{body}}` stays in an email. This holds for superusers too, because the model
+  reads wording that any executive can write. What was there before may stay. For anybody else the
+  result is cleaned as saving it would (`HtmlSanitizer::cleanCode()`), and the panel says so.
+- **Shown** before anything changes: a preview in each language (`BlockEditor::previewHtml()`, the home page
+  for the styles, a sandboxed frame for an email) and the difference in the code. *Use this change* stores
+  the new wording (`AiDrafts::wording()`: only new tokens, only the block's) and puts the code in the
+  editor; the form's own Save stores it.
 
 **Alt text.** Media items and product photos carry a translated `alt_text` (no new column: it is a
 row in `content_translations`), which the editor's picker, the storefront and the meet registration
@@ -644,7 +665,7 @@ It ships in three steps, each its own pull request, for **superusers, coaches an
 work; for someone without the admin panel the conversation pages open in the club site's layout.
 
 **6a: the panel and the help.** A button in the header opens a side panel; its *Earlier
-conversations* page (`Admin/AiAssistantController`) lists the person's own conversations, which they can reopen, go on
+conversations* page (`AiAssistantController`, outside `/admin` because coaches use it) lists the person's own conversations, which they can reopen, go on
 with, or delete. Answers come only from the help topics, through two tools in
 `src/Service/Ai/Assistant/HelpTools.php`: `search_help` scores the topics the reader may open
 (`HelpTopics::forReader()`) on the question's words and returns the best few with an excerpt;
@@ -658,13 +679,20 @@ something.
   model makes is answered, even one not run, so the conversation can always go on.
 - **Append-only.** The provider-neutral messages (`AiRequest::$messages`: user, assistant with its
   calls and the provider's own blocks, tool results) are stored as they were sent and sent again
-  unchanged, so the model's reasoning stays valid across turns. A conversation that outgrows the
-  category's input limit is not trimmed: the person is told to start a new one.
+  unchanged, so the model's reasoning stays valid across turns. That reasoning is tied to the system
+  prompt and the tools as well, so neither holds anything that changes: the day and the language go with
+  each question (`context`). When a new version of the site does change them, the API may refuse the old
+  reasoning, and `AnthropicProvider` asks again without it.
+- **What went wrong stays behind.** A question the model refuses is kept for the person to see and no
+  longer sent; a lookup cut off midway is answered for. A conversation that outgrows the category's
+  input limit is not trimmed: the person is told to start a new one.
+- **Nobody waits on a model but the one who asked.** `AiClient` lets go of the session before each call.
 - **Providers.** `AnthropicProvider` sends tools and replays its own content blocks (thinking
   included); `OpenAiCompatibleProvider` uses function calling. A model that does not support tools
   fails the first question with the provider's own error.
 - **Answers are a model's text.** They are rendered from Markdown with the help topics' converter
-  (`HelpTopics::safeHtml()`: author HTML stripped, unsafe links dropped).
+  (`HelpTopics::safeHtml()`: author HTML stripped, no pictures, links to this site only): a picture's
+  address could carry out what a tool read.
 - **Retention.** `Assistant::prune()` deletes conversations untouched for 90 days whenever a new one
   starts; their messages go with them by foreign key.
 
@@ -816,7 +844,8 @@ its help as part of the same phase.
 | `season-manager-tour` | 2b, 4 | The events tab's *Announced but not in the calendar* list (2b); proposed closures in the practices tab (4) |
 | `new-meet-wizard` | 3 | Reading the meet document: what is filled, the quotes, the events file winning, the warnings, documents that cannot be read |
 | `setting-up-a-season` | 4 | *Describe the changes* on the start page; reading a pool schedule in step 3; why executives and coaches are never sent |
-| `email-templates` | 5 | Rewording a template, and why its tokens are kept |
+| `email-templates` | 5 | Rewording a template, and why its tokens are kept; changing its shell in words |
+| `front-page-widgets`, `theming-the-site` | 5 | *Edit with AI* |
 | `pages-and-menu` | 5 | Drafting page text; why builder-owned blocks are left alone |
 | `managing-the-store` | 5 | Product descriptions |
 | `tokens-and-media` | 5 | Alt text from the image |

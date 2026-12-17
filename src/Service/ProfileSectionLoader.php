@@ -25,7 +25,7 @@ class ProfileSectionLoader
 
     public const SECTIONS = [
         'club-roles', 'store-orders', 'events', 'awards',
-        'swimmer-stats', 'personal-bests', 'swimmer-profile', 'meet-history', 'practice-times',
+        'swimmer-profile', 'meet-history', 'practice-times',
     ];
 
     /**
@@ -41,8 +41,6 @@ class ProfileSectionLoader
             'store-orders'    => $this->storeOrders($userId),
             'events'          => $this->events($userId),
             'awards'          => $this->awards($userId),
-            'swimmer-stats'   => $this->swimmerStats($userId),
-            'personal-bests'  => $this->personalBests($userId),
             'swimmer-profile' => $this->swimmerProfile($userId),
             'meet-history'    => $this->meetHistory($userId, $locale),
             'practice-times'  => ['practiceTimes' => (new PracticeTimeComparison($locale))->forSwimmer($userId)],
@@ -102,22 +100,6 @@ class ProfileSectionLoader
             ->all()->toList();
 
         return compact('awardRecipients');
-    }
-
-    private function swimmerStats(string $uid): array
-    {
-        $swimmerStats = SwimmerStats::loadMeetStats($uid);
-
-        return compact('swimmerStats');
-    }
-
-    private function personalBests(string $uid): array
-    {
-        $orderedEvents = SwimmerStats::orderedEvents();
-        $strokeOrder   = SwimmerStats::strokeOrder();
-        $bests         = SwimmerStats::loadPersonalBests($uid);
-
-        return compact('orderedEvents', 'strokeOrder', 'bests');
     }
 
     private function swimmerProfile(string $uid): array

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use Cake\Cache\Cache;
 use Cake\Database\Connection;
 use Cake\Database\Expression\QueryExpression;
 use Cake\Log\Log;
@@ -65,6 +66,7 @@ class OrphanedUserReferences
         'user_swim_services.user_id' => self::DELETE,
         'failed_password_attempts.user_id' => self::DELETE,
         'user_import_sessions.user_id' => self::DELETE,
+        'card_checkouts.user_id' => self::DELETE,
         'season_practice_guest_dismissals.user_id' => self::DELETE,
         'club_event_participants.user_id' => self::DELETE,
         'meet_participants.user_id' => self::DELETE,
@@ -86,6 +88,10 @@ class OrphanedUserReferences
         ['user_duplicate_dismissals', 'user_a_id'],
         ['user_duplicate_dismissals', 'user_b_id'],
     ];
+
+    public const CACHE_CONFIG = 'orphan_count';
+
+    private const COUNT_KEY = 'actionable';
 
     /** How many ids go into one IN (…). */
     private const CHUNK = 500;
@@ -136,6 +142,19 @@ class OrphanedUserReferences
     }
 
     /**
+     * How many rows a clean-up would change, for the card on the admin's first page. Counted once an
+     * hour, and again after a clean-up: scan() reads the description of every table there is.
+     */
+    public function actionable(): int
+    {
+        return (int)Cache::remember(
+            self::COUNT_KEY,
+            fn(): int => (int)array_sum(array_column($this->scan(), 'actionable')),
+            self::CACHE_CONFIG,
+        );
+    }
+
+    /**
      * Clean up the named columns, as {@see self::scan()} describes. A kept column, or a key that
      * does not name a column with orphans, is ignored.
      *
@@ -168,6 +187,7 @@ class OrphanedUserReferences
             }
             $result['changed'] += $changed;
             $result['columns']++;
+            Cache::delete(self::COUNT_KEY, self::CACHE_CONFIG);
             Log::info(sprintf(
                 '[OrphanedUserReferences] %s: %s %d row(s) naming %d deleted account(s).',
                 $key,
@@ -214,6 +234,7 @@ class OrphanedUserReferences
      */
     private function orphanIds(string $table, string $column): array
     {
+        // On the connection: a sweep over tables found at run time, as the top of this class says.
         $users = $this->conn->selectQuery(['u.id'], ['u' => 'users'])
             ->where(fn(QueryExpression $exp) => $exp->equalFields('u.id', 't.' . $column));
 
@@ -233,6 +254,7 @@ class OrphanedUserReferences
     {
         $n = 0;
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            // On the connection: a sweep over tables found at run time, as the top of this class says.
             $query = $this->conn->selectQuery();
             $query->select(['n' => $query->func()->count('*')])
                 ->from($table)
@@ -263,6 +285,8 @@ class OrphanedUserReferences
 
         foreach (array_chunk($ids, self::CHUNK) as $chunk) {
             if ($action === self::CLEAR) {
+                // On the connection where a table has no class, and without Change History: both as the top
+                // of this class says.
                 $changed += $model !== null
                     ? $model->updateAll([$column => null], [$model->aliasField($column) . ' IN' => $chunk])
                     : $this->conn->updateQuery($table)
@@ -277,6 +301,7 @@ class OrphanedUserReferences
                 throw new RuntimeException('Unknown clean-up action ' . $action);
             }
             if ($model === null) {
+                // On the connection: a sweep over tables found at run time, as the top of this class says.
                 $changed += $this->conn->deleteQuery($table)
                     ->where([$column . ' IN' => $chunk], [$column => 'string[]'])
                     ->execute()

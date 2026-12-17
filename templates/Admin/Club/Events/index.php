@@ -11,6 +11,9 @@
  * @var string|null $timeFrom
  * @var string|null $timeTo
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Events'));
 
 $days = [
@@ -28,7 +31,7 @@ $returnUrl = '/admin/club/events' . (!empty($filterQuery) ? '?' . http_build_que
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h4 mb-0"><?= __('Events') ?></h1>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Event'), '/admin/club/events/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Event'), '/admin/club/events/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 
 <form method="get" action="/admin/club/events" class="card mb-3">
@@ -66,7 +69,7 @@ $returnUrl = '/admin/club/events' . (!empty($filterQuery) ? '?' . http_build_que
         </div>
         <?php if (!empty($filterQuery)): ?>
         <div class="mt-2">
-            <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Clear filters'), '/admin/club/events', ['class' => 'btn btn-link btn-sm p-0', 'escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Clear filters'), '/admin/club/events', ['class' => 'btn btn-link btn-sm p-0', 'escapeTitle' => false]) ?>
         </div>
         <?php endif; ?>
     </div>
@@ -91,19 +94,19 @@ $returnUrl = '/admin/club/events' . (!empty($filterQuery) ? '?' . http_build_que
             <tbody>
                 <?php $rowCount = 0; foreach ($events as $e): $rowCount++; ?>
                 <tr>
-                    <td><?= h($e->date?->format('Y-m-d')) ?></td>
+                    <td><?= h(LocalDate::day($e->date)) ?></td>
                     <td><?= h($e->date ? ($days[(int)$e->date->format('N')] ?? '') : '') ?></td>
-                    <td><?= h($e->start_time?->format('H:i')) ?>&ndash;<?= h($e->end_time?->format('H:i')) ?></td>
+                    <td><?= h(LocalDate::time($e->start_time)) ?>&ndash;<?= h(LocalDate::time($e->end_time)) ?></td>
                     <td><?= h($e->name ?? '—') ?></td>
                     <td><?= h($e->club_event_type->name ?? '—') ?></td>
                     <td class="small"><?= h($e->place->name ?? ($e->legacy_location ?: '—')) ?></td>
                     <?php if (!$seasonId): ?><td><?= h($e->season->name ?? '—') ?></td><?php endif; ?>
                     <td class="text-center"><span class="badge bg-secondary"><?= (int)($participants[$e->id] ?? 0) ?></span></td>
                     <td class="text-end text-nowrap">
-                        <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/club/events/view/' . $e->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
-                        <?= $this->Html->link('<i class="bi bi-envelope"></i>', ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add', '?' => ['club_event_id' => $e->id]], ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Email about this event')]) ?>
-                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/events/edit/' . $e->id, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
-                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/events/delete/' . $e->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'), 'confirm' => __('Delete this event?')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/club/events/view/' . $e->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-envelope"></i>', ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add', '?' => ['club_event_id' => $e->id]], ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Email about this event')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/events/edit/' . $e->id, ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
+                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/club/events/delete/' . $e->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete'), 'confirm' => __('Delete this event?')]) ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

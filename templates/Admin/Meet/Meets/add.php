@@ -11,8 +11,8 @@
 $this->assign('title', __('New Meet'));
 ?>
 <div class="d-flex align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Use the wizard instead'), '/admin/meet/meets/wizard/1', ['class' => 'btn btn-outline-primary btn-sm ms-auto', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Use the wizard instead'), '/admin/meet/meets/wizard/1', ['class' => 'btn btn-outline-primary btn-sm ms-auto', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($meet, ['url' => $this->request->getRequestTarget()]) ?>

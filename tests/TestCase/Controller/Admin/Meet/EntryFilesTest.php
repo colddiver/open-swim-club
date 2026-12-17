@@ -235,6 +235,90 @@ class EntryFilesTest extends AppTestCase
         $this->assertSame(['A', 'B'], array_column($plan['relays'], 'letter'));
     }
 
+    /** Registered with two bodies, and the number typed for a meet says nothing of whose it is. */
+    #[WithoutErrorHandler]
+    public function testANumberIsNotPutOnAnotherBodysRegistration(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('club_governing_bodies', ['id' => 97702]);
+        $c->insert('club_governing_body_years', ['id' => 97702, 'club_governing_body_id' => 97702, 'year_label' => '2026-2027', 'start_date' => '2026-09-01', 'end_date' => '2027-08-31']);
+        $c->insert('club_governing_body_registrations', ['user_id' => self::MEMBER, 'club_governing_body_year_id' => 97702, 'registered_on' => '2026-09-15']);
+
+        $this->signIn();
+        $this->post('/admin/meet/entry-files/save-ids/' . self::MEET, ['ids' => [self::S_MEMBER => '5550001']]);
+
+        $registrations = TableRegistry::getTableLocator()->get('ClubGoverningBodyRegistrations');
+        $this->assertNull($registrations->find()->where(['club_governing_body_year_id' => 97702])->firstOrFail()->get('registration_number'));
+
+        // With one body there is no doubt, and the next meet does not ask again.
+        $c->deleteQuery('club_governing_body_registrations')->where(['club_governing_body_year_id' => 97701])->execute();
+        $this->signIn();
+        $this->post('/admin/meet/entry-files/save-ids/' . self::MEET, ['ids' => [self::S_MEMBER => '5550002']]);
+        $this->assertSame('5550002', $registrations->find()->where(['club_governing_body_year_id' => 97702])->firstOrFail()->get('registration_number'));
+    }
+
+    /** Two bodies, two numbers: the newer of them went into every file, whoever the meet was held under. */
+    public function testTheNumberSentIsTheOneOfTheMeetsOwnBody(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('club_governing_bodies', ['id' => 97702]);
+        $c->insert('club_governing_body_years', ['id' => 97702, 'club_governing_body_id' => 97702, 'year_label' => '2026-2027', 'start_date' => '2026-10-01', 'end_date' => '2027-08-31']);
+        $c->insert('club_governing_body_registrations', ['user_id' => self::MEMBER, 'club_governing_body_year_id' => 97702, 'registered_on' => '2026-10-15', 'registration_number' => '9999999']);
+        $c->insert('seasons', ['id' => 97701, 'start_date' => '2026-09-01', 'end_date' => '2027-06-30', 'club_governing_body_year_id' => 97701]);
+
+        $this->assertSame('1234567', ClubEntryExport::forMeet(self::MEET)->plan()['swimmers'][self::S_MEMBER]['id']);
+    }
+
+    /** SDIF has five strokes. Another was written as freestyle, under the host's number for it. */
+    #[WithoutErrorHandler]
+    public function testAnEventAFileCannotSayIsLeftOutAndSaid(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('swim_strokes', ['id' => 97, 'code' => 'ZZ']);
+        $c->updateQuery('swim_event_definitions')->set(['swim_stroke_id' => 97])->where(['id IN' => [97701, 97702]])->execute();
+
+        $plan = ClubEntryExport::forMeet(self::MEET)->plan();
+        $this->signIn();
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseOk();
+        $c->delete('swim_strokes', ['id' => 97]);
+
+        $this->assertSame([[], []], [$plan['entries'], $plan['relays']]);
+        $this->assertSame(['200m ZZ'], $plan['unwritable']);
+        $this->assertResponseContains('no code for the stroke of these events');
+    }
+
+    /** With no pool on the meet itself, its sessions say; a file called a 50 m meet short course. */
+    public function testThePoolIsTheSessionsWhenTheMeetHasNone(): void
+    {
+        $this->ensure('swim_courses', [['id' => 2, 'distance' => 50]]);
+        $c = ConnectionManager::get('test');
+        $c->updateQuery('meets')->set(['swim_course_id' => null])->where(['id' => self::MEET])->execute();
+        $c->updateQuery('meet_sessions')->set(['swim_course_id' => 2])->where(['id' => self::SESSION])->execute();
+
+        $file = ClubEntryExport::forMeet(self::MEET)->file(
+            ['code' => 'RAC', 'name' => 'Riverbend', 'short' => 'Riverbend'],
+            ['name' => 'Entry Tester', 'phone' => '555-0100'],
+        );
+        $meetLine = array_values(array_filter(explode("\r\n", $file), fn($l) => str_starts_with($l, 'B1')))[0];
+        $this->assertSame('L', $meetLine[149]);
+    }
+
+    /** Nothing says what pool it is: the file has to say something, and somebody has to be told. */
+    #[WithoutErrorHandler]
+    public function testAMeetWithNoPoolIsSaid(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->updateQuery('meets')->set(['swim_course_id' => null])->where(['id' => self::MEET])->execute();
+        $c->updateQuery('meet_sessions')->set(['swim_course_id' => 97])->where(['id' => self::SESSION])->execute();
+
+        $this->assertTrue(ClubEntryExport::forMeet(self::MEET)->plan()['poolUnknown']);
+        $this->signIn();
+        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+        $this->assertResponseOk();
+        $this->assertResponseContains('short course metres');
+    }
+
     #[WithoutErrorHandler]
     public function testSomethingThatIsNotAnIdIsRefused(): void
     {
@@ -368,11 +452,12 @@ class EntryFilesTest extends AppTestCase
         $c->deleteQuery('meet_session_events')->where(['meet_session_id' => self::SESSION])->execute();
         $c->deleteQuery('meet_sessions')->where(['id' => self::SESSION])->execute();
         $c->deleteQuery('meets')->where(['id' => self::MEET])->execute();
+        $c->deleteQuery('seasons')->where(['id' => 97701])->execute();
         $c->deleteQuery('swim_events')->where(['id IN' => [97701, 97702]])->execute();
         $c->deleteQuery('swim_event_definitions')->where(['id IN' => [97701, 97702]])->execute();
-        $c->deleteQuery('club_governing_body_registrations')->where(['club_governing_body_year_id' => 97701])->execute();
-        $c->deleteQuery('club_governing_body_years')->where(['id' => 97701])->execute();
-        $c->deleteQuery('club_governing_bodies')->where(['id' => 97701])->execute();
+        $c->deleteQuery('club_governing_body_registrations')->where(['club_governing_body_year_id IN' => [97701, 97702]])->execute();
+        $c->deleteQuery('club_governing_body_years')->where(['id IN' => [97701, 97702]])->execute();
+        $c->deleteQuery('club_governing_bodies')->where(['id IN' => [97701, 97702]])->execute();
         $c->deleteQuery('users')->where(['id IN' => [self::ADMIN, self::MEMBER, self::STARTED]])->execute();
         $c->deleteQuery('site_settings')->where(['setting_key IN' => ['locales', ClubEntryExport::TEAM_CODE_SETTING]])->execute();
         $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');

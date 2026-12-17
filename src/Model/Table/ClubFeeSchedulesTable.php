@@ -82,7 +82,9 @@ class ClubFeeSchedulesTable extends Table
             ->notEmptyString('club_fee_type_id');
 
         $validator
-            ->decimal('amount')
+            // Not decimal(), which takes "12,50" for a number and leaves the database to refuse it.
+            ->numeric('amount')
+            ->greaterThanOrEqual('amount', 0)
             ->requirePresence('amount', 'create')
             ->notEmptyString('amount');
 

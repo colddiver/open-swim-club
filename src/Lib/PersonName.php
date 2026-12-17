@@ -16,10 +16,7 @@ final class PersonName
     /** Accent-folded, punctuation-stripped, single-spaced lower case. */
     public static function normalise(string $value): string
     {
-        $value = (string)transliterator_transliterate('Any-Latin; Latin-ASCII; Lower()', trim($value));
-        $value = preg_replace('/[^a-z0-9 ]+/', ' ', $value) ?? '';
-
-        return trim(preg_replace('/\s+/', ' ', $value) ?? '');
+        return PlainText::fold($value);
     }
 
     /** The two names, normalised, are character-for-character the same. */

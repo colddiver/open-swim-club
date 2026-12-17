@@ -7,7 +7,8 @@ la page de l'entraînement, à côté des Présences.
 > **Qui peut le faire :** les entraîneurs, les membres du comité et les administrateurs — et les
 > **nageurs inscrits**, qui peuvent se chronométrer les uns les autres quand un entraîneur leur
 > passe le chronomètre. Supprimer un temps est réservé aux entraîneurs, aux membres du comité et aux
-> administrateurs.
+> administrateurs. Un nageur est inscrit lorsque son inscription est terminée ou que le club a
+> enregistré son paiement.
 
 ## Entraîneurs : prenez d'abord les présences
 

@@ -5,20 +5,20 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet
  * @var \App\Model\Entity\MeetSession[] $sessions  Each has heat_sheet_json + timekeeper_json
+ * @var array<string, array{id: int, time: int|null, code: string|null, splits: array<int, int>}> $savedTimes
+ *   By "event of the program:swimmer"
  */
 $this->assign('title', $title ?? '');
 
 /** A seed time, stored in centiseconds like every time in the application. */
-function fmtMsInput(?int $cs): string {
-    return \App\Lib\SwimTime::format($cs) ?? '';
-}
+$fmtMsInput = fn(?int $cs): string => \App\Lib\SwimTime::format($cs) ?? '';
 
 // Determine pool course length per session (for default split interval)
-function defaultSplitInterval(\App\Model\Entity\MeetSession $s): int {
+$defaultSplitInterval = function (\App\Model\Entity\MeetSession $s): int {
     $code = strtolower($s->swim_course?->acronym ?? $s->swim_course?->name ?? '');
     // Long course (50m) → 100m default; everything else (SC 25m/25y) → 50
     return (str_contains($code, '50') || str_contains($code, 'lc') || str_contains($code, 'long')) ? 100 : 50;
-}
+};
 ?>
 
 <?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'times']) ?>
@@ -38,7 +38,7 @@ function defaultSplitInterval(\App\Model\Entity\MeetSession $s): int {
            href="#times-sess-<?= $sess->id ?>">
             <?= hd($sess->name ?? '') ?>
             <?php if ($sess->date): ?>
-            <span class="text-muted small ms-1"><?= h($sess->date->format('M j')) ?></span>
+            <span class="text-muted small ms-1"><?= h($sess->date->i18nFormat(IntlDateFormatter::MEDIUM)) ?></span>
             <?php endif; ?>
         </a>
     </li>
@@ -60,47 +60,49 @@ endif; ?>
 <script>
 const TIMES_CSRF = '<?= $this->request->getAttribute('csrfToken') ?>';
 
-/* Official time computation */
+/* The time several watches agree on: the middle one, or the average of the middle two. */
+function agreedMs(values) {
+    const ms = values.map(parseTimeMs).filter(v => v !== null).sort((a, b) => a - b);
+    const mid = Math.floor(ms.length / 2);
+    if (!ms.length) return null;
+    return ms.length % 2 ? ms[mid] : Math.round((ms[mid - 1] + ms[mid]) / 2);
+}
+
+/* What is typed in a swimmer's row, and what it comes to. */
+function readRow(row) {
+    const text    = sel => [...row.querySelectorAll(sel)].map(i => i.value.trim()).filter(Boolean);
+    const code    = (text('.t-dq')[0] || '').toUpperCase();
+    const auto    = text('.t-auto')[0] || null;
+    const manuals = text('.t-manual');
+    let ms = auto === null ? null : parseTimeMs(auto);
+    if (ms === null) ms = agreedMs(manuals);
+    return {code, auto, manuals, ms, typed: auto !== null || manuals.length > 0};
+}
+
+/* The official time: the code, else the watches; with neither, the one already saved. */
 function computeOfficial(row) {
-    const dqInput = row.querySelector('.t-dq');
-    const dqCode  = dqInput ? dqInput.value.trim().toUpperCase() : '';
-    const offEl   = row.querySelector('.t-official');
+    const offEl = row.querySelector('.t-official');
     if (!offEl) return;
+    const now   = readRow(row);
+    const saved = offEl.dataset.saved || '';
+    offEl.value = now.code || (now.typed ? formatMs(now.ms) : saved);
+    const isCode = offEl.value !== '' && parseTimeMs(offEl.value) === null;
+    offEl.classList.toggle('text-danger', isCode);
+    offEl.classList.toggle('text-success', !isCode);
+}
 
-    // DQ/disqualification overrides any computed time
-    if (dqCode) {
-        offEl.value    = dqCode;
-        offEl.dataset.ms  = '';
-        offEl.dataset.dq  = dqCode;
-        offEl.classList.remove('text-success');
-        offEl.classList.add('text-danger');
-        return;
-    }
+/* A swimmer's main row, from any box of it or of its splits. */
+function swimRows(panels, tr) {
+    return [...panels.querySelectorAll('tr[data-swimmer-id]')].filter(r =>
+        r.dataset.swimmerId === tr.dataset.swimmerId && r.dataset.sessionEventId === tr.dataset.sessionEventId);
+}
 
-    offEl.dataset.dq = '';
-    offEl.classList.remove('text-danger');
-    offEl.classList.add('text-success');
-
-    const autoInput = row.querySelector('.t-auto');
-    const manuals   = [...row.querySelectorAll('.t-manual')].map(i => parseTimeMs(i.value)).filter(v => v !== null);
-
-    // a) automatic timing
-    if (autoInput) {
-        const autoMs = parseTimeMs(autoInput.value);
-        if (autoMs !== null) { offEl.value = formatMs(autoMs); offEl.dataset.ms = autoMs; return; }
-    }
-
-    // b/c/d) manual times
-    if (manuals.length === 0) { offEl.value = ''; offEl.dataset.ms = ''; return; }
-    if (manuals.length === 1) { offEl.value = formatMs(manuals[0]); offEl.dataset.ms = manuals[0]; return; }
-    if (manuals.length === 2) {
-        const avg = Math.round((manuals[0] + manuals[1]) / 2);
-        offEl.value = formatMs(avg); offEl.dataset.ms = avg; return;
-    }
-    // 3+ → median
-    manuals.sort((a, b) => a - b);
-    const med = manuals[Math.floor(manuals.length / 2)];
-    offEl.value = formatMs(med); offEl.dataset.ms = med;
+function timesChanged(input) {
+    const tr   = input.closest('tr');
+    const main = swimRows(tr.closest('.lane-panel'), tr).find(r => r.querySelector('.t-official')) || tr;
+    main.dataset.changed = '1';
+    main.classList.remove('table-danger');
+    computeOfficial(main);
 }
 
 function parseTimeMs(val) {
@@ -119,59 +121,79 @@ function formatMs(ms) {
     return min > 0 ? `${min}:${String(sec).padStart(2,'0')}.${String(hun).padStart(2,'0')}` : `${sec}.${String(hun).padStart(2,'0')}`;
 }
 
-/* Save all entered times for a session */
-async function saveSessionTimes(meetId, sessionId) {
-    const sheet = document.getElementById(`times-sheet-${sessionId}`);
-    if (!sheet) return;
-
-    const rows = sheet.querySelectorAll('tr[data-swimmer-id]');
+/* Save what was changed in a session, in every lane, shown or not */
+async function saveSessionTimes(button, meetId, sessionId) {
     const entries = [];
-    rows.forEach(row => {
-        const swimmerId = row.dataset.swimmerId;
-        const seId      = row.dataset.sessionEventId;
-        if (!swimmerId || !seId) return;
-
-        const dqInput  = row.querySelector('.t-dq');
-        const dqCode   = dqInput ? dqInput.value.trim().toUpperCase() : '';
-        const manuals  = [...row.querySelectorAll('.t-manual')].map(i => i.value.trim()).filter(Boolean);
-        const autoVal  = row.querySelector('.t-auto')?.value?.trim() || null;
-        const offEl    = row.querySelector('.t-official');
-        const officialMs = offEl ? (parseInt(offEl.dataset.ms) || null) : null;
-
-        // Skip rows with neither a valid time nor a DQ code
-        if (!officialMs && !dqCode) return;
-
+    const changed = {};
+    let refused = 0;
+    document.querySelectorAll(`.lane-panel[id^="lane-panel-${sessionId}-"] tr[data-changed]`).forEach(row => {
+        const now   = readRow(row);
+        const offEl = row.querySelector('.t-official');
         const splits = {};
-        row.querySelectorAll('.t-split').forEach(inp => {
-            const dist = inp.dataset.dist;
-            const ms   = parseTimeMs(inp.value);
-            if (dist && ms) splits[dist] = ms;
+        let splitTyped = false;
+        swimRows(row.closest('.lane-panel'), row).forEach(tr => {
+            const boxes = [...tr.querySelectorAll('.t-split')];
+            const texts = boxes.map(i => i.value.trim()).filter(Boolean);
+            if (!texts.length) return;
+            splitTyped = true;
+            const ms = agreedMs(texts);
+            if (ms !== null) splits[boxes[0].dataset.dist] = ms;
         });
-
+        if (!now.code && !now.typed && !splitTyped) { // typed and taken out again
+            delete row.dataset.changed;
+            return;
+        }
+        if (offEl.value === '') { // not a time that can be read
+            row.classList.add('table-danger');
+            refused++;
+            return;
+        }
+        changed[`${row.dataset.sessionEventId}:${row.dataset.swimmerId}`] = row;
         entries.push({
-            meet_session_event_id: seId,
-            swimmer_id:            swimmerId,
-            times:                 manuals,
-            auto_time:             autoVal,
-            official_ms:           officialMs,
-            invalid_reason_code:   dqCode || null,
+            meet_session_event_id: row.dataset.sessionEventId,
+            swimmer_id:            row.dataset.swimmerId,
+            // With only a split typed, the time saved before is sent again.
+            times:                 now.typed || now.code ? now.manuals : [offEl.value],
+            auto_time:             now.auto,
+            invalid_reason_code:   now.code || null,
             splits,
         });
     });
 
-    if (entries.length === 0) { alert('<?= addslashes(__('No times entered.')) ?>'); return; }
+    if (!entries.length && !refused) { alert(<?= json_encode(__('No times entered.')) ?>); return; }
 
-    const resp = await fetch(`/admin/meet/meets/save-time-entries/${meetId}`, {
-        method: 'POST',
-        headers: {'X-CSRF-Token': TIMES_CSRF, 'Content-Type': 'application/json'},
-        body: JSON.stringify({entries}),
-    });
-    const json = await resp.json();
-    if (json.success) {
-        alert(`<?= addslashes(__('Saved {0} time entries.')) ?>`.replace('{0}', json.saved));
-    } else {
-        alert('<?= addslashes(__('Could not save times. Please try again.')) ?>');
+    let saved = [];
+    oscBusy.button(button, true);
+    try {
+        if (entries.length) {
+            const resp = await fetch(`/admin/meet/meets/save-time-entries/${meetId}`, {
+                method: 'POST',
+                headers: {'X-CSRF-Token': TIMES_CSRF, 'Content-Type': 'application/json', 'Accept': 'application/json'},
+                body: JSON.stringify({entries}),
+            });
+            saved = (await resp.json()).saved;
+            if (!Array.isArray(saved)) throw new Error('not saved');
+        }
+    } catch (e) {
+        alert(<?= json_encode(__('Could not save times. Please try again.')) ?>);
+        return;
+    } finally {
+        oscBusy.button(button, false);
     }
+
+    saved.forEach(key => {
+        const row = changed[key];
+        if (!row) return;
+        row.querySelector('.t-official').dataset.saved = row.querySelector('.t-official').value;
+        delete row.dataset.changed;
+        delete changed[key];
+    });
+    Object.values(changed).forEach(row => { row.classList.add('table-danger'); refused++; });
+    let message = <?= json_encode(__('Saved {0} time entries.')) ?>.replace('{0}', saved.length);
+    if (refused) {
+        message += '\n' + <?= json_encode(__('Not saved: {0}. The rows are marked in red; write a time as 1:02.34 or 59.80.')) ?>.replace('{0}', refused);
+    }
+    alert(message);
 }
 </script>
 

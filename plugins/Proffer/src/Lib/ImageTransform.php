@@ -16,6 +16,8 @@ use Intervention\Image\Drivers\Gd\Driver as GdDriver;
 use Intervention\Image\Drivers\Imagick\Driver as ImagickDriver;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
+use Proffer\Exception\UncleanImageException;
+use Throwable;
 
 class ImageTransform implements ImageTransformInterface
 {
@@ -106,7 +108,7 @@ class ImageTransform implements ImageTransformInterface
      * camera recorded (or the picture would turn sideways once that note is gone), and `strip`
      * leaves every metadata block out of what is written back.
      *
-     * Past the pixel ceiling nothing is decoded and the file is left as it is.
+     * Past the pixel ceiling nothing is decoded and the file is left as it is: see cleanOrRemove().
      *
      * @return bool Whether the file was rewritten.
      */
@@ -122,6 +124,36 @@ class ImageTransform implements ImageTransformInterface
             ->save($path, quality: $quality);
 
         return true;
+    }
+
+    /**
+     * {@see self::rewriteWithoutMetadata()}, or the file is deleted and an exception thrown: whoever calls
+     * this keeps no picture that may still carry the place it was taken.
+     *
+     * @throws \Proffer\Exception\UncleanImageException
+     */
+    public static function cleanOrRemove(string $path, string $method = 'gd'): void
+    {
+        $previous = null;
+        try {
+            if (self::rewriteWithoutMetadata($path, $method)) {
+                return;
+            }
+        } catch (Throwable $e) {
+            $previous = $e;
+        }
+        if (is_file($path)) {
+            unlink($path);
+        }
+        if (glob(dirname($path) . DS . '*') === []) {
+            rmdir(dirname($path)); // Made for this picture alone.
+        }
+
+        throw new UncleanImageException(
+            'The metadata could not be taken out of a picture, so it was not kept: ' . $path,
+            0,
+            $previous,
+        );
     }
 
     /**

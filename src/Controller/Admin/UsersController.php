@@ -72,6 +72,10 @@ class UsersController extends \App\Controller\UsersController
                 ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC']),
         ]);
 
+        /** @var \App\Model\Table\EmailOptOutsTable $optOuts */
+        $optOuts = $this->fetchTable('EmailOptOuts');
+        $this->set('getsNewsletters', !$optOuts->isOut((string)$user->email));
+
         // Attendance against each package's allowance, exactly as the member sees
         // it on their own profile -- the tabs element renders from this.
         $membershipStats = [];

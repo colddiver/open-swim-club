@@ -60,6 +60,15 @@ class AskToConfirmDetailsTest extends AppTestCase
             ]);
         }
 
+        $conn->execute('SET FOREIGN_KEY_CHECKS=0');
+        foreach ([1 => self::MEMBER, 2 => self::OTHER] as $n => $id) {
+            $conn->insert('season_memberships', [
+                'id' => '9bd00000-0000-4000-8000-0000000000a' . $n, 'user_id' => $id, 'season_id' => self::SEASON,
+                'season_membership_package_id' => 1, 'total_cost' => 0, 'is_cancelled' => 0,
+            ]);
+        }
+        $conn->execute('SET FOREIGN_KEY_CHECKS=1');
+
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
         $this->enableCsrfToken();
         $this->enableRetainFlashMessages();
@@ -143,6 +152,7 @@ class AskToConfirmDetailsTest extends AppTestCase
         $conn = ConnectionManager::get('test');
         $ids = "'" . implode("','", [self::ADMIN, self::MEMBER, self::OTHER]) . "'";
         $conn->execute("DELETE FROM users WHERE id IN ({$ids})");
+        $conn->execute('DELETE FROM season_memberships WHERE season_id = ' . self::SEASON);
         $conn->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
         $conn->execute("DELETE FROM site_settings WHERE setting_key IN ('locales', 'name', 'smtp_from_email')");
     }

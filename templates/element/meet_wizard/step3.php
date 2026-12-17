@@ -35,18 +35,7 @@ foreach ($swimEvents as $se) {
     $dist           = (int)$def->distance;
     $relay          = !empty($def->is_relay);
     $typeId         = (int)($def->swim_event_type_id ?? 1);
-    $isOW           = $typeId === 2;
-    // OW: use original unit if stored, otherwise metres; pool: include stroke name
-    if ($isOW) {
-        $orig = $se->custom_distance_original ?? null;
-        $unit = $se->custom_distance_unit ?? null;
-        $displayDist = ($orig !== null && $unit !== null && $unit !== 'm')
-            ? rtrim(rtrim((string)$orig, '0'), '.') . ' ' . $unit
-            : $dist . 'm';
-        $label = $displayDist . ' — ' . $genderName;
-    } else {
-        $label = $dist . 'm ' . $strokeName . ($relay ? ' (' . __('Relay') . ')' : '') . ' — ' . $genderName;
-    }
+    $label          = $se->wizard_label;
     $catalogJs[]  = [
         'id'          => (int)$se->id,
         'defId'       => (int)$def->id,
@@ -116,7 +105,7 @@ $strokesJs = [];
 $freestyleStrokeId = null;
 foreach ($swimStrokes as $s) {
     $strokesJs[] = ['id' => (int)$s->id, 'name' => $s->name ?? ''];
-    if ($freestyleStrokeId === null && strtolower(trim($s->name ?? '')) === 'freestyle') {
+    if ($freestyleStrokeId === null && $s->code === 'FR') {
         $freestyleStrokeId = $s->id;
     }
 }
@@ -250,7 +239,7 @@ $eventsLocked = !empty($wizardData['_locks']['sessions']);
                     <div class="form-check mb-0">
                         <input class="form-check-input" type="radio" name="picker-custom-type-<?= $idx ?>"
                                id="picker-custom-relay-<?= $idx ?>" value="1">
-                        <label class="form-check-label small" for="picker-custom-relay-<?= $idx ?>"><?= __('Relay') ?></label>
+                        <label class="form-check-label small" for="picker-custom-relay-<?= $idx ?>"><?= __('Relay') ?> (4×)</label>
                     </div>
                     <button type="button" class="btn btn-outline-secondary btn-sm picker-add-custom-btn"
                             data-session="<?= $idx ?>">
@@ -371,8 +360,8 @@ $eventsLocked = !empty($wizardData['_locks']['sessions']);
                     <div class="row g-2 mb-2">
                         <?php foreach ($configuredLocales as $loc): ?>
                         <div class="col-sm-6">
-                            <label class="form-label small mb-1"><?= __('Name ({0})', strtoupper($loc)) ?></label>
-                            <input type="text" class="form-control form-control-sm"
+                            <label class="form-label small mb-1" for="combos-<?= $ci ?>-translations-<?= h($loc) ?>-name"><?= __('Name ({0})', strtoupper($loc)) ?></label>
+                            <input id="combos-<?= $ci ?>-translations-<?= h($loc) ?>-name" type="text" class="form-control form-control-sm"
                                    name="combos[<?= $ci ?>][_translations][<?= h($loc) ?>][name]"
                                    value="<?= h($c['_translations'][$loc]['name'] ?? '') ?>"
                                    placeholder="<?= __('e.g. Pentathlon') ?>" maxlength="100">
@@ -390,8 +379,8 @@ $eventsLocked = !empty($wizardData['_locks']['sessions']);
                             </div>
                         </div>
                         <div style="max-width:130px">
-                            <label class="form-label small mb-1"><?= __('Event # (optional)') ?></label>
-                            <input type="number" min="1" max="999" class="form-control form-control-sm"
+                            <label class="form-label small mb-1" for="combos-<?= $ci ?>-event_number"><?= __('Event # (optional)') ?></label>
+                            <input id="combos-<?= $ci ?>-event_number" type="number" min="1" max="999" class="form-control form-control-sm"
                                    name="combos[<?= $ci ?>][event_number]"
                                    value="<?= h($c['event_number'] ?? '') ?>" placeholder="e.g. 5">
                         </div>
@@ -432,8 +421,8 @@ $eventsLocked = !empty($wizardData['_locks']['sessions']);
         <div class="row g-3">
             <?php foreach ($configuredLocales as $loc): ?>
             <div class="col-md-6">
-                <label class="form-label small mb-1"><?= __('Notes ({0})', strtoupper($loc)) ?></label>
-                <textarea class="form-control rtEditor"
+                <label class="form-label small mb-1" for="event_notes-<?= $idx ?>-<?= h($loc) ?>"><?= __('Notes ({0})', strtoupper($loc)) ?></label>
+                <textarea id="event_notes-<?= $idx ?>-<?= h($loc) ?>" class="form-control rtEditor"
                           name="event_notes[<?= $idx ?>][<?= h($loc) ?>]"
                           rows="4"><?= h($savedEventNotes[$idx][$loc] ?? '') ?></textarea>
             </div>
@@ -467,7 +456,7 @@ $eventsLocked = !empty($wizardData['_locks']['sessions']);
 
                 <div class="row g-3 mb-3">
                     <div class="col-sm-4">
-                        <label class="form-label fw-semibold"><?= __('Distance (m)') ?></label>
+                        <label class="form-label fw-semibold" for="qc-distance"><?= __('Distance (m)') ?></label>
                         <input type="number" id="qc-distance" class="form-control" min="1" max="100000" placeholder="e.g. 100">
                     </div>
                     <div class="col-sm-8">
@@ -555,9 +544,6 @@ const configuredLocales = <?= json_encode($configuredLocales) ?>;
 const pickerState = {};
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function esc(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
 function fmtKey(si, eventId) { return si + '_' + eventId; }
 
 // ── Event row DOM builder ─────────────────────────────────────────────────────
@@ -571,17 +557,17 @@ function buildEventRow(si, eventId, label, isRelay, eventNum, isOpen, sortOrder)
     row.dataset.relay   = isRelay ? '1' : '0';
     row.dataset.eventId = eventId;
     const typeBadge = isRelay
-        ? '<span class="badge text-bg-warning flex-shrink-0"><?= addslashes(__('Relay')) ?></span>'
-        : '<span class="badge text-bg-info flex-shrink-0"><?= addslashes(__('Ind.')) ?></span>';
+        ? '<span class="badge text-bg-warning flex-shrink-0">' + <?= json_encode(h(__('Relay'))) ?> + '</span>'
+        : '<span class="badge text-bg-info flex-shrink-0">' + <?= json_encode(h(__('Ind.'))) ?> + '</span>';
     row.innerHTML =
         '<span class="drag-handle text-muted user-select-none px-1" style="cursor:grab;font-size:1.2rem" title="Drag to reorder">⠿</span>' +
         typeBadge +
-        '<span class="flex-grow-1 small fw-semibold">' + esc(label) + '</span>' +
+        '<span class="flex-grow-1 small fw-semibold">' + escHtml(label) + '</span>' +
         '<div class="form-check form-check-inline mb-0">' +
             '<input class="form-check-input open-cb" type="checkbox"' +
             '       name="assignments[' + key + '][is_open]" value="1"' +
             '       id="open-' + key + '"' + (isOpen ? ' checked' : '') + '>' +
-            '<label class="form-check-label small" for="open-' + key + '"><?= addslashes(__('Open')) ?></label>' +
+            '<label class="form-check-label small" for="open-' + key + '">' + <?= json_encode(h(__('Open'))) ?> + '</label>' +
         '</div>' +
         '<input type="number" class="form-control form-control-sm event-num-input" style="width:65px"' +
         '       min="1" max="999" name="assignments[' + key + '][event_number]" value="' + eventNum + '">' +
@@ -603,8 +589,8 @@ function buildPauseRow(si, key, durationMinutes, sortOrder) {
     row.dataset.session = si;
     row.innerHTML =
         '<span class="drag-handle text-muted user-select-none px-1" style="cursor:grab;font-size:1.2rem" title="Drag to reorder">⠿</span>' +
-        '<span class="badge text-bg-secondary flex-shrink-0"><?= addslashes(__('Pause')) ?></span>' +
-        '<label class="small text-muted mb-0 flex-shrink-0"><?= addslashes(__('Duration (min):')) ?></label>' +
+        '<span class="badge text-bg-secondary flex-shrink-0">' + <?= json_encode(h(__('Pause'))) ?> + '</span>' +
+        '<label class="small text-muted mb-0 flex-shrink-0">' + <?= json_encode(h(__('Duration (min):'))) ?> + '</label>' +
         '<input type="number" class="form-control form-control-sm pause-duration-input" style="width:75px"' +
         '       min="1" max="120" name="pauses[' + key + '][duration_minutes]" value="' + (durationMinutes || 5) + '">' +
         '<input type="hidden" class="sort-order-input" name="pauses[' + key + '][sort_order]" value="' + (sortOrder || 0) + '">' +
@@ -787,7 +773,7 @@ function showDistStep(si) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn btn-outline-secondary btn-sm';
-        btn.innerHTML = d.distance + 'm' + (d.isRelay ? ' <span class="badge text-bg-warning ms-1"><?= addslashes(__('Relay')) ?></span>' : '');
+        btn.innerHTML = d.distance + 'm' + (d.isRelay ? ' <span class="badge text-bg-warning ms-1">' + <?= json_encode(h(__('Relay'))) ?> + '</span>' : '');
         btn.addEventListener('click', function () {
             pickerState[si].distance = d.distance;
             pickerState[si].isRelay  = d.isRelay;
@@ -823,8 +809,8 @@ function showGenderStep(si) {
         btn.type = 'button';
         btn.className = 'btn btn-sm btn-outline-primary gender-toggle-btn';
         btn.dataset.genderId = g.id;
-        btn.innerHTML = esc(g.name) + (!inCatalog
-            ? ' <span class="badge text-bg-warning ms-1" title="<?= addslashes(__('Will be created')) ?>">+</span>'
+        btn.innerHTML = escHtml(g.name) + (!inCatalog
+            ? ' <span class="badge text-bg-warning ms-1" title="' + <?= json_encode(h(__('Will be created'))) ?> + '">+</span>'
             : '');
         btn.addEventListener('click', function () {
             if (selectedGenderIds.has(g.id)) {
@@ -844,7 +830,7 @@ function showGenderStep(si) {
     addBtn.type = 'button';
     addBtn.className = 'btn btn-success btn-sm ms-2';
     addBtn.disabled = true;
-    addBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i><?= addslashes(__('Add')) ?>';
+    addBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i>' + <?= json_encode(h(__('Add'))) ?>;
     addBtn.addEventListener('click', function () {
         if (selectedGenderIds.size === 0) return;
         const toCreate = [];
@@ -905,8 +891,8 @@ function showCustomDistGenders(si) {
         btn.type = 'button';
         btn.className = 'btn btn-sm btn-outline-primary gender-toggle-btn';
         btn.dataset.genderId = g.id;
-        btn.innerHTML = esc(g.name) + (!inCatalog
-            ? ' <span class="badge text-bg-warning ms-1" title="<?= addslashes(__('Will be created')) ?>">+</span>'
+        btn.innerHTML = escHtml(g.name) + (!inCatalog
+            ? ' <span class="badge text-bg-warning ms-1" title="' + <?= json_encode(h(__('Will be created'))) ?> + '">+</span>'
             : '');
         btn.addEventListener('click', function () {
             if (selectedGenderIds.has(g.id)) {
@@ -925,7 +911,7 @@ function showCustomDistGenders(si) {
     createAddBtn.type = 'button';
     createAddBtn.className = 'btn btn-success btn-sm ms-2';
     createAddBtn.disabled = true;
-    createAddBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i><?= addslashes(__('Create event and add')) ?>';
+    createAddBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i>' + <?= json_encode(h(__('Create event and add'))) ?>;
     createAddBtn.addEventListener('click', function () {
         if (selectedGenderIds.size === 0) return;
         const toCreate = [];
@@ -969,6 +955,7 @@ function quickCreateAndAdd(si, strokeId, distance, isRelay, genderIds, onDone) {
     body.append('stroke_id',    strokeId);
     body.append('distance',     distance);
     body.append('is_relay',     isRelay ? '1' : '0');
+    if (isRelay) { body.append('relay_size_id', '1'); } // of four, as the choice says
     body.append('event_type_id', isOpenWater ? '2' : '1');
     genderIds.forEach(function (gid) { body.append('gender_ids[]', gid); });
     fetch(quickCreateUrl, {
@@ -978,6 +965,7 @@ function quickCreateAndAdd(si, strokeId, distance, isRelay, genderIds, onDone) {
     })
     .then(function (r) { return r.json(); })
     .then(function (data) {
+        if (data.error) { alert(data.error); }
         (data.events || []).forEach(function (e) {
             if (!catalog.find(function (c) { return c.id === e.id; })) catalog.push(e);
             addEventToSession(si, e.id, e.label, e.isRelay, 0, false);
@@ -998,7 +986,7 @@ function updateCrumb(si) {
     function chip(label, resetFn) {
         const span = document.createElement('span');
         span.className = 'badge bg-primary d-flex align-items-center gap-1';
-        span.innerHTML = esc(label) +
+        span.innerHTML = escHtml(label) +
             '<button type="button" class="btn-close btn-close-white" style="font-size:.6rem" aria-label="reset"></button>';
         span.querySelector('.btn-close').addEventListener('click', resetFn);
         return span;
@@ -1027,7 +1015,7 @@ function renderOWExistingButtons(si) {
     container.innerHTML = '';
     const owEvents = catalog.filter(e => e.eventTypeId === 2 && !e.isRelay);
     if (owEvents.length === 0) {
-        container.innerHTML = '<span class="text-muted small fst-italic"><?= addslashes(__('No open water events defined yet — use the custom distance form below.')) ?></span>';
+        container.innerHTML = '<span class="text-muted small fst-italic">' + <?= json_encode(h(__('No open water events defined yet — use the custom distance form below.'))) ?> + '</span>';
         return;
     }
     owEvents.forEach(function (e) {
@@ -1069,8 +1057,8 @@ function showOWCustomGenders(si) {
         btn.type = 'button';
         btn.className = 'btn btn-sm btn-outline-primary gender-toggle-btn';
         btn.dataset.genderId = g.id;
-        btn.innerHTML = esc(g.name) + (!inCatalog
-            ? ' <span class="badge text-bg-warning ms-1" title="<?= addslashes(__('Will be created')) ?>">+</span>'
+        btn.innerHTML = escHtml(g.name) + (!inCatalog
+            ? ' <span class="badge text-bg-warning ms-1" title="' + <?= json_encode(h(__('Will be created'))) ?> + '">+</span>'
             : '');
         btn.addEventListener('click', function () {
             if (selectedGenderIds.has(g.id)) {
@@ -1089,7 +1077,7 @@ function showOWCustomGenders(si) {
     createAddBtn.type = 'button';
     createAddBtn.className = 'btn btn-success btn-sm ms-2';
     createAddBtn.disabled = true;
-    createAddBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i><?= addslashes(__('Create event and add')) ?>';
+    createAddBtn.innerHTML = '<i class="bi bi-plus-lg me-1"></i>' + <?= json_encode(h(__('Create event and add'))) ?>;
     createAddBtn.addEventListener('click', function () {
         if (selectedGenderIds.size === 0) return;
         const toCreate = [];
@@ -1154,6 +1142,7 @@ function quickCreateOWAndAdd(si, distOriginal, unit, distInMetres, genderIds, on
     })
     .then(r => r.json())
     .then(function (data) {
+        if (data.error) { alert(data.error); }
         const sessionIds = <?= json_encode(array_keys($validSessions)) ?>;
         (data.events || []).forEach(function (e) {
             if (!catalog.find(c => c.id === e.id)) catalog.push(e);
@@ -1247,7 +1236,7 @@ function doQuickCreate(si, selectedQcGenders) {
     const spinner     = document.getElementById('qc-spinner');
 
     if (!strokeId || !distance || selectedQcGenders.size === 0) {
-        errorEl.textContent = '<?= addslashes(__('Please select a stroke, distance, and at least one gender.')) ?>';
+        errorEl.textContent = <?= json_encode(__('Please select a stroke, distance, and at least one gender.')) ?>;
         errorEl.classList.remove('d-none');
         return;
     }
@@ -1287,7 +1276,7 @@ function doQuickCreate(si, selectedQcGenders) {
     })
     .catch(function () {
         spinner.classList.add('d-none');
-        errorEl.textContent = '<?= addslashes(__('Server error. Please try again.')) ?>';
+        errorEl.textContent = <?= json_encode(__('Server error. Please try again.')) ?>;
         errorEl.classList.remove('d-none');
     });
 }
@@ -1310,8 +1299,8 @@ function refreshComboEventList(si) {
             const isRelay  = row.dataset.relay === '1';
             const label    = row.querySelector('.flex-grow-1')?.textContent?.trim() || ('Event #' + eid);
             const typeBadge = isRelay
-                ? '<span class="badge text-bg-warning flex-shrink-0"><?= addslashes(__('Relay')) ?></span>'
-                : '<span class="badge text-bg-info flex-shrink-0"><?= addslashes(__('Ind.')) ?></span>';
+                ? '<span class="badge text-bg-warning flex-shrink-0">' + <?= json_encode(h(__('Relay'))) ?> + '</span>'
+                : '<span class="badge text-bg-info flex-shrink-0">' + <?= json_encode(h(__('Ind.'))) ?> + '</span>';
             const div = document.createElement('div');
             div.className = 'd-flex align-items-center gap-2 p-1 border rounded bg-white combo-event-row';
             div.innerHTML =
@@ -1321,7 +1310,7 @@ function refreshComboEventList(si) {
                 (currentChecked.has(String(eid)) ? ' checked' : '') + '>' +
                 typeBadge +
                 '<label class="form-check-label small flex-grow-1 mb-0" for="combo-' + ci + '-ev-' + eid + '">' +
-                esc(label) + '</label>';
+                escHtml(label) + '</label>';
             container.appendChild(div);
         });
     });
@@ -1344,7 +1333,7 @@ document.addEventListener('click', function (e) {
                 '<label class="form-label small mb-1">Name (' + loc.toUpperCase() + ')</label>' +
                 '<input type="text" class="form-control form-control-sm"' +
                 '       name="combos[' + ci + '][_translations][' + loc + '][name]"' +
-                '       placeholder="<?= addslashes(__('e.g. Pentathlon')) ?>" maxlength="100"></div>';
+                '       placeholder="' + <?= json_encode(h(__('e.g. Pentathlon'))) ?> + '" maxlength="100"></div>';
         });
         nameFields += '</div>';
         const card = document.createElement('div');
@@ -1354,19 +1343,19 @@ document.addEventListener('click', function (e) {
         card.innerHTML =
             '<div class="card-body p-3">' +
             '<div class="d-flex justify-content-between align-items-start mb-2">' +
-            '<strong class="small"><?= addslashes(__('Combo')) ?></strong>' +
+            '<strong class="small">' + <?= json_encode(h(__('Combo'))) ?> + '</strong>' +
             '<button type="button" class="btn btn-sm btn-outline-danger remove-combo-btn"><i class="bi bi-x-lg"></i></button>' +
             '</div>' +
             '<input type="hidden" name="combos[' + ci + '][session_index]" value="' + si + '">' +
             nameFields +
             '<div class="d-flex gap-3 mb-2">' +
-            '<div style="max-width:150px"><label class="form-label small mb-1"><?= addslashes(__('Fee (optional)')) ?></label>' +
+            '<div style="max-width:150px"><label class="form-label small mb-1">' + <?= json_encode(h(__('Fee (optional)'))) ?> + '</label>' +
             '<div class="input-group input-group-sm"><span class="input-group-text">$</span>' +
             '<input type="number" step="0.01" min="0" class="form-control" name="combos[' + ci + '][fee]" placeholder="0.00"></div></div>' +
-            '<div style="max-width:130px"><label class="form-label small mb-1"><?= addslashes(__('Event # (optional)')) ?></label>' +
+            '<div style="max-width:130px"><label class="form-label small mb-1">' + <?= json_encode(h(__('Event # (optional)'))) ?> + '</label>' +
             '<input type="number" min="1" max="999" class="form-control form-control-sm" name="combos[' + ci + '][event_number]" placeholder="e.g. 5"></div>' +
             '</div>' +
-            '<div class="small fw-semibold mb-1"><?= addslashes(__('Events in this combo')) ?></div>' +
+            '<div class="small fw-semibold mb-1">' + <?= json_encode(h(__('Events in this combo'))) ?> + '</div>' +
             '<div class="vstack gap-1 combo-events"></div>' +
             '</div>';
         document.getElementById('combos-session-' + si).appendChild(card);

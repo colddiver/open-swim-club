@@ -53,17 +53,14 @@ class CoachesController extends AppController
         $coach = $this->ClubCoaches->newEmptyEntity();
         if ($this->request->is('post')) {
             $data = $this->request->getData();
-            $coach = $this->ClubCoaches->patchEntity($coach, $data);
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $coach->set('created_by',  $userId, ['guard' => false]);
-            $coach->set('modified_by', $userId, ['guard' => false]);
+            $coach = $this->ClubCoaches->patchEntity($coach, $data, ['associated' => []]);
 
             if ($this->ClubCoaches->save($coach)) {
                 $this->applyUserPhoto($data);
                 $this->Flash->success(__('The coach has been saved.'));
                 return $this->redirect(['action' => 'view', $coach->id]);
             }
-            $this->Flash->error(__('The coach could not be saved. Please check the errors below.'));
+            $this->Flash->error($this->_formatEntityErrors($coach->getErrors()));
         }
 
         $photoUser  = $this->ClubCoaches->Users->newEmptyEntity();
@@ -86,16 +83,16 @@ class CoachesController extends AppController
 
         if ($this->request->is(['patch', 'post', 'put'])) {
             $data = $this->request->getData();
-            $coach = $this->ClubCoaches->patchEntity($coach, $data);
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $coach->set('modified_by', $userId, ['guard' => false]);
+            // The coach's account is loaded with them, and patchEntity() writes into what is loaded
+            // whatever the entity allows: a posted user[password] changed the account.
+            $coach = $this->ClubCoaches->patchEntity($coach, $data, ['associated' => []]);
 
             if ($this->ClubCoaches->save($coach)) {
                 $this->applyUserPhoto($data);
                 $this->Flash->success(__('The coach has been saved.'));
                 return $this->redirect(['action' => 'view', $coach->id]);
             }
-            $this->Flash->error(__('The coach could not be saved. Please check the errors below.'));
+            $this->Flash->error($this->_formatEntityErrors($coach->getErrors()));
         }
 
         $photoUser  = $coach->user ?? $this->ClubCoaches->Users->newEmptyEntity();

@@ -3,9 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Season;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
 use App\Lib\SwimmerStats;
 use App\Mailer\BrandedUsersMailer;
+use App\Model\Entity\ClubExecutive;
+use App\Model\Entity\ClubExecutiveRequest;
 use App\Model\Entity\Season;
 use App\Model\Table\ClubCoachesSeasonPracticesTable;
 use App\Model\Table\ClubCoachesTable;
@@ -24,6 +27,7 @@ use App\Service\Ai\DocumentInput;
 use App\Service\Ai\Task\ClosureNoticeExtraction;
 use App\Service\CoachPayableService;
 use App\Service\Email\CampaignCheck;
+use App\Service\ExecutiveChanges;
 use App\Service\GoverningBodyName;
 use App\Service\GuestAttendanceMatches;
 use App\Service\LaneCrowding;
@@ -35,9 +39,11 @@ use App\Service\SeasonFinanceService;
 use App\Service\SeasonWarnings;
 use App\Service\StalledRegistrations;
 use App\Service\UnconfirmedAccounts;
+use Cake\Database\Expression\QueryExpression;
 use Cake\Http\Response;
 use Cake\I18n\Date;
 use Cake\Log\Log;
+use Cake\ORM\Exception\PersistenceFailedException;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
 use Cake\Routing\Router;
@@ -97,6 +103,18 @@ class SeasonManagerController extends AppController
     // Shared helper: load season or 404
     // ─────────────────────────────────────────────────────────────────────────
 
+    /**
+     * The season's warnings, and the guests who look like members among them.
+     *
+     * @var array<int, array<string, mixed>>
+     */
+    private array $warnings = [];
+
+    /**
+     * @var array<int, array<string, mixed>>
+     */
+    private array $guestMatches = [];
+
     private function _loadSeason(int $id): Season
     {
         /** @var \App\Model\Entity\Season $season */
@@ -109,11 +127,10 @@ class SeasonManagerController extends AppController
          * renders -- the point of it is to be visible from wherever you happen to be when a
          * registration goes wrong. The checks are counting queries and come to a few milliseconds.
          */
-        $warnings = new SeasonWarnings();
-        $this->set(
-            'seasonWarningCount',
-            $warnings->countFor($season, $season->club_governing_body_year_id),
-        );
+        $this->guestMatches = (new GuestAttendanceMatches())->forSeason($id);
+        $this->warnings = (new SeasonWarnings($this->guestMatches))
+            ->forSeason($season, $season->club_governing_body_year_id);
+        $this->set('seasonWarningCount', count($this->warnings));
 
         /*
          * The governing-body tab is labelled with the body's own name -- a registrar recognises
@@ -138,8 +155,7 @@ class SeasonManagerController extends AppController
         $today  = Date::now();
 
         // Everything the season still needs somebody to do something about, with what to do.
-        $warnings = (new SeasonWarnings())
-            ->forSeason($season, $season->club_governing_body_year_id);
+        $warnings = $this->warnings;
 
         // People who registered on the site and cannot sign in. Site-wide rather than scoped to
         // this season, and deliberately: an account that cannot sign in cannot have registered for
@@ -175,27 +191,18 @@ class SeasonManagerController extends AppController
         $totalCoaches    = $this->ClubCoaches->find()->where(['ClubCoaches.season_id' => $id])->count();
         $totalExecutives = $this->ClubExecutives->find()->where(['ClubExecutives.season_id' => $id])->count();
 
-        $expenseTotal = (float)($this->ClubExpenses->find()
-            ->select(fn($q) => ['s' => $q->func()->sum('ClubExpenses.amount')])
-            ->where(['ClubExpenses.model' => 'Seasons', 'ClubExpenses.foreign_key' => (string)$id])->first()?->s ?? 0);
-
-        $revenueManual = (float)($this->ClubRevenues->find()
-            ->select(fn($q) => ['s' => $q->func()->sum('ClubRevenues.amount')])
-            ->where(['ClubRevenues.model' => 'Seasons', 'ClubRevenues.foreign_key' => (string)$id])->first()?->s ?? 0);
-
-        $revenueMemberships = (float)($this->SeasonMemberships->find()
-            ->select(fn($q) => ['s' => $q->func()->sum('SeasonMemberships.total_cost')])
-            ->where(['SeasonMemberships.season_id' => $id, 'SeasonMemberships.is_paid' => true])->first()?->s ?? 0);
-
-        $revenueTotal = $revenueManual + $revenueMemberships;
-        $surplus      = $revenueTotal - $expenseTotal;
+        // The figures of the Finances tab, which this card opens.
+        $books = (new SeasonFinanceService())->summary((int)$id);
 
         $stats = compact(
             'totalMembers', 'paidMembers',
             'totalPractices', 'futurePracticesNoCoach',
             'totalCoaches', 'totalExecutives',
-            'expenseTotal', 'revenueTotal', 'surplus'
-        );
+        ) + [
+            'expenseTotal' => $books['expenseWithFees'],
+            'revenueTotal' => $books['revenueActual'],
+            'surplus' => $books['surplusActual'],
+        ];
 
         /*
          * Guest attendance that belongs to somebody who has since registered.
@@ -203,7 +210,7 @@ class SeasonManagerController extends AppController
          * On the overview rather than on the practices tab, because nobody goes looking for it:
          * the swimmer registered a fortnight after the practice and the practice is long closed.
          */
-        $guestMatches = (new GuestAttendanceMatches())->forSeason($id);
+        $guestMatches = $this->guestMatches;
 
         $this->set(compact('season', 'stats', 'warnings', 'guestMatches'));
     }
@@ -331,15 +338,7 @@ class SeasonManagerController extends AppController
         $govSeasonLabel = $govYear
             ? trim(($govBodyName ? $govBodyName . ' ' : '') . ($govYear->year_label ?? ''))
             : null;
-        $govRegs = []; // user_id => registration entity (number, registered_on)
-        if ($govYear) {
-            foreach (
-                $this->fetchTable('ClubGoverningBodyRegistrations')->find()
-                    ->where(['club_governing_body_year_id' => $govYear->id])->all() as $r
-            ) {
-                $govRegs[$r->user_id] = $r;
-            }
-        }
+        $govRegs = $govYear ? $this->fetchTable('ClubGoverningBodyRegistrations')->filedFor($govYear->id) : [];
 
         // What each row has actually been paid, in one query rather than per row.
         // Drives the money buttons: is_paid alone cannot tell a member who owes
@@ -396,7 +395,7 @@ class SeasonManagerController extends AppController
         $season = $this->_loadSeason($id);
 
         $identity = $this->request->getAttribute('identity');
-        if (!$identity?->get('is_superuser')) {
+        if (!Staff::isSuperuser($identity)) {
             $this->Flash->error(__('Only an administrator can close or reopen a season’s accounts.'));
 
             return $this->redirect(['action' => 'finances', $id]);
@@ -454,10 +453,8 @@ class SeasonManagerController extends AppController
         if ($year) {
             // Backfill so the link becomes permanent (self-healing for seasons
             // saved before their governing-body period existed).
-            $this->fetchTable('Seasons')->updateAll(
-                ['club_governing_body_year_id' => $year->id],
-                ['id' => $season->id]
-            );
+            $seasons = $this->fetchTable('Seasons');
+            $seasons->saveOrFail($seasons->get($season->id)->set('club_governing_body_year_id', $year->id));
         }
 
         return $year;
@@ -633,6 +630,14 @@ class SeasonManagerController extends AppController
             return $this->redirect($back);
         }
 
+        // This season's, whatever the form says: it holds somebody on their account page.
+        $userIds = array_values(array_intersect($userIds, $this->_peopleOf($id)));
+        if (!$userIds) {
+            $this->Flash->error(__('Nobody in this season was selected.'));
+
+            return $this->redirect($back);
+        }
+
         $users = $this->fetchTable('Users')->find()->where(['Users.id IN' => $userIds])->all();
         $actor = $this->request->getAttribute('identity')?->get('id');
         $url = Router::url('/users/update-account', true);
@@ -696,15 +701,9 @@ class SeasonManagerController extends AppController
         $govYear = $this->_resolveGovYearForSeason($season);
         $govBodyName = $govYear?->get('club_governing_body')?->get('name') ?: $this->_defaultGovBodyName();
 
-        $registrations = [];
-        if ($govYear) {
-            foreach (
-                $this->fetchTable('ClubGoverningBodyRegistrations')->find()
-                    ->where(['club_governing_body_year_id' => $govYear->id])->all() as $registration
-            ) {
-                $registrations[(string)$registration->get('user_id')] = $registration;
-            }
-        }
+        $registrations = $govYear
+            ? $this->fetchTable('ClubGoverningBodyRegistrations')->filedFor($govYear->id)
+            : [];
 
         // Who did the filing, for the "already registered" lists. One query rather than one per row.
         $registrars = [];
@@ -808,7 +807,7 @@ class SeasonManagerController extends AppController
         $season = $this->_loadSeason($id);
 
         $identity = $this->request->getAttribute('identity');
-        if (!($identity?->get('is_superuser') || $identity?->get('is_executive'))) {
+        if (!Staff::is($identity)) {
             $this->Flash->error(__('Only club executives or administrators can manage governing-body registrations.'));
 
             return $this->redirect(['action' => 'registrations', $id]);
@@ -829,31 +828,38 @@ class SeasonManagerController extends AppController
         }
         $yearId = $govYear->id;
 
-        $regsTable = $this->fetchTable('ClubGoverningBodyRegistrations');
-        $today     = date('Y-m-d');
-        foreach ((array)$this->request->getData('reg') as $uid => $data) {
-            $uid        = (string)$uid;
-            $registered = !empty($data['registered']);
-            $number     = trim((string)($data['number'] ?? ''));
-
-            $existing = $regsTable->find()
-                ->where(['user_id' => $uid, 'club_governing_body_year_id' => $yearId])->first();
-
-            if ($registered) {
-                $entity = $existing ?? $regsTable->newEntity([
-                    'user_id'                     => $uid,
-                    'club_governing_body_year_id' => $yearId,
-                    'registered_on'               => $today,
-                ]);
-                $entity->set('registration_number', $number !== '' ? $number : null);
-                $regsTable->save($entity);
-            } elseif ($existing) {
-                $regsTable->delete($existing);
+        $filings = $this->fetchTable('ClubGoverningBodyRegistrations');
+        $people = $this->_peopleOf($id);
+        $skipped = 0;
+        try {
+            $filings->getConnection()->transactional(
+                function () use ($filings, $yearId, $people, &$skipped): void {
+                    foreach ((array)$this->request->getData('reg') as $userId => $row) {
+                        $row = (array)$row;
+                        $registered = !empty($row['registered']);
+                        // A list posts every row it shows. One that still says what it said when the page
+                        // was opened was not touched, and somebody else may have filed them since.
+                        if (isset($row['was']) && (bool)$row['was'] === $registered) {
+                            continue;
+                        }
+                        if (!in_array((string)$userId, $people, true)) {
+                            $skipped++;
+                            continue;
+                        }
+                        $number = isset($row['number']) ? (string)$row['number'] : null;
+                        $filings->record($yearId, (string)$userId, $registered, $number);
+                    }
+                    $filings->copyToMemberships($yearId);
+                },
+            );
+            if ($skipped > 0) {
+                $this->Flash->error(__('Somebody who is not in this season was left out.'));
+            } else {
+                $this->Flash->success(__('Governing-body registrations updated.'));
             }
+        } catch (PersistenceFailedException $e) {
+            $this->Flash->error($this->_formatEntityErrors($e->getEntity()->getErrors()));
         }
-
-        $this->_syncGoverningBodyBool($yearId);
-        $this->Flash->success(__('Governing-body registrations updated.'));
 
         // Coaches are marked on their own tab, swimmers on theirs, and the registrar's screen
         // marks both. Either way the screen that asked gets the answer -- but `back` arrives from
@@ -884,7 +890,7 @@ class SeasonManagerController extends AppController
         $govYear = $this->_resolveGovYearForSeason($season);
         $registration = null;
         $error = null;
-        if (!($identity?->get('is_superuser') || $identity?->get('is_executive'))) {
+        if (!Staff::is($identity)) {
             $error = __('Only club executives or administrators can manage governing-body registrations.');
         } elseif ($govYear) {
             $registration = $this->fetchTable('ClubGoverningBodyRegistrations')->find()
@@ -932,37 +938,25 @@ class SeasonManagerController extends AppController
     }
 
     /**
-     * Denormalise registration status onto season_memberships.is_registered_with_governing_body
-     * for every membership in seasons linked to the given governing-body year, so the
-     * (per-membership) read sites reflect the (per-year) registration record.
+     * Whom a season's screens act on: everybody with a membership in it, cancelled or not (one who
+     * was filed and then left can still be taken back), and its coaches.
+     *
+     * @return list<string>
      */
-    private function _syncGoverningBodyBool(int $yearId): void
+    private function _peopleOf(int $seasonId): array
     {
-        $seasonIds = $this->Seasons->find()->select(['id'])
-            ->where(['club_governing_body_year_id' => $yearId])->all()->extract('id')->toList();
-        if (!$seasonIds) {
-            return;
-        }
+        $members = $this->SeasonMemberships->unhydratedFind()
+            ->select(['SeasonMemberships.user_id'])
+            ->where(['SeasonMemberships.season_id' => $seasonId])
+            ->all()
+            ->extract('user_id');
+        $coaches = $this->ClubCoaches->unhydratedFind()
+            ->select(['ClubCoaches.user_id'])
+            ->where(['ClubCoaches.season_id' => $seasonId])
+            ->all()
+            ->extract('user_id');
 
-        $registeredUserIds = $this->fetchTable('ClubGoverningBodyRegistrations')->find()
-            ->select(['user_id'])->where(['club_governing_body_year_id' => $yearId])
-            ->all()->extract('user_id')->toList();
-
-        if ($registeredUserIds) {
-            $this->SeasonMemberships->updateAll(
-                ['is_registered_with_governing_body' => true],
-                ['season_id IN' => $seasonIds, 'user_id IN' => $registeredUserIds]
-            );
-            $this->SeasonMemberships->updateAll(
-                ['is_registered_with_governing_body' => false],
-                ['season_id IN' => $seasonIds, 'user_id NOT IN' => $registeredUserIds]
-            );
-        } else {
-            $this->SeasonMemberships->updateAll(
-                ['is_registered_with_governing_body' => false],
-                ['season_id IN' => $seasonIds]
-            );
-        }
+        return array_values(array_unique(array_map(strval(...), [...$members, ...$coaches])));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1093,12 +1087,13 @@ class SeasonManagerController extends AppController
             ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
             ->all();
 
+        $attended = SwimmerStats::attendances($season);
         $rows = [];
         foreach ($memberships as $m) {
             $pkg    = $m->season_membership_package;
             // Scoped to the package's validity window: a season sold as a Fall and
             // a Winter/Spring session must not measure either against all 42 weeks.
-            $stats  = SwimmerStats::loadPracticeStats((string)$m->user_id, $season, $pkg);
+            $stats  = SwimmerStats::practiceStats($attended[(string)$m->user_id] ?? [], $season, $pkg);
             $weekly = $pkg && $pkg->weekly_practice_limit !== null ? (float)$pkg->weekly_practice_limit : null;
             $total  = $pkg && $pkg->total_practice_limit  !== null ? (float)$pkg->total_practice_limit  : null;
             $rows[] = [
@@ -1122,11 +1117,20 @@ class SeasonManagerController extends AppController
     public function assignCoach(int $id): \Cake\Http\Response
     {
         $this->request->allowMethod(['post']);
+        $back = $this->_safeRedirect(['action' => 'practices', $id]);
         $practiceId = (int)$this->request->getData('practice_id');
         $coachId    = (string)$this->request->getData('coach_id');
 
-        $practice = $this->SeasonPractices->find()
+        // Both are this season's.
+        $this->SeasonPractices->find()
             ->where(['SeasonPractices.id' => $practiceId, 'SeasonPractices.season_id' => $id])->firstOrFail();
+        $coach = $this->ClubCoaches->find()
+            ->where(['ClubCoaches.id' => $coachId, 'ClubCoaches.season_id' => $id])->first();
+        if ($coach === null) {
+            $this->Flash->error(__('Could not assign coach.'));
+
+            return $this->redirect($back);
+        }
 
         $exists = $this->ClubCoachesSeasonPractices->find()
             ->where(['ClubCoachesSeasonPractices.club_coach_id' => $coachId, 'ClubCoachesSeasonPractices.season_practice_id' => $practiceId])
@@ -1137,12 +1141,15 @@ class SeasonManagerController extends AppController
                 'club_coach_id'      => $coachId,
                 'season_practice_id' => $practiceId,
             ]);
-            if (!$this->ClubCoachesSeasonPractices->save($join)) {
+            // Refused because somebody assigned them in the same moment is not a failure.
+            $assigned = $this->ClubCoachesSeasonPractices->save($join)
+                || isset($join->getError('club_coach_id')['_isUnique']);
+            if (!$assigned) {
                 $this->Flash->error(__('Could not assign coach.'));
             }
         }
 
-        return $this->redirect($this->_safeRedirect(['action' => 'practices', $id]));
+        return $this->redirect($back);
     }
 
     public function unassignCoach(int $id): \Cake\Http\Response
@@ -1159,8 +1166,8 @@ class SeasonManagerController extends AppController
             ->where(['ClubCoachesSeasonPractices.club_coach_id' => $coachId, 'ClubCoachesSeasonPractices.season_practice_id' => $practiceId])
             ->first();
 
-        if ($join) {
-            $this->ClubCoachesSeasonPractices->delete($join);
+        if ($join && !$this->ClubCoachesSeasonPractices->delete($join)) {
+            $this->Flash->error(__('The coach could not be taken off that practice.'));
         }
 
         return $this->redirect($this->_safeRedirect(['action' => 'practices', $id]));
@@ -1177,15 +1184,22 @@ class SeasonManagerController extends AppController
         // Validate coach belongs to this season.
         $this->ClubCoaches->find()->where(['ClubCoaches.id' => $coachId, 'ClubCoaches.season_id' => $id])->firstOrFail();
 
+        // Those still to come. An assignment to a past practice is money owed for it, so one of those
+        // is made by itself, by somebody who knows who was there; and nobody coaches a cancelled one.
         $practicesQuery = $this->SeasonPractices->find()
-            ->where(['SeasonPractices.season_id' => $id]);
+            ->where([
+                'SeasonPractices.season_id' => $id,
+                'SeasonPractices.date >=' => Date::now(),
+                'SeasonPractices.is_cancelled' => false,
+            ]);
 
         if ($mode === 'weekday' && $weekday !== null) {
             // Value is "mysql_dow|HH:mm" e.g. "2|06:00" for Monday 6 am.
             [$dow, $startTime] = explode('|', (string)$weekday) + [1 => null];
-            $practicesQuery->where(['DAYOFWEEK(SeasonPractices.date)' => (int)$dow]);
+            $practicesQuery->where(fn(QueryExpression $where, SelectQuery $q): QueryExpression => $where
+                ->eq($q->func()->dayOfWeek('SeasonPractices.date'), (int)$dow, 'integer'));
             if ($startTime !== null) {
-                $practicesQuery->where(['TIME(SeasonPractices.start_time)' => $startTime]);
+                $practicesQuery->where(['SeasonPractices.start_time' => $startTime]);
             }
         } elseif ($mode === 'practice_group' && $practiceGroupId) {
             $practicesQuery->matching('ClubPracticeGroups', fn($q) =>
@@ -1196,12 +1210,12 @@ class SeasonManagerController extends AppController
             return $this->redirect($this->_safeRedirect(['action' => 'practices', $id]));
         }
 
+        $theirs = $this->ClubCoachesSeasonPractices->find()
+            ->where(['ClubCoachesSeasonPractices.club_coach_id' => $coachId])
+            ->all()->extract('season_practice_id')->toList();
         $assigned = 0;
         foreach ($practicesQuery->all() as $practice) {
-            $exists = $this->ClubCoachesSeasonPractices->find()
-                ->where(['ClubCoachesSeasonPractices.club_coach_id' => $coachId, 'ClubCoachesSeasonPractices.season_practice_id' => $practice->id])
-                ->count();
-            if (!$exists) {
+            if (!in_array($practice->id, $theirs, true)) {
                 $join = $this->ClubCoachesSeasonPractices->newEntity([
                     'club_coach_id'      => $coachId,
                     'season_practice_id' => $practice->id,
@@ -1212,7 +1226,12 @@ class SeasonManagerController extends AppController
             }
         }
 
-        $this->Flash->success(__('Coach assigned to {0} practice(s).', $assigned));
+        $this->Flash->success(__n(
+            'Coach assigned to {0} practice still to come.',
+            'Coach assigned to {0} practices still to come.',
+            $assigned,
+            $assigned,
+        ));
         return $this->redirect($this->_safeRedirect(['action' => 'practices', $id]));
     }
 
@@ -1343,24 +1362,15 @@ class SeasonManagerController extends AppController
 
         $coachRoles = $this->fetchTable('ClubCoachRoles')
             ->find('list', keyField: 'id', valueField: 'name')->toArray();
-        $users = $this->fetchTable('Users')
-            ->find('list', keyField: 'id', valueField: 'full_name')
-            ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
-            ->toArray();
+        /** @var \App\Model\Table\UsersTable $usersTable */
+        $usersTable = $this->fetchTable('Users');
+        $users = $usersTable->names();
 
         // The club files its coaches with its governing body as well as its
         // swimmers, and owes a fee for each one it files, so the same mark is
         // kept here -- next to the coaches themselves.
         $govYear = $this->_resolveGovYearForSeason($season);
-        $govRegs = [];
-        if ($govYear) {
-            foreach (
-                $this->fetchTable('ClubGoverningBodyRegistrations')->find()
-                    ->where(['club_governing_body_year_id' => $govYear->id])->all() as $r
-            ) {
-                $govRegs[$r->user_id] = $r;
-            }
-        }
+        $govRegs = $govYear ? $this->fetchTable('ClubGoverningBodyRegistrations')->filedFor($govYear->id) : [];
         $govBodyName = $govYear?->club_governing_body?->name ?? $this->_defaultGovBodyName();
 
         return compact(
@@ -1408,6 +1418,10 @@ class SeasonManagerController extends AppController
         $executiveRoles = $this->fetchTable('ClubExecutiveRoles')
             ->find('list', keyField: 'id', valueField: 'name')->toArray();
 
+        $executiveRequests = $this->fetchTable('ClubExecutiveRequests')->find('waiting')
+            ->where(['ClubExecutiveRequests.season_id' => $id])
+            ->all();
+
         // Committees outlive seasons; who sits on them and what they set out to do does not.
         $committees = $this->fetchTable('ClubCommittees')->find()
             ->orderBy(['ClubCommittees.id' => 'ASC'])
@@ -1430,31 +1444,43 @@ class SeasonManagerController extends AppController
             'season',
             'executives',
             'executiveRoles',
+            'executiveRequests',
             'committees',
             'committeeMembers',
             'committeeObjectives',
         ) + $this->_coachVars($season));
     }
 
-    public function addExecutive(int $id): \Cake\Http\Response
+    /**
+     * Put somebody on this season's committee, or ask a superuser to (ExecutiveChanges).
+     */
+    public function addExecutive(int $id): Response
     {
         $this->request->allowMethod(['post']);
-        $userId   = $this->fetchTable('Users')->get($this->request->getData('user_id'));
-        $exec = $this->ClubExecutives->newEntity([
-            'season_id'             => $id,
-            'user_id'               => $this->request->getData('user_id'),
-            'club_executive_role_id' => (int)$this->request->getData('club_executive_role_id'),
-        ]);
-        $exec->created_by  = $this->request->getAttribute('identity')?->id;
-        $exec->modified_by = $exec->created_by;
-
-        if (!$this->ClubExecutives->save($exec)) {
-            $this->Flash->error(__('Could not add executive. Please check the form and try again.'));
-        } else {
-            $this->Flash->success(__('Executive added.'));
-        }
+        $this->Seasons->get($id);
+        $changes = new ExecutiveChanges($this->request->getAttribute('identity'));
+        $made = $changes->add(
+            $id,
+            (string)$this->request->getData('user_id'),
+            (int)$this->request->getData('club_executive_role_id'),
+        );
+        $this->_sayOfExecutive($changes, $made, __('Executive added.'));
 
         return $this->redirect(['action' => 'roles', $id, '#' => 'executives']);
+    }
+
+    private function _sayOfExecutive(
+        ExecutiveChanges $changes,
+        ClubExecutive|ClubExecutiveRequest $made,
+        string $done,
+    ): void {
+        if ($made->hasErrors()) {
+            $this->Flash->error($this->_formatEntityErrors($made->getErrors()));
+        } elseif ($changes->announce([$made]) > 0) {
+            $this->Flash->success(__('A superuser has been asked, and will decide. Nothing has changed yet.'));
+        } else {
+            $this->Flash->success($done);
+        }
     }
 
     /**
@@ -1463,8 +1489,7 @@ class SeasonManagerController extends AppController
      * Roles move around mid-season -- somebody steps down, two people swap, a
      * post is renamed -- and until now the only way to record that was to remove
      * the person and add them back, which discards the row and the audit trail
-     * with it. Nothing stops two people sharing a role: co-chairs are real, and
-     * the table has no uniqueness rule saying otherwise.
+     * with it. Nothing stops two people sharing a role: co-chairs are real.
      */
     public function updateExecutiveRole(int $id, int $execId): \Cake\Http\Response
     {
@@ -1484,19 +1509,27 @@ class SeasonManagerController extends AppController
             $this->Flash->success(__('{0} is now {1}.',
                 $exec->user->full_name ?? __('This executive'), $role->name ?? ''));
         } else {
-            $this->Flash->error(__('Could not change that role.'));
+            $this->Flash->error($this->_formatEntityErrors($exec->getErrors()));
         }
 
         return $this->redirect(['action' => 'roles', $id, '#' => 'executives']);
     }
 
-    public function deleteExecutive(int $id, int $execId): \Cake\Http\Response
+    /**
+     * Take somebody off this season's committee, or ask a superuser to.
+     */
+    public function deleteExecutive(int $id, int $execId): Response
     {
         $this->request->allowMethod(['post', 'delete']);
+        /** @var \App\Model\Entity\ClubExecutive $exec */
         $exec = $this->ClubExecutives->find()
             ->where(['ClubExecutives.id' => $execId, 'ClubExecutives.season_id' => $id])->firstOrFail();
-        $this->ClubExecutives->delete($exec);
-        $this->Flash->success(__('Executive removed.'));
+        $changes = new ExecutiveChanges($this->request->getAttribute('identity'));
+        $this->_sayOfExecutive($changes, $changes->remove($exec), __('Executive removed.'));
+        if ($changes->decides() && !$this->ClubExecutives->exists(['ClubExecutives.season_id' => $id])) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $this->Flash->warning(__('This season has no executives now. Until one season or the other has some, the last committee has the administration area.'));
+        }
 
         return $this->redirect(['action' => 'roles', $id, '#' => 'executives']);
     }
@@ -1524,7 +1557,7 @@ class SeasonManagerController extends AppController
         if ($members->save($member)) {
             $this->Flash->success(__('Committee member added.'));
         } else {
-            $this->Flash->error(__('Could not add that committee member. Please check the form and try again.'));
+            $this->Flash->error($this->_formatEntityErrors($member->getErrors()));
         }
 
         return $this->redirect(['action' => 'roles', $id, '#' => 'committees']);
@@ -1537,8 +1570,11 @@ class SeasonManagerController extends AppController
         $member = $members->find()
             ->where(['ClubCommitteeMembers.id' => $memberId, 'ClubCommitteeMembers.season_id' => $id])
             ->firstOrFail();
-        $members->delete($member);
-        $this->Flash->success(__('Committee member removed.'));
+        if ($members->delete($member)) {
+            $this->Flash->success(__('Committee member removed.'));
+        } else {
+            $this->Flash->error(__('The committee member could not be removed.'));
+        }
 
         return $this->redirect(['action' => 'roles', $id, '#' => 'committees']);
     }
@@ -1576,8 +1612,11 @@ class SeasonManagerController extends AppController
         $this->request->allowMethod(['post', 'delete']);
         $coach = $this->ClubCoaches->find()
             ->where(['ClubCoaches.id' => $coachId, 'ClubCoaches.season_id' => $id])->firstOrFail();
-        $this->ClubCoaches->delete($coach);
-        $this->Flash->success(__('Coach removed.'));
+        if ($this->ClubCoaches->delete($coach)) {
+            $this->Flash->success(__('Coach removed.'));
+        } else {
+            $this->Flash->error(__('The coach could not be removed.'));
+        }
 
         return $this->redirect(['action' => 'roles', $id, '#' => 'coaches']);
     }
@@ -1603,6 +1642,10 @@ class SeasonManagerController extends AppController
                     $cancelled,
                     $cancelled,
                 ));
+                if ($closures->isOpen($season, $key, Date::now())) {
+                    // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                    $this->Flash->warning(__('Some practices could not be cancelled. The proposal stays here for them.'));
+                }
             }
         } elseif (!$closures->dismiss($season, $key, $userId, Date::now())) {
             $this->Flash->warning(__('That proposal is no longer open.'));
@@ -1764,8 +1807,8 @@ class SeasonManagerController extends AppController
      */
     public function meets(int $id): void
     {
-        $season = $this->Seasons->get($id, contain: ['ClubGoverningBodyYears']);
-        $year   = $season->club_governing_body_year ?? null;
+        $season = $this->_loadSeason($id);
+        $year   = $this->_resolveGovYearForSeason($season);
 
         // Only one of seventeen seasons has a governing body year recorded: they
         // were not tracked before this year. A past season therefore falls back to
@@ -1877,8 +1920,11 @@ class SeasonManagerController extends AppController
         $article = $table->find()
             ->where(['ClubNewsArticles.id' => $articleId, 'ClubNewsArticles.season_id' => $id])
             ->firstOrFail();
-        $table->delete($article);
-        $this->Flash->success(__('Article deleted.'));
+        if ($table->delete($article)) {
+            $this->Flash->success(__('Article deleted.'));
+        } else {
+            $this->Flash->error(__('The article could not be deleted.'));
+        }
         return $this->redirect('/admin/season/season-manager/news/' . $id);
     }
 }

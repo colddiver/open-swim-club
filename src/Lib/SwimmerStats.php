@@ -232,32 +232,53 @@ class SwimmerStats
         Season $season,
         ?object $package = null
     ): array {
+        return self::practiceStats(self::attendances($season, $uid)[$uid] ?? [], $season, $package);
+    }
+
+    /**
+     * What each swimmer attended in a season, for `practiceStats()`: read once, for a list of them.
+     *
+     * @return array<string, list<array{date: \Cake\I18n\Date, lane: int|null}>> By user id.
+     */
+    public static function attendances(Season $season, ?string $uid = null): array
+    {
+        $rows = TableRegistry::getTableLocator()->get('SeasonPracticesSeasonMemberships')->unhydratedFind()
+            ->select([
+                'user_id' => 'SeasonMemberships.user_id',
+                'date' => 'SeasonPractices.date',
+                'lane' => 'SeasonPracticesSeasonMemberships.lane',
+            ])
+            ->innerJoinWith('SeasonPractices')
+            ->innerJoinWith('SeasonMemberships')
+            ->where(['SeasonPractices.is_cancelled' => false, 'SeasonPractices.season_id' => $season->id])
+            ->where($uid === null ? [] : ['SeasonMemberships.user_id' => $uid]);
+        $attended = [];
+        foreach ($rows->all() as $row) {
+            $attended[(string)$row['user_id']][] = ['date' => $row['date'], 'lane' => $row['lane']];
+        }
+
+        return $attended;
+    }
+
+    /**
+     * One swimmer's, from what they attended, within the window of their package.
+     *
+     * @param list<array{date: \Cake\I18n\Date, lane: int|null}> $attended
+     * @return array{total_attended: int, avg_per_week: float, typical_days: list<string>, typical_lane: int|null}
+     */
+    public static function practiceStats(array $attended, Season $season, ?object $package = null): array
+    {
         $window = $package !== null
             ? PackageValidity::window($package, $season)
             : ['start' => $season->start_date, 'end' => $season->end_date];
 
-        // Bucketed by DAYOFWEEK() -- 1 is Sunday -- and folded into typical days and
-        // lane in PHP below.
-        $query = TableRegistry::getTableLocator()->get('SeasonPracticesSeasonMemberships')->unhydratedFind();
-        $rows  = $query
-            ->select([
-                'day_of_week' => $query->func()->dayOfWeek('SeasonPractices.date'),
-                'lane'        => 'SeasonPracticesSeasonMemberships.lane',
-            ])
-            ->innerJoinWith('SeasonPractices')
-            ->innerJoinWith('SeasonMemberships', fn(SelectQuery $q) => $q->where(['SeasonMemberships.user_id' => $uid]))
-            ->where([
-                'SeasonPractices.is_cancelled' => false,
-                'SeasonPractices.season_id'    => $season->id,
-            ])
-            ->where(fn(QueryExpression $exp) => $exp->between(
-                'SeasonPractices.date',
-                $window['start']?->format('Y-m-d') ?? '1900-01-01',
-                $window['end']?->format('Y-m-d') ?? '2999-12-31',
-                'date',
-            ))
-            ->all()
-            ->toList();
+        $from = $window['start']?->format('Y-m-d') ?? '1900-01-01';
+        $to = $window['end']?->format('Y-m-d') ?? '2999-12-31';
+        $rows = array_filter($attended, function (array $row) use ($from, $to): bool {
+            $day = $row['date']->format('Y-m-d');
+
+            return $day >= $from && $day <= $to;
+        });
 
         if (empty($rows)) {
             return ['total_attended' => 0, 'avg_per_week' => 0.0, 'typical_days' => [], 'typical_lane' => null];
@@ -269,7 +290,7 @@ class SwimmerStats
         $laneCounts = [];
 
         foreach ($rows as $row) {
-            $dow = (int)$row['day_of_week'];
+            $dow = (int)$row['date']->format('w') + 1; // 1 is Sunday
             $dayCounts[$dow] = ($dayCounts[$dow] ?? 0) + 1;
             if (!empty($row['lane'])) {
                 $lane = (int)$row['lane'];
@@ -355,13 +376,5 @@ class SwimmerStats
             'SwimTimeEntrySwimmers',
             fn(SelectQuery $q) => $q->where(['SwimTimeEntrySwimmers.user_id' => $uid]),
         );
-    }
-
-    /**
-     * Format centiseconds as a swim time string (M:SS.ss or SS.ss).
-     */
-    public static function fmtTime(int $cs): string
-    {
-        return (string)SwimTime::format($cs);
     }
 }

@@ -4,13 +4,16 @@
  * @var \App\Model\Entity\Season $season
  * @var \App\Model\Entity\ClubNewsArticle[]|\Cake\Collection\CollectionInterface $articles
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('News') . ' — ' . hd($season->name));
 $base = '/admin/season/season-manager';
 ?>
 <?= $this->element('season_manager_nav', ['season' => $season, 'activeSection' => 'news']) ?>
 
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Article'), $base . '/add-news/' . $season->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Article'), $base . '/add-news/' . $season->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 
 <div class="card">
@@ -30,10 +33,10 @@ $base = '/admin/season/season-manager';
                 <?php foreach ($articles as $article): ?>
                 <tr>
                     <td class="fw-semibold"><?= h($article->title ?? '—') ?></td>
-                    <td class="small text-muted"><?= h($article->created?->format('Y-m-d')) ?></td>
+                    <td class="small text-muted"><?= h(LocalDate::day($article->created)) ?></td>
                     <td class="text-end text-nowrap">
-                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', $base . '/edit-news/' . $season->id . '/' . $article->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
-                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', $base . '/delete-news/' . $season->id . '/' . $article->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this article?')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', $base . '/edit-news/' . $season->id . '/' . $article->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', $base . '/delete-news/' . $season->id . '/' . $article->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this article?')]) ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

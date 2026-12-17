@@ -136,7 +136,7 @@
         var templates = templatesByType[typeId] || [];
         select.innerHTML = '';
         if (templates.length === 0) {
-            select.innerHTML = '<option value="" disabled selected><?= addslashes(__("No templates available")) ?></option>';
+            select.innerHTML = '<option value="" disabled selected>' + <?= json_encode(h(__("No templates available"))) ?> + '</option>';
             return;
         }
         templates.forEach(function (t) {

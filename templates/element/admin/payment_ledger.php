@@ -11,6 +11,9 @@
  * @var array<int, \App\Model\Entity\PaymentItem> $items
  * @var string|null $title
  */
+
+use App\Lib\LocalDate;
+
 $gross = $fees = $net = 0.0;
 $anyUnknownFee = false;
 foreach ($items as $i) {
@@ -53,7 +56,7 @@ $net = round($gross - $fees, 2);
                 $fee      = $p->fee === null ? null : (float)$p->fee;
                 ?>
                 <tr class="<?= $isRefund ? 'table-warning-subtle' : '' ?>">
-                    <td class="text-nowrap small"><?= h($p->created?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '—') ?></td>
+                    <td class="text-nowrap small"><?= h(LocalDate::day($p->created) ?: '—') ?></td>
                     <td><?= $this->element('admin/payment_provider_tag', ['provider' => $p->provider]) ?></td>
                     <td class="small">
                         <?php if ($isRefund): ?><span class="badge text-bg-warning me-1"><?= __('Refunded') ?></span><?php endif; ?>

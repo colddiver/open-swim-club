@@ -10,11 +10,14 @@
  * @var object $to
  * @var array  $counts      ['swimmers' => [id => n], 'volunteers' => [id => n]]
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Meets') . ' — ' . hd($season->name));
 $base = '/admin/season/season-manager';
 
 $today = \Cake\I18n\Date::now()->format('Y-m-d');
-$d = fn($v) => $this->LocalDate->day($v) ?: '—';
+$d = fn($v) => LocalDate::day($v) ?: '—';
 ?>
 <?= $this->element('season_manager_nav', ['season' => $season, 'activeSection' => 'meets']) ?>
 
@@ -39,7 +42,7 @@ $d = fn($v) => $this->LocalDate->day($v) ?: '—';
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg"></i> ' . __('New Meet'),
         '/admin/meet/meets/wizard/1',
-        ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -91,10 +94,10 @@ $d = fn($v) => $this->LocalDate->day($v) ?: '—';
                 </td>
                 <td class="text-end text-nowrap">
                     <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/meet/meets/view/' . $meet->id,
-                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
+                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
                     <?= $this->Html->link('<i class="bi bi-pencil"></i>',
                         '/admin/meet/meets/edit-wizard/' . $meet->id . '/1',
-                        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Edit')]) ?>
+                        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                 </td>
             </tr>
             <?php endforeach; ?>

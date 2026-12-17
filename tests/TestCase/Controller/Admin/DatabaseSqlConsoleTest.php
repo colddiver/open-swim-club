@@ -36,7 +36,7 @@ class DatabaseSqlConsoleTest extends AppTestCase
             'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
-        Log::setConfig('sql_console_test', ['className' => ArrayLog::class, 'levels' => ['info'], 'scopes' => null]);
+        Log::setConfig('sql_console_test', ['className' => ArrayLog::class, 'levels' => ['warning'], 'scopes' => null]);
         $this->enableCsrfToken();
     }
 
@@ -64,6 +64,44 @@ class DatabaseSqlConsoleTest extends AppTestCase
         $logged = implode("\n", $engine->read());
         $this->assertStringContainsString('console9981', $logged);
         $this->assertStringContainsString('SELECT 9981 AS n', $logged);
+    }
+
+    /** A second statement used to run with nothing said about how it went. */
+    #[WithoutErrorHandler]
+    public function testSeveralStatementsAtOnceAreRefused(): void
+    {
+        $user = TableRegistry::getTableLocator()->get('Users')->get(self::SUPERUSER);
+        $this->session(['Auth' => $user, 'stepUpAt' => time()]);
+
+        $this->post('/admin/database/execute-sql', ['sql' => "SELECT 1 AS n; UPDATE users SET first_name = 'Second'"]);
+
+        $this->assertArrayHasKey('error', json_decode((string)$this->_response->getBody(), true));
+        $this->assertSame('Console', TableRegistry::getTableLocator()->get('Users')->get(self::SUPERUSER)->first_name);
+    }
+
+    /** A restore or a reset takes the database's own record of it away. */
+    #[WithoutErrorHandler]
+    public function testEveryToolLeavesWhoUsedItInTheLog(): void
+    {
+        $user = TableRegistry::getTableLocator()->get('Users')->get(self::SUPERUSER);
+        $tools = [
+            'partial-export' => ['tables' => ['swim_strokes'], 'mode' => ['swim_strokes' => 'data']],
+            'reset' => ['confirm' => 'no'],
+            'confirm-restore' => ['confirm' => 'no', 'stored' => 'of-a-day.zip'],
+            'delete-stored-backup' => ['name' => 'not-there.zip'],
+        ];
+        foreach ($tools as $tool => $data) {
+            $this->session(['Auth' => $user, 'stepUpAt' => time()]);
+            $this->post('/admin/database/' . $tool, $data);
+        }
+
+        $engine = Log::engine('sql_console_test');
+        assert($engine instanceof ArrayLog);
+        $logged = implode("\n", $engine->read());
+        foreach (['partialExport: swim_strokes', 'used reset', 'of-a-day.zip', 'not-there.zip'] as $expected) {
+            $this->assertStringContainsString($expected, $logged);
+        }
+        $this->assertStringContainsString('console9981', $logged);
     }
 
     private function wipe(): void

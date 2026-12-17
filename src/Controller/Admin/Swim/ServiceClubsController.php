@@ -75,7 +75,7 @@ class ServiceClubsController extends AppController
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The club could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The club could not be saved because errors were found.'));
         }
 
         $this->set(compact('serviceClub'));
@@ -97,7 +97,7 @@ class ServiceClubsController extends AppController
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The club could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The club could not be saved because errors were found.'));
         }
 
         $this->set(compact('serviceClub'));

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Staff;
 use Cake\Http\Exception\NotFoundException;
 
 class ContentController extends AppController
@@ -25,7 +26,7 @@ class ContentController extends AppController
         }
 
         $identity    = $this->request->getAttribute('identity');
-        $isSuperuser = $identity && (bool)$identity->get('is_superuser');
+        $isSuperuser = Staff::isSuperuser($identity);
 
         $conditions = ['CmsPages.slug' => $slug];
         if (!$isSuperuser) {

@@ -25,6 +25,9 @@ final class MeetDocumentText
     /** Resolution of a rendered page: enough for a model to read a table, small enough to send. */
     private const SCAN_DPI = 110;
 
+    /** The text of a Word document, unzipped, at most: hundreds of pages. */
+    private const DOCX_BYTES = 20_000_000;
+
     /** Seconds a poppler tool may take on one document. */
     private const TOOL_SECONDS = 60;
 
@@ -100,10 +103,13 @@ final class MeetDocumentText
         if ($zip->open($path) !== true) {
             throw new RuntimeException(__('The Word document could not be opened.'));
         }
-        $xml = $zip->getFromName('word/document.xml');
+        $xml = $zip->getFromName('word/document.xml', self::DOCX_BYTES + 1);
         $zip->close();
         if ($xml === false) {
             throw new RuntimeException(__('The Word document could not be opened.'));
+        }
+        if (strlen($xml) > self::DOCX_BYTES) {
+            throw new RuntimeException(__('The Word document is too big to be read.'));
         }
         $xml = str_replace(['</w:p>', '<w:br/>', '<w:tab/>', '</w:tc>'], ["\n", "\n", "\t", "\t"], $xml);
 
@@ -128,16 +134,15 @@ final class MeetDocumentText
     {
         $process = proc_open(
             array_merge(['timeout', (string)self::TOOL_SECONDS], $command),
-            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            // Its warnings go nowhere: unread in a pipe, enough of them would stop it.
+            [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
             $pipes,
         );
         if (!is_resource($process)) {
             throw new RuntimeException(__('The document could not be read on this server.'));
         }
         $out = (string)stream_get_contents($pipes[1]);
-        stream_get_contents($pipes[2]);
         fclose($pipes[1]);
-        fclose($pipes[2]);
         $code = proc_close($process);
         if ($code === 127) {
             throw new RuntimeException(

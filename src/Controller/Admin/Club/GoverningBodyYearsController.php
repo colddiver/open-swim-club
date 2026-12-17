@@ -45,35 +45,44 @@ class GoverningBodyYearsController extends AppController
         $validFrom  = $year->start_date?->format('Y-m-d');
         $validUntil = $year->end_date?->format('Y-m-d');
 
-        foreach ((array)$this->request->getData('fee') as $feeTypeId => $data) {
-            $feeTypeId = (int)$feeTypeId;
-            $amountRaw = trim((string)($data['amount'] ?? ''));
+        // All of them or none: half a fee list is a wrong amount owed, and says nothing.
+        $saved = $schedulesTable->getConnection()->transactional(
+            function () use ($schedulesTable, $year, $validFrom, $validUntil): bool {
+                foreach ((array)$this->request->getData('fee') as $feeTypeId => $data) {
+                    $of = ['club_governing_body_year_id' => $year->id, 'club_fee_type_id' => (int)$feeTypeId];
+                    $amount = trim((string)($data['amount'] ?? ''));
+                    $existing = $schedulesTable->find()->where($of)->first();
+                    if ($amount === '') {
+                        if ($existing && !$schedulesTable->delete($existing)) {
+                            $this->Flash->error(__('A fee could not be removed, so nothing was changed.'));
 
-            $existing = $schedulesTable->find()
-                ->where(['club_governing_body_year_id' => $id, 'club_fee_type_id' => $feeTypeId])
-                ->first();
+                            return false;
+                        }
+                        continue;
+                    }
 
-            if ($amountRaw === '') {
-                if ($existing) {
-                    $schedulesTable->delete($existing);
+                    // As it was typed, for the validator to read: cast here, "12,50" was saved as 12.00.
+                    $entity = $schedulesTable->patchEntity($existing ?? $schedulesTable->newEmptyEntity(), $of + [
+                        'season_id' => null,
+                        'amount' => $amount,
+                        'valid_from' => $validFrom,
+                        'valid_until' => $validUntil,
+                    ]);
+                    if ($entity->isNew()) {
+                    }
+                    if (!$schedulesTable->save($entity)) {
+                        $this->Flash->error($this->_formatEntityErrors($entity->getErrors()));
+
+                        return false;
+                    }
                 }
-                continue;
-            }
 
-            $entity = $existing ?? $schedulesTable->newEntity([
-                'club_fee_type_id'            => $feeTypeId,
-                'club_governing_body_year_id' => (int)$id,
-                'season_id'                   => null,
-            ]);
-            $entity->set('amount', (float)$amountRaw);
-            $entity->set('valid_from', $validFrom);
-            $entity->set('valid_until', $validUntil);
-            $entity->set('created_by', $userId, ['guard' => false]);
-            $entity->set('modified_by', $userId, ['guard' => false]);
-            $schedulesTable->save($entity);
+                return true;
+            },
+        );
+        if ($saved) {
+            $this->Flash->success(__('Governing-body fee structure saved.'));
         }
-
-        $this->Flash->success(__('Governing-body fee structure saved.'));
 
         // Only a local path is followed. Everywhere else validates `redirect`; this one did not.
         return $this->redirect(
@@ -88,10 +97,11 @@ class GoverningBodyYearsController extends AppController
     public function quickAdd(): \Cake\Http\Response
     {
         $this->request->allowMethod(['post']);
-        $year = $this->ClubGoverningBodyYears->newEntity($this->request->getData(), ['accessibleFields' => ['*' => true]]);
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
-        $year->set('created_by', $userId, ['guard' => false]);
-        $year->set('modified_by', $userId, ['guard' => false]);
+        $year = $this->ClubGoverningBodyYears->newEntity($this->request->getData(), [
+            'accessibleFields' => ['*' => true],
+            // Every field of its own, and nobody's account (createdBy) with it.
+            'associated' => [],
+        ]);
 
         if ($this->ClubGoverningBodyYears->save($year)) {
             $this->Flash->success(__('Registration year added.'));
@@ -106,14 +116,13 @@ class GoverningBodyYearsController extends AppController
     {
         $governingBodyYear = $this->ClubGoverningBodyYears->get($id);
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $governingBodyYear = $this->ClubGoverningBodyYears->patchEntity($governingBodyYear, $this->request->getData());
-            $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            $governingBodyYear->modified_by = $user_id;
+            $governingBodyYear = $this->ClubGoverningBodyYears
+                ->patchEntity($governingBodyYear, $this->request->getData());
             if ($this->ClubGoverningBodyYears->save($governingBodyYear)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['controller' => 'GoverningBodies', 'action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $governingBodies = $this->fetchTable('ClubGoverningBodies')->find('translations')->find('list')->toArray();
         $this->set(compact('governingBodyYear', 'governingBodies'));

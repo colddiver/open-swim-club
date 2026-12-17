@@ -44,7 +44,7 @@ class FeedbackSystemReportTest extends AppTestCase
 
     public function testItIsFiledPrivateAndInNobodysName(): void
     {
-        $request = (new ServerRequest(['url' => '/payments/return?payment_intent=pi_x']))
+        $request = (new ServerRequest(['url' => '/store/payment-return?payment_intent=pi_x']))
             ->withAttribute('identity', new Entity(['id' => '9c760000-0000-4000-8000-000000000001']));
 
         $id = SystemReport::file(Classifier::PAYMENT, 'subject-a', 'Title', 'Summary', new RuntimeException('boom'), $request);

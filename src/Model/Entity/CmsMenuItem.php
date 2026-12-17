@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use App\Lib\WebAddress;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -54,6 +55,6 @@ class CmsMenuItem extends AppEntity
         }
         $localized = (string)($this->localized_url ?? '');
 
-        return $localized !== '' ? $localized : ($this->url ?? '#');
+        return WebAddress::safe($localized !== '' ? $localized : $this->url) ?: '#';
     }
 }

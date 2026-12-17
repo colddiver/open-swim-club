@@ -14,6 +14,7 @@ use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Exception\UnauthorizedException;
 use Cake\Http\Response;
 use Cake\I18n\DateTime;
+use Feedback\Service\AboutLink;
 use Feedback\Service\Access;
 use Feedback\Service\BrowserLog;
 use Feedback\Service\Notifier;
@@ -420,14 +421,17 @@ class ReportsController extends FeedbackAppController
      */
     private function linkToAutomaticReport(EntityInterface $report): void
     {
-        $about = $this->request->getQuery('about');
-        if (!is_numeric($about)) {
+        $about = AboutLink::read(
+            $this->request->getQuery('about'),
+            Access::userId($this->request->getAttribute('identity')),
+        );
+        if ($about === null) {
             return;
         }
 
         $reports = $this->fetchTable('Feedback.FeedbackReports');
         $auto = $reports->find()
-            ->where(['id' => (int)$about, 'source' => 'auto'])
+            ->where(['id' => $about, 'source' => 'auto'])
             ->first();
         if ($auto === null) {
             return;

@@ -60,6 +60,12 @@ class OscBakeCommand extends Command
     public function execute(Arguments $args, ConsoleIo $io): ?int
     {
         $model  = (string)$args->getArgument('model');
+        // It is put in a shell command, and in the names of files.
+        if (preg_match('/^[A-Z][A-Za-z0-9]*$/', $model) !== 1) {
+            $io->error('The model is a PascalCase name, e.g. CoachRole.');
+
+            return Command::CODE_ERROR;
+        }
         $plural = Inflector::pluralize($model); // e.g. "CoachRoles"
 
         // ── Parse --translated-fields ─────────────────────────────────────────
@@ -411,7 +417,8 @@ PHP;
                 // We'll add them after the dl card block — mark them for separate handling.
                 // For now, include as a decoded div row inside the card.
                 $rows[] = "                    <dt class=\"col-sm-4\"><?= __('{$label}') ?></dt>";
-                $rows[] = "                    <dd class=\"col-sm-8\"><?= html_entity_decode(\${$singularVar}->{$field} ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></dd>";
+                $rows[] = '                    <dd class="col-sm-8">'
+                    . "<?= \$this->RichText->html(\${$singularVar}->{$field}) ?></dd>";
             } else {
                 $rows[] = "                    <dt class=\"col-sm-4\"><?= __('{$label}') ?></dt>";
                 $rows[] = "                    <dd class=\"col-sm-8\"><?= hd(\${$singularVar}->{$field} ?? '') ?></dd>";

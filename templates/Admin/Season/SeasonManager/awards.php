@@ -26,7 +26,7 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg"></i> ' . __('Add Recipient'),
                     '/admin/club/award-recipients/add' . $query(['season_id' => $season->id]),
-                    ['class' => 'btn btn-sm btn-primary ms-auto', 'escape' => false],
+                    ['class' => 'btn btn-sm btn-primary ms-auto', 'escapeTitle' => false],
                 ) ?>
                 <?php endif; ?>
             </div>
@@ -50,7 +50,7 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                                 <?= $this->Html->link(
                                     h($recipient->club_award->name ?? '—'),
                                     '/admin/club/awards/view/' . $recipient->club_award_id . $query([]),
-                                    ['escape' => false, 'title' => __('Everyone who has received it')],
+                                    ['escapeTitle' => false, 'title' => __('Everyone who has received it')],
                                 ) ?>
                             </td>
                             <td><?= h($recipient->user->full_name ?? '—') ?></td>
@@ -59,12 +59,12 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                                 <?= $this->Html->link(
                                     '<i class="bi bi-pencil"></i>',
                                     '/admin/club/award-recipients/edit/' . $recipient->id . $query([]),
-                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false],
+                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false],
                                 ) ?>
                                 <?= $this->Form->postLink(
                                     '<i class="bi bi-trash"></i>',
                                     '/admin/club/award-recipients/delete/' . $recipient->id . $query([]),
-                                    ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Remove this award from the season?')],
+                                    ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this award from the season?')],
                                 ) ?>
                             </td>
                         </tr>
@@ -82,7 +82,7 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg"></i> ' . __('Add Award'),
                     '/admin/club/awards/add' . $query([]),
-                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false],
+                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
                 ) ?>
             </div>
             <div class="card-body p-0">
@@ -93,14 +93,14 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                             <?= $this->Html->link(
                                 h($award->name),
                                 '/admin/club/awards/view/' . $award->id . $query([]),
-                                ['escape' => false, 'title' => __('Everyone who has received it')],
+                                ['escapeTitle' => false, 'title' => __('Everyone who has received it')],
                             ) ?>
                         </td>
                         <td class="text-end">
                             <?= $this->Html->link(
                                 '<i class="bi bi-pencil"></i>',
                                 '/admin/club/awards/edit/' . $award->id . $query([]),
-                                ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false],
+                                ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false],
                             ) ?>
                         </td>
                     </tr>

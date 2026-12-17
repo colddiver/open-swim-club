@@ -6,6 +6,9 @@
  * @var \Cake\ORM\ResultSet $news
  * @var bool $isSuperuser
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Club News'));
 ?>
 
@@ -18,7 +21,7 @@ $this->assign('title', __('Club News'));
     <?php if (!empty($isSuperuser)): ?>
     <?= $this->Html->link('<i class="bi bi-gear me-1"></i>' . __('Manage News'),
         '/admin/club/news-articles',
-        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
     <?php endif; ?>
 </div>
 
@@ -31,7 +34,7 @@ $this->assign('title', __('Club News'));
             <h2 class="h6 fw-semibold mb-1">
                 <?= $this->Html->link(
                     h($article->title ?? ''),
-                    ['escape' => false, 'controller' => 'ClubNewsArticles', 'action' => 'view', $article->id],
+                    ['escapeTitle' => false, 'controller' => 'ClubNewsArticles', 'action' => 'view', $article->id],
                     ['class' => 'text-decoration-none stretched-link']
                 ) ?>
             </h2>
@@ -41,7 +44,7 @@ $this->assign('title', __('Club News'));
             <p class="text-muted small mb-0">
                 <i class="bi bi-clock me-1"></i>
                 <?php if (!empty($article->created)): ?>
-                    <?= $article->created->i18nFormat('MMM d, y') ?>
+                    <?= LocalDate::parts($article->created, 'yMMMd') ?>
                 <?php endif; ?>
             </p>
         </div>

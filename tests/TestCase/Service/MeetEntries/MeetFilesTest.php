@@ -77,6 +77,33 @@ class MeetFilesTest extends AppTestCase
         $this->assertNull($files->find(self::MEET, (int)$newer['file']->id)?->suggests_replacing_id);
     }
 
+    /**
+     * The folder is public: an events file that is also a web page must not be served as one. The
+     * uploader chooses the name, so the name does not choose the extension.
+     */
+    #[DataProvider('extensions')]
+    public function testAnEventsFileIsNeverStoredAsAPage(string $name, string $expected): void
+    {
+        $added = (new MeetFiles())->add(self::MEET, MeetFilesTable::EVENTS, $name, MeetEventsFileTest::EV3);
+
+        $this->assertSame($expected, pathinfo((string)$added['file']?->file, PATHINFO_EXTENSION));
+        $this->assertSame($name, $added['file']?->name, 'it is still listed under the name it came with');
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function extensions(): array
+    {
+        return [
+            'its own' => ['events.ev3', 'ev3'],
+            'the older layout' => ['events.HYV', 'hyv'],
+            'a page' => ['events.xml', 'ev3'],
+            'an image that runs script' => ['events.svg', 'ev3'],
+            'none' => ['events', 'ev3'],
+        ];
+    }
+
     public function testARemovedFileLeavesTheDiskAndKeepsItsFingerprint(): void
     {
         $files = new MeetFiles();

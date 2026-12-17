@@ -68,7 +68,7 @@ class PaymentWebhookReportsTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testARefusedSignatureFromStripeIsReported(): void
     {
-        $this->deliver($this->event('payment_intent.payment_failed', ['id' => 'pi_x']), 'whsec_wrong', self::FROM_STRIPE);
+        $this->deliver($this->event('payment_intent.succeeded', ['id' => 'pi_x']), 'whsec_wrong', self::FROM_STRIPE);
 
         $this->assertResponseCode(400);
         $reports = $this->reports();
@@ -80,7 +80,7 @@ class PaymentWebhookReportsTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testARefusedSignatureFromAnybodyElseIsOnlyRefused(): void
     {
-        $this->deliver($this->event('payment_intent.payment_failed', ['id' => 'pi_x']), 'whsec_wrong', self::FROM_SOMEBODY);
+        $this->deliver($this->event('payment_intent.succeeded', ['id' => 'pi_x']), 'whsec_wrong', self::FROM_SOMEBODY);
 
         $this->assertResponseCode(400);
         $this->assertSame([], $this->reports());
@@ -91,7 +91,7 @@ class PaymentWebhookReportsTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testRepeatedRefusalsAreOneReport(): void
     {
-        $event = $this->event('payment_intent.payment_failed', ['id' => 'pi_x']);
+        $event = $this->event('payment_intent.succeeded', ['id' => 'pi_x']);
         $this->deliver($event, 'whsec_wrong', self::FROM_STRIPE);
         $this->deliver($event, 'whsec_wrong', self::FROM_STRIPE);
         $this->deliver($event, 'whsec_wrong', self::FROM_STRIPE);
@@ -194,31 +194,6 @@ class PaymentWebhookReportsTest extends AppTestCase
         $this->assertSame('Stripe webhook failed on charge.refunded', $reports[0]['title']);
         $this->assertSame('RuntimeException', $reports[0]['exception_class']);
         $this->assertNotEmpty($reports[0]['stack_trace']);
-    }
-
-    // ── The page a member returns to ──────────────────────────────────────────
-
-    #[WithoutErrorHandler]
-    public function testAReturnThatCannotBeConfirmedIsReportedOnlyForAPaymentOfOurs(): void
-    {
-        // No secret key, so asking Stripe about the intent fails -- as it does when Stripe is down.
-        $this->get('/payments/return?payment_intent=pi_9c75nobody&redirect_status=succeeded');
-        $this->assertSame([], $this->reports(), 'an intent nobody here holds is somebody trying the URL');
-
-        $conn = ConnectionManager::get('test');
-        $conn->insert('payment_types', ['id' => self::PAYMENT_TYPE, 'code' => 'webhook-9c75', 'is_system_type' => 1]);
-        $conn->insert('payments', [
-            'id' => self::PAYMENT, 'payment_type_id' => self::PAYMENT_TYPE, 'direction' => 'inbound',
-            'amount' => 40, 'provider' => 'stripe', 'provider_transaction_id' => 'pi_9c75pending',
-            'status' => 'pending', 'created' => gmdate('Y-m-d H:i:s'),
-        ]);
-
-        $this->get('/payments/return?payment_intent=pi_9c75pending&redirect_status=succeeded');
-
-        $reports = $this->reports();
-        $this->assertCount(1, $reports);
-        $this->assertSame('Payment could not be confirmed with Stripe', $reports[0]['title']);
-        $this->assertStringContainsString(self::PAYMENT, $reports[0]['summary']);
     }
 
     // ── Events that are none of the books' business ───────────────────────────

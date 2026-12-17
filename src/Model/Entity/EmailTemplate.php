@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use App\Service\Cms\Wording;
 use Cake\ORM\Behavior\Translate\TranslateTrait;
 
 /**
@@ -45,27 +46,19 @@ class EmailTemplate extends AppEntity
 
     /**
      * Returns the translated subject for a given locale.
-     * Falls back to the default (EN) subject if no translation exists.
+     * Falls back as everything translated does (Wording) when there is none.
      */
     public function subjectForLocale(string $locale): string
     {
-        $translations = $this->get('_translations') ?? [];
-        return $translations[$locale]->subject
-            ?? $translations['en']->subject
-            ?? $this->subject
-            ?? '';
+        return (new Wording($locale))->of($this, 'subject');
     }
 
     /**
      * Returns the translated default_body for a given locale.
-     * Falls back to the default (EN) body if no translation exists.
+     * Falls back as everything translated does (Wording) when there is none.
      */
     public function defaultBodyForLocale(string $locale): string
     {
-        $translations = $this->get('_translations') ?? [];
-        return $translations[$locale]->default_body
-            ?? $translations['en']->default_body
-            ?? $this->default_body
-            ?? '';
+        return (new Wording($locale))->of($this, 'default_body');
     }
 }

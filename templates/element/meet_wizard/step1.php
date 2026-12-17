@@ -249,14 +249,20 @@ $ageRuleOptions = [
     <!-- Manager -->
     <div class="col-12"><hr class="my-1"><p class="fw-semibold mb-0 small text-muted"><?= __('Meet Manager') ?></p></div>
     <div class="col-md-4">
-        <label class="form-label" for="manager-name"><?= __('Name') ?></label>
-        <input type="text" name="manager_name" id="manager-name" class="form-control"
-               value="<?= h($v('manager_name')) ?>">
+        <?= $this->Form->control('manager_name', [
+            'type' => 'text',
+            'label' => __('Name'),
+            'value' => $v('manager_name'),
+            'id' => 'manager-name',
+        ]) ?>
     </div>
     <div class="col-md-4">
-        <label class="form-label" for="manager-email"><?= __('Email') ?></label>
-        <input type="email" name="manager_email" id="manager-email" class="form-control"
-               value="<?= h($v('manager_email')) ?>">
+        <?= $this->Form->control('manager_email', [
+            'type' => 'email',
+            'label' => __('Email'),
+            'value' => $v('manager_email'),
+            'id' => 'manager-email',
+        ]) ?>
     </div>
 
     <!-- Age Rule -->
@@ -270,9 +276,12 @@ $ageRuleOptions = [
         </select>
     </div>
     <div class="col-md-3" id="age-rule-date-wrap"<?= $v('age_rule', 'age_on_dec31') !== 'age_on_specific_date' ? ' style="display:none"' : '' ?>>
-        <label class="form-label" for="age-rule-date"><?= __('Specific Date') ?></label>
-        <input type="date" name="age_rule_date" id="age-rule-date" class="form-control"
-               value="<?= h($v('age_rule_date')) ?>">
+        <?= $this->Form->control('age_rule_date', [
+            'type' => 'date',
+            'label' => __('Specific Date'),
+            'value' => $v('age_rule_date'),
+            'id' => 'age-rule-date',
+        ]) ?>
     </div>
 
     <!-- Base Registration Fee -->

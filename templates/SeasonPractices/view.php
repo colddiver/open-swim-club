@@ -3,6 +3,7 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\SeasonPractice $practice
  * @var bool  $isLoggedIn
+ * @var string|null $swimmersHidden Why who swims here is not shown to this reader, or null when it is
  * @var bool  $isSuperuser
  * @var bool  $canEditWorkout
  * @var array<string|int, mixed>|string|null $workoutUrl    Add/Edit Workout, null when not allowed.
@@ -17,7 +18,10 @@
  * @var bool  $needsCourseSelection
  * @var array<string, string> $variationLabels What a practice swims that a meet does not.
  */
-$dateLabel = $practice->date?->i18nFormat('EEEE, MMMM d, y') ?? '';
+
+use App\Lib\LocalDate;
+
+$dateLabel = LocalDate::parts($practice->date, 'yMMMMEEEEd');
 $this->assign('title', __('Practice') . ($dateLabel ? ' — ' . $dateLabel : ''));
 
 $isCancelled = $practice->is_cancelled ?? false;
@@ -49,14 +53,14 @@ $strokeLabels = [
         <?= $this->Html->link(
             '<i class="bi bi-arrow-left me-1"></i>' . __('All Practices'),
             ['controller' => 'SeasonPractices', 'action' => 'index'],
-            ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+            ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
         ) ?>
     </div>
     <?php if (!empty($isSuperuser)): ?>
     <?= $this->Html->link(
         '<i class="bi bi-pencil me-1"></i>' . __('Edit'),
         '/admin/season/practices/edit/' . $practice->id . '?redirect=' . urlencode('/season-practices/view/' . $practice->id),
-        ['class' => 'btn btn-sm btn-primary', 'escape' => false]
+        ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]
     ) ?>
     <?php endif; ?>
 </div>
@@ -82,15 +86,15 @@ $strokeLabels = [
                 <dl class="row mb-0">
                     <?php if (!empty($practice->date)): ?>
                     <dt class="col-5"><?= __('Date') ?></dt>
-                    <dd class="col-7"><?= h($practice->date->i18nFormat('EEEE, MMMM d, y')) ?></dd>
+                    <dd class="col-7"><?= h(LocalDate::parts($practice->date, 'yMMMMEEEEd')) ?></dd>
                     <?php endif; ?>
 
                     <?php if (!empty($practice->start_time)): ?>
                     <dt class="col-5"><?= __('Time') ?></dt>
                     <dd class="col-7">
-                        <?= h($practice->start_time->format('H:i')) ?>
+                        <?= h(LocalDate::time($practice->start_time)) ?>
                         <?php if (!empty($practice->end_time)): ?>
-                        – <?= h($practice->end_time->format('H:i')) ?>
+                        – <?= h(LocalDate::time($practice->end_time)) ?>
                         <?php endif; ?>
                     </dd>
                     <?php endif; ?>
@@ -282,7 +286,7 @@ $strokeLabels = [
                 <?php if ($workout): ?>
                 <?php if (!empty($workout->description)): ?>
                 <div class="mb-3">
-                    <?= html_entity_decode($workout->description, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                    <?= $this->RichText->html($workout->description) ?>
                 </div>
                 <?php endif; ?>
                 <?php
@@ -376,6 +380,9 @@ $strokeLabels = [
         </div>
         <?php endif; ?>
 
+        <?php if ($swimmersHidden !== null): ?>
+        <p class="text-muted small"><i class="bi bi-people me-1" aria-hidden="true"></i><?= h($swimmersHidden) ?></p>
+        <?php else: ?>
         <!-- Attendance + Practice Times side by side -->
         <div class="row g-3">
 
@@ -409,6 +416,7 @@ $strokeLabels = [
             </div>
 
         </div><!-- /inner row -->
+        <?php endif; ?>
 
     </div><!-- /main content -->
 
@@ -541,7 +549,7 @@ $strokeLabels = [
 
                     <!-- Total time (read-only from stopwatch, editable) -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold small"><?= __('Time') ?></label>
+                        <label class="form-label fw-semibold small" for="sw-form-time-display"><?= __('Time') ?></label>
                         <div class="input-group">
                             <input type="text" id="sw-form-time-display" class="form-control font-monospace fw-bold"
                                    placeholder="0:00.00" readonly>
@@ -653,6 +661,12 @@ const STROKE_LABELS= <?= json_encode($strokeLabels) ?>;
 const HAS_LANES    = <?= json_encode(!empty($lanes)) ?>;
 const IS_LOGGED_IN = <?= json_encode($isLoggedIn) ?>;
 
+// Names one save of times until the server says it has them, so that pressing Save again after the
+// answer was lost does not write them twice.
+function newSaveKey() {
+    return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16)).join('-');
+}
+
 function apiPost(url, data) {
     data['_csrfToken'] = CSRF;
     return fetch(url, {
@@ -681,7 +695,7 @@ function apiGet(url) {
 
             if (data === null) {
                 const snippet = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
-                throw new Error('HTTP ' + r.status + ' — ' + (snippet || '<?= h(__('empty response')) ?>'));
+                throw new Error('HTTP ' + r.status + ' — ' + (snippet || <?= json_encode(__('empty response')) ?>));
             }
             // A handled refusal (attendance not open yet, not permitted) arrives as
             // valid JSON with an error key; surface its reason rather than
@@ -843,7 +857,7 @@ function loadAttPanel() {
         const body = document.getElementById('att-panel-body');
         if (body) {
             body.innerHTML = '<div class="text-danger small p-2">'
-                + '<?= h(__('Could not load attendance.')) ?> ' + escHtml(err.message || '') + '</div>';
+                + <?= json_encode(__('Could not load attendance.')) ?> + ' ' + escHtml(err.message || '') + '</div>';
         }
     });
 }
@@ -892,7 +906,7 @@ function renderAttPanel(members, guests) {
     laneKeysFor(buckets).forEach(k => {
         const people = buckets[k];
         if (!people || !people.length) return;
-        const lbl = k ? '<?= h(__('Lane')) ?> ' + k : '<?= h(__('No lane')) ?>';
+        const lbl = k ? <?= json_encode(__('Lane')) ?> + ' ' + k : <?= json_encode(__('No lane')) ?>;
         const over = laneIsOver(k, people.length);
         const overTitle = over
             ? ` title="${escHtml(LANE_OVER.replace('{0}', people.length).replace('{1}', LANE_CAPACITY))}"`
@@ -958,7 +972,7 @@ function attLoad() {
         renderAttPanel(attLastMembers, attLastGuests);
     }).catch(err => {
         attContainer.innerHTML = '<div class="text-danger small p-2">'
-            + '<?= h(__('Failed to load.')) ?> ' + escHtml(err.message || '') + '</div>';
+            + <?= json_encode(__('Failed to load.')) ?> + ' ' + escHtml(err.message || '') + '</div>';
     });
 }
 
@@ -991,7 +1005,7 @@ function attRenderPool(members, guests) {
     if (crowdingEl) {
         const overList = LANES.map(String)
             .filter(k => laneIsOver(k, (rosterMap[k] || []).length))
-            .map(k => '<?= h(__('Lane')) ?> ' + k + ' (' + rosterMap[k].length + '/' + LANE_CAPACITY + ')');
+            .map(k => <?= json_encode(__('Lane')) ?> + ' ' + k + ' (' + rosterMap[k].length + '/' + LANE_CAPACITY + ')');
         crowdingEl.innerHTML = overList.length
             ? '<i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>'
                 + escHtml(LANES_OVER.replace('{0}', overList.join(', ')))
@@ -1000,7 +1014,7 @@ function attRenderPool(members, guests) {
 
     laneKeys.forEach(laneKey => {
         const roster   = rosterMap[laneKey] || [];
-        const colLabel = laneKey ? '<?= h(__('Lane')) ?> ' + laneKey : '<?= h(__('No lane')) ?>';
+        const colLabel = laneKey ? <?= json_encode(__('Lane')) ?> + ' ' + laneKey : <?= json_encode(__('No lane')) ?>;
 
         const col = document.createElement('div');
         col.dataset.lane = laneKey;
@@ -1055,7 +1069,7 @@ function attRenderPool(members, guests) {
             const rmBtn = document.createElement('button');
             rmBtn.style.cssText = 'border:none;background:none;padding:0 1px;line-height:1;font-size:.8rem;color:#666;cursor:pointer;flex-shrink:0;';
             rmBtn.innerHTML = '&times;';
-            rmBtn.title = '<?= h(__('Remove')) ?>';
+            rmBtn.title = <?= json_encode(__('Remove')) ?>;
             rmBtn.addEventListener('click', e => {
                 e.stopPropagation();
                 rmBtn.disabled = true;
@@ -1141,8 +1155,8 @@ function attAssignToLane(laneKey) {
             // Says where they went, because "added!" alone left a coach who had just tapped the
             // wrong column with nothing to notice it by.
             const where = laneKey
-                ? '<?= h(__('Lane')) ?> ' + laneKey
-                : '<?= h(__('no lane')) ?>';
+                ? <?= json_encode(__('Lane')) ?> + ' ' + laneKey
+                : <?= json_encode(__('no lane')) ?>;
             const verb = pending.kind === 'move'
                 ? <?= json_encode(__('moved to {0}')) ?>
                 : <?= json_encode(__('added to {0}')) ?>;
@@ -1245,7 +1259,7 @@ attSearch.addEventListener('input', function () {
             // the list simply never updated and searching looked broken with
             // nothing said anywhere.
             attResults.innerHTML = '<div class="text-danger small p-2">'
-                + '<?= h(__('Search failed.')) ?> ' + escHtml(err.message || '') + '</div>';
+                + <?= json_encode(__('Search failed.')) ?> + ' ' + escHtml(err.message || '') + '</div>';
             attResults.style.display = '';
             attGuest.style.display = 'none';
         });
@@ -1445,7 +1459,7 @@ document.getElementById('sw-swimmer-search').addEventListener('input', function 
         }).catch(err => {
             const el = document.getElementById('sw-swimmer-results');
             el.innerHTML = '<div class="text-danger small p-2">'
-                + '<?= h(__('Search failed.')) ?> ' + escHtml(err.message || '') + '</div>';
+                + <?= json_encode(__('Search failed.')) ?> + ' ' + escHtml(err.message || '') + '</div>';
             el.style.display = '';
         });
     }, 300);
@@ -1487,7 +1501,7 @@ function renderDistanceButtons(distances) {
     const isLC = getSelectedCourseLength() === 50;
     const dd   = document.getElementById('sw-distances');
     dd.innerHTML = distances.map(d => {
-        const disabled = (d === 25 && isLC) ? ' disabled title="<?= h(__('Not available in long course')) ?>"' : '';
+        const disabled = (d === 25 && isLC) ? ' disabled title="' + <?= json_encode(__('Not available in long course')) ?> + '"' : '';
         return `<button type="button" class="btn btn-outline-secondary sw-dist-btn"${disabled} data-dist="${d}">${d}m</button>`;
     }).join('');
     dd.querySelectorAll('.sw-dist-btn').forEach(db => {
@@ -1537,6 +1551,8 @@ document.querySelectorAll('input[name="sw-course"]').forEach(radio => {
 <?php endif; ?>
 
 // Submit time entry
+let swSaveKey = newSaveKey();
+swResetBtn.addEventListener('click', function () { swSaveKey = newSaveKey(); });
 document.getElementById('sw-form-submit').addEventListener('click', function () {
     const userId     = document.getElementById('sw-swimmer-id').value;
     const totalTime  = parseInt(document.getElementById('sw-form-time-cs').value);
@@ -1572,6 +1588,7 @@ document.getElementById('sw-form-submit').addEventListener('click', function () 
         total_time:     totalTime,
         variation:      variationValue('sw'),
         note:           document.getElementById('sw-note').value,
+        save_key:       swSaveKey,
         lane:           laneRow && laneRow.style.display !== 'none' ? document.getElementById('sw-lane').value : '',
         ...lapsPayload,
     }).then(d => {
@@ -1809,18 +1826,15 @@ function ptEdit(id) {
     });
 }
 
-// Utility
-function escHtml(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
 <?php if ($access->canEnterTimes()): ?>
 <?= $this->element('practice_times/enter_times_script', compact('needsCourseSelection')) ?>
 <?php endif; ?>
 
+<?php if ($swimmersHidden === null): ?>
 // Load on page load
 loadPracticeTimes();
 loadAttPanel();
+<?php endif; ?>
 
 })();
 </script>

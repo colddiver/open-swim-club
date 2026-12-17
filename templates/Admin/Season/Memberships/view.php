@@ -12,6 +12,9 @@
  * @var array<string, string|null> $deleteBlockers
  * @var array<int, array{key: string, title: string, action: string}> $warnings
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Membership') . ' #' . $membership->id);
 
 $packageFee   = (float)($membership->season_membership_package->fee ?? 0);
@@ -35,14 +38,14 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
         <?= $this->Form->postLink(
             '<i class="bi bi-send me-1" aria-hidden="true"></i>' . ($membership->invitation_sent_at ? __('Resend Invitation') : __('Send Invitation')),
             '/admin/season/memberships/send-invitation/' . $membership->id,
-            ['class' => 'btn ' . ($membership->invitation_sent_at ? 'btn-outline-primary' : 'btn-success'), 'escape' => false,
+            ['class' => 'btn ' . ($membership->invitation_sent_at ? 'btn-outline-primary' : 'btn-success'), 'escapeTitle' => false,
              'confirm' => __('Email {0} the invitation to complete their registration?', $membership->user->email ?? __('this member'))]
         ) ?>
         <?php elseif (!($membership->is_complete ?? false) && !($membership->is_cancelled ?? false)): ?>
         <?= $this->Form->postLink(
             '<i class="bi bi-envelope me-1" aria-hidden="true"></i>' . __('Resend Notification'),
             '/admin/season/memberships/resend-notification/' . $membership->id,
-            ['class' => 'btn btn-outline-warning', 'escape' => false,
+            ['class' => 'btn btn-outline-warning', 'escapeTitle' => false,
              'confirm' => __('Resend the incomplete-membership notification to {0}?', $membership->user->email ?? __('this member'))]
         ) ?>
         <?php endif; ?>
@@ -50,11 +53,11 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
         <?= $this->Html->link(
             '<i class="bi bi-x-octagon me-1" aria-hidden="true"></i>' . __('Cancel Membership'),
             '/admin/season/memberships/cancel/' . $membership->id . ($returnTo !== '' ? '?redirect=' . urlencode($returnTo) : ''),
-            ['class' => 'btn btn-outline-danger', 'escape' => false]
+            ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]
         ) ?>
         <?php endif; ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/memberships/edit/' . $membership->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/memberships/delete/' . $membership->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this membership?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/memberships/edit/' . $membership->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/memberships/delete/' . $membership->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this membership?')]) ?>
     </div>
 </div>
 
@@ -70,7 +73,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
     <i class="bi bi-x-octagon-fill fs-5" aria-hidden="true"></i>
     <span>
         <?= $membership->cancelled_at
-            ? __('Cancelled on {0}.', h($membership->cancelled_at->i18nFormat(\IntlDateFormatter::MEDIUM)))
+            ? __('Cancelled on {0}.', h(LocalDate::day($membership->cancelled_at)))
             : __('This membership is cancelled.') ?>
         <?php if (!empty($membership->cancellation_notes)): ?>
         <span class="text-muted"><?= hd($membership->cancellation_notes) ?></span>
@@ -94,7 +97,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
     <i class="bi <?= $membership->invitation_sent_at ? 'bi-envelope-check' : 'bi-envelope-exclamation' ?> fs-5"></i>
     <span>
         <?php if ($membership->invitation_sent_at): ?>
-        <?= __('Invitation sent {0}. Use “Resend Invitation” only if the member did not receive it.', $membership->invitation_sent_at->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
+        <?= __('Invitation sent {0}. Use “Resend Invitation” only if the member did not receive it.', LocalDate::day($membership->invitation_sent_at)) ?>
         <?php else: ?>
         <?= __('This registration is a draft — the member has not been invited yet. Review the details, then use “Send Invitation”.') ?>
         <?php endif; ?>
@@ -152,7 +155,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
                 <?= $this->Html->link(
                     '<i class="bi bi-person-gear"></i>',
                     '/admin/users/edit/' . $swimmer->id,
-                    ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false,
+                    ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false,
                      'title' => __('Edit the member’s account')]
                 ) ?>
                 <?php endif; ?>

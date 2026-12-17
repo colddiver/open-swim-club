@@ -25,6 +25,10 @@ class ContentTranslationsTable extends Table
      * The (model → fields) that carry editor HTML and are printed to the site unescaped. Only these
      * are sanitised; a plain-text `name`, `title` or `url` translation is left exactly as typed.
      *
+     * A model listed here sets `'translationTable' => 'ContentTranslations'` on its Translate behaviour.
+     * With the table's own name, `content_translations`, its saves go through a plain table and past
+     * this class.
+     *
      * @var array<string, list<string>>
      */
     public const RICH_TEXT = [
@@ -39,6 +43,18 @@ class ContentTranslationsTable extends Table
         'ClubCommitteeObjectives' => ['description'],
         'ClubAwards' => ['description'],
         'ClubAwardRecipients' => ['message'],
+        // Written by coaches, read by every member.
+        'ClubWorkouts' => ['description'],
+        'ClubNewsArticles' => ['message'],
+        'ClubEvents' => ['description'],
+        'ClubCoaches' => ['biography'],
+        'ClubLiabilityWaivers' => ['waiver_body'],
+        'ClubBylawDocs' => ['body'],
+        'ClubPrivacyPolicies' => ['description'],
+        'ClubExecutiveRoles' => ['description'],
+        'ClubRevenues' => ['description'],
+        'ClubExpenses' => ['description'],
+        'MeetSessions' => ['event_notes', 'additional_instructions'],
     ];
 
     public function initialize(array $config): void

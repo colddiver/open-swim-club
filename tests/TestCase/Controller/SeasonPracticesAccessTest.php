@@ -84,8 +84,12 @@ class SeasonPracticesAccessTest extends AppTestCase
     }
 
     #[WithoutErrorHandler]
-    public function testAnySignedInMemberStillGetsEverything(): void
+    public function testAMemberGetsEverything(): void
     {
+        ConnectionManager::get('test')->insert('season_memberships', [
+            'id' => self::MEMBER, 'user_id' => self::MEMBER, 'season_id' => self::SEASON,
+            'is_complete' => 1, 'is_cancelled' => 0, 'created' => '2026-01-01 00:00:00',
+        ]);
         $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::MEMBER)]);
 
         $this->get('/season-practices/attendance-data/' . self::PRACTICE);
@@ -100,6 +104,7 @@ class SeasonPracticesAccessTest extends AppTestCase
     {
         $conn = ConnectionManager::get('test');
         $conn->execute('DELETE FROM season_practices WHERE season_id = ' . self::SEASON);
+        $conn->execute('DELETE FROM season_memberships WHERE season_id = ' . self::SEASON);
         $conn->execute("DELETE FROM users WHERE id = '" . self::MEMBER . "'");
         $conn->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
         $conn->execute('DELETE FROM places WHERE id = ' . self::PLACE);

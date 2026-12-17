@@ -30,7 +30,7 @@ bin/cake migrations migrate -p HereGeocoding
 |---|---|---|
 | `Geocoding.here.apikey` | the host's `AppController`, from `site_settings.here_api_key` | The HERE key. Never sent to the browser or logged. |
 | `App.configuredLocales` | the host's `AppController` | Languages a new location is looked up in, primary first. |
-| `HereGeocoding.searchesPerMinute` | optional, default 60 | Autocomplete searches one session may send HERE a minute. `0` for no limit. |
+| `HereGeocoding.searchesPerMinute` | optional, default 60 | Searches and saved addresses one account may ask for in a minute. `0` for no limit. |
 
 ## The widget
 
@@ -89,6 +89,16 @@ if (!HereGeocoderService::mayUse($this->request->getSession(), $posted, $user->l
 `HereGeocoderComponent` wraps it for controllers. The host also:
 - declares `belongsTo('HereGeocoding.Locations')` on `UsersTable` and `PlacesTable`,
 - lists and edits locations in `Admin/LocationsController` and `Admin/PlacesController`.
+
+## What the plugin uses of the host
+
+Four things, each in one place; another host supplies its own or changes that line:
+
+- `Controller/AppController` extends the host's `App\Controller\AppController`, for its session, its
+  settings and `$this->lang`, the language suggestions come back in.
+- `LocationsTable` adds the host's `WhoDidIt` behaviour, which writes `created_by` and `modified_by`.
+- `templates/element/autocomplete.php` prints a place's name with the host's `hd()`.
+- The names are kept in the host's `content_translations`.
 
 ## Tests
 

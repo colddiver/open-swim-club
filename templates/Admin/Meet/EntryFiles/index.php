@@ -157,7 +157,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
         <?= $this->Html->link(
             '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter swimmers')),
             ['action' => 'entries', $meet->id],
-            ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false],
+            ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
         ) ?>
     </div>
     <div class="card-body small">
@@ -265,10 +265,20 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
 </div>
 <?php endif; ?>
 
-<?php if ($plan['unnumbered'] || $plan['droppedRelays'] || $plan['incomplete'] || $plan['noTime'] > 0): ?>
+<?php if ($plan['poolUnknown'] || $plan['unnumbered'] || $plan['unwritable'] || $plan['droppedRelays'] || $plan['incomplete'] || $plan['noTime'] > 0): ?>
 <div class="card mb-3">
     <div class="card-header fw-semibold"><?= __('Also worth knowing') ?></div>
     <ul class="list-group list-group-flush small">
+        <?php if ($plan['poolUnknown']): ?>
+        <li class="list-group-item text-danger-emphasis">
+            <?= __('Nothing here says how long the pool is, so the file will say short course metres. Set the course in the meet wizard if that is wrong.') ?>
+        </li>
+        <?php endif; ?>
+        <?php if ($plan['unwritable']): ?>
+        <li class="list-group-item">
+            <?= __('An entry file has no code for the stroke of these events, so their entries are left out: {0}. Enter them with the host by hand.', implode(', ', $plan['unwritable'])) ?>
+        </li>
+        <?php endif; ?>
         <?php if ($plan['unnumbered']): ?>
         <li class="list-group-item">
             <?= __('These events have no event number, so their entries are left out: {0}. The number is the host’s, from their meet events file; add it in the meet wizard.', implode(', ', $plan['unnumbered'])) ?>

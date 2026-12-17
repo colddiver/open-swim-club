@@ -33,6 +33,8 @@ use Cake\Validation\Validator;
  */
 class ClubExecutivesTable extends Table
 {
+    use OnceOnlyTrait;
+
     /**
      * Initialize method
      *
@@ -120,6 +122,19 @@ class ClubExecutivesTable extends Table
         $rules->add($rules->existsIn('user_id', 'Users'), ['errorField' => 'user_id']);
         $rules->add($rules->existsIn('season_id', 'Seasons'), ['errorField' => 'season_id']);
 
+        $rules->add(
+            $rules->isUnique(
+                ['user_id', 'season_id', 'club_executive_role_id'],
+                __('This person already holds that role this season.'),
+            ),
+            ['errorField' => 'user_id'],
+        );
+
         return $rules;
+    }
+
+    protected function onceOnlyField(string $message): string
+    {
+        return 'user_id';
     }
 }

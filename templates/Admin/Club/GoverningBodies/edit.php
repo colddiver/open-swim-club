@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubGoverningBody $governingBody
  */
-$this->assign('title', __('Edit Governing Body') . ': ' . hd($governingBody->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Governing Body'), hd($governingBody->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/governing-bodies', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/governing-bodies', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($governingBody, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

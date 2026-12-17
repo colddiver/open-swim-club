@@ -22,23 +22,6 @@ class ParsedClubMeetResults
         public readonly string $externalClubId,
         public readonly array  $entries = [],
         public readonly array  $relays = [],
-    ) {}
-
-    /**
-     * Distinct swimmer names appearing in the individual results.
-     *
-     * @return array<int, string>
-     */
-    public function swimmerNames(): array
-    {
-        $names = [];
-        foreach ($this->entries as $entry) {
-            $name = trim((string)$entry->swimmerName);
-            if ($name !== '') {
-                $names[$name] = $name;
-            }
-        }
-
-        return array_values($names);
+    ) {
     }
 }

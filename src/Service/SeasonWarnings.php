@@ -34,6 +34,14 @@ class SeasonWarnings
     private const SHOW_NAMES = 4;
 
     /**
+     * @param array<int, array<string, mixed>>|null $guestMatches The season's GuestAttendanceMatches, when whoever
+     *     asks has them already.
+     */
+    public function __construct(private readonly ?array $guestMatches = null)
+    {
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function forSeason(EntityInterface $season, ?int $govYearId): array
@@ -53,12 +61,6 @@ class SeasonWarnings
         }
 
         return $warnings;
-    }
-
-    /** How many things are outstanding, for the badge on the tab. */
-    public function countFor(EntityInterface $season, ?int $govYearId): int
-    {
-        return count($this->forSeason($season, $govYearId));
     }
 
     /**
@@ -129,7 +131,7 @@ class SeasonWarnings
                 'name' => $this->fullName($query),
                 'net' => $query->func()->coalesce([
                     $query->func()->sum(
-                        $outbound()->then($query->expr('-PaymentItems.amount'))
+                        $outbound()->then($this->negated($query, 'PaymentItems.amount'))
                             ->else($query->identifier('PaymentItems.amount')),
                     ),
                     0,
@@ -429,10 +431,7 @@ class SeasonWarnings
             ->where([
                 'SeasonPractices.season_id' => $seasonId,
                 'SeasonPractices.date >=' => $this->clubToday(),
-                'OR' => [
-                    'SeasonPractices.is_cancelled IS' => null,
-                    'SeasonPractices.is_cancelled' => false,
-                ],
+                'SeasonPractices.is_cancelled' => false,
             ])
             ->where(fn(QueryExpression $exp) => $exp->notExists($assigned))
             ->count();
@@ -457,7 +456,7 @@ class SeasonWarnings
     /** Guest attendance belonging to somebody who has since joined. */
     private function guestsToConvert(int $seasonId): ?array
     {
-        $matches = (new GuestAttendanceMatches())->forSeason($seasonId);
+        $matches = $this->guestMatches ?? (new GuestAttendanceMatches())->forSeason($seasonId);
         if (!$matches) {
             return null;
         }
@@ -527,16 +526,19 @@ class SeasonWarnings
     }
 
     /**
-     * A registration still counts unless it is cancelled; a null is not a cancellation.
+     * A registration still counts unless it is cancelled.
      *
      * @return array<string, mixed>
      */
     private function notCancelled(): array
     {
-        return ['OR' => [
-            'SeasonMemberships.is_cancelled IS' => null,
-            'SeasonMemberships.is_cancelled' => false,
-        ]];
+        return ['SeasonMemberships.is_cancelled' => false];
+    }
+
+    /** The column with its sign turned: money that went the other way. */
+    private function negated(SelectQuery $query, string $column): QueryExpression
+    {
+        return $query->expr()->setConjunction('*')->add([$query->identifier($column), '-1']);
     }
 
     /**
@@ -550,7 +552,7 @@ class SeasonWarnings
             ->select(['paid' => $paid->func()->sum(
                 $paid->expr()->case()
                     ->when(['Payments.direction' => 'outbound'])
-                    ->then($paid->expr('-PaymentItems.amount'))
+                    ->then($this->negated($paid, 'PaymentItems.amount'))
                     ->else($paid->identifier('PaymentItems.amount')),
             )])
             ->innerJoinWith('Payments', fn(SelectQuery $q) => $q->where(['Payments.status' => 'succeeded']))

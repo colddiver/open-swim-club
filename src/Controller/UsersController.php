@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Staff;
 use App\Service\RoleDirectory;
 use App\Lib\SwimmerStats;
 use App\Service\ProfileSectionLoader;
@@ -17,10 +18,14 @@ use App\Service\FormTimer;
 use App\Service\RequestThrottle;
 use App\Service\AuditTrail;
 use App\Service\PasswordPolicy;
+use App\Service\Swim\NewMeets;
 use HereGeocoding\Service\HereGeocoderService;
 use Authentication\PasswordHasher\DefaultPasswordHasher;
 use Cake\Core\Configure;
+use Cake\Database\Expression\FunctionExpression;
 use Cake\Event\EventInterface;
+use CakeDC\Auth\Authentication\AuthenticationService;
+use CakeDC\Auth\Authenticator\TwoFactorAuthenticator;
 use CakeDC\Users\UsersPlugin;
 use CakeDC\Users\Utility\UsersUrl;
 use Cake\Log\Log;
@@ -34,6 +39,7 @@ use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\Mailer\MailerAwareTrait;
+use Cake\ORM\Query\SelectQuery;
 use CakeDC\Users\Controller\Traits\CustomUsersTableTrait;
 use CakeDC\Users\Controller\Traits\LinkSocialTrait;
 use CakeDC\Users\Controller\Traits\LoginTrait;
@@ -58,13 +64,18 @@ use CakeDC\Users\Controller\Traits\Webauthn2faTrait;
  */
 class UsersController extends AppController
 {
+    use SwimServiceSearchTrait;
     use MailerAwareTrait;
     use CustomUsersTableTrait;
     use LinkSocialTrait;
     use LoginTrait;
-    use OneTimePasswordVerifyTrait;
+    use OneTimePasswordVerifyTrait {
+        verify as private enterCode;
+    }
     use OneTimeTokenTrait;
-    use PasswordManagementTrait;
+    use PasswordManagementTrait {
+        changePassword as private savePassword;
+    }
     use ReCaptchaTrait;
     use SocialTrait;
     use Webauthn2faTrait;
@@ -140,7 +151,11 @@ class UsersController extends AppController
                 $user = $event->getData('user');
                 if ($user !== null) {
                     $this->_invalidateOtherSessions((string)$user->id);
+                    $this->Users->dropEmailChange((string)$user->id);
+                    $this->_forgetGuesses((string)$user->id);
                 }
+                // The reset link works once, and so does the page it opened.
+                $this->request->getSession()->delete(Configure::read('Users.Key.Session.resetPasswordUserId'));
             },
         );
     }
@@ -166,7 +181,7 @@ class UsersController extends AppController
                 if ($this->request->getAttribute('identity') !== null) {
                     $this->Authentication->logout();
                 }
-                $this->_throttled('sign-in refused', $username);
+                RequestThrottle::logRefusal($this->request, 'sign-in refused', $username);
                 $this->Flash->error(
                     __('Too many sign-in attempts. Please wait fifteen minutes, or reset your password.'),
                     ['key' => 'auth'],
@@ -178,17 +193,83 @@ class UsersController extends AppController
     }
 
     /**
-     * One line in the log for every refusal, with the address the throttle actually keyed on:
-     * behind Nginx Proxy Manager REMOTE_ADDR is the proxy for everyone.
+     * A new password clears the failures counted against the account, which is what makes a reset
+     * the way back in for an owner whose tries somebody else used up.
      */
-    private function _throttled(string $what, string $target): void
+    private function _forgetGuesses(string $userId): void
     {
-        Log::warning(sprintf(
-            '[Throttle] %s | ip=%s | target=%s',
-            $what,
-            RequestThrottle::resolveClientIp($this->request) ?? 'unknown',
-            $target,
-        ));
+        RequestThrottle::forCodes()->forget($this->request, $userId);
+        RequestThrottle::forConfirmations()->forget($this->request, $userId);
+        $username = (string)$this->Users->get($userId)->get('username');
+        RequestThrottle::forLogin()->forget($this->request, $username);
+    }
+
+    /**
+     * Whether the current password may still be tried for this account. Null when it may; otherwise
+     * the answer to give, without checking what was entered.
+     */
+    private function _confirmationsRefused(EntityInterface $user): ?Response
+    {
+        if (!RequestThrottle::forConfirmations()->blocked($this->request, (string)$user->get('id'))) {
+            return null;
+        }
+        RequestThrottle::logRefusal($this->request, 'confirmations locked', (string)$user->get('username'));
+
+        return $this->_signOutAfterGuesses();
+    }
+
+    /**
+     * Count a wrong answer to "is it still you?". The fifth ends the session: whoever is at the
+     * screen does not know the password. Null while there are tries left.
+     */
+    private function _countWrongConfirmation(string $what, EntityInterface $user): ?Response
+    {
+        RequestThrottle::logRefusal($this->request, $what, (string)$user->get('username'));
+        RequestThrottle::forConfirmations()->hit($this->request, (string)$user->get('id'));
+
+        return $this->_confirmationsRefused($user);
+    }
+
+    /**
+     * Count the current password typed on a form that asks for it. Null when the form may go on,
+     * which still has to say that a wrong one is wrong; one left blank is not a guess.
+     */
+    private function _currentPasswordRefused(EntityInterface $user, mixed $entered): ?Response
+    {
+        $refused = $this->_confirmationsRefused($user);
+        if ($refused !== null || !is_string($entered) || $entered === '') {
+            return $refused;
+        }
+        if ((new DefaultPasswordHasher())->check($entered, (string)$user->get('password'))) {
+            RequestThrottle::forConfirmations()->forget($this->request, (string)$user->get('id'));
+
+            return null;
+        }
+
+        return $this->_countWrongConfirmation('current password refused', $user);
+    }
+
+    private function _signOutAfterGuesses(): Response
+    {
+        $session = $this->request->getSession();
+        $language = $session->read('App.lang');
+        $session->clear(true);
+        $this->Authentication->logout();
+        if ($language !== null) {
+            $session->write('App.lang', $language);
+        }
+
+        return $this->_tooManyGuesses();
+    }
+
+    private function _tooManyGuesses(): Response
+    {
+        $this->Flash->error(
+            __('Too many attempts. Please try again later, or reset your password.'),
+            ['key' => 'auth'],
+        );
+
+        return $this->redirect(UsersUrl::actionUrl('login'));
     }
 
     /**
@@ -210,10 +291,7 @@ class UsersController extends AppController
         $this->request->allowMethod(['post']);
 
         if ($this->request->getAttribute('identity') === null) {
-            return $this->response
-                ->withStatus(401)
-                ->withType('application/json')
-                ->withStringBody((string)json_encode(['authenticated' => false]));
+            return $this->_json(['authenticated' => false], 401);
         }
 
         // Written, not only read: a session store that saves on change alone would leave the
@@ -259,16 +337,17 @@ class UsersController extends AppController
      */
     private function _localReason(string $reason): ?string
     {
-        return in_array($reason, ['idle', 'expired'], true) ? $reason : null;
+        return in_array($reason, ['idle', 'expired', 'password_changed'], true) ? $reason : null;
     }
 
     /**
      * Re-authenticate before a destructive tool ("sudo" mode; audit finding F12).
      *
-     * A superuser is asked for their password again -- and their authenticator code, when they have
+     * The person is asked for their password again -- and their authenticator code, when they have
      * two-factor on -- and, once it checks out, a short window is opened during which the guarded
-     * actions (run SQL, restore, reset, download the database, impersonate, grant superuser) let
-     * them through without asking again. AppController::_requireStepUp() sends them here and stashes
+     * actions (run SQL, restore, reset, download the database, impersonate, grant superuser; and for
+     * anyone, turning two-factor on or resetting it) let them through without asking again.
+     * AppController::_requireStepUp() and _stepUpFirst() send them here and stash
      * where they were headed; this sends them back.
      */
     public function stepUp(): ?Response
@@ -280,12 +359,22 @@ class UsersController extends AppController
         }
 
         $user = $this->Users->get($identity->getIdentifier());
+        if ($user->get('needs_password')) {
+            // There is no password to enter again, so none of this could ever be confirmed.
+            $this->Flash->error(__('Please choose a password for your account first.'));
+
+            return $this->redirect(['action' => 'updateAccount']);
+        }
         // A second factor is asked for only when this account actually has one enrolled and 2FA is
         // switched on for the environment; in development, where it is off, the password alone.
         $needsCode = (bool)$user->get('secret_verified')
             && Configure::read('OneTimePasswordAuthenticator.login') !== false;
 
         if ($this->request->is('post')) {
+            $refused = $this->_confirmationsRefused($user);
+            if ($refused !== null) {
+                return $refused;
+            }
             $passwordOk = (new DefaultPasswordHasher())->check(
                 (string)$this->request->getData('password'),
                 (string)$user->get('password'),
@@ -296,6 +385,7 @@ class UsersController extends AppController
             );
 
             if ($passwordOk && $codeOk) {
+                RequestThrottle::forConfirmations()->forget($this->request, (string)$user->get('id'));
                 $session = $this->request->getSession();
                 $session->write('stepUpAt', time());
                 $return = $this->_localPath($session->read('stepUpReturn')) ?? '/admin';
@@ -304,7 +394,10 @@ class UsersController extends AppController
                 return $this->redirect($return);
             }
 
-            $this->_throttled('step-up refused', (string)$user->get('username'));
+            $refused = $this->_countWrongConfirmation('step-up refused', $user);
+            if ($refused !== null) {
+                return $refused;
+            }
             $this->Flash->error(__('That was not correct. Please try again.'));
         }
 
@@ -330,6 +423,21 @@ class UsersController extends AppController
         } catch (Throwable $e) {
             Log::error('[Users] could not send the email-change messages: ' . $e->getMessage());
         }
+    }
+
+    /** Call off the change of address that waits for its confirmation. */
+    public function cancelEmailChange(): ?Response
+    {
+        $this->request->allowMethod('post');
+        $this->Authorization->skipAuthorization();
+        $id = $this->request->getAttribute('identity')?->getIdentifier();
+        if ($id === null) {
+            return $this->redirect(UsersUrl::actionUrl('login'));
+        }
+        $this->Users->dropEmailChange((string)$id);
+        $this->Flash->success(__('Your email address stays as it is.'));
+
+        return $this->redirect(['action' => 'updateAccount']);
     }
 
     /**
@@ -426,6 +534,11 @@ class UsersController extends AppController
             return $this->redirect(['action' => 'profile']);
         }
 
+        // Turned on from an open session, it would put the account behind somebody else's phone.
+        if (!$this->_hasRecentStepUp()) {
+            return $this->_stepUpFirst('/users/two-factor-setup');
+        }
+
         // A fresh secret the first time through; the same one on a reload, so the QR the member is
         // part-way through scanning does not change under them.
         $secret = (string)$user->get('secret');
@@ -476,6 +589,9 @@ class UsersController extends AppController
      * afresh. The command-line `reset_two_factor` is the last resort when a locked-out superuser
      * has no one above them to do it.
      *
+     * A session is not enough: with the second factor gone, step-up asks for the password alone. So
+     * the person confirms who they are first, and the account's other sessions are signed out.
+     *
      * @param string|null $id The account to reset.
      */
     public function resetOneTimePasswordAuthenticator(?string $id = null): ?Response
@@ -484,9 +600,16 @@ class UsersController extends AppController
         $this->request->allowMethod(['post']);
 
         $identity = $this->request->getAttribute('identity');
-        $isSuperuser = (bool)$identity?->get('is_superuser');
+        $isSuperuser = Staff::isSuperuser($identity);
         if (!$isSuperuser && (string)$id !== (string)$identity?->getIdentifier()) {
             throw new ForbiddenException();
+        }
+        $isOwn = (string)$id === (string)$identity->getIdentifier();
+        if (!$this->_hasRecentStepUp()) {
+            // The way back is a page, and this is a button on it.
+            $this->Flash->info(__('Confirm that it is you, then press the button again.'));
+
+            return $this->_stepUpFirst($isOwn ? '/profile' : '/admin/users/view/' . rawurlencode((string)$id));
         }
 
         // An update query, not a save: `secret` is not mass-assignable and there is no reason to
@@ -496,6 +619,7 @@ class UsersController extends AppController
             ->set(['secret' => null, 'secret_verified' => false])
             ->where(['id' => $id])
             ->execute();
+        $this->_invalidateOtherSessions((string)$id);
         $this->Flash->success(__('Two-factor authentication has been reset.'));
 
         return $this->redirect($this->referer(['action' => 'profile']));
@@ -525,23 +649,111 @@ class UsersController extends AppController
         }
 
         $user = $this->Users->get($identity->getIdentifier());
+
+        // An explicit destination (e.g. the invitation link) wins. Otherwise guide the member to
+        // finish onboarding — this makes any login (e.g. a generic one-time link) resume where the
+        // invitation link would have, not just the original invitation link.
+        return $this->redirect($this->_takeLinkDestination($user) ?? $this->_postLoginDestination($user) ?? '/');
+    }
+
+    /**
+     * Where a sign-in link was meant to lead, forgotten as it is read.
+     */
+    private function _takeLinkDestination(User $user): ?string
+    {
         // additional_data is declared as json on the schema, so it round-trips as an array.
         $data = is_array($user->additional_data) ? $user->additional_data : [];
-        if (!empty($data['post_login_redirect'])) {
-            // An explicit destination (e.g. the invitation link) wins.
-            $redirectUrl = $data['post_login_redirect'];
-            unset($data['post_login_redirect']);
-            $user->additional_data = $data ?: null;
-            $user->setDirty('additional_data', true);
-            $this->Users->save($user);
-        } else {
-            // Otherwise guide the member to finish onboarding — this makes any
-            // login (e.g. a generic one-time link) resume where the invitation
-            // link would have, not just the original invitation link.
-            $redirectUrl = $this->_postLoginDestination($user) ?? '/';
+        $destination = $data['post_login_redirect'] ?? null;
+        if (!is_string($destination) || $destination === '') {
+            return null;
+        }
+        unset($data['post_login_redirect']);
+        $user->additional_data = $data ?: null;
+        $user->setDirty('additional_data', true);
+        $this->Users->save($user);
+
+        return $destination;
+    }
+
+    /**
+     * The code screen. Somebody who came by a sign-in link never reaches singleTokenLogin(), so
+     * that they did is noted here for afterLogin() to take them where the link was going. The
+     * two-factor middleware carries the link's query string along, which is how it shows.
+     *
+     * A code is counted before it is checked and forgotten when it was right, so that guesses sent
+     * all at once are counted too.
+     */
+    public function verify(): ?Response
+    {
+        if ($this->request->is('get') && (string)$this->request->getQuery('token') !== '') {
+            $this->request->getSession()->write('cameByLink', true);
         }
 
-        return $this->redirect($redirectUrl);
+        $session = $this->request->getSession();
+        $userId = (string)$session->read(AuthenticationService::TWO_FACTOR_VERIFY_SESSION_KEY . '.id');
+        if (!$this->request->is('post') || $userId === '') {
+            return $this->enterCode();
+        }
+
+        $throttle = RequestThrottle::forCodes();
+        if ($throttle->blocked($this->request, $userId) || $throttle->hit($this->request, $userId)) {
+            $session->delete(AuthenticationService::TWO_FACTOR_VERIFY_SESSION_KEY);
+            $session->delete('cameByLink');
+            RequestThrottle::logRefusal($this->request, 'two-factor code refused', $userId);
+
+            return $this->_tooManyGuesses();
+        }
+
+        $response = $this->enterCode();
+        if ($session->check(TwoFactorAuthenticator::USER_SESSION_KEY)) {
+            $throttle->forget($this->request, $userId);
+        }
+
+        return $response;
+    }
+
+    /**
+     * The plugin's change-password screen, with the tries at the current password counted.
+     */
+    public function changePassword(?string $id = null): ?Response
+    {
+        $identity = $this->request->getAttribute('identity');
+        if ($identity !== null && $this->request->is(['post', 'put'])) {
+            $user = $this->Users->get($identity->getIdentifier());
+            $refused = $this->_currentPasswordRefused($user, $this->request->getData('current_password'));
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
+        return $this->savePassword($id);
+    }
+
+    /**
+     * A reset link stands in for the old password, so it has to work for somebody who is signed in
+     * and has forgotten theirs. The plugin sends them to the ordinary change screen, which asks for
+     * it. So a link that checks out signs this browser out first; one that does not, changes nothing.
+     */
+    public function resetPassword(?string $token = null): ?Response
+    {
+        $session = $this->request->getSession();
+        $key = (string)Configure::read('Users.Key.Session.resetPasswordUserId');
+        $session->delete($key);
+        $response = $this->validate('password', $token);
+
+        $userId = $session->read($key);
+        if ($userId !== null && $this->request->getAttribute('identity') !== null) {
+            $language = $session->read('App.lang');
+            $session->clear(true);
+            $this->Authentication->logout();
+            $session->write($key, $userId);
+            if ($language !== null) {
+                $session->write('App.lang', $language);
+            }
+            $this->Flash->success(__('You have been signed out here, so that you can choose a new password.'));
+        }
+
+        return $response;
     }
 
     /**
@@ -559,7 +771,7 @@ class UsersController extends AppController
 
         $reference = trim((string)$this->request->getData('reference'));
         if (RequestThrottle::forAccountLinks()->hit($this->request, $reference)) {
-            $this->_throttled('confirmation resend refused', $reference);
+            RequestThrottle::logRefusal($this->request, 'confirmation resend refused', $reference);
             $this->Flash->error($this->_tooManyRequests());
 
             return $this->redirect(UsersUrl::actionUrl('login'));
@@ -603,7 +815,7 @@ class UsersController extends AppController
 
         $reference = (string)$this->request->getData('reference');
         if (RequestThrottle::forAccountLinks()->hit($this->request, $reference)) {
-            $this->_throttled('password reset refused', $reference);
+            RequestThrottle::logRefusal($this->request, 'password reset refused', $reference);
             $this->Flash->error($this->_tooManyRequests());
 
             return $this->redirect(['action' => 'login']);
@@ -639,7 +851,7 @@ class UsersController extends AppController
 
         $email = (string)$this->request->getData('email');
         if (RequestThrottle::forAccountLinks()->hit($this->request, $email)) {
-            $this->_throttled('sign-in link refused', $email);
+            RequestThrottle::logRefusal($this->request, 'sign-in link refused', $email);
             $this->Flash->error($this->_tooManyRequests());
 
             return $this->redirect(UsersUrl::actionUrl('login'));
@@ -751,10 +963,11 @@ class UsersController extends AppController
         }
 
         return $this->Users->find()
-            ->where(['OR' => [
-                'Users.username' => $reference,
-                'Users.email'    => $reference,
-            ]])
+            ->where([
+                'OR' => ['Users.username' => $reference, 'Users.email' => $reference],
+                // Switched off by the club: no link would let them in.
+                'Users.deactivated_at IS' => null,
+            ])
             ->all()
             ->toList();
     }
@@ -821,6 +1034,9 @@ class UsersController extends AppController
         $currentSeason = $this->fetchTable('Seasons')->find('currentSeason')->first();
 
         $policyOutdated = $latestPolicy && ($user->club_privacy_policy_id !== $latestPolicy->id);
+        /** @var \App\Model\Table\EmailOptOutsTable $optOuts */
+        $optOuts = $this->fetchTable('EmailOptOuts');
+        $this->set('getsNewsletters', !$optOuts->isOut((string)$user->email));
 
         $hasMembershipThisSeason = $currentSeason && $this->fetchTable('SeasonMemberships')->exists([
             'user_id'      => $identity->id,
@@ -890,7 +1106,7 @@ class UsersController extends AppController
     /**
      * AJAX endpoint — returns an HTML fragment for one profile section.
      * URL: /users/profile-section/{section}
-     * Sections: club-roles, store-orders, events, awards, swimmer-stats, personal-bests, meet-history
+     * Sections: club-roles, store-orders, events, awards, swimmer-profile, meet-history, practice-times
      */
     public function profileSection(string $section): \Cake\Http\Response
     {
@@ -919,7 +1135,8 @@ class UsersController extends AppController
     public function updateAccount(): ?Response
     {
         $currentPrivacyPolicy = $this->fetchTable('ClubPrivacyPolicies')->find('latest')->first();
-        $maxPhotoSize = $this->return_mb(ini_get('upload_max_filesize'));
+        // PHP's own limit is sized for a backup being restored, not for a photo.
+        $maxPhotoSize = min(20, $this->return_mb(ini_get('upload_max_filesize')));
 
         $identity = $this->request->getAttribute('identity');
         if (!$identity) {
@@ -1009,11 +1226,29 @@ class UsersController extends AppController
                     $emailChangeTo = null;
                 }
             }
+            // A session is not the person (an unattended screen, a script): a new password, and a new
+            // address to send the next one to, need the current password. The address is confirmed,
+            // but by whoever reads the *new* mailbox.
+            $password = (string)($data['password'] ?? '');
+            $confirm  = (string)($data['password_confirm'] ?? '');
+            $asksPassword = !$needsPassword && ($password !== '' || $confirm !== '' || $emailChangeTo !== null);
+            $refused = $asksPassword ? $this->_currentPasswordRefused($user, $data['current_password'] ?? '') : null;
+            if ($refused !== null) {
+                return $refused;
+            }
+            if (
+                $asksPassword
+                && !(new DefaultPasswordHasher())->check(
+                    (string)($data['current_password'] ?? ''),
+                    (string)$user->get('password'),
+                )
+            ) {
+                $confirmErrors[] = __('Please enter your current password to change your password or email address.');
+            }
+
             // A password is accepted in either mood. It is required only when the account has
             // none that works, so a member who just set one through a reset link is not asked
             // to invent a second one.
-            $password = (string)($data['password'] ?? '');
-            $confirm  = (string)($data['password_confirm'] ?? '');
             if ($password !== '' || $confirm !== '') {
                 $policyError = PasswordPolicy::errorFor($password);
                 if ($policyError !== null) {
@@ -1095,6 +1330,9 @@ class UsersController extends AppController
                     // finding F18); this current one is re-stamped so it stays signed in.
                     if ($password !== '') {
                         $this->_invalidateOtherSessions((string)$user->id);
+                        if ($emailChangeTo === null) {
+                            $this->Users->dropEmailChange((string)$user->id);
+                        }
                     }
 
                     if ($emailChangeTo !== null && $emailToken !== null) {
@@ -1179,7 +1417,7 @@ class UsersController extends AppController
         $user        = $this->Users->get($identity->get('id'), contain: ['Locations']);
         $askedFor    = $this->request->getData('redirect') ?? $this->request->getQuery('redirect');
         $hasRedirect = is_string($askedFor) && $askedFor !== '';
-        $redirect    = $hasRedirect ? $this->_safeLocalRedirect($askedFor) : '';
+        $redirect    = $hasRedirect ? $this->_localPath($askedFor) ?? '/users/profile' : '';
         $genders              = $this->Users->SwimGenders->listForIndividuals();
         $currentPrivacyPolicy = $this->fetchTable('ClubPrivacyPolicies')->find('latest')->first();
 
@@ -1218,8 +1456,13 @@ class UsersController extends AppController
             // themselves chose one at step one, and asking again would look like
             // the first attempt had not taken.
             if ($needsPassword) {
-                if (strlen($password) < 8) { $errors[] = __('Password must be at least 8 characters.'); }
-                if ($password !== $confirm) { $errors[] = __('The passwords do not match.'); }
+                $policyError = PasswordPolicy::errorFor($password);
+                if ($policyError !== null) {
+                    $errors[] = $policyError;
+                }
+                if ($password !== $confirm) {
+                    $errors[] = __('The passwords do not match.');
+                }
             }
 
             if (!$errors) {
@@ -1380,17 +1623,6 @@ class UsersController extends AppController
     }
 
     /**
-     * Only permit redirecting to an in-app absolute path (prevents open redirects).
-     */
-    private function _safeLocalRedirect(?string $url): string
-    {
-        if (is_string($url) && str_starts_with($url, '/') && !str_starts_with($url, '//')) {
-            return $url;
-        }
-        return '/users/profile';
-    }
-
-    /**
      * Where someone lands once their account is finally in order.
      *
      * The season wizard when registration is open -- wanting to register is why
@@ -1451,7 +1683,7 @@ class UsersController extends AppController
         if (!$this->request->is('post')) {
             $pending = $token === null ? null : $this->Users->find()
                 ->select(['id', 'token_expires'])
-                ->where(['token' => $token, 'active' => false])
+                ->where(['token' => $token, 'active' => false, 'deactivated_at IS' => null])
                 ->first();
             $this->set([
                 'token' => $token,
@@ -1528,7 +1760,7 @@ class UsersController extends AppController
     {
         $username = (string)$this->request->getData('username');
         if (RequestThrottle::forLogin()->hit($this->request, $username)) {
-            $this->_throttled('sign-in locked after repeated failures', $username);
+            RequestThrottle::logRefusal($this->request, 'sign-in locked after repeated failures', $username);
         }
     }
 
@@ -1552,8 +1784,11 @@ class UsersController extends AppController
      */
     public function afterLogin(EventInterface $event): void
     {
-        // A remembered password wipes the strikes; see RequestThrottle::forget().
-        RequestThrottle::forLogin()->forget($this->request, (string)$this->request->getData('username'));
+        // A remembered password wipes the strikes; see RequestThrottle::forget(). After a code there
+        // is no form to read the username from, only the account.
+        $signedIn = $event->getData('user');
+        $username = (string)$this->request->getData('username') ?: (string)($signedIn['username'] ?? '');
+        RequestThrottle::forLogin()->forget($this->request, $username);
 
         if ((string)$this->request->getQuery('redirect') !== '') {
             return;
@@ -1570,6 +1805,17 @@ class UsersController extends AppController
         }
 
         $user = $this->Users->find()->where(['Users.id' => $userId])->first();
+        if ($user instanceof User && $this->request->getSession()->consume('cameByLink')) {
+            $destination = $this->_takeLinkDestination($user);
+            if ($destination !== null) {
+                // As ?redirect= would have: the plugin checks the address before it goes there.
+                $this->setRequest($this->request->withQueryParams(
+                    ['redirect' => $destination] + $this->request->getQueryParams(),
+                ));
+
+                return;
+            }
+        }
         if (!$user instanceof User || $this->_postLoginDestination($user) !== null) {
             return;
         }
@@ -1625,7 +1871,7 @@ class UsersController extends AppController
             // account: a bot told why it was refused simply tunes itself until it gets through.
             // The throttle is honest, because a person can hit it.
             if (trim((string)($data[self::REGISTRATION_HONEYPOT] ?? '')) !== '') {
-                $this->_throttled('registration honeypot', $email);
+                RequestThrottle::logRefusal($this->request, 'registration honeypot', $email);
                 $this->Flash->success($this->_registeredMessage($email));
 
                 return $this->redirect(['action' => 'login']);
@@ -1636,7 +1882,7 @@ class UsersController extends AppController
             // gets one by leaving the tab open overnight.
             $timing = self::registrationTimer()->check($this->request);
             if ($timing === FormTimer::TOO_FAST) {
-                $this->_throttled('registration too fast', $email);
+                RequestThrottle::logRefusal($this->request, 'registration too fast', $email);
                 $this->Flash->success($this->_registeredMessage($email));
 
                 return $this->redirect(['action' => 'login']);
@@ -1648,7 +1894,7 @@ class UsersController extends AppController
                 return null;
             }
             if (RequestThrottle::forRegistration()->hit($this->request, $email)) {
-                $this->_throttled('registration refused', $email);
+                RequestThrottle::logRefusal($this->request, 'registration refused', $email);
                 $this->Flash->error($this->_tooManyRequests());
                 $this->set('user', $user);
 
@@ -1787,7 +2033,7 @@ class UsersController extends AppController
                 'Users.last_name LIKE'   => $like,
                 'Users.email LIKE'       => $like,
                 'Users.username LIKE'    => $like,
-                "CONCAT(Users.first_name, ' ', Users.last_name) LIKE" => $like,
+                $query->expr()->like($this->_fullName($query), $like),
             ]]);
         }
 
@@ -1802,21 +2048,8 @@ class UsersController extends AppController
      */
     public function view($id = null): ?Response // phpcs:ignore SlevomatCodingStandard.TypeHints.ParameterTypeHint
     {
-        $authenticatedUser = Configure::read('GlobalAuth');
-
-        if (empty($authenticatedUser)) {
-            $this->Flash->error(__('You must sign in before attempting to access this page.'));
-
-            return $this->redirect(UsersUrl::actionUrl('login'));
-        }
-
-        if (empty($id)) {
-            $id = $authenticatedUser->id ?? $authenticatedUser['id'];
-        }
-
-        $authId = $authenticatedUser['id'] ?? ($authenticatedUser->id ?? null);
-        if (!$this->isAdmin && $id != $authId) {
-            throw new NotFoundException(__('Invalid {0}', __('user')));
+        if (!$this->isAdmin) {
+            return $this->redirect('/profile');
         }
 
         $user = $this->Users->get($id, contain: [
@@ -1826,7 +2059,6 @@ class UsersController extends AppController
                 'SeasonMemberships',
             ]);
 
-        $this->set('authenticatedUser', $authenticatedUser);
         $this->set('user', $user);
 
         return null;
@@ -1846,7 +2078,7 @@ class UsersController extends AppController
 
                 return $this->redirect($this->adminUrl('index'));
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
 
         $genders = $this->Users->SwimGenders->listForIndividuals();
@@ -1866,9 +2098,6 @@ class UsersController extends AppController
         'first_name', 'last_name', 'swim_gender_id', 'date_of_birth', 'phone',
         'location_id', 'address_unit', 'photo', 'remove_photo',
     ];
-
-    /** The edit form has the add form's fields, and the switch that lets an account sign in. */
-    protected const EDIT_FIELDS = [...self::ADD_FIELDS, 'active'];
 
     /**
      * Whether to refuse this change because the account is a superuser's and the editor is not.
@@ -1892,7 +2121,7 @@ class UsersController extends AppController
     {
         $identity = $this->request->getAttribute('identity');
 
-        return (bool)$identity?->get('is_superuser') || $identity?->get('role') === 'superuser';
+        return Staff::isSuperuser($identity);
     }
 
     /** Whether the record being edited is the editor's own account. */
@@ -1928,6 +2157,11 @@ class UsersController extends AppController
             return false;
         }
 
+        // Accounts are managed under /admin, whose controller extends this one.
+        if (static::class === self::class && in_array($action, ['index', 'add', 'edit', 'delete'], true)) {
+            return false;
+        }
+
         if (
             str_starts_with(strtolower($action), 'webauthn')
             && !class_exists('Webauthn\\PublicKeyCredentialRpEntity')
@@ -1949,7 +2183,11 @@ class UsersController extends AppController
             if (empty($data['password'])) {
                 unset($data['password']);
             }
-            $user = $this->Users->patchEntity($user, $data, ['fields' => self::EDIT_FIELDS]);
+            $user = $this->Users->patchEntity($user, $data, ['fields' => self::ADD_FIELDS]);
+            // The edit form has the add form's fields, and the switch that lets an account sign in.
+            if (isset($data['active'])) {
+                $user->set('active', (bool)$data['active']);
+            }
             $user->modified_by = $this->request->getAttribute('identity')?->id ?? 0;
 
             // Superuser is deliberately not mass-assignable, so it is set here or
@@ -1969,12 +2207,18 @@ class UsersController extends AppController
                 $user->set('is_superuser', !empty($data['is_superuser']), ['guard' => false]);
             }
 
+            $newPassword = isset($data['password']);
             if ($this->Users->save($user)) {
+                if ($newPassword) {
+                    // Often set because somebody else has the old one, and may be signed in with it.
+                    $this->_invalidateOtherSessions((string)$user->get('id'));
+                    $this->Users->dropEmailChange((string)$user->get('id'));
+                }
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect($this->adminUrl('index'));
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
 
         $genders = $this->Users->SwimGenders->listForIndividuals();
@@ -2099,6 +2343,12 @@ class UsersController extends AppController
 
         $survivor = $this->Users->get($survivorId, contain: ['Locations']);
         $loser    = $this->Users->get($loserId, contain: ['Locations']);
+        // The older account is kept, as the review page said; not whichever the form names.
+        if ($this->orderByAge($survivor, $loser)[0] !== $survivor) {
+            $this->Flash->error(__('The older account is the one that is kept. Check the two accounts again.'));
+
+            return $this->redirect($this->adminUrl('merge') . '?a=' . $survivorId . '&b=' . $loserId);
+        }
 
         // Safety: never delete the account you're signed in as, or a superuser.
         $identityId = $this->request->getAttribute('identity')?->id ?? null;
@@ -2124,6 +2374,18 @@ class UsersController extends AppController
                 trim(($survivor->first_name ?? '') . ' ' . ($survivor->last_name ?? '')) ?: $survivor->username,
                 $total,
             ));
+            $dropped = $service->dropped();
+            if ($dropped !== []) {
+                $labels = $this->contentLabels();
+                $this->Flash->warning(__(
+                    'Deleted with the duplicate, because the kept account already had the same: {0}.',
+                    implode(', ', array_map(
+                        fn(string $table, int $rows): string => ($labels[$table] ?? $table) . ' (' . $rows . ')',
+                        array_keys($dropped),
+                        $dropped,
+                    )),
+                ));
+            }
 
             return $this->redirect($this->adminUrl('view', $survivorId));
         } catch (Throwable $e) {
@@ -2265,6 +2527,12 @@ class UsersController extends AppController
             ->toList();
     }
 
+    /** "First Last", for a search of both at once. */
+    private function _fullName(SelectQuery $query): FunctionExpression
+    {
+        return $query->func()->concat(['Users.first_name' => 'identifier', ' ', 'Users.last_name' => 'identifier']);
+    }
+
     /**
      * Name/email/username search for the merge picker.
      *
@@ -2274,14 +2542,15 @@ class UsersController extends AppController
     private function searchUsers(string $q, array $excludeIds = []): array
     {
         $like = '%' . $q . '%';
-        $query = $this->Users->find()
+        $query = $this->Users->find();
+        $query
             ->contain(['Locations'])
             ->where(['OR' => [
                 'Users.first_name LIKE' => $like,
                 'Users.last_name LIKE'  => $like,
                 'Users.email LIKE'      => $like,
                 'Users.username LIKE'   => $like,
-                "CONCAT(Users.first_name, ' ', Users.last_name) LIKE" => $like,
+                $query->expr()->like($this->_fullName($query), $like),
             ]]);
         if ($excludeIds) {
             $query->where(['Users.id NOT IN' => $excludeIds]);
@@ -2330,17 +2599,15 @@ class UsersController extends AppController
     private function _swimFetchBlocked(string $serviceId): ?Response
     {
         if (!SwimServiceRegistry::memberFetchEnabled()) {
-            return $this->response->withStatus(403)->withType('application/json')
-                ->withStringBody(json_encode([
-                    'error' => __('Fetching times from an external service is turned off.'),
-                ]));
+            return $this->_json([
+                'error' => __('Fetching times from an external service is turned off.'),
+            ], 403);
         }
 
         if ($serviceId !== '' && !SwimServiceRegistry::isEnabled($serviceId)) {
-            return $this->response->withStatus(403)->withType('application/json')
-                ->withStringBody(json_encode([
-                    'error' => __('That swim-time service is turned off.'),
-                ]));
+            return $this->_json([
+                'error' => __('That swim-time service is turned off.'),
+            ], 403);
         }
 
         return null;
@@ -2357,32 +2624,12 @@ class UsersController extends AppController
 
         $identity = $this->request->getAttribute('identity');
         if (!$identity) {
-            return $this->response->withStatus(401)->withType('application/json')->withStringBody('[]');
+            return $this->_jsonError((string)__('You must sign in before attempting to access this page.'), 401);
         }
 
-        $query      = trim((string)$this->request->getQuery('q'));
-        $serviceId  = trim((string)$this->request->getQuery('service'));
-        if ($blocked = $this->_swimFetchBlocked($serviceId)) {
-            return $blocked;
-        }
-        $service    = SwimServiceRegistry::getEnabled($serviceId);
-        if ($service === null || strlen($query) < 2) {
-            return $this->response->withType('application/json')->withStringBody('[]');
-        }
+        $blocked = $this->_swimFetchBlocked(trim((string)$this->request->getQuery('service')));
 
-        try {
-            $swimmers = $service->searchSwimmers($query);
-            $result = array_map(fn($s) => [
-                'id'          => $s->externalId,
-                'display_name' => $s->displayName,
-                'club_code'   => $s->clubCode,
-            ], $swimmers);
-
-            return $this->response->withType('application/json')->withStringBody(json_encode($result));
-        } catch (Throwable $e) {
-            return $this->response->withStatus(502)->withType('application/json')
-                ->withStringBody(json_encode(['error' => $e->getMessage()]));
-        }
+        return $blocked ?? $this->_swimmersAtService();
     }
 
     /**
@@ -2395,7 +2642,7 @@ class UsersController extends AppController
 
         $identity = $this->request->getAttribute('identity');
         if (!$identity) {
-            return $this->response->withStatus(401)->withType('application/json')->withStringBody('{}');
+            return $this->_jsonError((string)__('You must sign in before attempting to access this page.'), 401);
         }
 
         $serviceId  = (string)$this->request->getData('service_identifier');
@@ -2406,35 +2653,22 @@ class UsersController extends AppController
         $displayName = trim((string)$this->request->getData('display_name'));
 
         if ($serviceId === '' || $externalId === '') {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing service_identifier or external_id']));
+            return $this->_jsonError('Missing service_identifier or external_id', 400);
         }
 
-        $table = $this->fetchTable('UserSwimServices');
-        $existing = $table->find()->where([
-            'user_id'            => $identity->id,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-        ])->first();
-
-        if ($existing === null) {
-            $existing = $table->newEntity([
-                'user_id'            => $identity->id,
-                'service_identifier' => $serviceId,
-                'external_id'        => $externalId,
-            ]);
+        /** @var \App\Model\Table\UserSwimServicesTable $links */
+        $links = $this->fetchTable('UserSwimServices');
+        $refused = $links->claim((string)$identity->id, $serviceId, $externalId, $displayName);
+        if ($refused !== null) {
+            return $this->_jsonError($refused, 409);
         }
 
-        $existing->display_name = $displayName ?: null;
-        $table->saveOrFail($existing);
-
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode(['success' => true]));
+        return $this->_json(['success' => true]);
     }
 
     /**
      * POST /users/remove-service-link
-     * Remove the user's link to an external swim service and delete all imported entries.
+     * Remove the user's link to an external swim service and the times fetched through it.
      *
      * Gated by the same switches as linking. Removing makes no external request, so an
      * earlier version left it open on the reasoning that a member should always be able to
@@ -2449,13 +2683,12 @@ class UsersController extends AppController
 
         $identity = $this->request->getAttribute('identity');
         if (!$identity) {
-            return $this->response->withStatus(401)->withType('application/json')->withStringBody('{}');
+            return $this->_jsonError((string)__('You must sign in before attempting to access this page.'), 401);
         }
 
         $serviceId = (string)$this->request->getData('service_identifier');
         if ($serviceId === '') {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing service_identifier']));
+            return $this->_jsonError('Missing service_identifier', 400);
         }
         if ($blocked = $this->_swimFetchBlocked($serviceId)) {
             return $blocked;
@@ -2463,20 +2696,16 @@ class UsersController extends AppController
 
         $externalId = trim((string)$this->request->getData('external_id'));
         if ($externalId === '') {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing external_id']));
+            return $this->_jsonError('Missing external_id', 400);
         }
 
-        $userId = (string)$identity->id;
-        $this->_deleteServiceEntries($userId, $serviceId, $externalId);
+        /** @var \App\Model\Table\UserSwimServicesTable $links */
+        $links = $this->fetchTable('UserSwimServices');
+        if (!$links->release((string)$identity->id, $serviceId, $externalId, true)) {
+            return $this->_jsonError(__('That identity was not found.'), 404);
+        }
 
-        $this->fetchTable('UserSwimServices')->deleteAll([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-        ]);
-
-        return $this->response->withType('application/json')->withStringBody(json_encode(['success' => true]));
+        return $this->_json(['success' => true]);
     }
 
     /**
@@ -2490,7 +2719,7 @@ class UsersController extends AppController
 
         $identity = $this->request->getAttribute('identity');
         if (!$identity) {
-            return $this->response->withStatus(401)->withType('application/json')->withStringBody('{}');
+            return $this->_jsonError((string)__('You must sign in before attempting to access this page.'), 401);
         }
 
         $serviceId  = (string)$this->request->getData('service_identifier');
@@ -2500,100 +2729,59 @@ class UsersController extends AppController
         $externalId = trim((string)$this->request->getData('external_id'));
 
         if ($serviceId === '' || $externalId === '') {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Missing required fields']));
+            return $this->_jsonError('Missing required fields', 400);
         }
 
         $service = SwimServiceRegistry::getEnabled($serviceId);
         if ($service === null) {
-            return $this->response->withStatus(400)->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'Unknown service']));
+            return $this->_jsonError('Unknown service', 400);
         }
 
         try {
             set_time_limit(300); // 23 meets × ~5 s each needs headroom
 
-            $meetStubs = $service->fetchMeets($externalId);
-
-            // Skip meets this user already has entries for
-            $alreadyFetched = empty($meetStubs) ? [] : $this->fetchTable('MeetExternalIds')
-                ->fetchedExternalIdsForUser((string)$identity->id, $serviceId);
-
-            $meets = [];
-            foreach ($meetStubs as $stub) {
-                if (in_array($stub->externalId, $alreadyFetched, true)) {
-                    continue;
-                }
-                try {
-                    $fetched = $service->fetchMeet($externalId, $stub->externalId);
-                    $meets[] = new ParsedMeet(
-                        externalId: $stub->externalId,
-                        name: $stub->name ?: $fetched->name,
-                        startDate: $stub->startDate ?? $fetched->startDate,
-                        location: $stub->location ?? $fetched->location,
-                        entries: $fetched->entries,
-                        clubCode: $stub->clubCode,
-                    );
-                } catch (\Throwable) {
-                    // Skip meets that fail to load rather than aborting everything.
-                }
-            }
+            ['meets' => $meets, 'notRead' => $notRead] = (new NewMeets())
+                ->of($service, (string)$identity->id, $externalId);
 
             $importer = new TimeEntryImporter();
 
             if ($this->isAdmin) {
-                $result = AuditTrail::silenced(fn() => $importer->importDirect($identity->id, $serviceId, $meets));
+                $result = AuditTrail::silenced(
+                    fn() => $importer->importDirect($identity->id, $serviceId, $meets, $externalId),
+                );
 
-                return $this->response->withType('application/json')->withStringBody(json_encode([
+                return $this->_json([
                     'success' => true,
                     'mode'    => 'direct',
                     'created' => $result['created'],
                     'skipped' => $result['skipped'],
-                ]));
+                    'not_read' => $notRead,
+                ]);
             } else {
                 $result = AuditTrail::silenced(
                     fn() => $importer->importAndStageUnmatched($identity->id, $serviceId, $externalId, $meets),
                 );
-                return $this->response->withType('application/json')->withStringBody(json_encode([
+
+                return $this->_json([
                     'success'        => true,
                     'mode'           => $result['session_id'] !== null ? 'mixed' : 'direct',
+                    'not_read'       => $notRead,
                     'direct_meets'   => $result['direct_meets'],
                     'direct_created' => $result['direct_created'],
                     'direct_skipped' => $result['direct_skipped'],
                     'staged_meets'   => $result['staged_meets'],
                     'staged_entries' => $result['staged_entries'],
                     'session_id'     => $result['session_id'],
-                ]));
+                ]);
             }
         } catch (Throwable $e) {
-            return $this->response->withStatus(502)->withType('application/json')
-                ->withStringBody(json_encode(['error' => $e->getMessage()]));
+            return $this->_jsonError($e->getMessage(), 502);
         }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
     // Private helpers
     // ──────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Delete all swim_time_entries for $userId from $serviceId meets,
-     * but only when $externalId is the user's last identity on that service.
-     * If other identities remain, entries are kept (we can't attribute them per-identity).
-     */
-    private function _deleteServiceEntries(string $userId, string $serviceId, string $externalId): void
-    {
-        $remainingLinks = $this->fetchTable('UserSwimServices')->find()->where([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id !='     => $externalId,
-        ])->count();
-
-        if ($remainingLinks > 0) {
-            return;
-        }
-
-        $this->fetchTable('SwimTimeEntries')->deleteForUserAndService($userId, $serviceId);
-    }
 
     private function adminUrl(string $action, mixed ...$params): string
     {
@@ -2603,14 +2791,6 @@ class UsersController extends AppController
             $path .= '/' . $p;
         }
         return $path;
-    }
-
-    private function formatUser(array $user): array
-    {
-        if (isset($user['phone'])) {
-            $user['phone'] = preg_replace('~.*(\d{3})[^\d]*(\d{3})[^\d]*(\d{4}).*~', '($1) $2-$3', $user['phone']);
-        }
-        return $user;
     }
 
     private function return_mb(string $val): float

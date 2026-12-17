@@ -14,7 +14,7 @@ $alreadyAccepted = !empty($wizardData['step3']['waiver_accepted']);
 
 <?php if ($waiver && !empty($waiver->waiver_body)): ?>
 <div class="mx-n4 mt-n4 mb-4 px-4 py-3 border-bottom" style="max-height:380px;overflow-y:auto;font-size:.9rem">
-    <?= $waiver->waiver_body ?>
+    <?= $this->RichText->html($waiver->waiver_body) ?>
 </div>
 <?php else: ?>
 <div class="alert alert-warning mb-4">

@@ -140,7 +140,7 @@ class OpenAiCompatibleProvider implements ProviderInterface
         $out = [];
         foreach ($messages as $message) {
             if ($message['role'] === 'user') {
-                $out[] = ['role' => 'user', 'content' => (string)$message['text']];
+                $out[] = ['role' => 'user', 'content' => AiRequest::words($message)];
             } elseif ($message['role'] === 'assistant') {
                 $turn = ['role' => 'assistant', 'content' => (string)($message['text'] ?? '')];
                 $calls = (array)($message['calls'] ?? []);
@@ -154,7 +154,10 @@ class OpenAiCompatibleProvider implements ProviderInterface
                         ],
                     ], $calls);
                 }
-                $out[] = $turn;
+                // A turn with nothing in it is refused.
+                if ($turn['content'] !== '' || $calls !== []) {
+                    $out[] = $turn;
+                }
             } elseif ($message['role'] === 'tool') {
                 foreach ((array)$message['results'] as $result) {
                     $out[] = [

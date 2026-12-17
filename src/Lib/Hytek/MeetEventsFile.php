@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace App\Lib\Hytek;
 
+use App\Lib\ZipBytes;
 use Cake\I18n\Date;
 use RuntimeException;
-use ZipArchive;
 
 /**
  * A meet's list of events, as Hy-Tek Meet Manager exports it for the clubs entering the meet.
@@ -50,7 +50,8 @@ final class MeetEventsFile
     public static function read(string $bytes, string $fileName = ''): array
     {
         if (str_starts_with($bytes, 'PK')) {
-            [$bytes, $fileName] = self::fromZip($bytes);
+            [$bytes, $fileName] = ZipBytes::first($bytes, ['ev3', 'hyv'], self::MAX_BYTES)
+                ?? throw new RuntimeException(__('That zip has no meet events file (.ev3 or .hyv) in it.'));
         }
         if (strlen($bytes) > self::MAX_BYTES) {
             throw new RuntimeException(__('That file is too big to be a list of a meet’s events.'));
@@ -133,48 +134,6 @@ final class MeetEventsFile
         }
 
         return ['meet' => $meet, 'events' => $events, 'format' => $isEv3 ? 'ev3' : 'hyv'];
-    }
-
-    /**
-     * The `.ev3` from a zip, or else the `.hyv`.
-     *
-     * @return array{0: string, 1: string}
-     */
-    private static function fromZip(string $bytes): array
-    {
-        $tmp = tempnam(sys_get_temp_dir(), 'ev3');
-        if ($tmp === false) {
-            throw new RuntimeException(__('The zip could not be opened.'));
-        }
-        try {
-            file_put_contents($tmp, $bytes);
-            $zip = new ZipArchive();
-            if ($zip->open($tmp) !== true) {
-                throw new RuntimeException(__('That is not a zip file that can be opened.'));
-            }
-            $found = [];
-            for ($i = 0; $i < $zip->numFiles; $i++) {
-                $stat = $zip->statIndex($i);
-                $name = (string)($stat['name'] ?? '');
-                $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-                if (in_array($ext, ['ev3', 'hyv'], true) && (int)($stat['size'] ?? 0) <= self::MAX_BYTES) {
-                    $found[$ext] ??= $name;
-                }
-            }
-            $name = $found['ev3'] ?? $found['hyv'] ?? null;
-            if ($name === null) {
-                $zip->close();
-                throw new RuntimeException(__('That zip has no meet events file (.ev3 or .hyv) in it.'));
-            }
-            $content = (string)$zip->getFromName($name);
-            $zip->close();
-
-            return [$content, $name];
-        } finally {
-            if (is_file($tmp)) {
-                unlink($tmp);
-            }
-        }
     }
 
     /**

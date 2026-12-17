@@ -88,7 +88,9 @@ ancre une activité à l'horaire, de sorte qu'elle se déplace quand les entraî
 
 **6. Dirigeants et entraîneurs.** *Facultatif.* Les dirigeants et le personnel d'encadrement de
 cette saison.
-Attribuer un forfait à un entraîneur crée du même coup son adhésion de nageur.
+Attribuer un forfait à un entraîneur crée du même coup son adhésion de nageur. Quand vous modifiez une
+saison, chaque entraîneur affiche le forfait qu'il a. Choisir *Aucun* retire l'adhésion, ou l'annule si
+elle comporte des présences ou des paiements ; rien n'est remboursé, faites-le depuis l'adhésion.
 
 **7. Produits de la boutique.** *Facultatif.* Ce qu'il faut offrir pendant l'inscription — des
 articles en stock à achat immédiat, ou une commande groupée avec une date limite. La boutique peut
@@ -168,10 +170,32 @@ Le même assistant se rouvre sous **Modifier la saison** depuis la page de la sa
 de la même façon à une différence près : modifier l'horaire des entraînements ou les activités
 récurrentes vous demande confirmation avant de les régénérer.
 
-La régénération préserve ce que les membres ont déjà fait. Elle ne supprime pas pour reconstruire :
-les présences, les affectations d'entraîneurs et les inscriptions y survivent. Cela dit, modifier
+La régénération conserve tout entraînement annulé, que vous avez déplacé (autre jour, heure ou lieu),
+ou qui a des présences, des invités, des entraîneurs, une séance, des temps enregistrés ou des
+photos. Un entraînement déplacé remplace l'entraînement habituel, qui n'est pas refait à côté. Si
+vous donnez à cette plage elle-même une autre heure ou un autre lieu à l'étape 3, le nouveau est créé
+aussi : vérifiez ces jours-là ensuite. Les autres entraînements à venir sont supprimés et refaits à
+partir de l'étape 3. Les inscriptions ne sont pas touchées. Cela dit, modifier
 l'étape 3 en février, c'est modifier un calendrier que des gens utilisent déjà — faites-le donc
 délibérément.
+
+Les couloirs et le nombre de nageurs par couloir suivent une autre règle : modifiez-les à l'étape 3 et
+les entraînements de cette plage, à partir d'aujourd'hui, prennent la nouvelle valeur, sans
+régénération. Les entraînements passés gardent la leur, tout comme un entraînement qui a ses propres
+couloirs, sauf si vous modifiez ce même réglage pour sa plage.
+
+**Deux personnes à la fois.** Si quelqu'un modifie la saison pendant que votre assistant est ouvert,
+celui-ci vous le dit et n'enregistre pas par-dessus son travail : appuyez sur **L'ouvrir de nouveau**
+pour voir la saison telle qu'elle est. Ce que vous aviez saisi est perdu. Tout est enregistré ensemble
+ou pas du tout, et ce qui est refusé vous ramène à son étape.
+
+**Ajouter quelques entraînements.** *Ajouter des entraînements*, sur la page de la saison, en ajoute à
+partir d'aujourd'hui, sans toucher aux autres. Un entraînement que la saison a déjà, à la même heure et
+au même endroit, n'est pas ajouté deux fois.
+
+**Supprimer une saison** n'est possible que tant qu'elle n'est qu'une configuration. Dès qu'elle a des
+adhésions, des commandes, des inscriptions ou des écritures dans ses comptes, le site refuse et dit ce
+qu'elle contient.
 
 ## Et ensuite
 

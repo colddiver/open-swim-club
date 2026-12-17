@@ -10,6 +10,7 @@
  * connection below is cloned from `default`, which does not exist before that line.
  */
 
+use App\Auth\Staff;
 use App\Middleware\RoleImpersonationMiddleware;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
@@ -81,13 +82,7 @@ Configure::write('Feedback', [
      * so the two drifting apart denies rather than opens.
      */
     'canTriage' => function (mixed $identity): bool {
-        if ($identity === null) {
-            return false;
-        }
-
-        return (bool)$identity->get('is_superuser')
-            || $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_executive');
+        return Staff::is($identity);
     },
 
     /*
@@ -99,14 +94,7 @@ Configure::write('Feedback', [
      * that is the account an automated flood would come from.
      */
     'isTrusted' => function (mixed $identity): bool {
-        if ($identity === null) {
-            return false;
-        }
-
-        return (bool)$identity->get('is_superuser')
-            || $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_executive')
-            || (bool)$identity->get('is_coach');
+        return Staff::leads($identity);
     },
 
     /*
@@ -201,10 +189,9 @@ Configure::write('Feedback', [
     'userName' => function (string $id): ?string {
         try {
             $user = TableRegistry::getTableLocator()->get('Users')
-                ->find()
+                ->unhydratedFind()
                 ->select(['first_name', 'last_name', 'email'])
                 ->where(['id' => $id])
-                ->disableHydration()
                 ->first();
         } catch (Throwable) {
             return null;

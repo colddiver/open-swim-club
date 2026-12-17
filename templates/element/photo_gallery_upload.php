@@ -102,11 +102,11 @@ $existingJson = json_encode(array_values(array_map(
 
 // Load Cropper.js assets once per page
 $this->Html->css(
-    'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css',
+    '/lib/cropperjs-1.6.2/cropper.min.css',
     ['block' => true]
 );
 $this->Html->script(
-    'https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js',
+    '/lib/cropperjs-1.6.2/cropper.min.js',
     ['block' => true]
 );
 ?>

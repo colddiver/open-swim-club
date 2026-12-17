@@ -44,12 +44,12 @@ foreach ($committees as $committee) {
                 <?= $this->Html->link(
                     h($committee->name),
                     '/admin/club/committees/view/' . $committee->id . '?' . http_build_query(['back' => $back]),
-                    ['class' => 'fw-semibold', 'escape' => false, 'title' => __('History across all seasons')],
+                    ['class' => 'fw-semibold', 'escapeTitle' => false, 'title' => __('History across all seasons')],
                 ) ?>
                 <?= $this->Html->link(
                     '<i class="bi bi-pencil"></i>',
                     '/admin/club/committees/edit/' . $committee->id . '?' . http_build_query(['back' => $back]),
-                    ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false, 'title' => __('Edit committee')],
+                    ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false, 'title' => __('Edit committee')],
                 ) ?>
             </div>
             <div class="card-body p-0">
@@ -78,12 +78,12 @@ foreach ($committees as $committee) {
                                 <?= $this->Html->link(
                                     '<i class="bi bi-pencil"></i>',
                                     '/admin/club/committee-members/edit/' . $member->id . '?' . http_build_query(['back' => $back]),
-                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false],
+                                    ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false],
                                 ) ?>
                                 <?= $this->Form->postLink(
                                     '<i class="bi bi-trash"></i>',
                                     $base . '/delete-committee-member/' . $season->id . '/' . $member->id,
-                                    ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Remove this member from the committee for this season?')],
+                                    ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this member from the committee for this season?')],
                                 ) ?>
                             </td>
                         </tr>
@@ -101,7 +101,7 @@ foreach ($committees as $committee) {
                             'season_id' => $season->id,
                             'back' => $back,
                         ]),
-                        ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false],
+                        ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
                     ) ?>
                 </div>
                 <?php if (empty($objectives)): ?>
@@ -114,7 +114,7 @@ foreach ($committees as $committee) {
                         <?= $this->Html->link(
                             '<i class="bi bi-pencil"></i>',
                             '/admin/club/committee-objectives/edit/' . $objective->id . '?' . http_build_query(['back' => $back]),
-                            ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escape' => false],
+                            ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false],
                         ) ?>
                     </li>
                     <?php endforeach; ?>
@@ -146,7 +146,7 @@ foreach ($committees as $committee) {
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg"></i> ' . __('Add Committee'),
                     '/admin/club/committees/add?' . http_build_query(['back' => $back]),
-                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false],
+                    ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
                 ) ?>
             </div>
             <div class="card-body small text-muted">

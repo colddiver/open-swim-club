@@ -7,7 +7,6 @@
  * @var string  $lang           'en' or 'fr'
  * @var array   $siteSettings   key → value from site_settings table
  * @var array   $siteStringMap  ['en' => [key => val], 'fr' => [key => val]]
- * @var array   $footerLinks    [['url' => '...', 'label_en' => '...', 'label_fr' => '...'], ...]
  * @var mixed   $identity       Authenticated user identity or null
  * @var bool    $isSuperuser
  * @var object|null $currentSeason  The season open for management, or null between seasons
@@ -30,29 +29,25 @@ $pageTitle = trim($this->fetch('title'));
     <?= $this->element('favicon') ?>
 
     <!-- Bootstrap 5 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-          crossorigin="anonymous">
+    <link rel="stylesheet" href="/lib/bootstrap-5.3.3/css/bootstrap.min.css">
     <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
 
     <!-- Base club design tokens + structural styles -->
     <?php /*
-     * Cache-busted on the file's own timestamp, like custom.css below and osc-pickers.js at the
-     * foot. Without it a browser holds whatever it fetched last: a rule added here reached nobody
-     * who had already visited the site, which is every user. The help figures shipped as black
-     * boxes for exactly this reason -- their `fill` is a stylesheet rule, and an SVG rect with no
-     * fill rule is black.
+     * Html->css() and Html->script() add the file's own timestamp (Asset.timestamp). Without it a
+     * browser holds whatever it fetched last, and a rule added here reaches nobody who has already
+     * visited the site. The help figures shipped as black boxes for exactly this reason -- their
+     * `fill` is a stylesheet rule, and an SVG rect with no fill rule is black.
      */ ?>
-    <?php $siteCssPath = WWW_ROOT . 'css' . DS . 'site.css'; ?>
-    <link rel="stylesheet" href="/css/site.css?v=<?= file_exists($siteCssPath) ? filemtime($siteCssPath) : 0 ?>">
+    <?= $this->Html->css('site') ?>
     <!-- Deployed custom CSS (club colors, overrides) — may not exist on first run -->
-    <?php $customCssPath = WWW_ROOT . 'css' . DS . 'custom.css'; ?>
-    <link rel="stylesheet" href="/css/custom.css?v=<?= file_exists($customCssPath) ? filemtime($customCssPath) : 0 ?>" onerror="this.remove()">
+    <?= $this->Html->css('custom', ['onerror' => 'this.remove()']) ?>
 
     <?= $this->fetch('meta') ?>
     <?= $this->fetch('css') ?>
-    <script src="<?= $this->Url->build('/js/osc-busy.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-busy.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-busy.js') : '' ?>"></script>
+    <?= $this->Html->script('osc-html') ?>
+    <?= $this->Html->script('osc-busy') ?>
 </head>
 <body<?= $isImpersonating ?? false ? ' style="padding-top:46px"' : '' ?><?= $this->element('session_timeout_attrs') ?>>
 
@@ -230,9 +225,9 @@ $pageTitle = trim($this->fetch('title'));
 <?= $this->element('feedback_trigger') ?>
 
 <!-- Bootstrap 5 JS (local) -->
-<script src="<?= $this->Url->build('/js/bootstrap.bundle.min.js') ?>"></script>
+<?= $this->Html->script('bootstrap.bundle.min') ?>
 <!-- Custom pickers -->
-<script src="<?= $this->Url->build('/js/osc-pickers.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-pickers.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-pickers.js') : 0 ?>"></script>
+<?= $this->element('pickers') ?>
 <?= $this->element('session_timeout_script') ?>
 <?= $this->element('ai_assistant/panel') ?>
 <?= $this->fetch('script') ?>

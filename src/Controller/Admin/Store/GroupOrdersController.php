@@ -4,9 +4,13 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Store;
 
 use App\Controller\AppController;
+use App\Lib\LocalDate;
 use App\Model\Table\StoreGroupOrdersTable;
 use App\Service\Cms\VisualBlocks;
+use App\Service\Email\StoreNotices;
+use App\Service\StoreStockService;
 use Cake\Core\Configure;
+use Cake\ORM\Entity;
 use Cake\Routing\Router;
 use IntlDateFormatter;
 
@@ -283,11 +287,23 @@ class GroupOrdersController extends AppController
     {
         $this->request->allowMethod('post');
         $userItemsTable = $this->fetchTable('StoreGroupOrderUserItems');
-        $item = $userItemsTable->get($userItemId);
+        $item = $userItemsTable->find()
+            ->where(['id' => $userItemId, 'store_group_order_id' => $groupOrderId])
+            ->firstOrFail();
+        if ($item->get('status') !== 'active') {
+            $this->Flash->error(__('That item was cancelled, so there is nothing to pick up.'));
 
-        $item->is_received = !$item->is_received;
-        $item->received_at = $item->is_received ? new \DateTime() : null;
-        $userItemsTable->save($item);
+            return $this->redirect(['action' => 'view', $groupOrderId]);
+        }
+
+        $stock = new StoreStockService();
+        $actorId = $this->request->getAttribute('identity')?->id;
+        $done = $item->get('is_received')
+            ? $stock->takeBackGroupItem($item, $actorId)
+            : $stock->handOverGroupItem($item, $actorId);
+        if (!$done) {
+            $this->Flash->error(__('The item could not be updated.'));
+        }
 
         return $this->redirect(['action' => 'view', $groupOrderId]);
     }
@@ -301,15 +317,13 @@ class GroupOrdersController extends AppController
         $this->request->allowMethod('post');
         $userItemsTable = $this->fetchTable('StoreGroupOrderUserItems');
         $items = $userItemsTable->find()
-            ->where(['store_group_order_id' => $id, 'is_received' => false])
+            ->where(['store_group_order_id' => $id, 'is_received' => false, 'status' => 'active'])
             ->all();
 
-        $now = new \DateTime();
+        $stock = new StoreStockService();
         $n = 0;
         foreach ($items as $item) {
-            $item->is_received = true;
-            $item->received_at = $now;
-            if ($userItemsTable->save($item)) {
+            if ($stock->handOverGroupItem($item, $this->request->getAttribute('identity')?->id)) {
                 $n++;
             }
         }
@@ -332,28 +346,13 @@ class GroupOrdersController extends AppController
     {
         $this->request->allowMethod('post');
         $order   = $this->_loadOrderWithMembers($id);
-        $context = (string)($order->season?->name ?? $order->meet?->name ?? '');
         $members = $this->_membersWithItems($order, onlyOutstanding: true);
 
         $sent = 0;
         foreach ($members as $m) {
-            if (empty($m['email'])) {
-                continue;
-            }
-            // Send the pickup-ready notice via the configurable email trigger.
-            try {
-                (new \App\Service\Email\EmailDispatcher())->dispatch('group_order.pickup_ready', $order, [
-                    'subject' => ['email' => $m['email'], 'name' => $m['firstName'] ?: $m['name'], 'locale' => null],
-                    'tokens'  => [
-                        'user.first_name' => (string)($m['firstName'] ?? ''),
-                        'context.name'    => $context !== '' ? ' for ' . $context : '',
-                        'order.items'     => \App\Service\Email\EmailTokenBuilder::itemsHtml($m['items']),
-                    ],
-                ]);
-                $sent++;
-            } catch (\Throwable $e) {
-                \Cake\Log\Log::error('[GroupOrder] pickup trigger dispatch failed: ' . $e->getMessage());
-            }
+            $buyer = new Entity(['email' => $m['email'], 'first_name' => $m['firstName'] ?: $m['name']]);
+            $for = $order->get('season') ?? $order->get('meet');
+            $sent += StoreNotices::send('group_order.pickup_ready', $order, $buyer, $m['items'], $for) ? 1 : 0;
         }
 
         if ($sent > 0) {
@@ -375,26 +374,7 @@ class GroupOrdersController extends AppController
         $context = (string)($order->season?->name ?? $order->meet?->name ?? '');
         $members = $this->_membersWithItems($order, onlyOutstanding: false);
 
-        $safeName = preg_replace('/[^a-zA-Z0-9_\-]/', '_', $context !== '' ? $context : 'group-order');
-        $filename = 'pickup-checklist-' . $safeName . '-' . date('Ymd') . '.pdf';
-
-        $this->viewBuilder()
-            ->setClassName('CakePdf.Pdf')
-            ->setLayout('default')
-            ->setOption('pdfConfig', [
-                'download' => true,
-                'filename' => $filename,
-                'engine'   => [
-                    'className' => 'CakePdf.DomPdf',
-                    'options'   => [
-                        'isPhpEnabled'            => false,
-                        'isRemoteEnabled'         => false,
-                        'defaultPaperSize'        => 'letter',
-                        'defaultPaperOrientation' => 'portrait',
-                        'dpi'                     => 150,
-                    ],
-                ],
-            ]);
+        $this->_asPdf('pickup-checklist', $context !== '' ? $context : 'group-order');
 
         $this->set(compact('order', 'context', 'members'));
         $this->set('title', __('Pickup Checklist'));
@@ -523,7 +503,7 @@ class GroupOrdersController extends AppController
         $subtitle = trim((string)($data['subtitle'] ?? ''));
         $btnText  = trim((string)($data['button_text'] ?? '')) ?: __('Order now');
         $image    = trim((string)($data['image'] ?? ''));
-        $deadline = (string)($groupOrder->deadline?->i18nFormat(IntlDateFormatter::LONG) ?? '');
+        $deadline = LocalDate::moment($groupOrder->get('deadline'), IntlDateFormatter::LONG);
         $orderUrl = Router::url('/store/group-order/' . $groupOrder->id);
 
         $maxOrder = (int)($widgets->find()

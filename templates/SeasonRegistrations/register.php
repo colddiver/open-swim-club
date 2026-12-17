@@ -53,37 +53,7 @@ $wizardBase = "/seasons/register/{$seasonId}";
         <!-- ── Wizard (right column) ──────────────────────────────────────── -->
         <div class="col-12 col-md-8 col-lg-9">
 
-            <!-- Progress stepper -->
-            <nav aria-label="<?= __('Registration steps') ?>" class="mb-3">
-                <ol class="d-flex flex-wrap gap-2 list-unstyled mb-0 align-items-center">
-                    <?php foreach ($stepTitles as $i => $title): ?>
-                    <li class="d-flex align-items-center gap-1">
-                        <?php if ($i < $step): ?>
-                            <a href="<?= $wizardBase . '/' . $i ?>" class="d-flex align-items-center gap-1 text-decoration-none">
-                                <span class="badge text-bg-success"><?= $i ?></span>
-                                <span class="text-muted small"><?= h($title) ?></span>
-                            </a>
-                        <?php elseif ($i === $step): ?>
-                            <span class="badge text-bg-primary" aria-current="step"><?= $i ?></span>
-                            <strong class="small"><?= h($title) ?></strong>
-                        <?php else: ?>
-                            <span class="badge text-bg-secondary"><?= $i ?></span>
-                            <span class="text-muted small"><?= h($title) ?></span>
-                        <?php endif; ?>
-                        <?php if ($i < $totalSteps): ?>
-                            <i class="bi bi-chevron-right text-muted small"></i>
-                        <?php endif; ?>
-                    </li>
-                    <?php endforeach; ?>
-                </ol>
-            </nav>
-
-            <!-- Progress bar -->
-            <div class="progress mb-4" style="height:5px" role="progressbar"
-                 aria-valuenow="<?= round(($step / $totalSteps) * 100) ?>"
-                 aria-valuemin="0" aria-valuemax="100">
-                <div class="progress-bar" style="width:<?= round(($step / $totalSteps) * 100) ?>%"></div>
-            </div>
+            <?= $this->element('wizard_progress', compact('stepTitles', 'step', 'totalSteps', 'wizardBase')) ?>
 
             <!-- Step card -->
             <div class="card shadow-sm">

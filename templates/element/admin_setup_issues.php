@@ -27,7 +27,7 @@ if (empty($issues)) {
     <?= $this->Html->link(
         hd($issue['action']),
         $issue['url'],
-        ['class' => 'btn btn-sm btn-warning flex-shrink-0 align-self-center', 'escape' => false]
+        ['class' => 'btn btn-sm btn-warning flex-shrink-0 align-self-center', 'escapeTitle' => false]
     ) ?>
 </div>
 <?php endforeach; ?>

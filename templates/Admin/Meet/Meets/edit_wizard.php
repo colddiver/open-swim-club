@@ -116,13 +116,13 @@ $skipExternalIndivual = [2, 3, 4, 6, 8];
     <?= $this->Html->link(
         '<i class="bi bi-x-circle"></i> ' . __('Cancel'),
         ['action' => 'view', $meetId],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
     <?php if (count($activeSteps) > 1): ?>
     <?= $this->Html->link(
         '<i class="bi bi-arrow-counterclockwise"></i> ' . __('Restart from Step 1'),
         $wizardBase . '/1',
-        ['class' => 'btn btn-outline-warning btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-warning btn-sm', 'escapeTitle' => false]
     ) ?>
     <?php endif; ?>
 </div>

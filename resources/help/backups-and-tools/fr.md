@@ -28,8 +28,23 @@ une mise à niveau, une restauration.
 confirmation distincte, avec une case à cocher — remplace la base de données en service et tous les
 fichiers du site par le contenu du fichier.
 
-Tout ce qui s'est passé depuis cette sauvegarde disparaît. Inscriptions, paiements, temps, présences.
-Il n'y a pas d'annulation, et la confirmation le dit en ces termes.
+Tout ce qui s'est passé depuis cette sauvegarde disparaît du site. Inscriptions, paiements, temps,
+présences. Il n'y a pas de bouton pour annuler, seulement la copie sauvegardée juste avant (ci-dessous).
+
+Si la partie base de données échoue, la restauration s'arrête là. Les fichiers téléversés restent
+intacts, et le message dit si la base a été modifiée. Si oui, elle contient une partie de la
+sauvegarde et une partie de ce qui s'y trouvait : restaurez une sauvegarde complète avant que
+quiconque utilise le site.
+
+C'est pourquoi **le site tel qu'il est est d'abord sauvegardé**, sous **Sauvegardes enregistrées**, et le
+message nomme le fichier. Pour y revenir, appuyez sur **Restaurer** à côté.
+S'il ne peut pas être sauvegardé, la restauration ne commence pas. Ne décochez la case que dans ce
+cas, quand il faut restaurer quand même : le disque est plein, par exemple, ou la base est trop
+endommagée pour être copiée. Ces sauvegardes restent jusqu'à ce que vous appuyiez sur
+**Supprimer** à côté, et chacune prend à peu près autant de place que le site : faites le ménage des
+vieilles.
+
+L'écran indique la taille maximale du fichier que le serveur accepte.
 
 Une option mérite d'être comprise : **supprimer les fichiers absents de la sauvegarde** fait du site
 une copie exacte du fichier. Laissez-la décochée et les fichiers téléversés depuis la sauvegarde
@@ -50,14 +65,19 @@ les renseignements personnels des membres.
 **Exécuter un script SQL** exécute chaque instruction d'un fichier `.sql` que vous téléversez. Ce
 peut être une sauvegarde complète restaurée par-dessus les données du club, ou un fichier d'`INSERT`
 ajoutant une saison récupérée d'un chiffrier — l'écran ne fait pas la différence, alors lisez le
-fichier d'abord. Il s'exécute en une seule transaction : ou bien toutes les instructions passent, ou
-bien la base reste exactement telle qu'elle était.
+fichier d'abord. Si une instruction échoue, celles d'avant sont annulées et la base reste telle
+qu'elle était. Un fichier qui crée ou supprime des tables fait exception, et c'est le cas d'une
+sauvegarde complète : ce qui a été exécuté avant l'échec demeure, et le message le dit.
 
 **Éditeur SQL** exécute une instruction directement. Rien ne s'interpose entre ce que vous tapez et
-les données : un `DELETE` sans `WHERE` s'exécute exactement tel qu'écrit.
+les données : un `DELETE` sans `WHERE` s'exécute exactement tel qu'écrit. Une
+instruction à la fois.
 
 **Réinitialiser le site** vide les données du club et recommence. Cela existe pour mettre en place un
-nouveau club, non pour faire le ménage.
+nouveau club, non pour faire le ménage. Configurez-le de nouveau depuis le même navigateur : depuis un
+autre, l'écran de configuration demande un code conservé dans un fichier sur le serveur.
+
+Le journal des erreurs du serveur garde qui a utilisé chacun de ces outils, et quand.
 
 Si vous vous retrouvez ici pour réparer quelque chose, prenez d'abord une sauvegarde — et préférez
 les écrans ordinaires s'ils peuvent faire le travail, car ils vérifient des choses que celui-ci ne

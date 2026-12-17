@@ -4,9 +4,18 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\PackageValidity;
-use App\Service\MembershipPaymentService;
+use App\Lib\PaymentRefusedException;
+use App\Lib\SoldOutException;
+use App\Model\Entity\SeasonMembership;
+use App\Service\Checkout\CardCheckouts;
+use App\Service\Checkout\SeasonPurchase;
+use App\Service\Checkout\StoreLines;
+use App\Service\SeasonSignUp;
 use App\Service\StripeService;
-use Cake\Datasource\EntityInterface;
+use App\Service\WizardStore;
+use Cake\I18n\Date;
+use Cake\Log\Log;
+use Cake\Routing\Router;
 
 /**
  * Public season self-registration wizard.
@@ -101,6 +110,27 @@ class SeasonRegistrationsController extends AppController
         // ── Guards ────────────────────────────────────────────────────────────
         if ($step > 2 && empty($wizardData['membership_id'])) {
             return $this->redirect("/seasons/register/{$seasonId}/2");
+        }
+
+        if (
+            $waiverStep !== null && $step > $waiverStep
+            && $this->_waiverIsOutstanding($season, $wizardData['membership_id'])
+        ) {
+            $this->Flash->info(__('Please accept the liability waiver before going on.'));
+
+            return $this->redirect("/seasons/register/{$seasonId}/{$waiverStep}");
+        }
+
+        // What is paid for is what can still be had: things sell out, and group orders close.
+        if ($step === $payStep) {
+            $problems = $this->_recheckStore($wizardData, $seasonId);
+            $session->write($sKey, $wizardData);
+            if ($problems !== []) {
+                $this->Flash->warning(implode(' ', $problems));
+                if ($this->request->is(['post', 'put'])) {
+                    return $this->redirect("/seasons/register/{$seasonId}/{$payStep}");
+                }
+            }
         }
 
         // ── POST: save current step ───────────────────────────────────────────
@@ -224,7 +254,8 @@ class SeasonRegistrationsController extends AppController
         // Now that the member's DOB is known, backfill the swim age group the
         // admin couldn't set at creation time.
         if (empty($membership->swim_age_group_id) && !empty($user->date_of_birth)) {
-            $ageGroupId = $this->fetchTable('SwimAgeGroups')->idForDateOfBirth($user->date_of_birth);
+            $ageGroupId = $this->fetchTable('SwimAgeGroups')
+                ->idForDateOfBirth($user->date_of_birth, $this->_seasonStart((int)$membership->get('season_id')));
             if ($ageGroupId) {
                 $membership->swim_age_group_id = $ageGroupId;
                 $membership->set('modified_by', $user->id, ['guard' => false]);
@@ -264,9 +295,8 @@ class SeasonRegistrationsController extends AppController
      * the actual cheque, may mark it paid.
      *
      * The store selection is written out here even though nothing has been paid,
-     * so the club knows what to order. _createStoreOrderIfNeeded is idempotent per
-     * membership, so paying by card later replaces the order rather than doubling
-     * it.
+     * so the club knows what to order. SeasonSignUp replaces what a membership had, so
+     * paying by card later replaces the order rather than doubling it.
      */
     private function _requestOfflinePayment(
         array &$wizardData,
@@ -279,6 +309,7 @@ class SeasonRegistrationsController extends AppController
         }
 
         $membershipsTable = $this->fetchTable('SeasonMemberships');
+        /** @var \App\Model\Entity\SeasonMembership|null $membership */
         $membership = $membershipsTable->find()
             ->where(['SeasonMemberships.id' => $membershipId])
             ->first();
@@ -295,8 +326,7 @@ class SeasonRegistrationsController extends AppController
         $membership->set('modified_by', $identity->get('id'), ['guard' => false]);
         $membershipsTable->saveOrFail($membership);
 
-        $this->_createStoreOrderIfNeeded($wizardData, (string)$membershipId, $seasonId, $identity->get('id'));
-        $this->_createGroupOrderItemsIfNeeded($wizardData, (string)$membershipId, $seasonId, $identity->get('id'));
+        (new SeasonSignUp())->place($membership, $this->_lines($wizardData, $membership));
 
         $wizardData['offline_payment'] = true;
         $this->_autoSave($wizardData, (string)$membershipId);
@@ -391,7 +421,7 @@ class SeasonRegistrationsController extends AppController
                         'name'   => $identity->get('first_name') ?? '',
                         'locale' => $this->_recipientLocale($identity),
                     ],
-                    'tokens'  => [
+                    'tokens'  => fn(): array => [
                         'membership.payment_url' => $paymentUrl,
                         // Currency-formatted for the reader, not the bare number
                         // the generic builder produces — this is the figure they
@@ -403,7 +433,7 @@ class SeasonRegistrationsController extends AppController
         } catch (\Throwable $e) {
             // The registration itself is already saved; a mail failure must not
             // undo it or show the member an error about something they cannot fix.
-            \Cake\Log\Log::error('[SeasonReg] offline-payment dispatch failed: ' . $e->getMessage());
+            Log::error('[SeasonReg] offline-payment dispatch failed: ' . $e->getMessage());
         }
     }
 
@@ -503,8 +533,9 @@ class SeasonRegistrationsController extends AppController
         $season = $this->fetchTable('Seasons')->find('translations')
             ->where(['Seasons.id' => $seasonId])->first();
 
-        $nextPractices = $this->_getNextPractices($seasonId, 3);
-        $purchases     = $this->_purchaseSummary($seasonId, $identity->get('id'), (string)$membership->id);
+        $signUp        = new SeasonSignUp();
+        $nextPractices = $signUp->nextPractices($seasonId);
+        $purchases     = $signUp->purchases($seasonId, $identity->get('id'), (string)$membership->id);
 
         // Regular fee + rebates so the summary itemises the discount (matches the
         // wizard pay step and the confirmation email).
@@ -574,85 +605,6 @@ class SeasonRegistrationsController extends AppController
         return $date->lessThan($today) ? -$days : $days;
     }
 
-    /**
-     * Builds the swimmer's store purchases for this season from the persisted
-     * records (the wizard session is gone by the confirmation page): regular
-     * store-order items and group-order user items, each with priced lines.
-     *
-     * @return array{regular: array<int, array>, group: array<int, array>, regularTotal: float, groupTotal: float, deadline: ?string}
-     */
-    private function _purchaseSummary(int $seasonId, string $userId, ?string $membershipId = null): array
-    {
-        $lineFrom = function ($item): array {
-            $variant   = $item->store_product_variant ?? null;
-            $unitPrice = (float)($item->unit_price ?? $variant?->effective_price ?? 0);
-            $qty       = (int)($item->quantity ?? 0);
-
-            // Representative image: variant photo first, else the product's first.
-            $image = $variant?->store_product_photos[0]->file_path
-                ?? $variant?->store_product?->store_product_photos[0]->file_path
-                ?? null;
-
-            return [
-                'name'       => $variant?->store_product?->name ?? __('Store item'),
-                'size'       => $variant?->variant_name,
-                'qty'        => $qty,
-                'unit_price' => $unitPrice,
-                'line_total' => $unitPrice * $qty,
-                'image'      => $image,
-            ];
-        };
-
-        $photoContain = ['StoreProductVariants' => ['StoreProducts' => ['StoreProductPhotos'], 'StoreProductPhotos']];
-
-        // Regular store-order items for this registration. Scope to the
-        // membership when known so orphaned orders from other/earlier attempts
-        // for the same season don't leak into this confirmation.
-        $regular = [];
-        $orderItems = $this->fetchTable('StoreOrderItems')->find()
-            ->contain($photoContain)
-            ->matching('StoreOrders', function ($q) use ($seasonId, $userId, $membershipId) {
-                $conditions = ['StoreOrders.season_id' => $seasonId, 'StoreOrders.user_id' => $userId];
-                if ($membershipId !== null) {
-                    $conditions['StoreOrders.season_membership_id'] = $membershipId;
-                }
-
-                return $q->where($conditions);
-            })
-            ->all();
-        foreach ($orderItems as $item) {
-            $regular[] = $lineFrom($item);
-        }
-
-        // Group-order user items for this user + the season's group order.
-        $group    = [];
-        $deadline = null;
-        $groupOrder = $this->fetchTable('StoreGroupOrders')->find()
-            ->where(['season_id' => $seasonId])->first();
-        if ($groupOrder) {
-            $deadline = $groupOrder->deadline?->i18nFormat(\IntlDateFormatter::LONG);
-            $groupConditions = ['store_group_order_id' => $groupOrder->id, 'user_id' => $userId];
-            if ($membershipId !== null) {
-                $groupConditions['season_membership_id'] = $membershipId;
-            }
-            $userItems = $this->fetchTable('StoreGroupOrderUserItems')->find()
-                ->contain($photoContain)
-                ->where($groupConditions)
-                ->all();
-            foreach ($userItems as $item) {
-                $group[] = $lineFrom($item);
-            }
-        }
-
-        return [
-            'regular'      => $regular,
-            'group'        => $group,
-            'regularTotal' => array_sum(array_column($regular, 'line_total')),
-            'groupTotal'   => array_sum(array_column($group, 'line_total')),
-            'deadline'     => $deadline,
-        ];
-    }
-
     // ── paymentIntent (Stripe) ─────────────────────────────────────────────────
 
     public function paymentIntent(int $seasonId): void
@@ -660,7 +612,11 @@ class SeasonRegistrationsController extends AppController
         $this->Authorization->skipAuthorization();
         $this->request->allowMethod('post');
         $this->viewBuilder()->setClassName('Json');
-        $this->viewBuilder()->setOption('serialize', ['client_secret', 'payment_intent_id', 'error']);
+        $this->viewBuilder()->setOption('serialize', ['client_secret', 'payment_intent_id', 'error', 'complete_url']);
+        // Where a registration with nothing left to pay is shown as finished.
+        $done = ['client_secret' => null, 'payment_intent_id' => 'free', 'error' => null, 'complete_url' => Router::url(
+            "/seasons/payment-return/{$seasonId}?payment_intent=free&redirect_status=succeeded",
+        )];
 
         $identity = $this->request->getAttribute('identity');
         if (!$identity) {
@@ -680,44 +636,54 @@ class SeasonRegistrationsController extends AppController
         try {
             $membershipsTable = $this->fetchTable('SeasonMemberships');
             $membership = $membershipsTable->get($membershipId, contain: ['SeasonMembershipPackages', 'Seasons']);
+            if ($membership->is_complete) {
+                // Paid for already: in another tab, by a payment this browser never heard of, or by hand.
+                $this->request->getSession()->delete($sKey);
+                $this->set($done);
+
+                return;
+            }
+            $refusal = $this->_waiverIsOutstanding($membership->season, (string)$membershipId)
+                ? (string)__('Please accept the liability waiver before paying.')
+                : implode(' ', $this->_recheckStore($wizardData, $seasonId));
+            $this->request->getSession()->write($sKey, $wizardData);
+            if ($refusal !== '') {
+                $this->set([
+                    'client_secret' => null,
+                    'payment_intent_id' => null,
+                    'error' => $refusal . ' ' . __('Reload this page before paying.'),
+                ]);
+
+                return;
+            }
             $store      = $this->_storeLineItems($wizardData);
             // Charge the outstanding balance (honours rebates + any already-received
             // offline/partial payment), not the raw package fee.
             $totalCents = (int)round(($membershipsTable->amountDue($membership) + $store['subtotal']) * 100);
 
             if ($totalCents <= 0) {
-                // Free membership — finalise immediately
-                $membership->is_paid     = true;
-                $membership->is_complete = true;
-                $membership->wizard_step = 99;
-                $membership->set('modified_by', $identity->get('id'), ['guard' => false]);
-                $membershipsTable->saveOrFail($membership);
-                $this->_createStoreOrderIfNeeded($wizardData, $membershipId, $seasonId, $identity->get('id'));
-                $this->_createGroupOrderItemsIfNeeded($wizardData, $membershipId, $seasonId, $identity->get('id'));
-                $this->_sendConfirmationEmail($membership, $identity, $membership->season);
+                // Free membership — finalise immediately.
+                $this->_finish($wizardData, $membership);
                 $this->request->getSession()->delete($sKey);
-                $this->set(['client_secret' => null, 'payment_intent_id' => 'free', 'error' => null]);
+                $this->set($done);
                 return;
             }
 
-            $stripe = new \App\Service\StripeService();
-            $intent = $stripe->createPaymentIntent(
-                $totalCents,
-                'cad',
-                [
-                    'season_membership_id' => $membershipId,
-                    'season_id'            => $seasonId,
-                    'user_id'              => $identity->get('id'),
-                ]
-            );
+            $intent = (new CardCheckouts())->start(SeasonPurchase::KIND, $totalCents, [
+                'user_id' => (string)$identity->get('id'),
+                'foreign_key' => (string)$membershipId,
+                'payload' => ['season_id' => $seasonId] + $this->_lines($wizardData, $membership),
+            ]);
 
             $wizardData['payment_intent_id'] = $intent->id;
             $this->request->getSession()->write($sKey, $wizardData);
             $this->_autoSave($wizardData, $membershipId);
 
             $this->set(['client_secret' => $intent->client_secret, 'payment_intent_id' => $intent->id, 'error' => null]);
+        } catch (SoldOutException $e) {
+            $this->set(['client_secret' => null, 'payment_intent_id' => null, 'error' => $e->getMessage()]);
         } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[SeasonReg] paymentIntent error: ' . $e->getMessage());
+            Log::error('[SeasonReg] paymentIntent error: ' . $e->getMessage(), ['exception' => $e]);
             $this->set(['client_secret' => null, 'payment_intent_id' => null, 'error' => __('Payment processing error. Please try again.')]);
         }
     }
@@ -735,106 +701,41 @@ class SeasonRegistrationsController extends AppController
 
         $sKey         = "SeasonReg_{$seasonId}";
         $wizardData   = $this->request->getSession()->read($sKey) ?? [];
-        $membershipId = $wizardData['membership_id'] ?? null;
-        $intentId     = $this->request->getQuery('payment_intent') ?? ($wizardData['payment_intent_id'] ?? '');
+        $intentId     = (string)($this->request->getQuery('payment_intent') ?? $wizardData['payment_intent_id'] ?? '');
 
         // Free registration: paymentIntent already finalised everything
         if ($intentId === 'free') {
             return $this->redirect("/seasons/registration-complete/{$seasonId}");
         }
 
-        if (!$membershipId || !$intentId) {
+        $checkouts = new CardCheckouts();
+        $checkout  = $checkouts->find($intentId, SeasonPurchase::KIND, (string)$identity->get('id'));
+        if ($checkout === null || (int)$checkout->payload['season_id'] !== $seasonId) {
             $this->Flash->error(__('Could not confirm payment. Please contact support.'));
             return $this->redirect("/seasons/register/{$seasonId}");
         }
 
         try {
-            $stripe = new \App\Service\StripeService();
-            $intent = $stripe->retrievePaymentIntent($intentId);
-
-            if (!in_array($intent->status, ['succeeded', 'processing'])) {
-                $this->Flash->error(__('Payment was not completed. Please try again.'));
-                return $this->redirect("/seasons/register/{$seasonId}");
+            $checkouts->settle((new StripeService())->retrievePaymentIntent($intentId));
+            // Unless it has gone on to another of the season's memberships meanwhile.
+            if (($wizardData['membership_id'] ?? null) === $checkout->foreign_key) {
+                $this->request->getSession()->delete($sKey);
             }
-
-            $membershipsTable = $this->fetchTable('SeasonMemberships');
-            $membership = $membershipsTable->get($membershipId, contain: ['Seasons', 'SeasonMembershipPackages']);
-
-            // What the membership still owed before this charge: its share of the payment below.
-            $membershipDue = $membershipsTable->amountDue($membership);
-
-            $membership->is_paid     = true;
-            $membership->is_complete = true;
-            $membership->wizard_step = 99;
-            $membership->set('modified_by', $identity->get('id'), ['guard' => false]);
-            $membershipsTable->saveOrFail($membership);
-
-            // The store rows first, so the payment can name them. The charge paid for these too,
-            // and only the membership's share used to reach the ledger: store sales bought with a
-            // registration were missing from the books, and the whole charge's fee sat on the
-            // membership. One charge is one payment, with a line for each thing it paid for.
-            $userId     = $identity->get('id');
-            $storeOrder = $this->_createStoreOrderIfNeeded($wizardData, $membershipId, $seasonId, $userId);
-            $groupItems = $this->_createGroupOrderItemsIfNeeded($wizardData, $membershipId, $seasonId, $userId);
-
-            $extraItems = [];
-            if ($storeOrder !== null && (float)$storeOrder->get('total') > 0) {
-                $extraItems[] = [
-                    'model'       => 'StoreOrders',
-                    'foreign_key' => (string)$storeOrder->get('id'),
-                    'amount'      => (float)$storeOrder->get('total'),
-                ];
-            }
-            if ($groupItems !== null && $groupItems['subtotal'] > 0) {
-                $extraItems[] = [
-                    'model'       => 'StoreGroupOrders',
-                    'foreign_key' => $groupItems['id'],
-                    'amount'      => $groupItems['subtotal'],
-                ];
-            }
-
-            if ($membershipDue > 0 || $extraItems !== []) {
-                $chargeId = StripeService::chargeIdOf($intent);
-
-                // Stripe's cut, read from the charge's balance transaction.
-                //
-                // Three attempts, because Stripe attaches that balance transaction about 2.7
-                // seconds after the card clears and this runs the moment the member returns. Asking
-                // once got nothing, every time: the comment that used to sit here said the webhook
-                // would never touch this row, which was wrong in a way that hid the problem -- the
-                // webhook does fill in a null fee, when it can find the row, and it usually arrives
-                // before the row exists. Between the two misses, no Stripe payment this club has
-                // taken was ever costed automatically.
-                //
-                // A null still means Stripe could not say, and is left null rather than recorded as
-                // a fee of zero. The webhook remains the backstop.
-                $settlement = $stripe->feeForCharge($chargeId, 3);
-
-                (new MembershipPaymentService())->record($membership, [
-                    'amount'                => max(0.0, $membershipDue),
-                    'method'                => 'stripe',
-                    'status'                => 'succeeded',
-                    'providerTransactionId' => $chargeId,
-                    'fee'                   => $settlement['fee'] ?? null,
-                    'rawMetadata'           => $settlement['raw'] ?? null,
-                    'actorId'               => $identity->get('id'),
-                    'extraItems'            => $extraItems,
-                ]);
-            }
-
-            // Paid now that the charge is booked against it.
-            if ($storeOrder !== null) {
-                $storeOrder->set('store_order_status_id', $this->fetchTable('StoreOrderStatuses')->idForCode('paid'));
-                $this->fetchTable('StoreOrders')->save($storeOrder);
-            }
-
-            $this->_sendConfirmationEmail($membership, $identity, $membership->season);
-
-            $this->request->getSession()->delete($sKey);
             $this->Flash->success(__('Payment confirmed! Your registration is complete.'));
+        } catch (PaymentRefusedException $e) {
+            $this->Flash->error($e->forTheMember());
+
+            // Back to the wizard only where trying again is the answer: its payment step asks for
+            // the money a second time.
+            return $this->redirect(
+                $e->reason === PaymentRefusedException::UNFINISHED ? "/seasons/register/{$seasonId}" : '/seasons',
+            );
         } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[SeasonReg] paymentReturn error: ' . $e->getMessage());
-            $this->Flash->error(__('An error occurred confirming your payment. Please contact support.'));
+            Log::error('[SeasonReg] paymentReturn error: ' . $e->getMessage(), ['exception' => $e]);
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $this->Flash->error(__('Your payment could not be confirmed yet. If your card was charged, your registration will be completed shortly. Please do not pay again.'));
+
+            return $this->redirect('/seasons');
         }
 
         return $this->redirect("/seasons/registration-complete/{$seasonId}");
@@ -854,9 +755,7 @@ class SeasonRegistrationsController extends AppController
 
         $membership = $this->_findCompleteMembership($seasonId, $identity->get('id'));
         if ($membership) {
-            $season = $this->fetchTable('Seasons')->find('translations')
-                ->where(['Seasons.id' => $seasonId])->first();
-            $this->_sendConfirmationEmail($membership, $identity, $season, true); // force: bypass dedupe on explicit resend
+            (new SeasonSignUp())->confirm($membership, true);
             $this->Flash->success(__('Confirmation email resent.'));
         }
 
@@ -880,7 +779,8 @@ class SeasonRegistrationsController extends AppController
         // Step 2: Package selection
         if ($step === 2) {
             $pkgId = (int)($postData['season_membership_package_id'] ?? 0);
-            $pgId  = !empty($postData['club_practice_group_id']) ? (int)$postData['club_practice_group_id'] : null;
+            // One list per package on the page, so one per package in the form.
+            $pgId  = (int)($postData['practice_group'][$pkgId] ?? 0) ?: null;
 
             if (!$pkgId) {
                 $this->Flash->error(__('Please select a membership package.'));
@@ -893,29 +793,26 @@ class SeasonRegistrationsController extends AppController
                 'ClubCoaches.season_id' => $seasonId,
             ]);
 
-            // Load package — must belong to this season and match coach status
-            $packagesTable = $this->fetchTable('SeasonMembershipPackages');
-            $pkg = $packagesTable->find('translations')->where([
-                'SeasonMembershipPackages.id'               => $pkgId,
-                'SeasonMembershipPackages.season_id'        => $seasonId,
-                'SeasonMembershipPackages.is_coach_package' => $isCoach,
-            ])->first();
-
-            if (!$pkg) {
-                $this->Flash->error(__('Invalid package selection.'));
+            // One of those the page offers, with one of its practice groups: both are posted ids.
+            $pkg = null;
+            foreach ($this->_packagesOnOffer($seasonId, $season, $identity, $isCoach, $wizardData) as $offered) {
+                if ((int)$offered->get('id') === $pkgId) {
+                    $pkg = $offered;
+                }
+            }
+            if ($pkg === null) {
+                $this->Flash->error(__('That package is not available to you.'));
                 return $this->redirect("/seasons/register/{$seasonId}/2");
             }
 
-            // Adding a further session: the narrowed list on step 2 is a
-            // convenience, not the guard. Re-check here so a posted id cannot buy
-            // a session that overlaps one already paid for.
-            if (!empty($wizardData['adding_session'])) {
-                $offerable = $this->_packagesForNextSession($seasonId, $identity->get('id'), $season);
-                $allowed   = array_map(fn($p) => (int)$p->id, $offerable);
-                if (!in_array($pkgId, $allowed, true)) {
-                    $this->Flash->error(__('That package is not available to you.'));
-                    return $this->redirect("/seasons/registration-complete/{$seasonId}");
-                }
+            $groups = array_map(fn($group) => (int)$group->id, $pkg->get('club_practice_groups') ?? []);
+            if ($pgId === null && count($groups) === 1) {
+                $pgId = $groups[0];
+            }
+            if ($groups === [] ? $pgId !== null : !in_array($pgId, $groups, true)) {
+                $this->Flash->error(__('Please select a practice group for this package.'));
+
+                return $this->redirect("/seasons/register/{$seasonId}/2");
             }
 
             // Note: new/returning eligibility is a recommendation only — any package
@@ -924,24 +821,8 @@ class SeasonRegistrationsController extends AppController
 
             $userId = $identity->get('id');
 
-            // Swim age group lookup (Dec 31 policy)
-            $swimAgeGroupId = null;
-            $dob = $identity->get('date_of_birth');
-            if ($dob) {
-                $refDate = new \DateTime(date('Y') . '-12-31');
-                // $dob may be a Cake\I18n\Date (Chronos 3 no longer implements
-                // DateTimeInterface), so normalise it before the native diff().
-                $dobNative = $dob instanceof \DateTimeInterface
-                    ? $dob
-                    : new \DateTime($dob->format('Y-m-d'));
-                $age = (int)$refDate->diff($dobNative)->y;
-                $ageGroup = $this->fetchTable('SwimAgeGroups')->find()->where([
-                    'OR' => ['min_age IS' => null, 'min_age <=' => $age],
-                ])->andWhere([
-                    'OR' => ['max_age IS' => null, 'max_age >=' => $age],
-                ])->first();
-                $swimAgeGroupId = $ageGroup?->id;
-            }
+            $swimAgeGroupId = $this->fetchTable('SwimAgeGroups')
+                ->idForDateOfBirth($identity->get('date_of_birth'), $this->_seasonStart($seasonId));
 
             $membershipsTable = $this->fetchTable('SeasonMemberships');
             $membershipId = $wizardData['membership_id'] ?? null;
@@ -1033,10 +914,17 @@ class SeasonRegistrationsController extends AppController
         // Step 4: Store products
         if ($storeStep !== null && $step === $storeStep) {
             $wizardData['step4'] = [
-                'store_regular' => $postData['store_regular'] ?? [],
-                'store_group'   => $postData['store_group'] ?? [],
+                'store_regular' => (array)($postData['store_regular'] ?? []),
+                'store_group'   => (array)($postData['store_group'] ?? []),
             ];
             $this->_autoSave($wizardData, $wizardData['membership_id'] ?? '');
+            $problems = $this->_recheckStore($wizardData, $seasonId);
+            if ($problems !== []) {
+                $this->Flash->error(implode(' ', $problems));
+
+                return $this->redirect("/seasons/register/{$seasonId}/{$storeStep}");
+            }
+
             return null;
         }
 
@@ -1048,6 +936,7 @@ class SeasonRegistrationsController extends AppController
             }
 
             $membershipsTable = $this->fetchTable('SeasonMemberships');
+            /** @var \App\Model\Entity\SeasonMembership|null $membership */
             $membership = $membershipsTable->find()
                 ->contain(['Seasons', 'SeasonMembershipPackages'])
                 ->where(['SeasonMemberships.id' => $membershipId])
@@ -1063,15 +952,7 @@ class SeasonRegistrationsController extends AppController
             if ($total <= 0) {
                 // Nothing left to pay (free, or already covered by an offline/partial
                 // payment) — complete immediately.
-                $membership->is_paid     = true;
-                $membership->is_complete = true;
-                $membership->wizard_step = 99;
-                $membership->set('modified_by', $identity->get('id'), ['guard' => false]);
-                $membershipsTable->saveOrFail($membership);
-
-                $this->_createStoreOrderIfNeeded($wizardData, $membershipId, $seasonId, $identity->get('id'));
-                $this->_createGroupOrderItemsIfNeeded($wizardData, $membershipId, $seasonId, $identity->get('id'));
-                $this->_sendConfirmationEmail($membership, $identity, $membership->season);
+                $this->_finish($wizardData, $membership);
 
                 $sKey = "SeasonReg_{$seasonId}";
                 $this->request->getSession()->delete($sKey);
@@ -1126,8 +1007,7 @@ class SeasonRegistrationsController extends AppController
     {
         $seasonsTable = $this->fetchTable('Seasons');
         $openSeasons  = $seasonsTable->find('translations')
-            ->where(['is_closed_for_registration' => false])
-            ->orderBy(['Seasons.start_date' => 'DESC'])
+            ->find('openForRegistration')
             ->all();
 
         if ($openSeasons->count() === 1) {
@@ -1173,43 +1053,13 @@ class SeasonRegistrationsController extends AppController
                 'ClubCoaches.user_id'   => $identity->get('id'),
                 'ClubCoaches.season_id' => $seasonId,
             ]);
-            $pkgQuery = $this->fetchTable('SeasonMembershipPackages')
-                ->find('translations')
-                ->contain(['ClubPracticeGroups'])
-                ->where([
-                    'SeasonMembershipPackages.season_id'        => $seasonId,
-                    'SeasonMembershipPackages.is_coach_package' => $isCoach,
-                ])
-                ->orderBy(['SeasonMembershipPackages.fee' => 'ASC']);
-
-            // Availability dates apply to swimmer packages only; coach access is
-            // already controlled by the club_coaches entry for this season.
             // NOTE: we deliberately do NOT filter packages by new/returning here.
             // Whether a swimmer already holds a valid governing-body registration
             // cannot be known for certain (e.g. a transfer from another club), so all
             // packages stay selectable and we only *recommend* one (see below).
-            $isLikelyReturning = false;
-            if (!$isCoach) {
-                $today = date('Y-m-d');
-                $pkgQuery->where([
-                    'SeasonMembershipPackages.available_start_date <=' => $today,
-                    'SeasonMembershipPackages.available_end_date >='   => $today,
-                ]);
-                $isLikelyReturning = $this->_isRegisteredWithGoverningBody($identity->get('id'), $seasonId);
-            }
-
-            $packages = $pkgQuery->all();
-
-            // Adding a further session: only what starts after their current
-            // coverage ends, so they cannot buy back time they already paid for.
-            if (!empty($wizardData['adding_session'])) {
-                $offerable = $this->_packagesForNextSession($seasonId, $identity->get('id'), $season);
-                $allowed   = array_map(fn($p) => (int)$p->id, $offerable);
-                $packages  = array_values(array_filter(
-                    $packages->toList(),
-                    fn($p) => in_array((int)$p->id, $allowed, true)
-                ));
-            }
+            $isLikelyReturning = !$isCoach
+                && $this->_isRegisteredWithGoverningBody($identity->get('id'), $seasonId);
+            $packages = $this->_packagesOnOffer($seasonId, $season, $identity, $isCoach, $wizardData);
             $viewVars['packages']           = $packages;
             $viewVars['isCoach']            = $isCoach;
             $viewVars['isLikelyReturning']  = $isLikelyReturning;
@@ -1222,28 +1072,12 @@ class SeasonRegistrationsController extends AppController
 
         // Store step: regular products + an open group order's products
         if ($storeStep !== null && $step === $storeStep) {
-            $storeProducts = $this->fetchTable('StoreProducts')
-                ->find('translations')
-                ->contain(['StoreProductVariants', 'StoreProductPhotos'])
-                ->matching('Seasons', fn($q) => $q->where(['Seasons.id' => $seasonId]))
-                ->where(['StoreProducts.is_active' => true, 'StoreProducts.is_discontinued' => false])
-                ->all();
-            $viewVars['storeProducts']  = $storeProducts;
-            $viewVars['savedRegular']   = $wizardData['step4']['store_regular'] ?? [];
-            // What is on the shelf is not all for sale: some of it is owed to
-            // members who have already ordered it and not collected yet.
-            $variants = [];
-            foreach ($storeProducts as $product) {
-                foreach ($product->store_product_variants ?? [] as $variant) {
-                    $variants[] = $variant;
-                }
-            }
-            $viewVars['availableStock'] = (new \App\Service\StoreStockService())
-                ->availableForVariants($variants);
-
-            $groupOrder = $this->_openSeasonGroupOrder($seasonId);
-            $viewVars['storeGroupOrder']    = $groupOrder;
-            $viewVars['groupOrderProducts'] = $groupOrder ? $this->_groupOrderProducts($groupOrder) : [];
+            $store = $this->_store($seasonId, $wizardData['membership_id'] ?? null);
+            $viewVars['storeProducts']      = $store->products();
+            $viewVars['availableStock']     = $store->available();
+            $viewVars['storeGroupOrder']    = $store->groupOrder();
+            $viewVars['groupOrderProducts'] = $store->groupProducts();
+            $viewVars['savedRegular']       = $wizardData['step4']['store_regular'] ?? [];
             $viewVars['savedGroup']         = $wizardData['step4']['store_group'] ?? [];
         }
 
@@ -1286,6 +1120,91 @@ class SeasonRegistrationsController extends AppController
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────────
+
+    /**
+     * The packages this person can buy now: what step 2 shows, and what it accepts.
+     *
+     * @param array<string, mixed> $wizardData
+     * @return list<\Cake\Datasource\EntityInterface>
+     */
+    private function _packagesOnOffer(
+        int $seasonId,
+        object $season,
+        object $identity,
+        bool $isCoach,
+        array $wizardData,
+    ): array {
+        $query = $this->fetchTable('SeasonMembershipPackages')
+            ->find('translations')
+            ->contain(['ClubPracticeGroups'])
+            ->where([
+                'SeasonMembershipPackages.season_id' => $seasonId,
+                'SeasonMembershipPackages.is_coach_package' => $isCoach,
+            ])
+            ->orderBy(['SeasonMembershipPackages.fee' => 'ASC']);
+        // The dates a package is sold between are for swimmers. Coaches have theirs by being on the
+        // season's coaching staff.
+        if (!$isCoach) {
+            $today = date('Y-m-d');
+            $query->where([
+                'SeasonMembershipPackages.available_start_date <=' => $today,
+                'SeasonMembershipPackages.available_end_date >=' => $today,
+            ]);
+        }
+        $packages = $query->all()->toList();
+        if (empty($wizardData['adding_session'])) {
+            return $packages;
+        }
+
+        // Adding a further session: only what starts after their current coverage ends, so they
+        // cannot buy back time they already paid for.
+        $next = array_map(
+            fn($package) => (int)$package->get('id'),
+            $this->_packagesForNextSession($seasonId, (string)$identity->get('id'), $season),
+        );
+
+        return array_values(array_filter($packages, fn($package) => in_array((int)$package->get('id'), $next, true)));
+    }
+
+    /** The merchandise sold with a registration for this season. */
+    private function _store(int $seasonId, ?string $membershipId): WizardStore
+    {
+        return WizardStore::forSeason($seasonId, $this->request->getAttribute('identity'), $membershipId);
+    }
+
+    /**
+     * Keep only the merchandise that can still be sold, and say what was taken off.
+     *
+     * Before any money is asked for, never after: what has been charged has to be recorded.
+     *
+     * @param array<string, mixed> $wizardData
+     * @return list<string> What to tell the member; empty when nothing changed.
+     */
+    private function _recheckStore(array &$wizardData, int $seasonId): array
+    {
+        if (empty($wizardData['step4'])) {
+            return [];
+        }
+        $membershipId = (string)($wizardData['membership_id'] ?? '');
+        $checked = $this->_store($seasonId, $membershipId)->check(
+            (array)($wizardData['step4']['store_regular'] ?? []),
+            (array)($wizardData['step4']['store_group'] ?? []),
+        );
+        $wizardData['step4'] = ['store_regular' => $checked['regular'], 'store_group' => $checked['group']];
+        $this->_autoSave($wizardData, $membershipId);
+
+        return $checked['problems'];
+    }
+
+    /** Whether this season's waiver still has to be accepted before anything can be paid for. */
+    private function _waiverIsOutstanding(object $season, ?string $membershipId): bool
+    {
+        return !empty($season->club_liability_waiver_id)
+            && !$this->fetchTable('SeasonMemberships')->exists([
+                'id' => (string)$membershipId,
+                'is_waiver_accepted' => true,
+            ]);
+    }
 
     /**
      * Neighbouring active step, skipping over the optional waiver / store steps.
@@ -1517,9 +1436,8 @@ class SeasonRegistrationsController extends AppController
      */
     private function _offlinePaymentInstructions(): ?string
     {
-        $map   = $this->viewBuilder()->getVar('siteStringMap') ?? [];
-        $lang  = $this->viewBuilder()->getVar('lang') ?? 'en';
-        $value = $map[$lang]['payment.offline_instructions']
+        $map   = $this->siteStrings();
+        $value = $map[$this->lang]['payment.offline_instructions']
             ?? $map['en']['payment.offline_instructions']
             ?? '';
 
@@ -1552,68 +1470,14 @@ class SeasonRegistrationsController extends AppController
             ->first();
     }
 
+    private function _seasonStart(int $seasonId): ?Date
+    {
+        return $this->fetchTable('Seasons')->get($seasonId)->get('start_date');
+    }
+
     private function _seasonHasStoreProducts(int $seasonId): bool
     {
-        $hasRegular = $this->fetchTable('StoreProducts')
-            ->find()
-            ->matching('Seasons', fn($q) => $q->where(['Seasons.id' => $seasonId]))
-            ->where(['StoreProducts.is_active' => true, 'StoreProducts.is_discontinued' => false])
-            ->count() > 0;
-
-        // A season with only an open group order must still show the store step.
-        return $hasRegular || $this->_openSeasonGroupOrder($seasonId) !== null;
-    }
-
-    /**
-     * Returns the season's group order if one exists and is still open (no
-     * deadline, or deadline in the future); null otherwise.
-     */
-    private function _openSeasonGroupOrder(int $seasonId): ?object
-    {
-        $go = $this->fetchTable('StoreGroupOrders')->find()
-            ->where(['season_id' => $seasonId])
-            ->first();
-        if (!$go) {
-            return null;
-        }
-        $deadline = $go->deadline;
-        $isOpen   = $deadline === null || $deadline->getTimestamp() > time();
-
-        return $isOpen ? $go : null;
-    }
-
-    /**
-     * Resolves the distinct products offered by a group order, with variants and
-     * photos, for rendering in the store step.
-     *
-     * @return array<int, \Cake\Datasource\EntityInterface>
-     */
-    private function _groupOrderProducts(object $groupOrder): array
-    {
-        $variantIds = $this->fetchTable('StoreGroupOrderItems')->unhydratedFind()
-            ->select(['store_product_variant_id'])
-            ->where(['store_group_order_id' => $groupOrder->id])
-            ->all()
-            ->map(fn($r) => $r['store_product_variant_id'])->toArray();
-        if (empty($variantIds)) {
-            return [];
-        }
-
-        $productIds = array_unique(
-            $this->fetchTable('StoreProductVariants')->unhydratedFind()
-                ->select(['store_product_id'])
-                ->where(['StoreProductVariants.id IN' => $variantIds])
-                ->all()
-                ->map(fn(array $r): int => (int)$r['store_product_id'])->toArray(),
-        );
-        if (empty($productIds)) {
-            return [];
-        }
-
-        return $this->fetchTable('StoreProducts')->find('translations')
-            ->contain(['StoreProductVariants', 'StoreProductPhotos'])
-            ->where(['StoreProducts.id IN' => $productIds])
-            ->all()->toList();
+        return $this->_store($seasonId, null)->isOpen();
     }
 
     /**
@@ -1642,229 +1506,37 @@ class SeasonRegistrationsController extends AppController
         }
     }
 
-    private function _getNextPractices(int $seasonId, int $limit = 3): array
-    {
-        return $this->fetchTable('SeasonPractices')->find()
-            ->contain(['Places' => fn($q) => $q->find('translations')])
-            ->where([
-                'SeasonPractices.season_id' => $seasonId,
-                'SeasonPractices.date >='   => date('Y-m-d'),
-                'SeasonPractices.is_cancelled' => false,
-            ])
-            ->orderBy(['SeasonPractices.date' => 'ASC', 'SeasonPractices.start_time' => 'ASC'])
-            ->limit($limit)
-            ->all()
-            ->toArray();
-    }
-
     /**
-     * Resolves the store products selected in the store step into priced line
-     * items + a subtotal. Shared by the payment summary, the Stripe charge and
-     * the free-vs-paid decision so all three agree on the amount owed.
+     * The merchandise chosen in the store step, priced, and what it comes to. The payment summary, the
+     * charge and the free-vs-paid decision all read it here, so the three agree.
      *
-     * @param array $wizardData wizard session state (reads step4.store_regular)
-     * @return array{lines: array<int, array{name: string, size: ?string, qty: int, unit_price: float, line_total: float}>, subtotal: float}
+     * @return array{lines: list<array<string, mixed>>, subtotal: float}
      */
     private function _storeLineItems(array $wizardData): array
     {
-        // Format: {store_regular|store_group}[productId][variantId] = qty (0 = none).
-        // Both regular and group-order selections are billed to the swimmer.
-        $selections = array_merge(
-            $wizardData['step4']['store_regular'] ?? [],
-            $wizardData['step4']['store_group']   ?? []
-        );
-        $lines    = [];
-        $subtotal = 0.0;
+        $store = new StoreLines();
+        $lines = [
+            ...$store->priced((array)($wizardData['step4']['store_regular'] ?? [])),
+            ...$store->priced((array)($wizardData['step4']['store_group'] ?? [])),
+        ];
 
-        foreach ($selections as $variants) {
-            if (!is_array($variants)) {
-                continue;
-            }
-            foreach ($variants as $variantId => $qty) {
-                $qty = (int)$qty;
-                if ($qty <= 0) {
-                    continue;
-                }
-                $variant = $this->fetchTable('StoreProductVariants')->find()
-                    ->contain(['StoreProducts'])
-                    ->where(['StoreProductVariants.id' => (int)$variantId])
-                    ->first();
-                if (!$variant) {
-                    continue;
-                }
-                // effective_price = variant override, else the product base_price.
-                $price     = (float)($variant->effective_price ?? 0);
-                $lineTotal = $price * $qty;
-                $lines[]   = [
-                    'name'       => $variant->store_product->name ?? __('Store item'),
-                    'size'       => (string)$variant->get('variant_name'),
-                    'qty'        => $qty,
-                    'unit_price' => $price,
-                    'line_total' => $lineTotal,
-                ];
-                $subtotal += $lineTotal;
-            }
-        }
-
-        return ['lines' => $lines, 'subtotal' => $subtotal];
+        return ['lines' => $lines, 'subtotal' => StoreLines::total($lines)];
     }
 
     /**
-     * @return \Cake\Datasource\EntityInterface|null The order created, with its total; null when
-     *     nothing was ordered or the order could not be saved.
+     * @return array{regular: list<array<string, mixed>>, group: list<array<string, mixed>>, group_order_id: ?string}
      */
-    private function _createStoreOrderIfNeeded(
-        array $wizardData, string $membershipId, int $seasonId, string $userId
-    ): ?EntityInterface {
-        // Format: store_regular[productId][variantId] = qty  (0 = not ordered)
-        $regular = $wizardData['step4']['store_regular'] ?? [];
-        if (empty($regular)) {
-            return null;
-        }
-
-        // Flatten to [variantId => qty], filtering zeros
-        $lines = [];
-        foreach ($regular as $productId => $variants) {
-            if (!is_array($variants)) continue;
-            foreach ($variants as $variantId => $qty) {
-                $qty = (int)$qty;
-                if ($qty > 0) {
-                    $lines[(int)$variantId] = $qty;
-                }
-            }
-        }
-        if (empty($lines)) {
-            return null;
-        }
-
-        try {
-            $ordersTable = $this->fetchTable('StoreOrders');
-            $itemsTable  = $this->fetchTable('StoreOrderItems');
-
-            // Idempotent per membership: clear any prior store order for this
-            // registration so re-running the wizard replaces rather than
-            // accumulates duplicate orders.
-            $priorOrders = $ordersTable->find()
-                ->where(['StoreOrders.season_membership_id' => $membershipId])
-                ->all();
-            foreach ($priorOrders as $prior) {
-                $itemsTable->deleteAll(['store_order_id' => $prior->id]);
-                $ordersTable->delete($prior);
-            }
-
-            $order = $ordersTable->newEntity([
-                'season_id'             => $seasonId,
-                'season_membership_id'  => $membershipId,
-                'user_id'               => $userId,
-                // Awaiting payment: the money rides on the membership, and the
-                // goods stay reserved until the club hands them over.
-                'store_order_status_id' => $this->fetchTable('StoreOrderStatuses')->idForCode('pending'),
-                'total'                 => 0,
-            ]);
-            $order->set('created_by',  $userId, ['guard' => false]);
-            $order->set('modified_by', $userId, ['guard' => false]);
-            $ordersTable->saveOrFail($order);
-
-            $total = 0;
-            foreach ($lines as $variantId => $qty) {
-                $variant = $this->fetchTable('StoreProductVariants')->get($variantId, contain: ['StoreProducts']);
-                // effective_price = variant override, else the product base_price.
-                $price = (float)($variant->effective_price ?? 0);
-
-                $orderItem = $itemsTable->newEntity([
-                    'store_order_id'           => $order->id,
-                    'store_product_variant_id' => $variantId,
-                    'quantity'                 => $qty,
-                    'unit_price'               => $price,
-                ]);
-                $orderItem->set('created_by',  $userId, ['guard' => false]);
-                $orderItem->set('modified_by', $userId, ['guard' => false]);
-                $itemsTable->saveOrFail($orderItem);
-                $total += $price * $qty;
-            }
-
-            $order->total = $total;
-            $ordersTable->save($order);
-
-            return $order;
-        } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[SeasonReg] store order creation failed: ' . $e->getMessage());
-
-            return null;
-        }
+    private function _lines(array $wizardData, SeasonMembership $membership): array
+    {
+        return (new SeasonSignUp())->lines($wizardData, (int)$membership->season_id, (string)$membership->id);
     }
 
-    /**
-     * Persists the swimmer's group-order selections as store_group_order_user_items
-     * (linked by user_id) for the season's open group order. Idempotent: clears any
-     * prior items for this user + order before re-inserting, so re-confirming or
-     * deselecting is handled cleanly.
-     *
-     * @return array{id: string, subtotal: float}|null The group order and what this member's items
-     *     in it cost; null when there is no open group order or the items could not be saved.
-     */
-    private function _createGroupOrderItemsIfNeeded(
-        array $wizardData, string $membershipId, int $seasonId, string $userId
-    ): ?array {
-        $groupOrder = $this->_openSeasonGroupOrder($seasonId);
-        if (!$groupOrder) {
-            return null;
-        }
-
-        // Flatten store_group[productId][variantId] = qty to [variantId => qty]
-        $lines = [];
-        foreach (($wizardData['step4']['store_group'] ?? []) as $variants) {
-            if (!is_array($variants)) {
-                continue;
-            }
-            foreach ($variants as $variantId => $qty) {
-                $qty = (int)$qty;
-                if ($qty > 0) {
-                    $lines[(int)$variantId] = $qty;
-                }
-            }
-        }
-
-        try {
-            $userItems = $this->fetchTable('StoreGroupOrderUserItems');
-            $userItems->deleteAll([
-                'store_group_order_id' => $groupOrder->id,
-                'user_id'              => $userId,
-            ]);
-
-            // Whether the membership has actually been paid for. Marking these
-            // paid on sight was optimistic -- a registration can be confirmed
-            // now and paid weeks later -- and it made the store screens offer to
-            // refund money the club had never taken.
-            $isPaid = (bool)$this->fetchTable('SeasonMemberships')->find()
-                ->select(['is_paid'])
-                ->where(['SeasonMemberships.id' => $membershipId])
-                ->first()?->is_paid;
-
-            $subtotal = 0.0;
-            foreach ($lines as $variantId => $qty) {
-                // effective_price = variant override, else the product base_price, as the wizard
-                // priced it in _storeLineItems().
-                $variant   = $this->fetchTable('StoreProductVariants')->get($variantId, contain: ['StoreProducts']);
-                $subtotal += (float)($variant->effective_price ?? 0) * $qty;
-                $item = $userItems->newEntity([
-                    'store_group_order_id'     => $groupOrder->id,
-                    'season_membership_id'     => $membershipId,
-                    'user_id'                  => $userId,
-                    'store_product_variant_id' => $variantId,
-                    'quantity'                 => $qty,
-                    'is_paid'                  => $isPaid,
-                    'is_received'              => false,
-                ]);
-                $userItems->saveOrFail($item);
-            }
-
-            return ['id' => (string)$groupOrder->id, 'subtotal' => round($subtotal, 2)];
-        } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[SeasonReg] group order items creation failed: ' . $e->getMessage());
-
-            return null;
-        }
+    /** Complete a registration with nothing left to pay. */
+    private function _finish(array $wizardData, SeasonMembership $membership): void
+    {
+        $signUp = new SeasonSignUp();
+        $signUp->finish($membership, $this->_lines($wizardData, $membership));
+        $signUp->confirm($membership);
     }
 
     private function _sendSaveForLaterEmail(object $identity, array $wizardData, int $seasonId): void
@@ -1909,53 +1581,7 @@ class SeasonRegistrationsController extends AppController
                 'tokens'  => ['membership.resume_url' => $resumeUrl],
             ]);
         } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[SeasonReg] saveForLater dispatch failed: ' . $e->getMessage());
-        }
-    }
-
-    private function _sendConfirmationEmail(object $membership, object $identity, ?object $season, bool $force = false): void
-    {
-        if (!$identity->get('email')) return;
-
-        // Confirmation email is sent via the configurable email-trigger system
-        // (event: season_registration.completed); the legacy mailer was retired.
-        // The order recap + upcoming practices are passed as composite HTML tokens
-        // since they aren't derivable from the membership entity alone.
-        try {
-            $nextPractices = $this->_getNextPractices($membership->season_id, 3);
-            $purchases     = $this->_purchaseSummary($membership->season_id, $identity->get('id'), (string)$membership->id);
-
-            // Load the regular fee + rebates so the recap itemises exactly like the
-            // wizard's pay step (regular fee, each rebate as a minus, then store).
-            $breakdown = $this->fetchTable('SeasonMemberships')->find()
-                ->contain(['SeasonMembershipPackages', 'SeasonMembershipRebates' => ['SeasonRebateTypes']])
-                ->where(['SeasonMemberships.id' => $membership->id])
-                ->first();
-            $regularFee = (float)($breakdown?->season_membership_package?->fee ?? $membership->total_cost ?? 0);
-            $rebates = [];
-            foreach ($breakdown?->season_membership_rebates ?? [] as $r) {
-                $rebates[] = [
-                    'label'  => $r->season_rebate_type->name ?? $r->season_rebate_type->code ?? __('Rebate'),
-                    'amount' => (float)$r->amount,
-                ];
-            }
-
-            (new \App\Service\Email\EmailDispatcher())->dispatch(
-                'season_registration.completed',
-                $membership,
-                [
-                    'actor_id' => $identity->get('id'),
-                    'force'    => $force,
-                    'tokens'   => [
-                        'membership.order_recap'    => \App\Service\Email\EmailTokenBuilder::orderRecapHtml(
-                            $season?->name ?? '', $regularFee, $rebates, $purchases
-                        ),
-                        'membership.next_practices' => \App\Service\Email\EmailTokenBuilder::practicesHtml($nextPractices),
-                    ],
-                ]
-            );
-        } catch (\Throwable $e) {
-            \Cake\Log\Log::error('[SeasonReg] confirmation dispatch failed: ' . $e->getMessage());
+            Log::error('[SeasonReg] saveForLater dispatch failed: ' . $e->getMessage());
         }
     }
 }

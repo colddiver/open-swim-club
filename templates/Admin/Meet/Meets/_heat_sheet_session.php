@@ -1,4 +1,7 @@
 <?php
+
+use App\Lib\ClockTime;
+
 /**
  * Heat sheet session partial — included by heat_sheet.php.
  * Expects $sd (normalized session array) to be in scope.
@@ -12,27 +15,29 @@ $events   = $sd['events'];
             <?= h($sd['session_name']) ?>
             <?php if ($sd['session_date']): ?>
             <small class="text-muted fw-normal fs-6 ms-2">
-                <?= h((new \Cake\I18n\DateTime($sd['session_date']))->i18nFormat(\IntlDateFormatter::FULL)) ?>
+                <?= h((new \Cake\I18n\Date($sd['session_date']))->i18nFormat(\IntlDateFormatter::FULL)) ?>
             </small>
             <?php endif; ?>
         </h4>
         <div class="text-muted small mt-1">
             <?php if ($sd['session_start']): ?>
-            <span class="me-3"><i class="bi bi-clock me-1"></i><?= __('Start:') ?> <?= h($sd['session_start']) ?></span>
+            <span class="me-3"><i class="bi bi-clock me-1"></i><?= __('Start:') ?> <?= h(ClockTime::say($sd['session_start'])) ?></span>
             <?php endif; ?>
             <span>
                 <i class="bi bi-grid me-1"></i>
                 <?= __('Lanes in use:') ?>
                 <strong><?= h(implode(', ', $laneNums)) ?></strong>
-                (<?= count($laneNums) ?> <?= __('lanes') ?>)
+                (<?= __n('{0} lane', '{0} lanes', count($laneNums), count($laneNums)) ?>)
             </span>
             <?php if (!empty($sd['meta']['individual_heat_count']) || !empty($sd['meta']['relay_heat_count'])): ?>
             <span class="ms-3 text-muted">
-                <?= $sd['meta']['individual_heat_count'] ?? 0 ?> <?= __('ind.') ?>
-                <?php if ($sd['meta']['relay_heat_count'] ?? 0): ?>
-                + <?= $sd['meta']['relay_heat_count'] ?> <?= __('relay') ?>
-                <?php endif; ?>
-                <?= __('heats') ?>
+                <?php
+                $individual = (int)($sd['meta']['individual_heat_count'] ?? 0);
+                $relay = (int)($sd['meta']['relay_heat_count'] ?? 0);
+                ?>
+                <?= $relay > 0
+                    ? __('{0} individual and {1} relay heats', $individual, $relay)
+                    : __n('{0} heat', '{0} heats', $individual, $individual) ?>
             </span>
             <?php endif; ?>
         </div>
@@ -53,7 +58,10 @@ $events   = $sd['events'];
             <span class="badge text-bg-warning ms-1"><?= __('Relay') ?></span>
             <?php endif; ?>
             <span class="badge text-bg-secondary ms-2 fs-6 fw-normal">
-                <?= count($heats) ?> <?= __('heat(s)') ?>, <?= $totalSwimmers ?> <?= $isRelay ? __('team(s)') : __('swimmer(s)') ?>
+                <?= __n('{0} heat', '{0} heats', count($heats), count($heats)) ?>,
+                <?= $isRelay
+                    ? __n('{0} team', '{0} teams', $totalSwimmers, $totalSwimmers)
+                    : __n('{0} swimmer', '{0} swimmers', $totalSwimmers, $totalSwimmers) ?>
             </span>
         </h5>
 
@@ -65,7 +73,7 @@ $events   = $sd['events'];
                 </span>
                 <?php if ($heat['start_time']): ?>
                 <span class="text-muted small ms-auto">
-                    <i class="bi bi-clock me-1"></i><?= __('~{0}', h($heat['start_time'])) ?>
+                    <i class="bi bi-clock me-1"></i><?= __('~{0}', h(ClockTime::say($heat['start_time']))) ?>
                 </span>
                 <?php endif; ?>
             </div>
@@ -99,7 +107,7 @@ $events   = $sd['events'];
                             <div><?= h($m['position']) ?>. <?= h($m['name'] ?? '') ?></div>
                             <?php endforeach; ?>
                         </td>
-                        <td class="text-end font-monospace"><?= fmtMs($laneRow['seed_time'] ?? null) ?></td>
+                        <td class="text-end font-monospace"><?= $fmtMs($laneRow['seed_time'] ?? null) ?></td>
                         <?php else: ?>
                         <td colspan="4"><span class="text-muted">—</span></td>
                         <?php endif; ?>
@@ -146,7 +154,7 @@ $events   = $sd['events'];
                         <?php if ($isMixed): ?>
                         <td class="text-center text-muted"><?= h($laneRow['gender'] ?? '—') ?></td>
                         <?php endif; ?>
-                        <td class="text-end font-monospace"><?= fmtMs($laneRow['seed_time'] ?? null) ?></td>
+                        <td class="text-end font-monospace"><?= $fmtMs($laneRow['seed_time'] ?? null) ?></td>
                         <?php else: ?>
                         <td colspan="<?= $isMixed ? 5 : 4 ?>"><span class="text-muted">—</span></td>
                         <?php endif; ?>

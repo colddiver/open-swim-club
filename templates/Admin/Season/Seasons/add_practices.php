@@ -5,7 +5,11 @@
  * @var array $wizardData
  * @var string $wizardBase
  * @var int $step
- * @var \Cake\Collection\CollectionInterface $places
+ * @var array<int, string> $places
+ * @var array<int, array<int, string>> $placesByType
+ * @var array<int, int> $placeLanes
+ * @var array<int, int|null> $placeLaneCapacity
+ * @var array<\App\Model\Entity\ClubPracticeGroup> $practiceGroups
  * @var array $practiceCosts
  */
 $this->assign('title', __('Add Practices — {0}', hd($season->name ?? '')));
@@ -21,7 +25,7 @@ $dayNames = [
     <?= $this->Html->link(
         '<i class="bi bi-x-lg" aria-hidden="true"></i> ' . __('Cancel'),
         '/admin/season/seasons/view/' . $season->id,
-        ['class' => 'btn btn-outline-secondary', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -45,6 +49,11 @@ $dayNames = [
         'wizardBase'    => $wizardBase,
         'wizardStep'    => 1,
         'nextStepLabel' => __('Review Practices'),
+        'periodLabel'   => __('Practices are added from:'),
+        'placesByType'  => $placesByType,
+        'placeLanes'    => $placeLanes,
+        'placeLaneCapacity' => $placeLaneCapacity,
+        'practiceGroups' => $practiceGroups,
     ]) ?>
 
 <?php elseif ($step === 2): ?>
@@ -52,6 +61,7 @@ $dayNames = [
     <div class="alert alert-warning" role="alert">
         <strong><?= __('Please review the practice schedule before adding.') ?></strong>
         <?= __('Use the Back button to make changes.') ?>
+        <?= __('A practice the season already has at the same time and place is not added again.') ?>
     </div>
 
     <?= $this->Form->create(null, ['url' => $wizardBase . '/2', 'id' => 'review-form']) ?>

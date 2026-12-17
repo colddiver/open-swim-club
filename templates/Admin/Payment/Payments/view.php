@@ -8,12 +8,15 @@
  * @var float $chargedBackTotal
  * @var \App\Model\Entity\Payment|null $reverses
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Payment') . ' #' . $payment->id);
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payments', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/payments', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/payment/payments/delete/' . $payment->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this payment?')]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/payment/payments/delete/' . $payment->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this payment?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -36,7 +39,7 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                     <dd class="col-sm-7"><code class="small"><?= h($payment->provider_transaction_id) ?></code></dd>
                     <?php endif; ?>
                     <dt class="col-sm-5"><?= __('Amount') ?></dt>
-                    <dd class="col-sm-7"><?= $payment->amount ? $this->Number->currency($payment->amount) : '—' ?></dd>
+                    <dd class="col-sm-7"><?= (float)$payment->amount ? $this->Number->currency($payment->amount) : '—' ?></dd>
                     <?php // A fee of null is "nobody asked the processor", which is not the
                           // same thing as a payment that cost the club nothing. ?>
                     <dt class="col-sm-5"><?= __('Processing fee') ?></dt>
@@ -58,7 +61,7 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                     <dd class="col-sm-7"><?= hd($payment->notes) ?></dd>
                     <?php endif; ?>
                     <dt class="col-sm-5"><?= __('Date') ?></dt>
-                    <dd class="col-sm-7"><?= h($payment->created?->format('Y-m-d H:i') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::moment($payment->created) ?: '—') ?></dd>
                 </dl>
             </div>
         </div>
@@ -72,10 +75,10 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                          push itself away from the first. */ ?>
                 <span class="ms-auto d-flex gap-1">
                     <?php if ($chargedBackTotal > 0): ?>
-                    <span class="badge text-bg-danger"><?= $this->Number->currency($chargedBackTotal) ?> <?= __('charged back') ?></span>
+                    <span class="badge text-bg-danger"><?= __('{0} charged back', $this->Number->currency($chargedBackTotal)) ?></span>
                     <?php endif; ?>
                     <?php if ($refundedTotal > 0): ?>
-                    <span class="badge text-bg-warning"><?= $this->Number->currency($refundedTotal) ?> <?= __('refunded') ?></span>
+                    <span class="badge text-bg-warning"><?= __('{0} refunded', $this->Number->currency($refundedTotal)) ?></span>
                     <?php endif; ?>
                 </span>
             </div>
@@ -95,7 +98,7 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                     <ul class="small mb-0 mt-2 ps-3">
                         <?php foreach ($chargebacks as $cb): ?>
                         <li>
-                            <?= h($cb->created?->format('Y-m-d H:i') ?? '—') ?> —
+                            <?= h(LocalDate::moment($cb->created) ?: '—') ?> —
                             <?= h($this->Number->currency((float)$cb->amount)) ?>
                             <code><?= h($cb->provider_transaction_id) ?></code>
                         </li>
@@ -152,7 +155,7 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                         <tbody>
                         <?php foreach ($refunds as $refund): ?>
                             <tr>
-                                <td class="small"><?= h($refund->created?->format('Y-m-d H:i') ?? '—') ?></td>
+                                <td class="small"><?= h(LocalDate::moment($refund->created) ?: '—') ?></td>
                                 <td class="text-end"><?= $this->Number->currency((float)$refund->amount) ?></td>
                                 <td class="small"><?= hd($refund->payment_refund_reason->name ?? $refund->notes ?? '—') ?></td>
                                 <td class="small">
@@ -188,7 +191,7 @@ $this->assign('title', __('Payment') . ' #' . $payment->id);
                         '/admin/payment/payments/record-provider-refund/' . $payment->id,
                         [
                             'class'   => 'btn btn-outline-secondary btn-sm',
-                            'escape'  => false,
+                            'escapeTitle'  => false,
                             'confirm' => __('Ask the payment provider what it has refunded on this charge, and record anything missing? No money moves.'),
                         ],
                     ) ?>

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace HereGeocoding\Controller;
 
+use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use HereGeocoding\Service\HereGeocoderService;
 
@@ -44,7 +45,7 @@ class LocationsController extends AppController
 
         $items = [];
         if (strlen($q) >= 2) {
-            if (!$this->withinSearchAllowance()) {
+            if (!$this->withinAllowance()) {
                 $this->response = $this->response->withStatus(429);
                 $this->set(['items' => [], 'configured' => true]);
                 $this->viewBuilder()->setOption('serialize', ['items', 'configured']);
@@ -62,34 +63,37 @@ class LocationsController extends AppController
     }
 
     /**
-     * Whether this session may send HERE another search this minute, counting this one.
+     * Whether this person may ask HERE for something more this minute, counting this.
      *
-     * Every keystroke after a pause is a metered request on the club's key. The widget waits 300 ms
-     * between them, but that is the browser's courtesy: a script calling this directly was limited
-     * by nothing. `HereGeocoding.searchesPerMinute` (default 60) is far past what typing produces.
+     * Every keystroke after a pause is a metered request on the club's key, and so is each address
+     * saved. The widget waits 300 ms between them, but that is the browser's courtesy: a script calling
+     * this directly was limited by nothing. Counted for the account, not the session, of which a script
+     * has as many as it likes. `HereGeocoding.searchesPerMinute` (default 60) is far past what typing
+     * produces.
      */
-    private function withinSearchAllowance(): bool
+    private function withinAllowance(): bool
     {
         $limit = (int)Configure::read('HereGeocoding.searchesPerMinute', 60);
         if ($limit <= 0) {
             return true;
         }
-
-        $session = $this->request->getSession();
-        $now = time();
-        $recent = array_values(array_filter(
-            (array)$session->read('HereGeocoding.searches'),
-            static fn($at): bool => is_int($at) && $at > $now - 60,
-        ));
-        if (count($recent) >= $limit) {
-            $session->write('HereGeocoding.searches', $recent);
-
+        $who = (string)($this->request->getAttribute('identity')?->getIdentifier() ?? $this->request->clientIp());
+        $key = 'here_geocoding_' . md5($who) . '_' . intdiv(time(), 60);
+        $asked = (int)Cache::read($key);
+        if ($asked >= $limit) {
             return false;
         }
-        $recent[] = $now;
-        $session->write('HereGeocoding.searches', $recent);
+        Cache::write($key, $asked + 1);
 
         return true;
+    }
+
+    /** The answer to somebody who asked too often. */
+    private function refuse(): void
+    {
+        $this->response = $this->response->withStatus(429);
+        $this->set(['error' => __('Too many addresses in a short time. Wait a minute and try again.')]);
+        $this->viewBuilder()->setOption('serialize', ['error']);
     }
 
     /**
@@ -108,6 +112,11 @@ class LocationsController extends AppController
 
         $this->viewBuilder()->setClassName('Json');
 
+        if (!$this->withinAllowance()) {
+            $this->refuse();
+
+            return;
+        }
         $hereId = (string)($this->request->getData('here_id') ?? '');
 
         if (empty($hereId)) {
@@ -149,6 +158,11 @@ class LocationsController extends AppController
 
         $this->viewBuilder()->setClassName('Json');
 
+        if (!$this->withinAllowance()) {
+            $this->refuse();
+
+            return;
+        }
         $parts = [
             'street'       => (string)($this->request->getData('street') ?? ''),
             'city'         => (string)($this->request->getData('city') ?? ''),

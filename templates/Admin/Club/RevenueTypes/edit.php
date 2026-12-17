@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubRevenueType $revenueType
  */
-$this->assign('title', __('Edit Revenue Type') . ': ' . hd($revenueType->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Revenue Type'), hd($revenueType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/revenue-types/view/' . $revenueType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/revenue-types/view/' . $revenueType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($revenueType, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

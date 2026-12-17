@@ -56,9 +56,9 @@ $fields = [
     <?= $this->Html->link(
         '<i class="bi bi-water"></i> ' . __('Set pools in bulk'),
         ['action' => 'assignPlaces'],
-        ['class' => 'btn btn-outline-secondary', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false],
     ) ?>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Meet'), '/admin/meet/meets/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Meet'), '/admin/meet/meets/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card">
     <div class="card-body p-0">

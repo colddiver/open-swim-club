@@ -35,6 +35,6 @@ class ClubGoverningBodyRegistration extends AppEntity
         'modified'                   => false,
         'modified_by'                => false,
         'club_governing_body_year'   => true,
-        'user'                       => true,
+        'user'                       => false,
     ];
 }

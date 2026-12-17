@@ -26,6 +26,6 @@ class ClubPrivacyPolicy extends AppEntity
         'created_by'     => false,
         'modified'       => false,
         'modified_by'    => false,
-        'users'          => true,
+        'users'          => false,
     ];
 }

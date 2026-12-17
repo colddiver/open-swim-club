@@ -9,7 +9,7 @@
 $this->assign('title', __('Edit Order') . ' #' . substr($order->id, 0, 8) . '…');
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/orders/view/' . $order->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/orders/view/' . $order->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($order) ?>
 <div class="row g-3">

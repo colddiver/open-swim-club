@@ -3,15 +3,29 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
 use App\Lib\BackupManifest;
+use App\Lib\FolderTree;
+use App\Service\CakeCommand;
 use App\Service\DatabaseDumpService;
+use App\Service\RequestThrottle;
+use App\Service\SetupAccess;
+use App\Service\SiteBackupService;
 use App\Service\SiteResetService;
+use App\Service\SqlScriptFailedException;
+use App\Service\SqlScriptRunner;
 use Cake\Datasource\ConnectionManager;
 use Cake\Http\Exception\ForbiddenException;
 use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\Log\Log;
+use Cake\Utility\Text;
+use Laminas\Diactoros\Stream;
+use Psr\Http\Message\UploadedFileInterface;
+use RuntimeException;
+use Throwable;
+use ZipArchive;
 
 /**
  * Database management panel — superadmins only.
@@ -37,12 +51,60 @@ class DatabaseController extends AppController
         parent::beforeFilter($event);
 
         $identity = $this->request->getAttribute('identity');
-        if (!$identity || !$identity->get('is_superuser')) {
+        if (!Staff::isSuperuser($identity)) {
             throw new ForbiddenException(__('This area is restricted to superadministrators.'));
         }
 
         // Every tool here is irreversible, so a recent re-authentication is required (finding F12).
         $this->_requireStepUp($event, '/admin/database');
+        if (!$event->isStopped() && $this->request->is('post')) {
+            $this->_logUse();
+        }
+    }
+
+    /**
+     * Who used which tool, on what, before it runs. Nothing done here is in Change History, and a restore or
+     * a reset replaces that as well, so it goes to error.log, which neither touches.
+     */
+    private function _logUse(): void
+    {
+        $action = (string)$this->request->getParam('action');
+        $posted = function (string $field): string {
+            $value = $this->request->getData($field);
+
+            return is_string($value) ? $value : '';
+        };
+        $file = fn(string $field): string => (string)$this->request->getUploadedFile($field)?->getClientFilename();
+        $on = match ($action) {
+            'executeSql' => $posted('sql'),
+            'partialExport' => implode(', ', array_filter((array)$this->request->getData('tables'), is_string(...))),
+            'restore' => $file('sql_file'),
+            'validateBackup' => $posted('stored') ?: $file('backup_file'),
+            'confirmRestore' => $posted('stored') ?: 'the backup uploaded before',
+            'downloadStoredBackup', 'deleteStoredBackup' => $posted('name'),
+            default => '',
+        };
+        $identity = $this->request->getAttribute('identity');
+        Log::warning(sprintf(
+            '[Database tools] %s (%s) from %s used %s%s',
+            (string)$identity?->get('username'),
+            (string)$identity?->getIdentifier(),
+            RequestThrottle::resolveClientIp($this->request) ?? 'unknown',
+            $action,
+            $on === '' ? '' : ': ' . $on,
+        ));
+    }
+
+    /**
+     * Whether the signed-in account is still a superuser's, after a restore has replaced the accounts.
+     */
+    private function _isSuperuserNow(): bool
+    {
+        return $this->fetchTable('Users')->exists([
+            'id' => (string)$this->request->getAttribute('identity')?->getIdentifier(),
+            'is_superuser' => true,
+            'active' => true,
+        ]);
     }
 
     /**
@@ -65,14 +127,7 @@ class DatabaseController extends AppController
         $this->request->allowMethod('post');
         $this->disableAutoRender();
 
-        $service = new DatabaseDumpService();
-        $sql = $service->fullDump();
-        $filename = 'full_backup_' . date('Y-m-d_His') . '.sql';
-
-        $this->response = $this->response
-            ->withType('application/octet-stream')
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->withStringBody($sql);
+        $this->_sendDump('full_backup_', fn($stream) => (new DatabaseDumpService())->writeFullDump($stream));
     }
 
     /**
@@ -92,16 +147,43 @@ class DatabaseController extends AppController
             return $this->redirect(['action' => 'index']);
         }
 
-        $service = new DatabaseDumpService();
-        $sql = $service->partialDump($tables, $modes);
-        $filename = 'partial_backup_' . date('Y-m-d_His') . '.sql';
-
-        $this->response = $this->response
-            ->withType('application/octet-stream')
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->withStringBody($sql);
+        $this->_sendDump(
+            'partial_backup_',
+            fn($stream) => (new DatabaseDumpService())->writePartialDump($stream, $tables, $modes),
+        );
 
         return null;
+    }
+
+    /**
+     * Send a database dump as a download, from a file that is gone once it is sent.
+     *
+     * @param callable(resource): void $write
+     */
+    private function _sendDump(string $prefix, callable $write): void
+    {
+        set_time_limit(0);
+        // tmpfile() removes the file when the response lets go of it.
+        $stream = tmpfile();
+        if ($stream === false) {
+            throw new RuntimeException('Could not allocate a temporary file for the dump.');
+        }
+        $write($stream);
+        $this->_sendStream($stream, 'application/octet-stream', $prefix . date('Y-m-d_His') . '.sql');
+    }
+
+    /**
+     * Send an open file. Read into memory instead, a large one could not be sent at all.
+     *
+     * @param resource $stream
+     */
+    private function _sendStream($stream, string $type, string $filename): void
+    {
+        $this->response = $this->response
+            ->withType($type)
+            ->withHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->withHeader('Content-Length', (string)(fstat($stream)['size'] ?? 0))
+            ->withBody(new Stream($stream));
     }
 
     /**
@@ -114,36 +196,65 @@ class DatabaseController extends AppController
         $file = $this->request->getUploadedFile('sql_file');
 
         if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
-            $this->Flash->error(__('No file uploaded or upload error occurred.'));
+            $this->Flash->error($this->_uploadError($file));
 
             return $this->redirect(['action' => 'index']);
         }
 
-        $sql = $file->getStream()->getContents();
-
-        if (empty(trim($sql))) {
+        if ($file->getSize() === 0) {
             $this->Flash->error(__('The uploaded file is empty.'));
 
             return $this->redirect(['action' => 'index']);
         }
 
+        // A whole dump can take minutes, and stopping halfway is the worst way for it to end.
+        set_time_limit(0);
+        ignore_user_abort(true);
+        $path = (string)tempnam(sys_get_temp_dir(), 'osc_script_');
+        $file->moveTo($path);
+        $stream = fopen($path, 'rb');
         try {
-            $this->executeSqlDump($sql);
-            $this->Flash->success(__('The script ran. Every statement in it succeeded.'));
-        } catch (\Exception $e) {
-            // Nothing was kept, so say so -- an administrator who has just been told a script
-            // failed needs to know whether the database is now half-changed.
-            $connection = ConnectionManager::get('default');
-            if ($connection->inTransaction()) {
-                $connection->rollback();
+            if ($stream === false) {
+                throw new RuntimeException('Could not read the uploaded file.');
             }
-            $this->Flash->error(__(
-                'The script failed and nothing was changed: {0}',
-                $e->getMessage(),
-            ));
+            (new SqlScriptRunner())->run($stream);
+            $this->Flash->success(__('The script ran. Every statement in it succeeded.'));
+        } catch (SqlScriptFailedException $e) {
+            // An administrator who has just been told a script failed needs to know whether the
+            // database is now half-changed.
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $partly = __('The script failed. What it did before that is still in place, because creating or dropping a table cannot be undone: {0}', $e->getMessage());
+            $this->Flash->error(
+                $e->changed ? $partly : __('The script failed and nothing was changed: {0}', $e->getMessage()),
+            );
+        } finally {
+            if ($stream !== false) {
+                fclose($stream);
+            }
+            if (is_file($path)) {
+                unlink($path);
+            }
         }
 
         return $this->redirect(['action' => 'index']);
+    }
+
+    /**
+     * Why an upload did not arrive. Too large is worth saying: it is the one a person can act on.
+     */
+    private function _uploadError(?UploadedFileInterface $file): string
+    {
+        return $file?->getError() === UPLOAD_ERR_INI_SIZE
+            ? __('The file is larger than this server accepts ({0} MB).', $this->_maxUpload())
+            : __('No file uploaded or upload error occurred.');
+    }
+
+    /**
+     * @return int The largest upload PHP takes, in megabytes.
+     */
+    private function _maxUpload(): int
+    {
+        return intdiv((int)Text::parseFileSize((string)ini_get('upload_max_filesize'), 0), 1048576);
     }
 
     /**
@@ -170,6 +281,7 @@ class DatabaseController extends AppController
 
             // Log the user out so the wizard fires cleanly.
             $this->Authentication->logout();
+            $this->request->getSession()->write(SetupAccess::SESSION, $summary['setupCode']);
             $this->Flash->success(__(
                 'Site reset complete. A full backup was saved as "{0}" (restore it from the Backup page after setup). {1} tables were rebuilt and {2} uploaded files removed. Starting the first-run setup wizard.',
                 basename($summary['backup']),
@@ -190,19 +302,60 @@ class DatabaseController extends AppController
      */
     public function backup(): void
     {
+        $this->_removeLeftovers();
         $this->set('title', __('Backup & Restore'));
         $this->set('storedBackups', $this->_listStoredBackups());
+        $this->set('maxUpload', $this->_maxUpload());
     }
 
     /**
-     * Server-side backups (currently the automatic pre-reset archives), newest
-     * first — so an admin can download or restore one after a site reset.
+     * Remove what an earlier backup or restore left in the temporary folder a day ago or more: an upload
+     * that was never confirmed, or the work of one that was cut off. Each holds the whole database.
+     */
+    private function _removeLeftovers(): void
+    {
+        foreach (['osc_restore_', 'osc_backup_', 'osc_dump_'] as $prefix) {
+            foreach (glob(sys_get_temp_dir() . DS . $prefix . '*') ?: [] as $path) {
+                if (is_link($path) || !is_writable($path) || (int)filemtime($path) > time() - 86400) {
+                    continue;
+                }
+                is_dir($path) ? FolderTree::remove($path) : unlink($path);
+            }
+        }
+    }
+
+    /**
+     * Remove the uploaded backup that is waiting to be confirmed.
+     */
+    private function _discardUpload(): void
+    {
+        $session = $this->request->getSession();
+        $path = (string)$session->read('BackupRestoreTmpFile');
+        if (is_file($path)) {
+            unlink($path);
+        }
+        $session->delete('BackupRestoreTmpFile');
+    }
+
+    /**
+     * Discard — the restore was cancelled, so the backup uploaded for it goes.
+     */
+    public function discardUpload(): Response
+    {
+        $this->request->allowMethod('post');
+        $this->_discardUpload();
+
+        return $this->response->withStatus(204);
+    }
+
+    /**
+     * Server-side backups, saved before a site reset or a restore, newest first.
      *
      * @return array<int,array{name:string,size:int,modified:int}>
      */
     private function _listStoredBackups(): array
     {
-        $dir = SiteResetService::backupsDir();
+        $dir = SiteBackupService::dir();
         if (!is_dir($dir)) {
             return [];
         }
@@ -221,26 +374,48 @@ class DatabaseController extends AppController
     }
 
     /**
-     * Stream a stored server-side backup by name. The name is reduced to its
-     * basename and confirmed to resolve inside the backups directory, so it
-     * can't be used to read arbitrary files.
+     * Where a stored backup is, from the name a form sent: only ever a file in the backups folder.
+     */
+    private function _storedBackup(string $field): ?string
+    {
+        $name = $this->request->getData($field);
+        $name = is_string($name) ? basename($name) : '';
+        $path = SiteBackupService::dir() . DS . $name;
+
+        return str_ends_with($name, '.zip') && is_file($path) ? $path : null;
+    }
+
+    /**
+     * Stream a stored server-side backup by name.
      */
     public function downloadStoredBackup(): void
     {
         $this->request->allowMethod('post');
         $this->disableAutoRender();
 
-        $name = basename((string)$this->request->getData('name'));
-        $path = SiteResetService::backupsDir() . DS . $name;
-
-        if ($name === '' || !str_ends_with($name, '.zip') || !is_file($path)) {
-            throw new NotFoundException(__('Backup not found.'));
-        }
+        $path = $this->_storedBackup('name') ?? throw new NotFoundException(__('Backup not found.'));
 
         $this->response = $this->response
             ->withType('application/zip')
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $name . '"')
-            ->withStringBody((string)file_get_contents($path));
+            // Sent from the disk: read into memory, a large one could not be fetched at all.
+            ->withFile($path, ['download' => true, 'name' => basename($path)]);
+    }
+
+    /**
+     * Delete a stored backup: each takes as much room as the site, and nothing else removes them.
+     */
+    public function deleteStoredBackup(): ?Response
+    {
+        $this->request->allowMethod('post');
+
+        $path = $this->_storedBackup('name') ?? throw new NotFoundException(__('Backup not found.'));
+        if (unlink($path)) {
+            $this->Flash->success(__('The backup {0} was deleted.', basename($path)));
+        } else {
+            $this->Flash->error(__('The backup {0} could not be deleted.', basename($path)));
+        }
+
+        return $this->redirect(['action' => 'backup']);
     }
 
     /**
@@ -251,50 +426,23 @@ class DatabaseController extends AppController
         $this->request->allowMethod('post');
         $this->disableAutoRender();
 
-        $service  = new DatabaseDumpService();
-        $sql      = $service->fullDump();
-        $date     = date('c');
-        $dateFile = date('Y-m-d_His');
-
-        $manifest = json_encode([
-            'version'  => '1',
-            'app'      => BackupManifest::APP,
-            'date'     => $date,
-            'timezone' => date_default_timezone_get(),
-        ]);
-
-        // The name tempnam() reserves is used as it is: it creates the file, so a name built from
-        // it (with .zip added) left that empty file behind on every backup. ZipArchive needs no
-        // extension.
-        $tmpFile = (string)tempnam(sys_get_temp_dir(), 'osc_backup_');
-
-        $zip = new \ZipArchive();
-        if ($zip->open($tmpFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            if (is_file($tmpFile)) {
-                unlink($tmpFile);
-            }
+        set_time_limit(0);
+        try {
+            $archive = (new SiteBackupService())->build();
+        } catch (Throwable $e) {
+            Log::error('The backup could not be made: ' . $e->getMessage(), ['exception' => $e]);
             $this->Flash->error(__('Could not create backup archive.'));
 
             return $this->redirect(['action' => 'backup']);
         }
 
-        $zip->addFromString('backup.json', $manifest);
-        $zip->addFromString('database.sql', $sql);
-
-        $this->addDirToZip($zip, WWW_ROOT . 'files', 'assets/files');
-        $this->addDirToZip($zip, WWW_ROOT . 'media', 'assets/media');
-
-        $zip->close();
-
-        $zipData  = file_get_contents($tmpFile);
-        unlink($tmpFile);
-
-        $filename = 'open-swim-club-backup-' . $dateFile . '.zip';
-
-        $this->response = $this->response
-            ->withType('application/zip')
-            ->withHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
-            ->withStringBody($zipData);
+        $stream = fopen($archive, 'rb');
+        // Its name goes now; what is open is still sent, and nothing stays if the download is cut off.
+        unlink($archive);
+        if ($stream === false) {
+            throw new RuntimeException('Could not read the backup archive.');
+        }
+        $this->_sendStream($stream, 'application/zip', 'open-swim-club-backup-' . date('Y-m-d_His') . '.zip');
 
         return null;
     }
@@ -307,51 +455,66 @@ class DatabaseController extends AppController
         $this->request->allowMethod('post');
         $this->disableAutoRender();
 
-        $jsonResponse = function (array $data): void {
-            $this->response = $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode($data));
+        // One at a time: whatever was uploaded before this is not going to be restored.
+        $this->_discardUpload();
+
+        // A stored backup is read where it is; an upload is kept until the restore is confirmed.
+        $stored = $this->request->getData('stored') !== null;
+        if ($stored) {
+            $path = $this->_storedBackup('stored');
+            if ($path === null) {
+                $this->response = $this->_json(['valid' => false, 'error' => __('Backup not found.')]);
+
+                return;
+            }
+        } else {
+            $file = $this->request->getUploadedFile('backup_file');
+
+            if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
+                $this->response = $this->_json(['valid' => false, 'error' => $this->_uploadError($file)]);
+
+                return;
+            }
+
+            if (!str_ends_with(strtolower((string)$file->getClientFilename()), '.zip')) {
+                $this->response = $this->_json(['valid' => false, 'error' => __('File must be a .zip archive.')]);
+
+                return;
+            }
+
+            // As for a backup: the reserved name itself, so nothing is left behind.
+            $path = (string)tempnam(sys_get_temp_dir(), 'osc_restore_');
+            $file->moveTo($path);
+        }
+
+        $refuse = function (string $error) use ($stored, $path): void {
+            if (!$stored) {
+                unlink($path);
+            }
+            $this->response = $this->_json(['valid' => false, 'error' => $error]);
         };
 
-        $file = $this->request->getUploadedFile('backup_file');
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) {
+            $refuse(__('Could not open ZIP archive.'));
 
-        if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
-            $jsonResponse(['valid' => false, 'error' => __('No file uploaded or upload error occurred.')]);
-            return;
-        }
-
-        $originalName = $file->getClientFilename();
-        if (!str_ends_with(strtolower($originalName), '.zip')) {
-            $jsonResponse(['valid' => false, 'error' => __('File must be a .zip archive.')]);
-            return;
-        }
-
-        // As for a backup: the reserved name itself, so nothing is left behind.
-        $tmpPath = (string)tempnam(sys_get_temp_dir(), 'osc_restore_');
-        $file->moveTo($tmpPath);
-
-        $zip = new \ZipArchive();
-        if ($zip->open($tmpPath) !== true) {
-            unlink($tmpPath);
-            $jsonResponse(['valid' => false, 'error' => __('Could not open ZIP archive.')]);
             return;
         }
 
         $backupJsonContent = $zip->getFromName('backup.json');
-        $hasSql            = $zip->locateName('database.sql') !== false;
 
-        if ($backupJsonContent === false || !$hasSql) {
+        if ($backupJsonContent === false || $zip->locateName('database.sql') === false) {
             $zip->close();
-            unlink($tmpPath);
-            $jsonResponse(['valid' => false, 'error' => __('Archive is missing backup.json or database.sql.')]);
+            $refuse(__('Archive is missing backup.json or database.sql.'));
+
             return;
         }
 
         $meta = json_decode($backupJsonContent, true);
         if (!BackupManifest::isOurs($meta)) {
             $zip->close();
-            unlink($tmpPath);
-            $jsonResponse(['valid' => false, 'error' => __('backup.json is invalid or not from this application.')]);
+            $refuse(__('backup.json is invalid or not from this application.'));
+
             return;
         }
 
@@ -371,9 +534,11 @@ class DatabaseController extends AppController
 
         $zip->close();
 
-        $this->request->getSession()->write('BackupRestoreTmpFile', $tmpPath);
+        if (!$stored) {
+            $this->request->getSession()->write('BackupRestoreTmpFile', $path);
+        }
 
-        $jsonResponse([
+        $this->response = $this->_json([
             'valid'        => true,
             'date'         => $meta['date'] ?? '',
             'version'      => $meta['version'] ?? '',
@@ -394,46 +559,78 @@ class DatabaseController extends AppController
             return $this->redirect(['action' => 'backup']);
         }
 
-        $tmpFile = $this->request->getSession()->read('BackupRestoreTmpFile');
+        // Either one of the stored backups, which stays where it is, or the file uploaded just before,
+        // which is removed however this ends.
+        $stored = (string)$this->request->getData('stored') !== '';
+        $source = $stored
+            ? $this->_storedBackup('stored')
+            : $this->request->getSession()->read('BackupRestoreTmpFile');
+        $cleanUp = fn() => $stored ? null : $this->_discardUpload();
 
-        if (!$tmpFile || !file_exists($tmpFile)) {
-            $this->Flash->error(__('No validated backup found. Please upload and validate a backup file first.'));
+        if (!$source || !file_exists($source)) {
+            $this->Flash->error($stored
+                ? __('Backup not found.')
+                : __('No validated backup found. Please upload and validate a backup file first.'));
 
             return $this->redirect(['action' => 'backup']);
         }
 
-        $zip = new \ZipArchive();
-        if ($zip->open($tmpFile) !== true) {
+        $zip = new ZipArchive();
+        if ($zip->open($source) !== true) {
             $this->Flash->error(__('Could not open backup archive.'));
+
+            return $this->redirect(['action' => 'backup']);
+        }
+
+        set_time_limit(0);
+        ignore_user_abort(true);
+
+        // 0. Save the site as it is. A restore cannot be undone, and one that fails partway leaves
+        //    nothing else to go back to. It can be turned off, because a full disk, or a database too
+        //    broken to save, must not be what stops somebody repairing the site.
+        $saved = null;
+        if ($this->request->getData('save_first') !== '0') {
+            try {
+                $saved = basename((new SiteBackupService())->save(SiteBackupService::BEFORE_RESTORE));
+            } catch (Throwable $e) {
+                Log::error('No backup could be saved before a restore: ' . $e->getMessage(), ['exception' => $e]);
+                $zip->close();
+                $cleanUp();
+                // phpcs:ignore Generic.Files.LineLength.TooLong
+                $this->Flash->error(__('The restore did not start, because the site as it is now could not be saved first. Nothing was changed. {0}', $e->getMessage()));
+
+                return $this->redirect(['action' => 'backup']);
+            }
+        }
+        $goBack = $saved === null
+            ? ''
+            : ' ' . __('The site as it was before is saved under Stored Backups: {0}', $saved);
+
+        // 1. Restore database. Nothing else is done if that fails: migrating a database that is part
+        //    old and part new, and pruning the uploads to match, would only lose more.
+        $failure = $this->_restoreDatabase($zip);
+        if ($failure !== null) {
+            $zip->close();
+            $cleanUp();
+            $this->Flash->error($failure . $goBack);
 
             return $this->redirect(['action' => 'backup']);
         }
 
         $errors = [];
 
-        // 1. Restore database
-        $sql = $zip->getFromName('database.sql');
-        if ($sql !== false) {
-            try {
-                $this->executeSqlDump($sql);
-            } catch (\Exception $e) {
-                $errors[] = __('Database restore error: {0}', $e->getMessage());
-            }
-        } else {
-            $errors[] = __('database.sql not found in archive.');
-        }
-
         // 2. Run migrations. --no-lock skips regenerating the schema-dump lock,
         //    a dev artifact that is read-only/root-owned at runtime (writing it
         //    fails as www-data and is unnecessary for a restore).
-        exec('cd /var/www/html && php bin/cake.php migrations migrate --no-lock 2>&1', $out, $code);
+        [$code, $out] = CakeCommand::run('migrations', 'migrate', '--no-lock');
         if ($code !== 0) {
             $errors[] = __('Migrations warning: {0}', implode(' ', $out));
         }
 
         // 3. Extract ZIP to temp dir
         $extractDir = sys_get_temp_dir() . DS . 'osc_restore_' . uniqid();
-        $zip->extractTo($extractDir);
+        // phpcs:ignore Generic.PHP.NoSilencedErrors.Discouraged -- a failure is reported below
+        $unpacked = @$zip->extractTo($extractDir);
         $zip->close();
 
         // 4. Copy asset directories. The restore promises an exact copy of the
@@ -446,6 +643,12 @@ class DatabaseController extends AppController
             $extractDir . DS . 'assets' . DS . 'media' => WWW_ROOT . 'media',
         ];
         $assetReport = [];
+        if (!$unpacked) {
+            // A full disk, say. Copying the part that came out, and deleting what is not in it, would
+            // lose uploads that are in the backup.
+            $errors[] = __('The uploaded files could not be unpacked from the backup, so they were left as they are.');
+            $assetMap = [];
+        }
         foreach ($assetMap as $src => $dst) {
             $label = basename($dst);
             if (!is_dir($src)) {
@@ -499,28 +702,61 @@ class DatabaseController extends AppController
         //    that is NOT part of the backup archive. Regenerating it from the
         //    just-restored DB keeps the banner and logo from breaking after a
         //    restore — and is correct even when restoring onto another instance.
-        exec('cd /var/www/html && php bin/cake.php deploy_styles 2>&1', $cssOut, $cssCode);
+        [$cssCode, $cssOut] = CakeCommand::run('deploy_styles');
         if ($cssCode !== 0) {
             $errors[] = __('Style redeploy warning: {0}', implode(' ', $cssOut));
         }
 
         // 6. Clean up
-        $this->removeDirectory($extractDir);
-        if (file_exists($tmpFile)) {
-            unlink($tmpFile);
+        FolderTree::remove($extractDir);
+        $cleanUp();
+
+        // The backup of another site need not have this account in it. The message then goes with
+        // them to the sign-in page, where the accounts that are in it work.
+        $to = ['action' => 'backup'];
+        if (!$this->_isSuperuserNow()) {
+            $this->Authentication->logout();
+            $to = '/login';
         }
-        $this->request->getSession()->delete('BackupRestoreTmpFile');
 
         $assets = $assetReport ? __('Assets — {0}.', implode('; ', $assetReport)) : '';
         if (empty($errors)) {
-            $this->Flash->success(trim(__('Backup restored successfully.') . ' ' . $assets));
+            $this->Flash->success(trim(__('Backup restored successfully.') . ' ' . $assets) . $goBack);
         } else {
             $this->Flash->warning(trim(
                 __('Restore completed with warnings: {0}', implode(' | ', $errors)) . ' ' . $assets
-            ));
+            ) . $goBack);
         }
 
-        return $this->redirect(['action' => 'backup']);
+        return $this->redirect($to);
+    }
+
+    /**
+     * Run a backup's database.sql.
+     *
+     * @return string|null What went wrong, and the state that leaves the site in; null when it worked.
+     */
+    private function _restoreDatabase(ZipArchive $zip): ?string
+    {
+        $stream = $zip->getStream('database.sql');
+        if ($stream === false) {
+            return __('database.sql not found in archive.');
+        }
+        try {
+            (new SqlScriptRunner())->run($stream);
+
+            return null;
+        } catch (SqlScriptFailedException $e) {
+            // Logged as well: with the database in pieces, the message may never be shown.
+            Log::error('A backup could not be restored: ' . $e->getMessage(), ['exception' => $e]);
+
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $partly = __('The restore stopped partway through the database, which now holds part of the backup and part of what was there. Restore a complete backup before anybody uses the site. The uploaded files were not touched. {0}', $e->getMessage());
+
+            return $e->changed ? $partly : __('The restore failed and nothing was changed: {0}', $e->getMessage());
+        } finally {
+            fclose($stream);
+        }
     }
 
     /**
@@ -534,9 +770,7 @@ class DatabaseController extends AppController
         $sql = trim($this->request->getData('sql', ''));
 
         if (empty($sql)) {
-            $this->response = $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => 'No SQL provided.']));
+            $this->response = $this->_json(['error' => 'No SQL provided.']);
             return;
         }
 
@@ -546,154 +780,32 @@ class DatabaseController extends AppController
             // the feature, so there is deliberately no parsing, whitelist or ORM
             // layer here. The gate is this controller's beforeFilter() -- a
             // superuser with a recent step-up -- not the Admin prefix rule. A write
-            // made here passes no behaviour and is in no Change History, so the
-            // statement and who ran it go to the log before it runs.
-            $identity = $this->request->getAttribute('identity');
-            Log::info(sprintf(
-                '[SQL console] %s (%s) ran: %s',
-                (string)$identity?->get('username'),
-                (string)$identity?->getIdentifier(),
-                $sql,
-            ));
+            // made here passes no behaviour and is in no Change History, so _logUse()
+            // has put the statement and who ran it in the log.
             $stmt = $connection->execute($sql);
 
             $rows = $stmt->fetchAll('assoc');
             $affected = $stmt->rowCount();
 
             if (!empty($rows)) {
-                $this->response = $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success' => true,
-                        'rows'    => $rows,
-                        'count'   => count($rows),
-                    ]));
+                $this->response = $this->_json([
+                    'success' => true,
+                    'rows'    => $rows,
+                    'count'   => count($rows),
+                ]);
             } else {
-                $this->response = $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'success'  => true,
-                        'affected' => $affected,
-                        'message'  => "Query OK, {$affected} row(s) affected.",
-                    ]));
+                $this->response = $this->_json([
+                    'success'  => true,
+                    'affected' => $affected,
+                    'message'  => "Query OK, {$affected} row(s) affected.",
+                ]);
             }
         } catch (\Exception $e) {
-            $this->response = $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode(['error' => $e->getMessage()]));
+            $this->response = $this->_json(['error' => $e->getMessage()]);
         }
     }
 
     // -------------------------------------------------------------------------
-
-    /**
-     * Replays a backup's database.sql. Every statement here is raw by definition:
-     * the payload is DDL and INSERTs produced by DatabaseDumpService, replayed
-     * verbatim so the restore is byte-faithful. FK checks are disabled around it
-     * because a dump's table order does not respect dependencies.
-     */
-    private function executeSqlDump(string $sql): void
-    {
-        $connection = ConnectionManager::get('default');
-
-        /*
-         * All of it, or none of it.
-         *
-         * This runs whatever an administrator uploads, and the useful thing to upload is not always
-         * a whole-database dump -- a season's missing payments, a set of practices recovered from a
-         * spreadsheet. Without a transaction a statement that fails halfway leaves the earlier ones
-         * written, and the only way to find out which is to read the file against the database.
-         *
-         * MySQL commits implicitly on DDL, so a dump that creates tables cannot be rolled back by
-         * this. It protects exactly the case that needed protecting: a file of INSERTs.
-         */
-        $connection->begin();
-        $connection->execute('SET FOREIGN_KEY_CHECKS = 0');
-        try {
-            // Strip whole-line SQL comments BEFORE splitting, not after. splitSql()
-            // tracks quotes to avoid breaking on a semicolon inside a string, so an
-            // apostrophe in a comment ("-- Club's data") would otherwise open a
-            // string that never closes and swallow the rest of the dump into one
-            // malformed statement. Dumps this app generates have no apostrophes in
-            // their comments, but third-party dumps do.
-            $lines = array_filter(
-                explode("\n", $sql),
-                fn($line) => !str_starts_with(ltrim($line), '--'),
-            );
-            $sql = implode("\n", $lines);
-
-            foreach ($this->splitSql($sql) as $statement) {
-                $statement = trim($statement);
-                if (!empty($statement)) {
-                    // One statement from the uploaded dump, replayed as-is.
-                    $connection->execute($statement);
-                }
-            }
-        } finally {
-            // A session setting, outside the transaction: when a statement throws, the caller rolls
-            // back, and without this the connection would carry on with foreign-key checks off.
-            $connection->execute('SET FOREIGN_KEY_CHECKS = 1');
-        }
-        $connection->commit();
-    }
-
-    private function splitSql(string $sql): array
-    {
-        $statements = [];
-        $current    = '';
-        $inString   = false;
-        $stringChar = '';
-        $len        = strlen($sql);
-
-        for ($i = 0; $i < $len; $i++) {
-            $char = $sql[$i];
-
-            if ($inString) {
-                $current .= $char;
-                if ($char === $stringChar && ($i === 0 || $sql[$i - 1] !== '\\')) {
-                    $inString = false;
-                }
-            } elseif ($char === "'" || $char === '"' || $char === '`') {
-                $inString   = true;
-                $stringChar = $char;
-                $current   .= $char;
-            } elseif ($char === ';') {
-                $statements[] = $current;
-                $current      = '';
-            } else {
-                $current .= $char;
-            }
-        }
-
-        if (!empty(trim($current))) {
-            $statements[] = $current;
-        }
-
-        return $statements;
-    }
-
-    /**
-     * Recursively adds the contents of a directory into a ZipArchive.
-     */
-    private function addDirToZip(\ZipArchive $zip, string $dir, string $zipPrefix): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::LEAVES_ONLY
-        );
-
-        foreach ($iterator as $file) {
-            if ($file->isFile()) {
-                $relativePath = substr($file->getRealPath(), strlen(realpath($dir)) + 1);
-                $relativePath = str_replace('\\', '/', $relativePath);
-                $zip->addFile($file->getRealPath(), $zipPrefix . '/' . $relativePath);
-            }
-        }
-    }
 
     /**
      * Recursively copies a directory from $src to $dst.
@@ -793,30 +905,5 @@ class DatabaseController extends AppController
         }
 
         return compact('removed', 'failed');
-    }
-
-    /**
-     * Recursively removes a directory and all its contents.
-     */
-    private function removeDirectory(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-
-        foreach ($iterator as $item) {
-            if ($item->isDir()) {
-                rmdir($item->getRealPath());
-            } else {
-                unlink($item->getRealPath());
-            }
-        }
-
-        rmdir($dir);
     }
 }

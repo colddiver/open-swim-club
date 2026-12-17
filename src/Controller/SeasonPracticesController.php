@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Staff;
 use App\Lib\SwimTime;
 use App\Model\Entity\SwimTimeEntry;
 use App\Service\Ai\AiSettings;
@@ -13,9 +14,12 @@ use App\Service\PracticeTimeComparison;
 use App\Service\PracticeTimeRecorder;
 use App\Service\Workouts\WorkoutEditing;
 use App\Service\Workouts\WorkoutFormat;
+use Cake\Database\Expression\QueryExpression;
 use Cake\Datasource\EntityInterface;
+use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Http\Response;
 use Cake\I18n\Date;
+use Cake\ORM\Exception\PersistenceFailedException;
 use Cake\ORM\Query\SelectQuery;
 use Closure;
 use Exception;
@@ -28,6 +32,16 @@ use Throwable;
  */
 class SeasonPracticesController extends AppController
 {
+    /**
+     * @var array<int, \Cake\Datasource\EntityInterface|null>
+     */
+    private array $_practices = [];
+
+    /**
+     * @var array<int, \App\Service\PracticeAccess>
+     */
+    private array $_access = [];
+
     public function index(): void
     {
         /*
@@ -145,7 +159,7 @@ class SeasonPracticesController extends AppController
 
         $identity      = $this->request->getAttribute('identity');
         $isLoggedIn    = $identity !== null;
-        $isSuperuser   = $isLoggedIn && ($identity->role === 'superuser' || (bool)$identity->get('is_superuser'));
+        $isSuperuser   = Staff::isSuperuser($identity);
 
         // Who this visitor is here, and whether the practice is close enough to now for
         // attendance or the stopwatch. The same object guards the endpoints below, so the
@@ -204,8 +218,11 @@ class SeasonPracticesController extends AppController
             }
         }
 
+        $swimmersHidden = $access->canSeeSwimmers() ? null : self::_swimmersAreForMembers();
+
         $this->set(compact(
             'practice',
+            'swimmersHidden',
             'lanes',
             'laneCapacity',
             'defaultCourseId',
@@ -227,10 +244,15 @@ class SeasonPracticesController extends AppController
     /**
      * Who the current visitor is at this practice, and whether the windows are open.
      *
-     * Leaders are coaches, club executives and admins. Membership is checked against this
+     * Leaders are coaches, executives and superusers (App\Auth\Staff). Membership is checked against this
      * practice's own season, so last season's swimmers do not keep the stopwatch.
      */
     private function _practiceAccess(\Cake\Datasource\EntityInterface $practice): PracticeAccess
+    {
+        return $this->_access[(int)$practice->get('id')] ??= $this->_accessTo($practice);
+    }
+
+    private function _accessTo(EntityInterface $practice): PracticeAccess
     {
         $identity = $this->request->getAttribute('identity');
         $uid      = $identity?->get('id');
@@ -239,19 +261,11 @@ class SeasonPracticesController extends AppController
         $isMember = false;
 
         if ($uid !== null) {
-            $isLeader = $identity->get('role') === 'superuser'
-                || (bool)$identity->get('is_superuser')
-                || $this->fetchTable('ClubCoaches')->exists(['user_id' => $uid])
-                || $this->fetchTable('ClubExecutives')->exists(['user_id' => $uid]);
+            $isLeader = Staff::leads($identity);
 
-            $isMember = $this->fetchTable('SeasonMemberships')->exists([
-                'user_id'   => $uid,
-                'season_id' => $practice->get('season_id'),
-                'OR' => [
-                    'is_cancelled IS' => null,
-                    'is_cancelled'    => false,
-                ],
-            ]);
+            /** @var \App\Model\Table\SeasonMembershipsTable $memberships */
+            $memberships = $this->fetchTable('SeasonMemberships');
+            $isMember = $memberships->isMemberOf((string)$uid, (int)$practice->get('season_id'));
         }
 
         return new PracticeAccess(
@@ -270,8 +284,7 @@ class SeasonPracticesController extends AppController
      */
     private function _denyAttendance(int $practiceId): ?Response
     {
-        $practice = $this->fetchTable('SeasonPractices')->find()
-            ->where(['SeasonPractices.id' => $practiceId])->first();
+        $practice = $this->_practice($practiceId);
         if ($practice === null) {
             return $this->_jsonError('Not found', 404);
         }
@@ -300,8 +313,7 @@ class SeasonPracticesController extends AppController
      */
     private function _deny(int $practiceId, Closure $allowed, Closure $reason): ?Response
     {
-        $practice = $this->fetchTable('SeasonPractices')->find()
-            ->where(['SeasonPractices.id' => $practiceId])->first();
+        $practice = $this->_practice($practiceId);
         if ($practice === null) {
             return $this->_jsonError('Not found', 404);
         }
@@ -310,10 +322,25 @@ class SeasonPracticesController extends AppController
         return $allowed($access) ? null : $this->_jsonError($reason($access) ?? __('Forbidden'), 403);
     }
 
-    /** The practice with what the time recorder needs, and the recorder for whoever is asking. */
+    /** What somebody reads in place of the swimmers at a practice, on the page and from its endpoints. */
+    private static function _swimmersAreForMembers(): string
+    {
+        return __('Who swims and their times are shown to this season’s members, once their payment is recorded.');
+    }
+
+    /** A practice with what the time recorder needs of it, read once: to let somebody in, and to save. */
+    private function _practice(int $practiceId): ?EntityInterface
+    {
+        return $this->_practices[$practiceId] ??= $this->fetchTable('SeasonPractices')->find()
+            ->contain(['Places'])
+            ->where(['SeasonPractices.id' => $practiceId])
+            ->first();
+    }
+
+    /** The recorder for whoever is asking. */
     private function _recorder(int $practiceId): PracticeTimeRecorder
     {
-        $practice = $this->fetchTable('SeasonPractices')->get($practiceId, contain: ['Places']);
+        $practice = $this->_practice($practiceId) ?? throw new RecordNotFoundException();
 
         return new PracticeTimeRecorder($practice, $this->_practiceAccess($practice)->isLeader());
     }
@@ -326,7 +353,7 @@ class SeasonPracticesController extends AppController
      */
     private function _recordErrors(array $errors): Response
     {
-        return $this->_jsonOk([
+        return $this->_json([
             'error'  => reset($errors) ?: __('Not saved.'),
             'errors' => array_map(
                 fn($row, $message) => ['row' => $row, 'message' => $message],
@@ -346,6 +373,14 @@ class SeasonPracticesController extends AppController
         // controller being the authority, as it is for every write endpoint below.
         if (!$this->request->getAttribute('identity')) {
             return $this->_jsonError('Unauthorized', 401);
+        }
+        $denied = $this->_deny(
+            $id,
+            fn(PracticeAccess $a) => $a->canSeeSwimmers(),
+            fn(PracticeAccess $a) => self::_swimmersAreForMembers(),
+        );
+        if ($denied) {
+            return $denied;
         }
         $members = $this->fetchTable('SeasonPracticesSeasonMemberships')->unhydratedFind()
             ->select([
@@ -389,7 +424,7 @@ class SeasonPracticesController extends AppController
             ])
             ->toArray();
 
-        return $this->_jsonOk(['members' => $members, 'guests' => $guests]);
+        return $this->_json(['members' => $members, 'guests' => $guests]);
     }
 
     /** POST /season-practices/toggle-attendance/{id}   body: season_membership_id, lane */
@@ -406,28 +441,26 @@ class SeasonPracticesController extends AppController
         }
 
         $table    = $this->fetchTable('SeasonPracticesSeasonMemberships');
-        $existing = $table->find()->where([
-            'season_practice_id'   => $id,
-            'season_membership_id' => $membershipId,
-        ])->first();
+        $who      = ['season_practice_id' => $id, 'season_membership_id' => $membershipId];
 
         try {
-            if ($existing) {
-                $existing->lane = $lane;
-                $table->saveOrFail($existing);
-                return $this->_jsonOk(['action' => 'updated', 'id' => $existing->id, 'lane' => $lane]);
+            $existing = $table->find()->where($who)->first();
+            if ($existing === null) {
+                $record = $table->newEntity($who + ['lane' => $lane]);
+                if ($table->save($record)) {
+                    return $this->_json(['action' => 'added', 'id' => $record->get('id'), 'lane' => $lane]);
+                }
+                // Somebody else marked them present in the same moment, which is what was asked for.
+                $existing = $table->find()->where($who)->first()
+                    ?? throw new PersistenceFailedException($record, ['save']);
             }
-
-            $record = $table->saveOrFail($table->newEntity([
-                'season_practice_id'   => $id,
-                'season_membership_id' => $membershipId,
-                'lane'                 => $lane,
-            ]));
+            $existing->set('lane', $lane);
+            $table->saveOrFail($existing);
         } catch (Exception $e) {
             return $this->_jsonFailure($e);
         }
 
-        return $this->_jsonOk(['action' => 'added', 'id' => $record->id, 'lane' => $lane]);
+        return $this->_json(['action' => 'updated', 'id' => $existing->get('id'), 'lane' => $lane]);
     }
 
     /** POST /season-practices/remove-attendee/{id}   body: type (member|guest), record_id */
@@ -440,17 +473,15 @@ class SeasonPracticesController extends AppController
         $type     = $this->request->getData('type');
         $recordId = (int)$this->request->getData('record_id');
 
-        if ($type === 'guest') {
-            $this->fetchTable('SeasonPracticeGuests')->deleteAll([
-                'id' => $recordId, 'season_practice_id' => $id,
-            ]);
-        } else {
-            $this->fetchTable('SeasonPracticesSeasonMemberships')->deleteAll([
-                'id' => $recordId, 'season_practice_id' => $id,
-            ]);
+        $attendance = $this->fetchTable(
+            $type === 'guest' ? 'SeasonPracticeGuests' : 'SeasonPracticesSeasonMemberships',
+        );
+        $row = $attendance->find()->where(['id' => $recordId, 'season_practice_id' => $id])->first();
+        if ($row !== null) {
+            $attendance->deleteOrFail($row);
         }
 
-        return $this->_jsonOk(['success' => true]);
+        return $this->_json(['success' => true]);
     }
 
     /**
@@ -500,7 +531,7 @@ class SeasonPracticesController extends AppController
             return $this->_jsonFailure($e);
         }
 
-        return $this->_jsonOk(['id' => $record->id, 'lane' => $lane]);
+        return $this->_json(['id' => $record->id, 'lane' => $lane]);
     }
 
     /**
@@ -576,7 +607,7 @@ class SeasonPracticesController extends AppController
             return $this->_jsonFailure($e);
         }
 
-        return $this->_jsonOk([
+        return $this->_json([
             'id' => $guest->id,
             'name' => $guest->name,
             'lane' => $guest->lane,
@@ -622,7 +653,7 @@ class SeasonPracticesController extends AppController
             ->all()
             ->toList();
 
-        return $this->_jsonOk(['swimmers' => $rows]);
+        return $this->_json(['swimmers' => $rows]);
     }
 
     /** GET /season-practices/member-search/{id}?q=name */
@@ -640,13 +671,16 @@ class SeasonPracticesController extends AppController
             return $denied;
         }
         $q = trim((string)$this->request->getQuery('q', ''));
-        if (strlen($q) < 2) return $this->_jsonOk([]);
+        if (strlen($q) < 2) {
+            return $this->_json([]);
+        }
         $excludeAttending = $this->request->getQuery('exclude') === 'attending';
 
         $practice = $this->fetchTable('SeasonPractices')->get($id);
         $like     = '%' . $q . '%';
 
-        $search = $this->fetchTable('SeasonMemberships')->unhydratedFind();
+        // Who is timed is a member. Whoever came is marked present, their registration finished or not.
+        $search = $this->fetchTable('SeasonMemberships')->unhydratedFind($excludeAttending ? 'all' : 'held');
         $concat = fn(string $a, string $b) => $search->func()->concat([
             $a => 'identifier', ' ', $b => 'identifier',
         ]);
@@ -668,7 +702,8 @@ class SeasonPracticesController extends AppController
             // in the SELECT, which would leak an extra key into the JSON response.
             ->leftJoin(
                 ['SwimAgeGroups' => $this->fetchTable('SwimAgeGroups')->getTable()],
-                ['SwimAgeGroups.id = SeasonMemberships.swim_age_group_id'],
+                fn(QueryExpression $on): QueryExpression => $on
+                    ->equalFields('SwimAgeGroups.id', 'SeasonMemberships.swim_age_group_id'),
             )
             ->where([
                 'SeasonMemberships.season_id'    => $practice->season_id,
@@ -725,7 +760,7 @@ class SeasonPracticesController extends AppController
         }
         unset($row);
 
-        return $this->_jsonOk(array_values($this->_decorateSwimmers($rows, $practice)));
+        return $this->_json(array_values($this->_decorateSwimmers($rows, $practice)));
     }
 
     /**
@@ -816,7 +851,7 @@ class SeasonPracticesController extends AppController
      *
      * POST /season-practices/save-time-entry/{id}
      * body: user_id, stroke_code, distance, swim_course_id, total_time (centiseconds), variation,
-     *       note, lane, laps[i][distance|lap_time|cumulative_time]
+     *       note, lane, laps[i][distance|lap_time|cumulative_time], save_key
      */
     public function saveTimeEntry(int $id): Response
     {
@@ -854,7 +889,7 @@ class SeasonPracticesController extends AppController
             return $this->_recordErrors($result['errors']);
         }
 
-        return $this->_jsonOk([
+        return $this->_json([
             'id'             => $result['saved'][0],
             'success'        => true,
             'marked_present' => $result['marked_present'] !== [],
@@ -865,7 +900,7 @@ class SeasonPracticesController extends AppController
      * Times typed in by a coach: one event, any number of swimmers.
      *
      * POST /season-practices/save-time-entries/{id}
-     * body: stroke_code, distance, swim_course_id, variation, note,
+     * body: stroke_code, distance, swim_course_id, variation, note, save_key,
      *       rows[i][user_id|time|lane] with `time` as written ("1:05.32", "65,3")
      *
      * A row with no time is left out, so a coach can work down the list of swimmers present and
@@ -916,7 +951,7 @@ class SeasonPracticesController extends AppController
             return $this->_recordErrors($byFormRow);
         }
 
-        return $this->_jsonOk([
+        return $this->_json([
             'success'        => true,
             'saved'          => count($result['saved']),
             'marked_present' => count($result['marked_present']),
@@ -961,7 +996,7 @@ class SeasonPracticesController extends AppController
             return $this->_jsonFailure($e);
         }
 
-        return $refused !== null ? $this->_jsonError($refused, 400) : $this->_jsonOk(['success' => true]);
+        return $refused !== null ? $this->_jsonError($refused, 400) : $this->_json(['success' => true]);
     }
 
     /**
@@ -979,6 +1014,7 @@ class SeasonPracticesController extends AppController
             'course_id' => $course !== null && $course !== '' ? (int)$course : null,
             'variation' => (string)$this->request->getData('variation'),
             'note'      => (string)$this->request->getData('note'),
+            'save_key'  => (string)$this->request->getData('save_key'),
         ];
     }
 
@@ -1003,6 +1039,9 @@ class SeasonPracticesController extends AppController
             return $this->_jsonError('Not found', 404);
         }
         $access = $this->_practiceAccess($practice);
+        if (!$access->canSeeSwimmers()) {
+            return $this->_jsonError(self::_swimmersAreForMembers(), 403);
+        }
         $can = ['edit' => $access->canEnterTimes(), 'delete' => $access->canDeleteTimes()];
 
         $entries = $this->fetchTable('SwimTimeEntries')->unhydratedFind()
@@ -1037,7 +1076,7 @@ class SeasonPracticesController extends AppController
             ->toList();
 
         if (empty($entries)) {
-            return $this->_jsonOk(['entries' => [], 'can' => $can]);
+            return $this->_json(['entries' => [], 'can' => $can]);
         }
 
         /** @var \App\Model\Table\SwimStrokesTable $strokes */
@@ -1068,6 +1107,7 @@ class SeasonPracticesController extends AppController
         }
 
         $comparison = new PracticeTimeComparison($this->lang);
+        $seasonStart = $this->fetchTable('Seasons')->get($practice->get('season_id'))->get('start_date');
         $compared = $comparison->compare(array_map(fn(array $e) => [
             'user_id'    => (string)$e['user_id'],
             'stroke'     => (string)$e['stroke_code'],
@@ -1076,6 +1116,7 @@ class SeasonPracticesController extends AppController
             'gender_id'  => (int)$e['gender_id'],
             'date'       => $e['date'],
             'birth_date' => $e['birth_date'],
+            'season_start' => $seasonStart,
             'variation'  => $e['variation'] !== null && $e['variation'] !== '' ? (string)$e['variation'] : null,
             'time'       => (int)$e['time'],
         ], $entries));
@@ -1103,7 +1144,7 @@ class SeasonPracticesController extends AppController
             ] + $compared[$i];
         }
 
-        return $this->_jsonOk(['entries' => $result, 'can' => $can]);
+        return $this->_json(['entries' => $result, 'can' => $can]);
     }
 
     /** POST /season-practices/delete-time-entry/{id}  body: entry_id */
@@ -1135,15 +1176,10 @@ class SeasonPracticesController extends AppController
             return $this->_jsonFailure($e);
         }
 
-        return $this->_jsonOk(['success' => true]);
+        return $this->_json(['success' => true]);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private function _jsonOk(array $data): Response
-    {
-        return $this->response->withType('application/json')->withStringBody(json_encode($data));
-    }
 
     /**
      * A handled failure, logged so it is not invisible.
@@ -1170,11 +1206,5 @@ class SeasonPracticesController extends AppController
         ), ['exception' => $e]);
 
         return $this->_jsonError($e->getMessage(), 500);
-    }
-
-    private function _jsonError(string $msg, int $status = 400): Response
-    {
-        return $this->response->withStatus($status)->withType('application/json')
-            ->withStringBody(json_encode(['error' => $msg]));
     }
 }

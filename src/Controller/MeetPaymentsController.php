@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Lib\PaymentRefusedException;
 use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\TestMeets;
+use App\Service\PaymentReturn;
 use App\Service\SandboxStripe;
-use Cake\Core\Configure;
+use App\Service\StripeService;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
 use Cake\Http\Exception\NotFoundException;
@@ -70,8 +72,8 @@ class MeetPaymentsController extends AppController
         try {
             $swimmer = $registration->get('meet_swimmer');
             $intent = $stripe->createPaymentIntent(
-                (int)round($amount * 100),
-                strtolower((string)Configure::read('App.currency', 'cad')),
+                ClubEntryPayments::owedCents($registration),
+                StripeService::currency(),
                 [
                     ClubEntryPayments::METADATA_KEY => (string)$registration->get('id'),
                     'meet_id' => (string)$swimmer->get('meet_id'),
@@ -95,15 +97,20 @@ class MeetPaymentsController extends AppController
     {
         $registration = $this->registration($token);
         $intentId = (string)$this->request->getQuery('payment_intent');
-        $ours = $intentId !== '' && $intentId === $registration->get('provider_payment_reference');
-        if ($ours && !ClubEntryPayments::isPaid($registration)) {
+        $expectedId = (string)$registration->get('provider_payment_reference');
+        // Any other payment's id in the address is answered with the page as it stands.
+        if ($intentId !== '' && $intentId === $expectedId && !ClubEntryPayments::isPaid($registration)) {
             try {
                 $intent = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')))
                     ->retrievePaymentIntent($intentId);
-                if ($intent->status === 'succeeded') {
-                    (new ClubEntryPayments())->settle($registration, $intent->id, ((int)$intent->amount) / 100);
-                } else {
-                    $this->Flash->error(__('Payment was not completed. Please try again.'));
+                PaymentReturn::check($intent, $expectedId, ClubEntryPayments::owedCents($registration), [
+                    ClubEntryPayments::METADATA_KEY => (string)$registration->get('id'),
+                ]);
+                (new ClubEntryPayments())->settle($registration, $intent->id, (int)$intent->amount_received / 100);
+            } catch (PaymentRefusedException $e) {
+                // Recorded already is what the page says by itself: the webhook came first.
+                if ($e->reason !== PaymentRefusedException::ALREADY_RECORDED) {
+                    $this->Flash->error($e->forTheMember());
                 }
             } catch (Throwable $e) {
                 Log::error('[MeetPayments] return check failed: ' . $e->getMessage(), ['exception' => $e]);

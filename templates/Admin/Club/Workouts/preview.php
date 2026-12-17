@@ -13,6 +13,6 @@ $data = json_decode((string)$workout->workout_json, true) ?: [];
     <span class="text-muted small ms-auto">#<?= (int)$workout->id ?></span>
 </div>
 <?php if (!empty($workout->description)): ?>
-<div class="mb-3"><?= html_entity_decode($workout->description, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?></div>
+<div class="mb-3"><?= $this->RichText->html($workout->description) ?></div>
 <?php endif; ?>
 <?= $this->element('workoutview', ['workoutData' => $data]) ?>

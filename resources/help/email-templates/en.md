@@ -26,6 +26,9 @@ Recipient tokens such as `{{user.first_name}}` work only in an email sent to one
 email or newsletter goes to everyone at once, so it cannot fill them, and sending one that has a
 recipient token is refused; its templates greet everyone instead.
 
+What a token brings is always text: a name with `<b>` in it arrives as typed, never as bold. Only the
+lists and tables that the site builds itself, such as the items of an order, are formatted.
+
 A token the site does not recognise is not an error you will be warned about. It arrives in the
 member's inbox exactly as you typed it, so copy them from the list rather than from memory.
 
@@ -55,7 +58,7 @@ Edit one language and the other is untouched — which is the trap. A template e
 will keep sending the old French wording to French-speaking members, with nothing to tell you. If
 you change the English, change the French in the same sitting.
 
-Where a language is missing entirely, the site falls back to English rather than sending nothing.
+Where a language is missing entirely, the site falls back to the club's main language rather than sending nothing.
 That is a safety net, not a plan.
 
 <!-- requires: ai:drafting -->
@@ -68,8 +71,13 @@ change — *shorter, and mention where to park*.
 
 Every `{{token}}` the template uses is kept, in every language. A rewording that drops one, or adds
 one that does not exist, is refused and nothing is filled: a lost token is a sentence that quietly
-stops giving the member's name or the link they need. The HTML shell is never sent or touched. The
-fields are filled, not saved; read both languages, then press Save.
+stops giving the member's name or the link they need. This box never sends or touches the HTML
+shell. The fields are filled, not saved; read both languages, then press Save.
+
+The shell has a box of its own, **Edit with AI**: say what should change — *put our postal address in
+the footer* — look at the preview, and press **Use this change**. `{{body}}` is always kept. The preview
+shows tokens as they are written, and not every mail program draws an email the same way, so send
+yourself one before relying on it.
 <!-- /requires -->
 
 ## Turning one off

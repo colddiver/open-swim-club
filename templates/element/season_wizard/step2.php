@@ -4,6 +4,9 @@
  * @var array $wizardData
  * @var array $feeTypes   Array of ClubFeeType entities
  */
+
+use App\Lib\LocalDate;
+
 $saved     = $wizardData['step2'] ?? [];
 $savedFees = $saved['fees'] ?? [];
 
@@ -50,11 +53,11 @@ $stepUrl    = ($wizardBase ?? '/seasons/wizard') . '/2';
             <i class="bi bi-shield-check" aria-hidden="true"></i>
             <?= h($bodyName !== '' ? $bodyName : __('Governing body')) ?>
             <span class="text-muted small ms-1"><?= h($govBodyYear->year_label ?? '') ?>
-                (<?= h($govBodyYear->start_date?->format('Y-m-d')) ?> &rarr; <?= h($govBodyYear->end_date?->format('Y-m-d')) ?>)</span>
+                (<?= h(LocalDate::day($govBodyYear->start_date)) ?> &rarr; <?= h(LocalDate::day($govBodyYear->end_date)) ?>)</span>
         </span>
         <span class="d-flex gap-1 ms-auto">
             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#wiz-add-gov-fee"><i class="bi bi-plus-lg"></i> <?= __('Quick add fee') ?></button>
-            <?= $this->Html->link('<i class="bi bi-box-arrow-up-right"></i> ' . __('Manage'), '/admin/club/governing-bodies', ['class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank', 'escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-box-arrow-up-right"></i> ' . __('Manage'), '/admin/club/governing-bodies', ['class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank', 'escapeTitle' => false]) ?>
         </span>
     </div>
     <div class="card-body py-2">
@@ -98,8 +101,8 @@ $stepUrl    = ($wizardBase ?? '/seasons/wizard') . '/2';
             <div class="modal-body">
                 <?php foreach ($configuredLocales as $loc): ?>
                 <div class="mb-3">
-                    <label class="form-label"><?= __('Description') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
-                    <input type="text" class="form-control" name="_translations[<?= h($loc) ?>][description]" maxlength="100" <?= $loc === $primaryLoc ? 'required' : '' ?>>
+                    <label class="form-label" for="translations-<?= h($loc) ?>-description"><?= __('Description') ?> <span class="badge bg-secondary"><?= strtoupper(h($loc)) ?></span></label>
+                    <input id="translations-<?= h($loc) ?>-description" type="text" class="form-control" name="_translations[<?= h($loc) ?>][description]" maxlength="100" <?= $loc === $primaryLoc ? 'required' : '' ?>>
                 </div>
                 <?php endforeach; ?>
                 <div>
@@ -125,13 +128,13 @@ $stepUrl    = ($wizardBase ?? '/seasons/wizard') . '/2';
         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
         <?= __('No {0} season covers this club season\'s dates, so its registration fees can\'t be applied here. Set one up first.', '<strong>' . h($bodyName) . '</strong>') ?>
     </span>
-    <?= $this->Html->link('<i class="bi bi-box-arrow-up-right"></i> ' . __('Set up season'), '/admin/club/governing-bodies', ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'target' => '_blank', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-box-arrow-up-right"></i> ' . __('Set up season'), '/admin/club/governing-bodies', ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'target' => '_blank', 'escapeTitle' => false]) ?>
 </div>
 <?php endif; ?>
 
 <?= $this->Form->create(null, ['url' => $stepUrl, 'id' => 'wizard-step2']) ?>
 <p>
-    <?= $this->Html->link('<i class="bi bi-plus-circle"></i> ' . __('Manage Fee Types'), '/admin/club/fee-types', ['class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-circle"></i> ' . __('Manage Fee Types'), '/admin/club/fee-types', ['class' => 'btn btn-sm btn-outline-secondary', 'target' => '_blank', 'escapeTitle' => false]) ?>
 </p>
 
 <div id="fees-container">
@@ -150,9 +153,14 @@ $stepUrl    = ($wizardBase ?? '/seasons/wizard') . '/2';
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label" for="fee-<?= $feeIdx ?>-amount"><?= __('Amount ($)') ?></label>
-            <input type="number" name="fees[<?= $feeIdx ?>][amount]" id="fee-<?= $feeIdx ?>-amount"
-                   value="<?= h($fee['amount'] ?? 0) ?>" class="form-control" min="0" step="0.01">
+            <?= $this->Form->control('fees.' . $feeIdx . '.amount', [
+                'type' => 'number',
+                'label' => __('Amount ($)'),
+                'value' => $fee['amount'] ?? 0,
+                'id' => 'fee-' . $feeIdx . '-amount',
+                'min' => '0',
+                'step' => '0.01',
+            ]) ?>
         </div>
         <div class="col-md-2">
             <label class="form-label form-label-sm" for="fee-<?= $feeIdx ?>-valid-from"><?= __('Valid From') ?></label>

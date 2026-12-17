@@ -55,7 +55,7 @@ class EventsController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $swimEventDefinitionsData = $this->_buildDefinitionData();
         $swimGenders = $this->SwimEvents->SwimGenders->find('translations')
@@ -75,7 +75,7 @@ class EventsController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $swimEventDefinitionsData = $this->_buildDefinitionData();
         $swimGenders = $this->SwimEvents->SwimGenders->find('translations')

@@ -4,10 +4,10 @@
  * @var \App\Model\Entity\ClubAsset $clubAsset
  * @var array $users
  */
-$this->assign('title', __('Edit Asset') . ': ' . hd($clubAsset->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Asset'), hd($clubAsset->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/assets/view/' . $clubAsset->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/assets/view/' . $clubAsset->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($clubAsset, ['url' => $this->request->getRequestTarget(), 'type' => 'file']) ?>
 <div class="row g-3">

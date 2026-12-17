@@ -41,7 +41,6 @@ $data = [
         'required'      => __('Required'),
     ],
 ];
-$jsPath = WWW_ROOT . 'js' . DS . 'block-editor.js';
 ?>
 <nav aria-label="breadcrumb" class="mb-3">
     <ol class="breadcrumb">
@@ -114,4 +113,4 @@ $jsPath = WWW_ROOT . 'js' . DS . 'block-editor.js';
 </div>
 
 <script type="application/json" id="be-data"><?= json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
-<script src="<?= $this->Url->build('/js/block-editor.js') ?>?v=<?= file_exists($jsPath) ? filemtime($jsPath) : 0 ?>"></script>
+<?= $this->Html->script('block-editor') ?>

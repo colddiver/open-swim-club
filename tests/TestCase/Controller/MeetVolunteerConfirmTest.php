@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\QueryLogTrait;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\EmailTrait;
@@ -26,6 +27,7 @@ class MeetVolunteerConfirmTest extends AppTestCase
     // EmailTrait swaps every transport for its own double; see ResendInviteTest.
     use EmailTrait;
     use IntegrationTestTrait;
+    use QueryLogTrait;
 
     private const MEET = 8445;
     private const VOLUNTEER = '8b445000-0000-4000-8000-000000000001';
@@ -55,6 +57,7 @@ class MeetVolunteerConfirmTest extends AppTestCase
             'Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::VOLUNTEER),
             'MeetVolunteer_' . self::MEET => [
                 'step1' => ['first_name' => 'Val', 'last_name' => 'Unteer', 'email' => 'vol-fb@example.test'],
+                'step2' => ['comments' => ''],
             ],
         ]);
     }
@@ -79,6 +82,23 @@ class MeetVolunteerConfirmTest extends AppTestCase
             1,
             TableRegistry::getTableLocator()->get('MeetVolunteers')->find()->where(['meet_id' => self::MEET])->count(),
         );
+    }
+
+    /** Going from one step to the next counted every volunteer the meet has, for a page it did not show. */
+    #[WithoutErrorHandler]
+    public function testGoingToTheNextStepReadsNoneOfTheSchedule(): void
+    {
+        $this->enableCsrfToken();
+        $this->enableSecurityToken();
+
+        $queries = $this->queriesDuring(
+            fn() => $this->post('/meets/volunteer/' . self::MEET . '/2', ['_wizard_action' => 'next', 'comments' => 'Any']),
+        );
+
+        $this->assertRedirect('/meets/volunteer/' . self::MEET . '/3');
+        $this->assertSession('Any', 'MeetVolunteer_' . self::MEET . '.step2.comments');
+        $this->assertSame([], $this->readsOf('meet_sessions', $queries));
+        $this->assertSame([], $this->readsOf('meet_roles', $queries));
     }
 
     private function wipe(): void

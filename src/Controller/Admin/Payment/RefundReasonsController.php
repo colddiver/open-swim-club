@@ -62,7 +62,7 @@ class RefundReasonsController extends AppController
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The refund reason could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The refund reason could not be saved because errors were found.'));
         }
         $this->set(compact('refundReason'));
     }
@@ -85,7 +85,7 @@ class RefundReasonsController extends AppController
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The refund reason could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The refund reason could not be saved because errors were found.'));
         }
         $this->set(compact('refundReason'));
     }

@@ -15,13 +15,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= $this->fetch('title') ?> | <?= __('Site Administration') ?></title>
+    <title><?= hd($this->fetch('title')) ?> | <?= __('Site Administration') ?></title>
     <link rel="stylesheet" href="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/css/adminlte.min.css') ?>">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
     <?= $this->fetch('css') ?>
-    <script src="<?= $this->Url->build('/js/bootstrap.bundle.min.js') ?>"></script>
-    <script src="<?= $this->Url->build('/js/osc-html.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-html.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-html.js') : 0 ?>"></script>
-    <script src="<?= $this->Url->build('/js/osc-busy.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-busy.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-busy.js') : '' ?>"></script>
+    <?= $this->Html->script('bootstrap.bundle.min') ?>
+    <?= $this->Html->script('osc-html') ?>
+    <?= $this->Html->script('osc-busy') ?>
 </head>
 <body class="bg-body-tertiary">
 <main class="container-fluid py-3">
@@ -32,7 +32,7 @@
     ?>
     <?= $this->fetch('content') ?>
 </main>
-<script src="<?= $this->Url->build('/js/osc-pickers.js') ?>?v=<?= file_exists(WWW_ROOT . 'js' . DS . 'osc-pickers.js') ? filemtime(WWW_ROOT . 'js' . DS . 'osc-pickers.js') : 0 ?>"></script>
+<?= $this->element('pickers') ?>
 <?= $this->fetch('script') ?>
 </body>
 </html>

@@ -41,8 +41,8 @@ class AppView extends View
         $this->loadHelper('BootstrapDocs');
         $this->loadHelper('Finance');
         $this->loadHelper('List');
-        $this->loadHelper('LocalDate');
         $this->loadHelper('Policy');
+        $this->loadHelper('RichText');
         $this->loadHelper('Access');
         $this->loadHelper('Paginator');
         $this->loadHelper('CakeDC/Users.User');

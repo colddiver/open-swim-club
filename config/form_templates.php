@@ -6,8 +6,8 @@
  */
 return [
     // Wraps the entire control (label + input + error)
-    'inputContainer'         => '<div class="mb-3 {{type}}{{required}}">{{content}}</div>',
-    'inputContainerError'    => '<div class="mb-3 {{type}}{{required}} is-invalid">{{content}}{{error}}</div>',
+    'inputContainer'         => '<div class="mb-3 {{type}}{{required}}">{{content}}{{help}}</div>',
+    'inputContainerError'    => '<div class="mb-3 {{type}}{{required}} is-invalid">{{content}}{{error}}{{help}}</div>',
 
     // Labels — {{attrs}} carries the `for` attribute (and `required` class when CakePHP adds it)
     'label'                  => '<label class="form-label" {{attrs}}>{{text}}</label>',

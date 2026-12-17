@@ -260,7 +260,7 @@ $clubRegisteredOn = $govYear->get('club_registered_on');
                                 h($row['membership']->user->full_name ?? '—'),
                                 '/admin/season/memberships/view/' . $row['membership']->id
                                     . '?redirect=' . urlencode($backTo),
-                                ['escape' => false],
+                                ['escapeTitle' => false],
                             ) ?>
                         </td>
                         <td class="text-end"><?= $this->Number->currency($row['owed']) ?></td>

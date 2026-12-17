@@ -8,6 +8,8 @@ use App\Service\PhotoOwners;
 use App\Service\ServableImage;
 use Cake\Http\Response;
 use Cake\Log\Log;
+use Proffer\Exception\UncleanImageException;
+use Proffer\Lib\ImageTransform;
 use Psr\Http\Message\UploadedFileInterface;
 use Throwable;
 
@@ -143,6 +145,14 @@ class ContentPhotosController extends AppController
                 'error' => __('The photo could not be stored.'),
             ], 500);
         }
+        try {
+            // A phone writes where the picture was taken into it.
+            ImageTransform::cleanOrRemove($stored);
+        } catch (UncleanImageException $e) {
+            Log::warning($e->getMessage(), ['exception' => $e]);
+
+            return $this->_json(['success' => false, 'error' => ServableImage::uncleanMessage()], 400);
+        }
         $this->_openToTheServer($stored, self::FILE_MODE);
         $filePath = '/files/' . $relativeDir . '/' . $fileName;
 
@@ -252,6 +262,7 @@ class ContentPhotosController extends AppController
         $order = (array)$this->request->getData('ids');
         foreach (array_values($order) as $position => $photoId) {
             // Scoped to this owner: an id from somewhere else must not be reordered into it.
+            // The order of the pictures is not one for Change History.
             $this->ContentPhotos->updateAll(
                 ['display_order' => $position],
                 ['id' => (int)$photoId, 'model' => $model, 'foreign_key' => $foreignKey],
@@ -357,16 +368,5 @@ class ContentPhotosController extends AppController
     private function _safeSegment(string $value): string
     {
         return preg_replace('/[^A-Za-z0-9-]/', '', $value) ?: '0';
-    }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function _json(array $data, int $status = 200): Response
-    {
-        return $this->response
-            ->withStatus($status)
-            ->withType('application/json')
-            ->withStringBody((string)json_encode($data));
     }
 }

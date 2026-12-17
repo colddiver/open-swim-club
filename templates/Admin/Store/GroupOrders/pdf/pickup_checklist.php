@@ -7,7 +7,10 @@
  * @var string $context
  * @var array  $members  Output of GroupOrdersController::_membersWithItems()
  */
-$deadline = $order->deadline?->i18nFormat(\IntlDateFormatter::LONG);
+
+use App\Lib\LocalDate;
+
+$deadline = LocalDate::moment($order->deadline, \IntlDateFormatter::LONG);
 $generated = (new \Cake\I18n\DateTime())->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]);
 $allReceived = fn(array $items): bool => count(array_filter($items, fn($i) => !$i['received'])) === 0;
 ?>

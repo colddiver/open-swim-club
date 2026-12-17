@@ -230,6 +230,7 @@ class MenusController extends AppController
 
         // The items would otherwise be left pointing at a menu that no longer
         // exists — there is no cascade on this association.
+        // Change History says the menu was deleted, not each of its items.
         $this->CmsMenuItems->deleteAll(['cms_menu_id' => $cmsMenu->id]);
 
         if ($this->CmsMenus->delete($cmsMenu)) {

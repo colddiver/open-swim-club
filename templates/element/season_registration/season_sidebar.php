@@ -9,19 +9,8 @@
  * @var array   $seasonCoaches      [{name, role}]
  */
 
-$isFr = str_starts_with(\Cake\I18n\I18n::getLocale(), 'fr');
-$fmt12 = function (string $hhmm) use ($isFr): string {
-    if (!$hhmm) return '';
-    [$h, $m] = array_pad(explode(':', $hhmm, 3), 2, '00');
-    $h = (int)$h;
-    if ($isFr) {
-        // French convention: "6 h", "6 h 30", "21 h".
-        return $m === '00' ? "{$h} h" : "{$h} h {$m}";
-    }
-    $ampm = $h >= 12 ? 'PM' : 'AM';
-    $h12  = $h % 12 ?: 12;
-    return $h12 . ':' . $m . ' ' . $ampm;
-};
+use App\Lib\ClockTime;
+
 // Locale-aware long date ("June 22, 2026" / "22 juin 2026").
 $longDate = fn($d) => $d ? $d->i18nFormat(\IntlDateFormatter::LONG) : '';
 ?>
@@ -61,7 +50,7 @@ $longDate = fn($d) => $d ? $d->i18nFormat(\IntlDateFormatter::LONG) : '';
             <div class="small text-muted fw-semibold text-uppercase mb-2">
                 <?= __('Practice Schedule') ?>
                 <?php if ($totalPracticeCount > 0): ?>
-                <span class="badge text-bg-secondary fw-normal ms-1"><?= $totalPracticeCount ?> <?= __('total') ?></span>
+                <span class="badge text-bg-secondary fw-normal ms-1"><?= __('{0} total', $totalPracticeCount) ?></span>
                 <?php endif; ?>
             </div>
             <div class="d-flex flex-column gap-2">
@@ -70,7 +59,7 @@ $longDate = fn($d) => $d ? $d->i18nFormat(\IntlDateFormatter::LONG) : '';
                 <div class="fw-semibold small"><?= h($row['day']) ?></div>
                 <div class="small text-muted">
                     <i class="bi bi-clock me-1"></i>
-                    <?= h($fmt12($row['start'])) ?> – <?= h($fmt12($row['end'])) ?>
+                    <?= h(ClockTime::say($row['start'])) ?> – <?= h(ClockTime::say($row['end'])) ?>
                 </div>
                 <?php if ($row['place']): ?>
                 <div class="small text-muted">

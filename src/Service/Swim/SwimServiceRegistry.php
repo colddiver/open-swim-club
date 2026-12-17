@@ -97,9 +97,10 @@ class SwimServiceRegistry
         self::$settings = null;
     }
 
+    /** Runs with every request; a service registered already stays, which is how a test puts one in. */
     public static function bootstrap(): void
     {
-        self::register(new MsoService());
+        self::$services['mso'] ??= new MsoService();
     }
 
     /**

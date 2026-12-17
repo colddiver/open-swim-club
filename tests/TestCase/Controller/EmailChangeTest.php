@@ -56,6 +56,7 @@ class EmailChangeTest extends AppTestCase
         $this->signIn();
         $this->post('/users/update-account', [
             'first_name' => 'Email', 'last_name' => 'Change', 'email' => self::NEW,
+            'current_password' => 'a-real-password',
         ]);
         $this->assertRedirect();
 
@@ -107,7 +108,7 @@ class EmailChangeTest extends AppTestCase
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
         $this->signIn();
-        $this->post('/users/update-account', ['first_name' => 'Email', 'last_name' => 'Change', 'email' => self::NEW]);
+        $this->post('/users/update-account', ['first_name' => 'Email', 'last_name' => 'Change', 'email' => self::NEW, 'current_password' => 'a-real-password']);
 
         $row = $this->row();
         $this->assertSame(self::OLD, $row['email']);

@@ -207,6 +207,26 @@ class InstallEmailTriggerDefaultsCommand extends Command
             'roles' => ['subject'], 'cond' => null, 'active' => true,
             'name_en' => 'Coach assigned — notify the person', 'name_fr' => 'Entraîneur affecté — aviser la personne',
         ],
+        [
+            // Sent only when somebody presses Invite on the payout screen.
+            'event' => 'coach_payouts.invited', 'slug' => 'coach_payouts_invited',
+            'roles' => ['subject'], 'cond' => null, 'active' => true,
+            'name_en' => 'Coach payouts — invitation to set them up',
+            'name_fr' => 'Paiement des entraîneurs — invitation à le configurer',
+        ],
+        [
+            // Both are on: somebody waits for the answer, and the superusers are the only ones who can give it.
+            'event' => 'club_executive.requested', 'slug' => 'club_executive_requested',
+            'roles' => ['superusers'], 'cond' => null, 'active' => true,
+            'name_en' => 'Executives — change asked for, to superusers',
+            'name_fr' => 'Dirigeants — changement demandé, aux superutilisateurs',
+        ],
+        [
+            'event' => 'club_executive.decided', 'slug' => 'club_executive_decided',
+            'roles' => ['subject'], 'cond' => null, 'active' => true,
+            'name_en' => 'Executives — change decided, to who asked',
+            'name_fr' => 'Dirigeants — changement décidé, à la personne qui l\'a demandé',
+        ],
     ];
 
     public function execute(Arguments $args, ConsoleIo $io): int

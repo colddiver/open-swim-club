@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Ai\Assistant;
 
+use App\Auth\Staff;
 use Authentication\IdentityInterface;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\ServerRequest;
@@ -33,7 +34,7 @@ final class ScreenAccess
         if (!$user instanceof EntityInterface) {
             return false;
         }
-        if ((bool)$user->get('is_superuser')) {
+        if (Staff::isSuperuser($user)) {
             return true;
         }
 

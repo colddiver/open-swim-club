@@ -9,7 +9,13 @@
 
 Un nom d'utilisateur, une adresse courriel, et l'état **actif** — la seule chose qui détermine si
 quelqu'un peut se connecter. La désactivation est la façon de retirer un membre parti : il conserve
-son historique, ses inscriptions et ses temps, et ne peut simplement plus se connecter.
+son historique, ses inscriptions et ses temps, et ne peut simplement plus se connecter. S'il est
+connecté à ce moment-là, il est déconnecté à la prochaine page qu'il ouvre, et aucun lien envoyé par
+courriel ne le laisse revenir. Seul le fait de réactiver **Peut se connecter** le permet.
+
+Ce qu'une personne peut faire suit aussi les dossiers du club sans délai. Retirez quelqu'un du comité
+ou de l'équipe d'entraîneurs, ou enlevez-lui *Superutilisateur*, et cela compte dès la prochaine page
+qu'il ouvre. Choisir un nouveau mot de passe pour quelqu'un le déconnecte partout.
 
 La suppression est autre chose, et rarement la bonne. Un membre est rattaché à des inscriptions, des
 paiements, des présences et des résultats ; la trace d'une saison qu'il a nagée ne devrait pas
@@ -70,11 +76,13 @@ Tout le reste se déduit de ce que la personne *est dans le club en ce moment* :
   d'administration s'ouvre à lui.
 
 La façon de donner l'accès au nouveau trésorier est donc de l'inscrire comme dirigeant de la saison —
-non de chercher un écran de permissions. Et cela fait suivre l'accès aux arrangements réels du club
+non de chercher un écran de permissions. (Un dirigeant qui le fait en fait la demande : un
+superutilisateur l'approuve, puisque cela ouvre tout.) Et cela fait suivre l'accès aux arrangements réels du club
 sans que personne ait à penser à révoquer quoi que ce soit.
 
-La vérification des dirigeants couvre délibérément aussi la dernière saison où quelqu'un a été
-dirigeant. Sans cela, un dirigeant perdrait le panneau d'administration le lendemain de la fin d'une
+« Cette saison », c'est celle qui est en cours, et la suivante dès l'ouverture de ses inscriptions.
+L'accès d'un entraîneur prend fin avec la saison. Entre deux saisons, les derniers dirigeants gardent
+le leur. Sans cela, un dirigeant perdrait le panneau d'administration le lendemain de la fin d'une
 saison — précisément le moment où il en a besoin pour bâtir la suivante. Dès que les dirigeants de
 la nouvelle saison sont saisis, les précédents en sortent.
 

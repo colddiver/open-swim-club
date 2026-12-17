@@ -18,7 +18,7 @@
 $this->assign('title', __('{{ pluralHumanName }}'));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New {{ singularHumanName }}'), '/admin/{{ urlSlug }}/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New {{ singularHumanName }}'), '/admin/{{ urlSlug }}/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card">
     <div class="card-body p-0">
@@ -62,9 +62,9 @@ $this->assign('title', __('{{ pluralHumanName }}'));
     {%~ endif %}
 {% endfor %}
                     <td class="text-end text-nowrap">
-                        <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/{{ urlSlug }}/view/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('View')]) ?>
-                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/{{ urlSlug }}/edit/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
-                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/{{ urlSlug }}/delete/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'), 'confirm' => __('Delete this {{ singularHumanName|lower }}?')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/{{ urlSlug }}/view/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/{{ urlSlug }}/edit/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
+                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/{{ urlSlug }}/delete/' . ${{ singularVar }}->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete'), 'confirm' => __('Delete this {{ singularHumanName|lower }}?')]) ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

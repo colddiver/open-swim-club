@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\StoreProduct $product
  */
-$this->assign('title', __('Edit Product') . ': ' . hd($product->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Product'), hd($product->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/products/view/' . $product->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/products/view/' . $product->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($product, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

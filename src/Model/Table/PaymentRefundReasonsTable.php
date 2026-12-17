@@ -144,6 +144,15 @@ class PaymentRefundReasonsTable extends Table
         return $query->all()->combine('id', fn($r) => $r->name ?? $r->code)->toArray();
     }
 
+    /** The reason a form chose, when it is one; null when none was. */
+    public function chosen(mixed $submitted): ?int
+    {
+        $id = (int)$submitted;
+
+        // Qualified, as below.
+        return $id > 0 && $this->exists(['PaymentRefundReasons.id' => $id]) ? $id : null;
+    }
+
     /** Resolve a reason's id from its stable code. Cached per request. */
     public function idForCode(string $code): ?int
     {

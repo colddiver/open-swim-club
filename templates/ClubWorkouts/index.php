@@ -4,6 +4,9 @@
  * @var \Cake\ORM\ResultSet $workouts
  * @var bool $isSuperuser
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Workouts'));
 ?>
 
@@ -17,7 +20,7 @@ $this->assign('title', __('Workouts'));
     <?= $this->Html->link(
         '<i class="bi bi-gear me-1"></i>' . __('Manage Workouts'),
         '/admin/club/workouts',
-        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
     <?php endif; ?>
 </div>
@@ -33,7 +36,7 @@ $this->assign('title', __('Workouts'));
                     <?= $this->Html->link(
                         h(strip_tags(html_entity_decode($workout->description ?? __('Workout #{0}', $workout->id), ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
                         '/workouts/view/' . $workout->id,
-                        ['escape' => false, 'class' => 'text-decoration-none stretched-link']
+                        ['escapeTitle' => false, 'class' => 'text-decoration-none stretched-link']
                     ) ?>
                 </h2>
                 <?php if (!empty($workout->club_workout_type)): ?>
@@ -43,7 +46,7 @@ $this->assign('title', __('Workouts'));
             <p class="text-muted small mb-0">
                 <i class="bi bi-rulers me-1"></i><?= h($workout->distance) ?> m
                 <?php if (!empty($workout->created)): ?>
-                &nbsp;·&nbsp;<i class="bi bi-clock me-1"></i><?= $workout->created->i18nFormat('MMM d, y') ?>
+                &nbsp;·&nbsp;<i class="bi bi-clock me-1"></i><?= LocalDate::parts($workout->created, 'yMMMd') ?>
                 <?php endif; ?>
             </p>
         </div>

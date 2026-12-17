@@ -11,6 +11,9 @@
  * @var bool $canRegister
  * @var string $lang
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', h($meet->name));
 ?>
 
@@ -35,7 +38,7 @@ $this->assign('title', h($meet->name));
             <?= $this->Html->link(
                 '<i class="bi bi-arrow-left me-1"></i>' . __('All Meets'),
                 ['action' => 'index'],
-                ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
             ) ?>
         </div>
 
@@ -46,25 +49,25 @@ $this->assign('title', h($meet->name));
                     <?php if (!empty($meet->start_datetime)): ?>
                     <div class="col-sm-6">
                         <div class="text-muted small"><?= __('Start') ?></div>
-                        <div class="fw-semibold"><?= $meet->start_datetime->i18nFormat('EEE, MMM d, y — h:mm a') ?></div>
+                        <div class="fw-semibold"><?= LocalDate::parts($meet->start_datetime, 'yMMMEdjm') ?></div>
                     </div>
                     <?php endif; ?>
                     <?php if (!empty($meet->end_datetime)): ?>
                     <div class="col-sm-6">
                         <div class="text-muted small"><?= __('End') ?></div>
-                        <div class="fw-semibold"><?= $meet->end_datetime->i18nFormat('EEE, MMM d, y — h:mm a') ?></div>
+                        <div class="fw-semibold"><?= LocalDate::parts($meet->end_datetime, 'yMMMEdjm') ?></div>
                     </div>
                     <?php endif; ?>
                     <?php if (!empty($meet->registration_deadline)): ?>
                     <div class="col-sm-6">
                         <div class="text-muted small"><?= __('Registration Deadline') ?></div>
-                        <div><?= $meet->registration_deadline->i18nFormat('EEE, MMM d, y — h:mm a') ?></div>
+                        <div><?= LocalDate::parts($meet->registration_deadline, 'yMMMEdjm') ?></div>
                     </div>
                     <?php endif; ?>
                     <?php if (!empty($meet->registration_change_deadline)): ?>
                     <div class="col-sm-6">
                         <div class="text-muted small"><?= __('Change Deadline') ?></div>
-                        <div><?= $meet->registration_change_deadline->i18nFormat('EEE, MMM d, y — h:mm a') ?></div>
+                        <div><?= LocalDate::parts($meet->registration_change_deadline, 'yMMMEdjm') ?></div>
                     </div>
                     <?php endif; ?>
                 </div>
@@ -125,9 +128,9 @@ $this->assign('title', h($meet->name));
                         <span class="fw-semibold me-2"><?= h($session->name) ?></span>
                         <?php if (!empty($session->date)): ?>
                         <span class="text-muted fw-normal small ms-auto me-2">
-                            <?= $session->date->i18nFormat('EEE, MMM d') ?>
+                            <?= LocalDate::parts($session->date, 'MMMEd') ?>
                             <?php if (!empty($session->start_time)): ?>
-                                &middot; <?= $session->start_time->i18nFormat('h:mm a') ?>
+                                &middot; <?= LocalDate::time($session->start_time) ?>
                             <?php endif; ?>
                         </span>
                         <?php endif; ?>
@@ -144,16 +147,16 @@ $this->assign('title', h($meet->name));
                             <span>
                                 <i class="bi bi-clock me-1"></i>
                                 <?= __('Warm-up:') ?>
-                                <?= $session->warm_up_start_time->i18nFormat('h:mm a') ?>
+                                <?= LocalDate::time($session->warm_up_start_time) ?>
                                 <?php if (!empty($session->warm_up_end_time)): ?>
-                                    &ndash; <?= $session->warm_up_end_time->i18nFormat('h:mm a') ?>
+                                    &ndash; <?= LocalDate::time($session->warm_up_end_time) ?>
                                 <?php endif; ?>
                             </span>
                             <?php endif; ?>
                             <?php if (!empty($session->end_time)): ?>
                             <span>
                                 <i class="bi bi-flag me-1"></i>
-                                <?= __('End:') ?> <?= $session->end_time->i18nFormat('h:mm a') ?>
+                                <?= __('End:') ?> <?= LocalDate::time($session->end_time) ?>
                             </span>
                             <?php endif; ?>
                         </div>
@@ -193,7 +196,7 @@ $this->assign('title', h($meet->name));
                         <!-- Event notes -->
                         <?php if ($hasNotes): ?>
                             <div class="alert alert-light border small mb-3 py-2 mt-3">
-                                <?= $session->event_notes ?>
+                                <?= $this->RichText->html($session->event_notes) ?>
                             </div>
                         <?php endif; ?>
 
@@ -244,7 +247,7 @@ $this->assign('title', h($meet->name));
                     <?= $this->Html->link(
                         '<i class="bi bi-pencil-square me-1"></i>' . __('Register'),
                         "/meets/register/{$meet->id}",
-                        ['class' => 'btn btn-primary w-100', 'escape' => false]
+                        ['class' => 'btn btn-primary w-100', 'escapeTitle' => false]
                     ) ?>
 
                 <?php elseif ($isClubReg): ?>
@@ -256,7 +259,7 @@ $this->assign('title', h($meet->name));
                         <?= $this->Html->link(
                             '<i class="bi bi-pencil-square me-1"></i>' . __('Register'),
                             "/meets/register/{$meet->id}",
-                            ['class' => 'btn btn-primary w-100', 'escape' => false]
+                            ['class' => 'btn btn-primary w-100', 'escapeTitle' => false]
                         ) ?>
                     <?php elseif (!$identity): ?>
                         <div class="alert alert-info small p-2 mb-3">
@@ -265,7 +268,7 @@ $this->assign('title', h($meet->name));
                         <?= $this->Html->link(
                             '<i class="bi bi-box-arrow-in-right me-1"></i>' . __('Log in to register'),
                             '/login?redirect=' . urlencode("/meets/register/{$meet->id}"),
-                            ['class' => 'btn btn-outline-primary w-100', 'escape' => false]
+                            ['class' => 'btn btn-outline-primary w-100', 'escapeTitle' => false]
                         ) ?>
                     <?php else: ?>
                         <div class="alert alert-warning small p-2">
@@ -294,7 +297,7 @@ $this->assign('title', h($meet->name));
                     ?>
                     <?php if (!empty($urls)): ?>
                         <?php foreach ($urls as $locale => $url): ?>
-                        <a href="<?= h($url) ?>" target="_blank" rel="noopener noreferrer"
+                        <a href="<?= h(\App\Lib\WebAddress::safe($url)) ?>" target="_blank" rel="noopener noreferrer"
                            class="btn btn-outline-primary w-100 mb-2">
                             <i class="bi bi-box-arrow-up-right me-1"></i>
                             <?php if ($locale): ?>
@@ -345,6 +348,7 @@ $this->assign('title', h($meet->name));
         <?= $this->element('whos_coming', [
             'participants'     => $participants,
             'myParticipant'    => $myParticipant,
+            'mayReadNames'     => $mayReadNames,
             'identity'         => $identity,
             'participateUrl'   => "/meets/participate/{$meet->id}",
             'loginRedirectUrl' => "/meets/view/{$meet->id}",

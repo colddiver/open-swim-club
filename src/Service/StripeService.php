@@ -6,6 +6,7 @@ namespace App\Service;
 use App\Lib\EncryptedSetting;
 use Cake\Core\Configure;
 use Cake\Log\Log;
+use Cake\ORM\TableRegistry;
 use Stripe\Account;
 use Stripe\BalanceTransaction;
 use Stripe\Charge;
@@ -137,7 +138,7 @@ class StripeService
     private static function loadKeysFromSettings(): void
     {
         try {
-            $settings = \Cake\ORM\TableRegistry::getTableLocator()
+            $settings = TableRegistry::getTableLocator()
                 ->get('SiteSettings')->findAsKeyValue();
         } catch (Throwable $e) {
             Log::warning('[Stripe] Could not read site settings for the API keys: ' . $e->getMessage());
@@ -148,6 +149,12 @@ class StripeService
         Configure::write('Stripe.publishableKey', $settings['stripe_publishable_key'] ?? '');
         Configure::write('Stripe.secretKey', EncryptedSetting::decrypt((string)($settings['stripe_secret_key'] ?? '')) ?? '');
         Configure::write('Stripe.webhookSecret', EncryptedSetting::decrypt((string)($settings['stripe_webhook_secret'] ?? '')) ?? '');
+    }
+
+    /** The club's currency, as the processor writes it. */
+    public static function currency(): string
+    {
+        return strtolower(TableRegistry::getTableLocator()->get('SiteSettings')->currency());
     }
 
     /**
@@ -187,11 +194,27 @@ class StripeService
      * refunds, fees and the webhook look it up by. Falls back to the intent's own id while
      * the intent has no charge yet (the webhook matches either).
      */
-    public static function chargeIdOf(PaymentIntent $intent): string
+    public static function chargeIdOf(object $intent): string
+    {
+        return self::chargeOf($intent) ?? (string)$intent->id;
+    }
+
+    /** An intent's charge, whether Stripe sent its id or all of it; null while it has none. */
+    public static function chargeOf(object $intent): ?string
     {
         $charge = $intent->latest_charge ?? null;
 
-        return is_string($charge) ? $charge : (string)($charge->id ?? $intent->id);
+        return is_string($charge) ? $charge : ($charge->id ?? null);
+    }
+
+    /** The charge behind a payment's reference, which is the charge itself or its intent. */
+    public function chargeFor(string $reference): ?string
+    {
+        if (str_starts_with($reference, 'pi_')) {
+            return self::chargeOf($this->retrievePaymentIntent($reference));
+        }
+
+        return $reference === '' ? null : $reference;
     }
 
     /**
@@ -379,6 +402,9 @@ class StripeService
             ];
         }
 
+        // Listed newest first; the last is taken for the latest, as with refunds.
+        usort($out, fn(array $a, array $b): int => $a['created'] <=> $b['created']);
+
         return $out;
     }
 
@@ -395,7 +421,6 @@ class StripeService
      */
     public const REQUIRED_WEBHOOK_EVENTS = [
         'payment_intent.succeeded',
-        'payment_intent.payment_failed',
         'charge.refunded',
         'charge.refund.updated',
         // A chargeback is the only way money leaves the club without anybody here deciding it
@@ -615,17 +640,8 @@ class StripeService
         }
 
         try {
-            $chargeId = $chargeOrIntentId;
-            if (str_starts_with($chargeId, 'pi_')) {
-                $intent   = $this->retrievePaymentIntent($chargeId);
-                $chargeId = is_string($intent->latest_charge ?? null)
-                    ? $intent->latest_charge
-                    : ($intent->latest_charge->id ?? '');
-            }
-            // Reject a payment-intent id rather than allow-list 'ch_': Stripe also
-            // issues charge ids prefixed 'py_', and refusing those would mark a
-            // real, costed payment as unknown for ever.
-            if ($chargeId === '' || str_starts_with($chargeId, 'pi_')) {
+            $chargeId = $this->chargeFor($chargeOrIntentId);
+            if ($chargeId === null) {
                 return null;
             }
 
@@ -845,7 +861,7 @@ class StripeService
             'display_name'  => $name,
             'identity'      => ['country' => $country],
             'defaults'      => [
-                'currency'         => strtolower((string)Configure::read('App.currency', 'cad')),
+                'currency'         => self::currency(),
                 // The club pays the provider's fees and stands behind any loss. A coach being paid
                 // for a morning's coaching cannot be asked to carry either.
                 'responsibilities' => [
@@ -865,19 +881,6 @@ class StripeService
         ]));
 
         return (string)$account->id;
-    }
-
-    /**
-     * Whether the provider will actually accept money for this coach yet.
-     *
-     * Onboarding is not finished when the coach is redirected back -- they can close the tab part
-     * way through, or the provider can hold the account for review -- so the only answer worth
-     * having comes from asking. A capability the provider has not marked active means a transfer
-     * would be refused, which is worth knowing before the club believes it has paid somebody.
-     */
-    public function connectAccountIsReady(string $accountId): bool
-    {
-        return $this->connectAccountState($accountId)['transfers'] === 'active';
     }
 
     /**
@@ -953,23 +956,28 @@ class StripeService
      * @param int    $amountCents Amount in cents.
      * @param string $currency    ISO 4217 lower-case (e.g. 'cad').
      * @param string $destination Connected account ID (acct_xxx).
-     * @param array  $metadata    Optional metadata.
+     * @param array  $metadata
+     * @param string $name Asked for twice under one name, it is sent once. transferInGroup() finds it by it.
      */
-    public function createTransfer(int $amountCents, string $currency, string $destination, array $metadata = []): Transfer
-    {
+    public function createTransfer(
+        int $amountCents,
+        string $currency,
+        string $destination,
+        array $metadata,
+        string $name,
+    ): Transfer {
         return $this->sdk(fn() => Transfer::create([
-            'amount'      => $amountCents,
-            'currency'    => strtolower($currency),
+            'amount' => $amountCents,
+            'currency' => strtolower($currency),
             'destination' => $destination,
-            'metadata'    => $metadata,
-        ]));
+            'metadata' => $metadata,
+            'transfer_group' => $name,
+        ], ['idempotency_key' => $name]));
     }
 
-    /**
-     * Retrieve a Transfer.
-     */
-    public function retrieveTransfer(string $transferId): Transfer
+    /** The transfer sent under this name, or null when there is none. Throws when it cannot ask. */
+    public function transferInGroup(string $name): ?Transfer
     {
-        return $this->sdk(fn() => Transfer::retrieve($transferId));
+        return $this->sdk(fn() => Transfer::all(['transfer_group' => $name, 'limit' => 1]))->data[0] ?? null;
     }
 }

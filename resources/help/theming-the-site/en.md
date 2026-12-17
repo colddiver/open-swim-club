@@ -28,7 +28,12 @@ For most clubs this and the logo are the whole of theming, and neither requires 
 ## Beyond that: the code editors
 
 The next two screens are where the site is genuinely themed rather than configured, and they will
-accept anything you type.
+accept almost anything you type.
+
+**Scripts, forms, `<style>` blocks and comments are for superusers.** When anyone else saves a theme
+block or a widget they have changed, those are taken out and the screen says so. Layout, pictures,
+links, carousels and embedded maps or videos are kept. Wording tokens may carry bold text or a link,
+whoever writes them, but never a script.
 
 ![What each editor reaches, and how far a mistake travels.](figures/theming-layers.svg)
 
@@ -39,6 +44,13 @@ for the framework the site is built on.
 **The site is built on Bootstrap 5.3.** Its classes are what these blocks are made of, and its
 documentation is the reference for what you can write. Each editor links to the part of it that
 matters for what you are editing.
+
+<!-- requires: ai:drafting -->
+**You can also ask in words.** With a model connected for writing, both screens have an **Edit with
+AI** box: say *make the menu bar darker* or *add our phone number to the footer*, look at the preview,
+and press **Use this change** to put it in the editor. For the styles the preview is the home page
+itself, as it would look. Nothing is published until you save. *Widgets on the front page* says more.
+<!-- /requires -->
 
 ### Site styles
 

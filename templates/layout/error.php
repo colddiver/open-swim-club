@@ -29,8 +29,6 @@
  */
 $siteName = trim((string)($siteName ?? ''));
 $pageTitle = trim((string)$this->fetch('title'));
-$siteCssPath = WWW_ROOT . 'css' . DS . 'site.css';
-$customCssPath = WWW_ROOT . 'css' . DS . 'custom.css';
 ?>
 <!DOCTYPE html>
 <html lang="<?= h($lang ?? 'en') ?>">
@@ -44,14 +42,12 @@ $customCssPath = WWW_ROOT . 'css' . DS . 'custom.css';
     <?php // Falls back to the shipped icons when the club's branding is not loaded — see above. ?>
     <?= $this->element('favicon') ?>
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-          crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-5.3.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
 
-    <link rel="stylesheet" href="/css/site.css?v=<?= file_exists($siteCssPath) ? filemtime($siteCssPath) : 0 ?>">
+    <?= $this->Html->css('site') ?>
     <?php // onerror: custom.css is generated from the theme settings and is absent on a fresh install. ?>
-    <link rel="stylesheet" href="/css/custom.css?v=<?= file_exists($customCssPath) ? filemtime($customCssPath) : 0 ?>" onerror="this.remove()">
+    <?= $this->Html->css('custom', ['onerror' => 'this.remove()']) ?>
 
     <?= $this->fetch('meta') ?>
     <?= $this->fetch('css') ?>
@@ -69,12 +65,12 @@ $customCssPath = WWW_ROOT . 'css' . DS . 'custom.css';
                             <?= $this->Html->link(
                                 '<i class="bi bi-arrow-left me-1" aria-hidden="true"></i>' . __('Go back'),
                                 'javascript:history.back()',
-                                ['class' => 'btn btn-outline-secondary', 'escape' => false],
+                                ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false],
                             ) ?>
                             <?= $this->Html->link(
                                 '<i class="bi bi-house me-1" aria-hidden="true"></i>' . __('Home'),
                                 '/',
-                                ['class' => 'btn btn-primary', 'escape' => false],
+                                ['class' => 'btn btn-primary', 'escapeTitle' => false],
                             ) ?>
                         </div>
                     </div>

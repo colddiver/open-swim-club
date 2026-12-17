@@ -20,36 +20,7 @@ $base = '/admin/season/season-manager';
             'hint' => __('For example: pool closed Monday for maintenance, practices move to Tuesday'),
         ]) ?>
     </div>
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold"><?= __('Article Details') ?></div>
-            <div class="card-body">
-                <?= $this->element('translation-row', [
-                    'entity'    => $article,
-                    'field'     => 'title',
-                    'label'     => __('Title'),
-                    'type'      => 'text',
-                    'required'  => true,
-                    'maxlength' => 200,
-                ]) ?>
-            </div>
-        </div>
-    </div>
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold"><?= __('Content') ?></div>
-            <div class="card-body">
-                <?= $this->element('translation-row', [
-                    'entity'   => $article,
-                    'field'    => 'message',
-                    'label'    => __('Message'),
-                    'type'     => 'rich',
-                    'required' => true,
-                    'rows'     => 8,
-                ]) ?>
-            </div>
-        </div>
-    </div>
+    <?= $this->element('admin/news_fields', ['article' => $article, 'seasons' => null]) ?>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Changes') ?></button>
         <?= $this->Html->link(__('Cancel'), $base . '/news/' . $season->id, ['class' => 'btn btn-outline-secondary']) ?>

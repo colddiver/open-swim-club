@@ -13,9 +13,12 @@
  * @var array $siteStringMap
  * @var string $lang
  */
+
+use App\Service\HtmlSanitizer;
+
 $heading = trim((string)$cmsPage?->get('title')) ?: __('About Us');
 $content = (string)$cmsPage?->get('content')
-    ?: ($siteStringMap[$lang]['page.about'] ?? $siteStringMap['en']['page.about'] ?? '');
+    ?: HtmlSanitizer::cleanCode($siteStringMap[$lang]['page.about'] ?? $siteStringMap['en']['page.about'] ?? '');
 $this->assign('title', $heading);
 ?>
 

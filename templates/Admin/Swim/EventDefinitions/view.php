@@ -2,9 +2,9 @@
 $this->assign('title', __('Event Definition'));
 ?>
 <div class="mb-3 d-flex gap-2">
-    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/swim/event-definitions/edit/' . $swimEventDefinition->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/event-definitions', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
-    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/swim/event-definitions/delete/' . $swimEventDefinition->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this record?')]) ?>
+    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/swim/event-definitions/edit/' . $swimEventDefinition->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/event-definitions', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/swim/event-definitions/delete/' . $swimEventDefinition->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this record?')]) ?>
 </div>
 <div class="card">
     <div class="card-body">

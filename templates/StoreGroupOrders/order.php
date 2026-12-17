@@ -9,13 +9,16 @@
  * @var array $selection  [variantId => qty]
  * @var string $id
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Group Order'));
 $csrfToken = $this->request->getAttribute('csrfToken') ?? '';
 ?>
 <div class="container py-4" style="max-width:820px">
     <h1 class="h3 mb-1"><i class="bi bi-people me-2"></i><?= __('Group Order') ?></h1>
     <p class="text-muted">
-        <i class="bi bi-clock me-1"></i><?= __('Order by {0}', h($groupOrder->deadline->i18nFormat(\IntlDateFormatter::FULL))) ?>
+        <i class="bi bi-clock me-1"></i><?= __('Order by {0}', h(LocalDate::moment($groupOrder->deadline, \IntlDateFormatter::FULL))) ?>
     </p>
     <div class="alert alert-info py-2 small">
         <i class="bi bi-bag-check me-1"></i>
@@ -39,56 +42,11 @@ $csrfToken = $this->request->getAttribute('csrfToken') ?? '';
         ]) ?>
         <?php endforeach; ?>
 
-        <div class="alert alert-secondary py-2 small mb-3">
-            <?= __('Subtotal:') ?> <strong id="store-subtotal"><?= $this->Number->currency(0) ?></strong>
-        </div>
+        <?= $this->element('store_subtotal') ?>
 
         <div class="d-flex gap-2 justify-content-between">
-            <?= $this->Html->link('<i class="bi bi-arrow-left me-1"></i>' . __('Back to store'), '/store', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-arrow-left me-1"></i>' . __('Back to store'), '/store', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
             <button type="submit" class="btn btn-primary"><?= __('Proceed to payment') ?> <i class="bi bi-arrow-right ms-1"></i></button>
         </div>
     </form>
 </div>
-
-<script>
-(function () {
-    document.querySelectorAll('.variant-cb').forEach(function (cb) {
-        cb.addEventListener('change', function () {
-            var wrapper = document.getElementById(this.dataset.qtyId);
-            if (!wrapper) return;
-            var inp = wrapper.querySelector('.variant-qty');
-            if (this.checked) {
-                wrapper.classList.remove('d-none');
-                if (inp && (parseInt(inp.value, 10) || 0) < 1) { inp.value = 1; }
-            } else {
-                wrapper.classList.add('d-none');
-                if (inp) { inp.value = 0; }
-            }
-            updateSubtotal();
-        });
-    });
-    document.querySelectorAll('.variant-qty').forEach(function (inp) {
-        inp.addEventListener('input', updateSubtotal);
-    });
-    function computeSubtotal() {
-        var total = 0;
-        document.querySelectorAll('.variant-cb:checked').forEach(function (cb) {
-            var wrapper = document.getElementById(cb.dataset.qtyId);
-            if (!wrapper) return;
-            var inp   = wrapper.querySelector('.variant-qty');
-            var qty   = inp ? (parseInt(inp.value, 10) || 1) : 1;
-            var price = parseFloat(cb.dataset.price) || 0;
-            total += price * qty;
-        });
-        return total;
-    }
-    function formatCurrency(amount) {
-        return amount.toLocaleString('en-CA', { style: 'currency', currency: 'CAD', minimumFractionDigits: 2 });
-    }
-    function updateSubtotal() {
-        var el = document.getElementById('store-subtotal');
-        if (el) { el.textContent = formatCurrency(computeSubtotal()); }
-    }
-    updateSubtotal();
-}());
-</script>

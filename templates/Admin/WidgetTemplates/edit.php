@@ -49,6 +49,13 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                     <?= $this->Form->hidden('name', ['value' => $entity->name]) ?>
                     <?= $this->Form->hidden('cms_widget_type_id', ['value' => $entity->cms_widget_type_id]) ?>
                     <?= $this->Form->hidden('description', ['value' => $entity->description ?? '']) ?>
+                    <?= $this->element('ai_code_panel', [
+                        'surface' => \App\Service\Ai\Drafting\CodeSurfaces::WIDGET_TEMPLATE,
+                        'record'  => $entity->id,
+                        'editor'  => 'templateEditor',
+                        'help'    => 'front-page-widgets',
+                        'preview' => 'widget',
+                    ]) ?>
                     <div class="mb-3">
                         <textarea name="template_html"
                                   id="template-html-editor"
@@ -62,15 +69,16 @@ $csrfToken = $this->request->getAttribute('csrfToken');
                         <a href="<?= $this->Url->build(['action' => 'index']) ?>"
                            class="btn btn-secondary"><?= __('Back') ?></a>
                         <?php if (empty($entity->is_system) && $this->Access->can(['action' => 'delete', $entity->id])): ?>
-                        <form method="post" class="ms-auto d-inline"
-                              action="<?= $this->Url->build(['action' => 'delete', $entity->id]) ?>"
-                              onsubmit="return confirm('<?= h(addslashes(__('Delete template {0}?', $entity->name))) ?>')">
-                            <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
-                            <button type="submit" class="btn btn-outline-danger"><?= __('Delete') ?></button>
-                        </form>
+                        <?php // Its form goes after this one: a form inside a form is dropped by the browser. ?>
+                        <?= $this->Form->postLink(__('Delete'), ['action' => 'delete', $entity->id], [
+                            'class'   => 'btn btn-outline-danger ms-auto',
+                            'confirm' => __('Delete template {0}?', $entity->name),
+                            'block'   => 'templateDelete',
+                        ]) ?>
                         <?php endif; ?>
                     </div>
                 </form>
+                <?= $this->fetch('templateDelete') ?>
             </div>
         </div>
 

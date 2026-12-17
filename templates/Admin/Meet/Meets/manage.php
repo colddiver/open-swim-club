@@ -30,9 +30,9 @@ $this->assign('title', $title ?? '');
                         <div class="fs-4 fw-bold"><?= $totalRegs ?></div>
                         <div class="text-muted small"><?= __('Total Registrations') ?></div>
                         <div class="mt-1">
-                            <span class="badge text-bg-success"><?= $confirmedRegs ?> <?= __('confirmed') ?></span>
+                            <span class="badge text-bg-success"><?= __('{0} confirmed', $confirmedRegs) ?></span>
                             <?php if ($pendingRegs > 0): ?>
-                            <span class="badge text-bg-warning ms-1"><?= $pendingRegs ?> <?= __('pending') ?></span>
+                            <span class="badge text-bg-warning ms-1"><?= __('{0} pending', $pendingRegs) ?></span>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -75,12 +75,12 @@ $this->assign('title', $title ?? '');
                     <div class="fs-1 text-warning"><i class="bi bi-bag"></i></div>
                     <div>
                         <div class="fs-4 fw-bold"><?= count($groupOrders) ?></div>
-                        <div class="text-muted small"><?= __('Group Order(s)') ?></div>
+                        <div class="text-muted small"><?= __('Group Orders') ?></div>
                         <?php foreach ($groupOrders as $go): ?>
                         <small class="d-block text-muted">
                             <?= h($go->store_order_status?->name ?? '') ?>
                             <?php if ($go->deadline): ?>
-                            · <?= __('Due') ?> <?= h($go->deadline->format('M j')) ?>
+                            · <?= __('Due') ?> <?= h($go->deadline->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE])) ?>
                             <?php endif; ?>
                         </small>
                         <?php endforeach; ?>

@@ -21,6 +21,7 @@ class AuditTrailTest extends AppTestCase
     private const GROUP = 96291;
     private const SEASON = 96292;
     private const PRACTICE = 96293;
+    private const PEOPLE = '9b930000-0000-4000-8000-0000000000a';
 
     protected function setUp(): void
     {
@@ -73,9 +74,43 @@ class AuditTrailTest extends AppTestCase
 
         foreach ($entries as $entry) {
             $this->assertSame('Probe Person', $entry['user_name']);
+            $this->assertSame('9b930000-0000-4000-8000-000000000001', $entry['user_id'], 'what the screen filters on');
             $this->assertSame('203.0.113.7', $entry['ip']);
             $this->assertSame('/probe', json_decode($entry['meta'], true)['url']);
         }
+    }
+
+    /**
+     * What has to be saved together is saved in a transaction, and none of it was in the history: the
+     * rows were written once a save was committed, which a save inside a larger transaction never is.
+     */
+    public function testASaveInsideATransactionLeavesItsRowToo(): void
+    {
+        $settings = TableRegistry::getTableLocator()->get('SiteSettings');
+        $connection = $settings->getConnection();
+
+        $row = $connection->transactional(fn() => $settings->saveOrFail(
+            $settings->newEntity(['setting_key' => self::PREFIX . 'together', 'setting_value' => '1']),
+        ));
+        $connection->transactional(fn() => $settings->deleteOrFail($row));
+
+        $this->assertSame(['create', 'delete'], array_column($this->entriesFor((string)$row->id), 'type'));
+    }
+
+    public function testWhatIsUndoneLeavesNoRow(): void
+    {
+        $settings = TableRegistry::getTableLocator()->get('SiteSettings');
+        $id = null;
+
+        $settings->getConnection()->transactional(function () use ($settings, &$id): bool {
+            $id = $settings->saveOrFail(
+                $settings->newEntity(['setting_key' => self::PREFIX . 'undone', 'setting_value' => '1']),
+            )->id;
+
+            return false;
+        });
+
+        $this->assertSame([], $this->entriesFor((string)$id));
     }
 
     public function testASecretSettingIsRecordedAsChangedAndNothingMore(): void
@@ -166,6 +201,33 @@ class AuditTrailTest extends AppTestCase
         );
     }
 
+    /** The rows written while the account was lost get it back, unless two accounts share the name. */
+    public function testARowWithOnlyANameIsGivenItsAccount(): void
+    {
+        $conn = ConnectionManager::get('test');
+        $people = ['a' => ['Odile', 'Probe-Seule'], 'b' => ['Deux', 'Probe-Pareils'], 'c' => ['Deux', 'Probe-Pareils']];
+        foreach ($people as $n => [$first, $last]) {
+            $conn->insert('users', [
+                'id' => self::PEOPLE . $n, 'username' => 'audit-probe-' . $n, 'email' => "audit-probe-$n@example.test",
+                'password' => 'x', 'role' => 'user', 'active' => 1, 'first_name' => $first, 'last_name' => $last,
+                'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
+            ]);
+        }
+        foreach (['Odile Probe-Seule', 'Deux Probe-Pareils', 'Parti Probe'] as $i => $name) {
+            $conn->insert('audit_logs', [
+                'transaction_key' => 'audit-probe', 'type' => 'update', 'source' => 'site_settings',
+                'primary_key' => 'probe-' . $i, 'user_name' => $name, 'created' => '2026-11-01 00:00:00',
+            ]);
+        }
+
+        $this->assertSame(1, TableRegistry::getTableLocator()->get('AuditLogs')->nameTheirAccounts());
+
+        $this->assertSame(
+            [self::PEOPLE . 'a', null, null],
+            array_column($conn->execute("SELECT user_id FROM audit_logs WHERE primary_key LIKE 'probe-%' ORDER BY primary_key")->fetchAll(), 0),
+        );
+    }
+
     public function testTheTrailDoesNotRecordItself(): void
     {
         $this->assertFalse(TableRegistry::getTableLocator()->get('AuditLogs')->hasBehavior('AuditLog'));
@@ -178,7 +240,7 @@ class AuditTrailTest extends AppTestCase
     {
         return ConnectionManager::get('test')
             ->execute(
-                'SELECT type, display_value, original, changed, meta, user_name, ip FROM audit_logs '
+                'SELECT type, display_value, original, changed, meta, user_id, user_name, ip FROM audit_logs '
                 . "WHERE source = 'site_settings' AND primary_key = ? ORDER BY id",
                 [$id],
             )
@@ -200,6 +262,8 @@ class AuditTrailTest extends AppTestCase
         $conn->execute('DELETE FROM club_practice_groups_season_practices WHERE club_practice_group_id = ' . self::GROUP);
         $conn->execute('DELETE FROM season_practices WHERE id = ' . self::PRACTICE);
         $conn->execute('DELETE FROM seasons WHERE id = ' . self::SEASON);
+        $conn->execute("DELETE FROM users WHERE id LIKE '" . self::PEOPLE . "%'");
+        $conn->execute("DELETE FROM audit_logs WHERE primary_key LIKE 'probe-%'");
         $conn->execute('DELETE FROM club_practice_groups WHERE id = ' . self::GROUP);
     }
 }

@@ -27,6 +27,10 @@ une seule personne. Un courriel de groupe ou une infolettre part à tous à la f
 les remplir, et l'envoi d'un courriel qui en contient un est refusé ; ses modèles saluent donc tout le
 monde.
 
+Ce qu'un jeton apporte est toujours du texte : un nom qui contient `<b>` arrive tel quel, jamais en
+gras. Seuls les listes et les tableaux que le site construit lui-même, comme les articles d'une
+commande, sont mis en forme.
+
 Un jeton que le site ne reconnaît pas ne déclenche aucun avertissement. Il arrive dans la boîte de
 réception du membre exactement tel que vous l'avez tapé — copiez-les donc depuis la liste plutôt que
 de mémoire.
@@ -57,7 +61,7 @@ Modifier une langue laisse l'autre intacte — et c'est là le piège. Un modèl
 seulement continuera d'envoyer l'ancienne formulation française aux membres francophones, sans que
 rien ne vous le signale. Si vous changez l'anglais, changez le français dans la même séance.
 
-Lorsqu'une langue manque tout à fait, le site se rabat sur l'anglais plutôt que de ne rien envoyer.
+Lorsqu'une langue manque tout à fait, le site se rabat sur la langue principale du club plutôt que de ne rien envoyer.
 C'est un filet de sécurité, non un plan.
 
 <!-- requires: ai:drafting -->
@@ -73,6 +77,11 @@ un, ou en ajoute un qui n'existe pas, est refusée et rien n'est rempli : un jet
 phrase qui cesse sans bruit de donner le nom du membre ou le lien dont il a besoin. L'enveloppe HTML
 n'est jamais envoyée ni modifiée. Les champs sont remplis, pas enregistrés ; relisez les deux
 langues, puis appuyez sur Enregistrer.
+
+L'enveloppe a sa propre boîte, **Modifier avec l'IA** : dites ce qui doit changer — *mettre notre adresse
+postale dans le pied de page* —, regardez l'aperçu, puis appuyez sur **Utiliser cette modification**.
+`{{body}}` est toujours conservé. L'aperçu montre les jetons tels qu'ils sont écrits, et les logiciels de
+courriel n'affichent pas tous un message de la même façon ; envoyez-vous-en donc un avant de vous y fier.
 <!-- /requires -->
 
 ## Désactiver un modèle

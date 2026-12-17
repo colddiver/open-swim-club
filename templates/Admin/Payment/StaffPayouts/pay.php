@@ -9,8 +9,12 @@
  * @var array $expenseTypes
  * @var int $seasonId
  * @var string $connectState 'ready' | 'pending' | 'none'
+ * @var \Cake\I18n\DateTime|null $invitedAt When the coach was last asked to set up being paid this way
  * @var bool $stripeConfigured
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Pay {0}', $coach->user->full_name));
 
 $payee     = $coach->user;
@@ -28,7 +32,7 @@ $methodLabels = [
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left"></i> ' . __('Back to coaches'),
         $backUrl,
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false],
     ) ?>
 </div>
 
@@ -98,7 +102,7 @@ $methodLabels = [
                          cost the club. It belongs here, beside the decision it belongs to. */ ?>
                 <p class="mb-2"><?= __('The club can pay coaches directly from the site instead of writing cheques. It works like this:') ?></p>
                 <ol class="small mb-3">
-                    <li><?= __('You invite the coach. They get an email from the payment provider, not from the club.') ?></li>
+                    <li><?= __('You invite the coach. The site emails them a link, which opens once they have signed in.') ?></li>
                     <li><?= __('They enter their own banking and tax details with the provider. The club never sees them.') ?></li>
                     <li><?= __('Once they are done, this page can send them money in a couple of clicks and it lands in their account in a few days.') ?></li>
                 </ol>
@@ -114,21 +118,24 @@ $methodLabels = [
                 <div class="alert alert-secondary mb-0 py-2 small">
                     <?= __('The payment provider is not configured for this site yet, so this cannot be set up.') ?>
                 </div>
-                <?php elseif ($connectState === 'pending'): ?>
+                <?php else: ?>
+                    <?php if ($connectState === 'pending' || $invitedAt !== null): ?>
                 <p class="small mb-2">
                     <i class="bi bi-hourglass-split text-warning me-1" aria-hidden="true"></i>
-                    <?= __('{0} was invited but has not finished. Send them back to where they left off:', h($payee->full_name)) ?>
+                        <?php if ($connectState === 'pending'): ?>
+                            <?= __('{0} has started but not finished.', h($payee->full_name)) ?>
+                        <?php endif; ?>
+                        <?php if ($invitedAt !== null): ?>
+                            <?= __('Last invited on {0}.', $invitedAt->i18nFormat([\IntlDateFormatter::LONG, \IntlDateFormatter::NONE])) ?>
+                        <?php endif; ?>
                 </p>
-                <?= $this->Html->link(
-                    '<i class="bi bi-arrow-repeat me-1"></i>' . __('Resume setup'),
-                    '/admin/payment/staff-payouts/onboard/' . $payee->id,
-                    ['class' => 'btn btn-warning btn-sm', 'escape' => false],
-                ) ?>
-                <?php else: ?>
-                <?= $this->Html->link(
-                    '<i class="bi bi-envelope me-1"></i>' . __('Invite {0} to set this up', h($payee->full_name)),
-                    '/admin/payment/staff-payouts/onboard/' . $payee->id,
-                    ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false],
+                    <?php endif; ?>
+                <?= $this->Form->postLink(
+                    '<i class="bi bi-envelope me-1"></i>' . ($invitedAt !== null
+                        ? __('Send the invitation again')
+                        : __('Invite {0} to set this up', h($payee->full_name))),
+                    '/admin/payment/staff-payouts/invite/' . $payee->id,
+                    ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false, 'block' => 'invite'],
                 ) ?>
                 <div class="form-text"><?= __('You can pay by any other method in the meantime.') ?></div>
                 <?php endif; ?>
@@ -155,7 +162,7 @@ $methodLabels = [
                             </label>
                         </div>
                         <span class="small text-muted">
-                            <?= __('{0} practice(s)', count($month['assignments'])) ?>
+                            <?= __n('{0} practice', '{0} practices', count($month['assignments']), count($month['assignments'])) ?>
                         </span>
                     </div>
                     <div class="table-responsive">
@@ -168,7 +175,7 @@ $methodLabels = [
                                                class="form-check-input assignment-cb" checked>
                                     </td>
                                     <td>
-                                        <?= h($a->season_practice->date?->i18nFormat('EEE d MMM yyyy') ?? '—') ?>
+                                        <?= h(LocalDate::parts($a->season_practice->date, 'yMMMEd') ?: '—') ?>
                                         <?php if (!empty($a->season_practice->name)): ?>
                                         <span class="text-muted small"><?= h($a->season_practice->name) ?></span>
                                         <?php endif; ?>
@@ -236,6 +243,8 @@ $methodLabels = [
     </div>
 </div>
 <?= $this->Form->end() ?>
+<?php // Their own forms: inside the one above, the browser would discard them. ?>
+<?= $this->fetch('invite') ?>
 
 <script>
 (function () {

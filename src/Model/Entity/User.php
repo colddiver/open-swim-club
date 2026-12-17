@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Entity;
 
+use App\Auth\ClubRoles;
+use App\Model\Table\SwimAgeGroupsTable;
 use Cake\I18n\Date;
 use Cake\ORM\TableRegistry;
 use CakeDC\Users\Model\Entity\User as CakeDCUsersUser;
@@ -24,6 +26,7 @@ use CakeDC\Users\Model\Entity\User as CakeDCUsersUser;
  * @property bool|null $secret_verified
  * @property \Cake\I18n\DateTime|null $tos_date
  * @property bool $active
+ * @property \Cake\I18n\DateTime|null $deactivated_at When the club switched it off; null if never confirmed.
  * @property bool $is_superuser
  * @property string|null $role
  * @property \Cake\I18n\DateTime $created
@@ -75,7 +78,13 @@ class User extends CakeDCUsersUser
      * photo" (read by PhotoCleanupBehavior before the save), the second password box, the privacy
      * consent box and the page to return to (read by UsersController from the request).
      */
-    public const TRANSIENT = ['remove_photo', 'password_confirm', 'redirect', 'providedPrivacyConsent'];
+    public const TRANSIENT = [
+        'remove_photo',
+        'password_confirm',
+        'current_password',
+        'redirect',
+        'providedPrivacyConsent',
+    ];
 
     public const PHOTO_CROP_W = 200;
     public const PHOTO_CROP_H = 200;
@@ -90,7 +99,16 @@ class User extends CakeDCUsersUser
      * @var array<string, bool>
      */
     protected array $_accessible = [
-        'role' => true,
+        // What an account may do, whether it works, where its money goes, and the records it owns are
+        // set one by one by the code that decides them, never from a form.
+        'role' => false,
+        'active' => false,
+        'additional_data' => false,
+        'provider_payout_account_id' => false,
+        'provider_payout_onboarding_complete' => false,
+        'club_assets' => false,
+        'club_executives' => false,
+        'payments' => false,
         'first_name' => true,
         'last_name' => true,
         'email' => true,
@@ -103,23 +121,17 @@ class User extends CakeDCUsersUser
         'address_unit' => true,
         'phone' => true,
         'preferred_language' => true,
-        'provider_payout_account_id' => true,
-        'provider_payout_onboarding_complete' => true,
         'providedPrivacyConsent' => true,
         'club_privacy_policy_id' => true,
         'photo' => true,
         // Proffer's to set, from an upload; a posted value once named any folder on the server.
         'photo_dir' => false,
         'remove_photo' => true,
-        'additional_data' => true,
-        'active' => true,
+        'deactivated_at' => false, // follows `active`: UsersTable::beforeSave()
         'created' => false,
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'club_assets' => true,
-        'club_executives' => true,
-        'payments' => true,
     ];
 
     /**
@@ -131,65 +143,27 @@ class User extends CakeDCUsersUser
         'password',
     ];
 
-    protected function _getAge(): int
-    {
-        $now = new Date();
-        $interval = $now->diff($this->get('date_of_birth'));
-        return $interval->y;
-    }
-
     protected function _getAgeGroup(): string
     {
-        $dob = $this->get('date_of_birth');
-        if (empty($dob)) {
-            return 'N/A';
-        }
-
-        $policy = \Cake\Core\Configure::read('App.ageGroupPolicy', 'dec31');
-
-        if ($policy === 'dec31') {
-            $referenceDate = new Date(date('Y') . '-12-31');
-        } else {
-            $referenceDate = new Date();
-        }
-
-        $age = $referenceDate->diff($dob)->y;
-
-        $ageGroup = TableRegistry::getTableLocator()->get('SwimAgeGroups')
-            ->find()
-            ->where([
-                'OR' => ['min_age IS' => null, 'min_age <=' => $age],
-            ])
-            ->andWhere([
-                'OR' => ['max_age IS' => null, 'max_age >=' => $age],
-            ])
-            ->first();
-
-        return $ageGroup?->label ?? 'N/A';
+        return $this->clubAgeGroup()?->label ?? 'N/A';
     }
 
     protected function _getAgeGroupId(): ?int
     {
-        $dob = $this->get('date_of_birth');
-        if (empty($dob)) {
-            return null;
-        }
-
-        $policy = \Cake\Core\Configure::read('App.ageGroupPolicy', 'dec31');
-        $referenceDate = $policy === 'dec31'
-            ? new Date(date('Y') . '-12-31')
-            : new Date();
-
-        $age = $referenceDate->diff($dob)->y;
-
-        return TableRegistry::getTableLocator()->get('SwimAgeGroups')
-            ->find()
-            ->where(['OR' => ['min_age IS' => null, 'min_age <=' => $age]])
-            ->andWhere(['OR' => ['max_age IS' => null, 'max_age >=' => $age]])
-            ->first()?->id;
+        return $this->clubAgeGroup()?->id;
     }
 
-    // Memoize computed role properties — one DB hit per property per request.
+    /** By the club's own rule, as a registration is. */
+    private function clubAgeGroup(): ?SwimAgeGroup
+    {
+        $groups = TableRegistry::getTableLocator()->get('SwimAgeGroups');
+        assert($groups instanceof SwimAgeGroupsTable);
+
+        return $groups->forDateOfBirth($this->get('date_of_birth'));
+    }
+
+    // Memoize computed role properties — one DB hit per property per request
+    // (CurrentAccountMiddleware reads the account afresh for each).
     protected array $_roleCache = [];
 
     /**
@@ -212,74 +186,14 @@ class User extends CakeDCUsersUser
 
     protected function _getIsExecutive(): bool
     {
-        if (array_key_exists('is_executive', $this->_roleCache)) {
-            return $this->_roleCache['is_executive'];
-        }
-        $seasonsTable = TableRegistry::getTableLocator()->get('Seasons');
-        $currentSeason = $seasonsTable->find('currentSeason')->first();
-        $currentRegistrationSeason = $seasonsTable->find('currentRegistrationSeason')->first();
-
-        $executives = TableRegistry::getTableLocator()->get('ClubExecutives');
-
-        // The latest season anyone has been recorded as an executive for. This is
-        // what stops the committee locking itself out: between one season ending
-        // and the next being set up, there is no current season and none open for
-        // registration, so the two finders above return nothing — and the people
-        // whose job is to configure the new season would lose the admin panel the
-        // morning after the old one ended.
-        //
-        // It resolves forward on its own. The moment next season's executives are
-        // entered, that becomes the latest season and last season's committee
-        // drops out, so this grants no standing access to past executives.
-        $latestWithExecutives = $executives->unhydratedFind()
-            ->select(['ClubExecutives.season_id'])
-            ->innerJoinWith('Seasons')
-            ->orderBy(['Seasons.start_date' => 'DESC', 'Seasons.id' => 'DESC'])
-            ->first()['season_id'] ?? null;
-
-        $seasonIds = array_values(array_unique(array_filter([
-            $currentSeason?->id,
-            $currentRegistrationSeason?->id,
-            $latestWithExecutives,
-        ])));
-        if (empty($seasonIds)) {
-            return $this->_roleCache['is_executive'] = false;
-        }
-
-        $count = $executives->find()
-            ->where([
-                'ClubExecutives.season_id IN' => $seasonIds,
-                'ClubExecutives.user_id'      => $this->get('id'),
-            ])->count();
-
-        return $this->_roleCache['is_executive'] = $count > 0;
+        return $this->_roleCache['is_executive'] ??= (new ClubRoles())
+            ->holds(ClubRoles::EXECUTIVES, (string)$this->get('id'));
     }
 
     protected function _getIsCoach(): bool
     {
-        if (array_key_exists('is_coach', $this->_roleCache)) {
-            return $this->_roleCache['is_coach'];
-        }
-        $seasonsTable = TableRegistry::getTableLocator()->get('Seasons');
-        $currentSeason = $seasonsTable->find('currentSeason')->first();
-        $currentRegistrationSeason = $seasonsTable->find('currentRegistrationSeason')->first();
-
-        $seasonIds = array_filter([
-            $currentSeason?->id,
-            $currentRegistrationSeason?->id,
-        ]);
-        if (empty($seasonIds)) {
-            return $this->_roleCache['is_coach'] = false;
-        }
-
-        $count = TableRegistry::getTableLocator()->get('ClubCoaches')
-            ->find()
-            ->where([
-                'ClubCoaches.season_id IN' => $seasonIds,
-                'ClubCoaches.user_id'      => $this->get('id'),
-            ])->count();
-
-        return $this->_roleCache['is_coach'] = $count > 0;
+        return $this->_roleCache['is_coach'] ??= (new ClubRoles())
+            ->holds(ClubRoles::COACHES, (string)$this->get('id'));
     }
 
     protected function _getIsValidMember(): bool
@@ -294,66 +208,11 @@ class User extends CakeDCUsersUser
             return $this->_roleCache['is_valid_member'] = false;
         }
 
-        $count = TableRegistry::getTableLocator()->get('SeasonMemberships')
-            ->find()
-            ->where([
-                'SeasonMemberships.season_id'    => $currentSeason->id,
-                'SeasonMemberships.user_id'      => $this->get('id'),
-                'SeasonMemberships.is_cancelled' => false,
-            ])->count();
+        /** @var \App\Model\Table\SeasonMembershipsTable $memberships */
+        $memberships = TableRegistry::getTableLocator()->get('SeasonMemberships');
 
-        return $this->_roleCache['is_valid_member'] = $count > 0;
-    }
-
-    /*protected function _getIsRegistered(): bool
-    {
-        $seasonsTable = TableRegistry::getTableLocator()->get('Seasons');
-        $currentSeason = $seasonsTable->find('currentSeason')->first();
-
-        $execTable = TableRegistry::getTableLocator()->get('SeasonMemberships');
-        $q = $execTable->find()
-            ->where([
-                'Memberships.season_id' => $currentSeason->id,
-                'Memberships.user_id' => $this->get('id'),
-                //'Memberships.MembershipPackages.expiry_date' => Date::now()
-            ])->count();
-
-        if ($q > 0) return true;
-
-        return false;
-
-    }*/
-
-    protected function _getCurrentMembership()
-    {
-        $seasonsTable = TableRegistry::getTableLocator()->get('Seasons');
-        $currentSeason = $seasonsTable->find('currentSeason')
-            ->select('Seasons.id')
-            ->first();
-
-        $membershipTable = TableRegistry::getTableLocator()->get('SeasonMemberships');
-
-        $query = $membershipTable->find()
-            /*->select([
-                'Memberships.membership_package_id', 'Memberships.isWaiverAccepted', 'Memberships.isPaid', 'Memberships.isRegisteredWithGoverningBody', 'Memberships.isComplete', 'Memberships.isCancelled',
-                'Memberships.created_by',
-                //'MembershipPackages.membership_id'
-            ])*/
-            /*->matching('SeasonMembershipPackages', function ($q) use ($currentSeason) {
-                return $q->where([
-                    'Memberships.season_id =' => $currentSeason->id,
-                    'Memberships.user_id =' => $this->get('id'),
-                    'MembershipPackages.expiry_date > NOW()',
-                    ]);
-            })->first();*/
-
-            ->where([
-                'Memberships.season_id =' => $currentSeason?->id,
-                'Memberships.user_id =' => $this->get('id'),
-            ])->first();
-
-            return $query;
-
+        return $this->_roleCache['is_valid_member'] = $memberships
+            ->isMemberOf((string)$this->get('id'), (int)$currentSeason->id);
     }
 
     /**
@@ -502,19 +361,7 @@ class User extends CakeDCUsersUser
             ->first();
     }
 
-    protected function _getPrivacyReleaseName(): string
-    {
-        $t = TableRegistry::getTableLocator()->get('PrivacyReleases');
-        //get row property
-        $v = $this->get('club_privacy_policy_id');
-        //if not empty, get fk row, return name
-        if(!empty($v))
-            return $t->find()->where([$t->getAlias() . '.id' => $v])->first()?->name ?? '';
-        else
-            return "";
-    }
-
-	protected function _getFullName(): string
+    protected function _getFullName(): string
     {
         return $this->get('first_name') . ' ' .
         $this->get('last_name');

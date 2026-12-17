@@ -75,20 +75,13 @@ class AwardRecipientsController extends AppController
         ));
         if ($this->request->is('post')) {
             $awardRecipient = $this->ClubAwardRecipients->patchEntity($awardRecipient, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $awardRecipient->created_by = $user_id;
-            $awardRecipient->modified_by = $user_id;
-            
+
             if ($this->ClubAwardRecipients->save($awardRecipient)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons = $this->ClubAwardRecipients->Seasons->find('list', limit: 200);
         
@@ -111,19 +104,13 @@ class AwardRecipientsController extends AppController
         $awardRecipient = $this->ClubAwardRecipients->find('translations')->where(['ClubAwardRecipients.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $awardRecipient = $this->ClubAwardRecipients->patchEntity($awardRecipient, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $awardRecipient->modified_by = $user_id;
-            
+
             if ($this->ClubAwardRecipients->save($awardRecipient)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $seasons = $this->ClubAwardRecipients->Seasons->find('list', limit: 200);
         
@@ -132,8 +119,7 @@ class AwardRecipientsController extends AppController
         $awards = $this->ClubAwardRecipients->ClubAwards->find('list', limit: 200, keyField: 'id', valueField: 'name');
         
         $this->set(compact('awardRecipient', 'seasons', 'users', 'awards'));
-        
-        
+
     }
 
     /**

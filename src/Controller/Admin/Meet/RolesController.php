@@ -42,14 +42,11 @@ class RolesController extends AppController
         $meetRole = $this->MeetRoles->newEmptyEntity();
         if ($this->request->is('post')) {
             $meetRole = $this->MeetRoles->patchEntity($meetRole, $this->request->getData());
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $meetRole->created_by = $userId;
-            $meetRole->modified_by = $userId;
             if ($this->MeetRoles->save($meetRole)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('meetRole'));
     }
@@ -59,12 +56,11 @@ class RolesController extends AppController
         $meetRole = $this->MeetRoles->find('translations')->where(['MeetRoles.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $meetRole = $this->MeetRoles->patchEntity($meetRole, $this->request->getData());
-            $meetRole->modified_by = $this->request->getAttribute('identity')?->id ?? 0;
             if ($this->MeetRoles->save($meetRole)) {
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('meetRole'));
     }

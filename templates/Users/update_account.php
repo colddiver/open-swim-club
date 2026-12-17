@@ -26,7 +26,7 @@ $this->assign('title', $confirming ? __('Confirm Your Details') : __('Update My 
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1" aria-hidden="true"></i>' . __('Back to profile'),
         ['action' => 'profile'],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 <?php endif; ?>
@@ -62,6 +62,14 @@ $this->assign('title', $confirming ? __('Confirm Your Details') : __('Update My 
                     <label class="form-label" for="email"><?= __('Email') ?></label>
                     <input type="email" name="email" id="email" class="form-control<?= $user->getError('email') ? ' is-invalid' : '' ?>"
                            value="<?= h($user->email) ?>">
+                    <?php if (!empty($user->additional_data['email_change']['to'])): ?>
+                        <div class="form-text">
+                            <?= __('Waiting for {0} to be confirmed, by the link sent there.', h($user->additional_data['email_change']['to'])) ?>
+                            <button type="submit" form="cancel-email-change" class="btn btn-link btn-sm p-0 align-baseline">
+                                <?= __('Call off the change') ?>
+                            </button>
+                        </div>
+                    <?php endif; ?>
                     <?php if ($user->getError('email')): ?>
                         <div class="invalid-feedback"><?= h(implode(', ', (array)$user->getError('email'))) ?></div>
                     <?php endif; ?>
@@ -197,20 +205,31 @@ $this->assign('title', $confirming ? __('Confirm Your Details') : __('Update My 
 
                 <div class="row g-3">
                     <div class="col-sm-6">
-                        <label class="form-label" for="new-password">
-                            <?= $needsPassword ? __('Choose a password') : __('New password') ?>
-                            <?php if ($needsPassword): ?><span class="text-danger">*</span><?php endif; ?>
-                        </label>
-                        <input type="password" name="password" id="new-password" class="form-control"
-                               autocomplete="new-password" minlength="12">
+                        <?= $this->Form->control('password', [
+                            'type' => 'password',
+                            'value' => '',
+                            'label' => [
+                                'text' => ($needsPassword ? __('Choose a password') : __('New password'))
+                                    . ($needsPassword ? ' <span class="text-danger">*</span>' : ''),
+                                'escape' => false,
+                            ],
+                            'id' => 'new-password',
+                            'autocomplete' => 'new-password',
+                            'minlength' => '12',
+                        ]) ?>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label" for="new-password-confirm">
-                            <?= __('Confirm password') ?>
-                            <?php if ($needsPassword): ?><span class="text-danger">*</span><?php endif; ?>
-                        </label>
-                        <input type="password" name="password_confirm" id="new-password-confirm" class="form-control"
-                               autocomplete="new-password" minlength="12">
+                        <?= $this->Form->control('password_confirm', [
+                            'type' => 'password',
+                            'value' => '',
+                            'label' => [
+                                'text' => __('Confirm password') . ($needsPassword ? ' <span class="text-danger">*</span>' : ''),
+                                'escape' => false,
+                            ],
+                            'id' => 'new-password-confirm',
+                            'autocomplete' => 'new-password',
+                            'minlength' => '12',
+                        ]) ?>
                     </div>
                 </div>
                 <?php // The rules in one place, so three forms cannot come to say three different
@@ -222,6 +241,24 @@ $this->assign('title', $confirming ? __('Confirm Your Details') : __('Update My 
                         <?= __('Leave both boxes empty to keep your current password.') ?>
                     <?php endif; ?>
                 </div>
+                <?php if (!$needsPassword): ?>
+                <div class="row g-3 mt-0">
+                    <div class="col-sm-6">
+                        <?= $this->Form->control('current_password', [
+                            'type' => 'password',
+                            'label' => __d('cake_d_c/users', 'Current password'),
+                            'value' => '',
+                            'required' => false,
+                            'autocomplete' => 'current-password',
+                        ]) ?>
+                        <div class="form-text">
+                            <?= __('Needed to change your password or your email address.') ?>
+                            <?= __d('cake_d_c/users', 'Forgot your current password?') ?>
+                            <?= $this->Html->link(__d('cake_d_c/users', 'Request a reset link'), '/users/request-reset-password') ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -248,4 +285,8 @@ $this->assign('title', $confirming ? __('Confirm Your Details') : __('Update My 
         </div>
     </div>
 </div>
+<?= $this->Form->end() ?>
+
+<?php // Its button is inside the account form, and a form cannot hold another. ?>
+<?= $this->Form->create(null, ['url' => '/users/cancel-email-change', 'id' => 'cancel-email-change']) ?>
 <?= $this->Form->end() ?>

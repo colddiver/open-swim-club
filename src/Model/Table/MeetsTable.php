@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\AllowedAddress;
 use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
+use Cake\ORM\TableRegistry;
 use Cake\Validation\Validator;
 
 /**
@@ -66,6 +68,9 @@ class MeetsTable extends Table
                 'root'      => WWW_ROOT . 'files',
                 'dir'       => 'meet_package_dir',
                 'skipEmpty' => true,
+                // The meet's other files, and its earlier versions, are in the same place (MeetFiles).
+                'othersFolders' => fn(): array => TableRegistry::getTableLocator()->get('MeetFiles')->unhydratedFind()
+                    ->select(['dir'])->where(['dir IS NOT' => null])->all()->extract('dir')->toList(),
             ],
         ]);
         $this->addBehavior('Translate', [
@@ -265,5 +270,15 @@ class MeetsTable extends Table
             ->allowEmptyString('modified_by');
 
         return $validator;
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add(new AllowedAddress('url'), 'urlIsAnAddress', [
+            'errorField' => 'url',
+            'message' => __('Use a web address that starts with https://.'),
+        ]);
+
+        return $rules;
     }
 }

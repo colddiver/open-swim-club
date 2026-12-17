@@ -1,4 +1,8 @@
 <?php
+
+use App\Lib\SwimTime;
+use App\Model\Entity\MeetSessionEvent;
+
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet
@@ -9,22 +13,20 @@
 $this->assign('title', $title ?? '');
 
 /** A seed time, stored in centiseconds like every time in the application. */
-function fmtSeed(?int $cs): string {
-    return \App\Lib\SwimTime::format($cs) ?? 'NT';
-}
+$fmtSeed = static fn(?int $cs): string => SwimTime::format($cs) ?? 'NT';
 
-function evtName(\App\Model\Entity\MeetSessionEvent $evt): string {
+$evtName = static function (MeetSessionEvent $evt): string {
     $def    = $evt->swim_event?->swim_event_definition;
     $dist   = $def?->distance !== null ? ((int)$def->distance) . 'm' : '';
     $stroke = $def?->swim_stroke?->name ?? '';
     $gender = $evt->swim_event?->swim_gender?->name ?? '';
     $parts  = array_filter([$dist, $stroke]);
     $label  = implode(' ', $parts);
-    if (strtolower($gender) === 'mixed') {
-        $label .= ' (' . __('Mixed') . ')';
+    if ($evt->swim_event?->swim_gender?->isForEverybody()) {
+        $label .= ' (' . $gender . ')';
     }
     return $label ?: __('Event');
-}
+};
 
 $multiSession = count($sessions) > 1;
 ?>
@@ -81,7 +83,7 @@ $multiSession = count($sessions) > 1;
                     </span>
                 </div>
             </div>
-            <span class="badge text-bg-secondary text-nowrap ms-auto"><?= count($events) ?> <?= __('event(s)') ?></span>
+            <span class="badge text-bg-secondary text-nowrap ms-auto"><?= __n('{0} event', '{0} events', count($events), count($events)) ?></span>
         </div>
 
         <!-- Event list grouped by session -->
@@ -102,7 +104,7 @@ $multiSession = count($sessions) > 1;
                 <i class="bi bi-calendar3 text-primary"></i>
                 <span class="fw-semibold text-muted text-uppercase small"><?= hd($sess->name ?? '') ?></span>
                 <?php if ($sess->date): ?>
-                <span class="text-muted"><?= h($sess->date->i18nFormat('MMM d')) ?></span>
+                <span class="text-muted"><?= h($sess->date->i18nFormat(IntlDateFormatter::MEDIUM)) ?></span>
                 <?php endif; ?>
                 <?php if ($sess->start_time): ?>
                 <span class="text-muted"><?= h($sess->start_time->i18nFormat(\IntlDateFormatter::SHORT)) ?></span>
@@ -128,14 +130,14 @@ $multiSession = count($sessions) > 1;
                     <tr>
                         <td class="text-center ps-3 text-muted"><?= h($sEvt?->event_code ?? '—') ?></td>
                         <td>
-                            <?= $sEvt ? h(evtName($sEvt)) : '<span class="text-muted">—</span>' ?>
+                            <?= $sEvt ? h($evtName($sEvt)) : '<span class="text-muted">—</span>' ?>
                             <?php if ($sEvt): ?>
                             <span class="badge <?= $isRelay ? 'text-bg-warning' : 'text-bg-info' ?> ms-1" style="font-size:.7rem">
                                 <?= $isRelay ? __('Relay') : __('Ind') ?>
                             </span>
                             <?php endif; ?>
                         </td>
-                        <td class="text-end pe-3 font-monospace"><?= fmtSeed($regEvt->seed_time) ?></td>
+                        <td class="text-end pe-3 font-monospace"><?= $fmtSeed($regEvt->seed_time) ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>

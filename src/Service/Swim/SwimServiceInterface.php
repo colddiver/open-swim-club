@@ -8,6 +8,7 @@ use App\Service\Swim\Dto\ParsedClubMeetResults;
 use App\Service\Swim\Dto\ParsedClubRosterEntry;
 use App\Service\Swim\Dto\ParsedMeet;
 use App\Service\Swim\Dto\ParsedSwimmer;
+use DateTimeInterface;
 
 interface SwimServiceInterface
 {
@@ -67,6 +68,13 @@ interface SwimServiceInterface
      * Every result one club recorded at one meet, in a single request.
      *
      * Entries identify swimmers by name — club result pages carry no swimmer id.
+     *
+     * @param \DateTimeInterface|null $meetDate The meet's last day, so that results still being
+     *   posted are read again rather than kept.
      */
-    public function fetchClubMeetResults(string $externalClubId, string $externalMeetId): ParsedClubMeetResults;
+    public function fetchClubMeetResults(
+        string $externalClubId,
+        string $externalMeetId,
+        ?DateTimeInterface $meetDate = null,
+    ): ParsedClubMeetResults;
 }

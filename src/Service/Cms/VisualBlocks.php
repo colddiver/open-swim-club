@@ -556,17 +556,15 @@ class VisualBlocks
     ): string {
         $overlay = [];
         $n = 0;
-        $stand = function (array $def, ?array $field) use ($lang, &$overlay, &$n): ?array {
+        $wording = new Wording($lang);
+        $stand = function (array $def, ?array $field) use ($wording, &$overlay, &$n): ?array {
             $field ??= [];
             $key = (string)($field['key'] ?? '');
             if (!empty($field['linked']) && $key !== '') {
                 return ['key' => $key, 'linked' => true];
             }
             $values = (array)($field['values'] ?? []);
-            $text   = (string)($values[$lang] ?? '');
-            if ($text === '') {
-                $text = (string)($values['en'] ?? '');
-            }
+            $text   = $wording->among($values);
             if (implode('', array_map('strval', $values)) === '') {
                 return null;
             }
@@ -582,12 +580,13 @@ class VisualBlocks
         $previous = I18n::getLocale();
         I18n::setLocale($lang);
         try {
-            $map = $overlay + (new MenuTree())->tokensIn($html, new View()) + (new SiteTokens())->map($lang);
+            $menus = (new MenuTree())->tokensIn($html, new View());
+            $map = $overlay + (new SiteTokens())->map($lang);
         } finally {
             I18n::setLocale($previous);
         }
 
-        return SiteTokens::expand($html, $map);
+        return SiteTokens::expand($html, $map, $menus);
     }
 
     // ── Walking ──────────────────────────────────────────────────────────────

@@ -25,7 +25,8 @@ final class AiRequest
      * @param list<array{media_type: string, data: string}> $images Pictures sent before the prompt, the
      *   data base64-encoded (a scanned page to transcribe). Only a model that reads images can answer.
      * @param list<array<string, mixed>> $messages A conversation, sent in place of the prompt (the
-     *   assistant): `['role' => 'user', 'text' => …]`, `['role' => 'assistant', 'text' => …, 'calls' =>
+     *   assistant): `['role' => 'user', 'text' => …, 'context' => …]` (what the
+     *   model is told with the question, if anything), `['role' => 'assistant', 'text' => …, 'calls' =>
      *   [['id', 'name', 'input']], 'raw' => [provider => blocks]]` and `['role' => 'tool', 'results' =>
      *   [['id', 'name', 'content']]]`. `raw` is the model's own answer, sent back unchanged to the
      *   provider that gave it (its reasoning travels in it); any other provider is sent the rest.
@@ -46,5 +47,15 @@ final class AiRequest
         public readonly array $messages = [],
         public readonly array $tools = [],
     ) {
+    }
+
+    /**
+     * What a question of a conversation says to the model: its context, then the question.
+     *
+     * @param array<string, mixed> $message
+     */
+    public static function words(array $message): string
+    {
+        return ltrim(($message['context'] ?? '') . "\n\n" . $message['text']);
     }
 }

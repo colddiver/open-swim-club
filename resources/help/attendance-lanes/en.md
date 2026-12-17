@@ -5,7 +5,9 @@ poolside from a phone. What you record is two things at once: that a swimmer was
 lane they were in.
 
 > **Who can do this:** coaches, club executives and administrators. A swimmer looking at the same
-> page sees the roster but no way to change it.
+> page sees the roster but no way to change it. Somebody whose registration is not finished sees the
+> practice but not who swims in it. A membership to be paid by cheque or e-transfer counts as
+> finished once the club records the payment.
 
 ## Before you start
 

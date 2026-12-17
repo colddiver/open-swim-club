@@ -210,7 +210,7 @@ foreach ($meetRoles as $role) {
                 }
                 ?>
                 <td><?= h($sName ?: '—') ?></td>
-                <td><?= h($swimCourses[$s['swim_course_id'] ?? 1] ?? '—') ?></td>
+                <td><?= h($swimCourses[($s['swim_course_id'] ?? '') ?: ($wizardData['step1']['swim_course_id'] ?? '')] ?? '—') ?></td>
                 <td><?= h($s['date'] ?: '—') ?></td>
                 <td><?= h($s['start_time'] ?: '—') ?></td>
                 <td><?= h($s['end_time'] ?: '—') ?></td>
@@ -287,7 +287,7 @@ foreach ($s3['combos'] ?? [] as $c) {
         <div class="d-flex align-items-center gap-2 small mb-1">
             <i class="bi bi-collection text-primary"></i>
             <strong><?= h($name) ?></strong>
-            <span class="text-muted">(<?= $eventCount ?> <?= __('events') ?>)</span>
+            <span class="text-muted">(<?= __n('{0} event', '{0} events', $eventCount, $eventCount) ?>)</span>
             <?php if (!empty($c['fee'])): ?>
             <span class="badge text-bg-secondary">$<?= h(number_format((float)$c['fee'], 2)) ?></span>
             <?php endif; ?>

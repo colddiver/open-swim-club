@@ -2,13 +2,17 @@
 /**
  * Rendered without layout — used as an AJAX HTML fragment for profile sections.
  *
- * @var string $section   'club-roles' | 'store-orders' | 'events' | 'awards' | 'swimmer-stats' | 'personal-bests' | 'meet-history' | 'practice-times'
+ * @var string $section   'club-roles' | 'store-orders' | 'events' | 'awards' | 'swimmer-profile' | 'meet-history' | 'practice-times'
  * @var array  $practiceTimes  (practice-times only) see PracticeTimeComparison::forSwimmer()
- * @var array  $swimmerStats  (swimmer-stats only)
- * @var array  $orderedEvents  stroke => [distances]  (personal-bests only)
- * @var array  $strokeOrder    stroke code => label   (personal-bests only)
- * @var array  $bests          stroke => distance => course_id => centisecs  (personal-bests only)
+ * @var array  $swimmerStats  (swimmer-profile only)
+ * @var array  $orderedEvents  stroke => [distances]  (swimmer-profile only)
+ * @var array  $strokeOrder    stroke code => label   (swimmer-profile only)
+ * @var array  $bests          stroke => distance => course_id => centisecs  (swimmer-profile only)
  */
+
+use App\Lib\LocalDate;
+use App\Lib\SwimTime;
+
 ?>
 <?php if ($section === 'club-roles'): ?>
 
@@ -87,7 +91,7 @@
                     <td><?= hd($item->store_product_variant->store_product->name ?? '—') ?></td>
                     <td><?= h($item->quantity ?? 1) ?></td>
                     <td><?= $item->unit_price ? $this->Number->currency($item->unit_price) : '—' ?></td>
-                    <td><?= h($item->created?->format('Y-m-d') ?? '—') ?></td>
+                    <td><?= h(LocalDate::day($item->created) ?: '—') ?></td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -144,145 +148,6 @@
         </div>
     <?php endif; ?>
 
-<?php elseif ($section === 'swimmer-stats'): ?>
-
-<?php if ($swimmerStats['total_entries'] === 0): ?>
-    <p class="text-muted small mb-0 p-2"><?= __('No swim times on file yet.') ?></p>
-<?php else: ?>
-<div class="row g-3 p-3">
-    <div class="col-6 col-sm-4">
-        <div class="text-center p-3 bg-light rounded">
-            <div class="fs-3 fw-bold text-primary"><?= $swimmerStats['total_meets'] ?></div>
-            <div class="small text-muted"><?= __('Meets') ?></div>
-        </div>
-    </div>
-    <div class="col-6 col-sm-4">
-        <div class="text-center p-3 bg-light rounded">
-            <div class="fs-3 fw-bold text-primary"><?= $swimmerStats['total_entries'] ?></div>
-            <div class="small text-muted"><?= __('Events Swum') ?></div>
-        </div>
-    </div>
-    <?php if ($swimmerStats['swimming_since']): ?>
-    <div class="col-6 col-sm-4">
-        <div class="text-center p-3 bg-light rounded">
-            <div class="fs-3 fw-bold text-primary"><?= h($swimmerStats['swimming_since']) ?></div>
-            <div class="small text-muted"><?= __('Swimming Since') ?></div>
-        </div>
-    </div>
-    <?php endif; ?>
-    <?php if ($swimmerStats['scm_entries'] > 0): ?>
-    <div class="col-6 col-sm-4">
-        <div class="text-center p-3 bg-light rounded">
-            <div class="fs-3 fw-bold text-secondary"><?= $swimmerStats['scm_entries'] ?></div>
-            <div class="small text-muted"><?= __('SCM Entries') ?></div>
-        </div>
-    </div>
-    <?php endif; ?>
-    <?php if ($swimmerStats['lcm_entries'] > 0): ?>
-    <div class="col-6 col-sm-4">
-        <div class="text-center p-3 bg-light rounded">
-            <div class="fs-3 fw-bold text-secondary"><?= $swimmerStats['lcm_entries'] ?></div>
-            <div class="small text-muted"><?= __('LCM Entries') ?></div>
-        </div>
-    </div>
-    <?php endif; ?>
-    <?php if ($swimmerStats['fav_stroke']): ?>
-    <div class="col-6 col-sm-4">
-        <div class="text-center p-3 bg-light rounded">
-            <div class="fs-5 fw-bold text-primary"><?= h($swimmerStats['fav_stroke']) ?></div>
-            <div class="small text-muted"><?= __('Favourite Stroke') ?></div>
-        </div>
-    </div>
-    <?php endif; ?>
-</div>
-<?php endif; ?>
-
-
-<?php elseif ($section === 'personal-bests'): ?>
-
-<?php
-$fmtTime = function (int $cs): string {
-    $mins = intdiv($cs, 6000);
-    $secs = ($cs % 6000) / 100.0;
-    return $mins > 0 ? sprintf('%d:%05.2f', $mins, $secs) : sprintf('%.2f', $secs);
-};
-$hasAny = false;
-foreach ($orderedEvents as $code => $distances) {
-    foreach ($distances as $dist) {
-        if (isset($bests[$code][$dist])) { $hasAny = true; break 2; }
-    }
-}
-?>
-<?php if (!$hasAny): ?>
-    <p class="text-muted small mb-0 p-2"><?= __('No swim times on file yet.') ?></p>
-<?php else: ?>
-<div class="table-responsive">
-<table class="table table-sm table-hover mb-0">
-    <thead class="table-light">
-        <tr>
-            <th rowspan="2" class="align-middle"><?= __('Event') ?></th>
-            <th colspan="2" class="text-center border-start"><?= __('SCM (25m)') ?></th>
-            <th colspan="2" class="text-center border-start"><?= __('LCM (50m)') ?></th>
-        </tr>
-        <tr>
-            <th class="text-center border-start small text-muted fw-normal"><?= __('PB') ?></th>
-            <th class="text-center small text-muted fw-normal"><?= __('Latest') ?></th>
-            <th class="text-center border-start small text-muted fw-normal"><?= __('PB') ?></th>
-            <th class="text-center small text-muted fw-normal"><?= __('Latest') ?></th>
-        </tr>
-    </thead>
-    <tbody>
-    <?php foreach ($orderedEvents as $code => $distances): ?>
-        <tr class="table-secondary">
-            <td colspan="5" class="fw-semibold small text-uppercase py-1 px-2">
-                <?= h($strokeOrder[$code] ?? $code) ?>
-            </td>
-        </tr>
-        <?php foreach ($distances as $dist): ?>
-        <?php
-            $scm = $bests[$code][$dist][1] ?? null;
-            $lcm = $bests[$code][$dist][2] ?? null;
-            if (!$scm && !$lcm) continue;
-        ?>
-        <tr>
-            <td class="ps-3"><?= h($dist) ?>m</td>
-            <?php foreach ([1 => $scm, 2 => $lcm] as $courseId => $data): ?>
-            <td class="text-center border-start">
-                <?php if ($data): ?>
-                <div class="font-monospace fw-semibold"><?= h($fmtTime($data['best_time'])) ?></div>
-                <div class="text-muted" style="font-size:.72rem; line-height:1.3">
-                    <?php if ($data['count'] > 1): ?>
-                    <?= $data['count'] ?> <?= __('swims') ?>
-                    <?php if ($data['pb_date']): ?> &middot; <?= h($data['pb_date']->i18nFormat(\IntlDateFormatter::MEDIUM)) ?><?php endif; ?>
-                    <?php elseif ($data['pb_date']): ?>
-                    <?= h($data['pb_date']->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
-                    <?php endif; ?>
-                </div>
-                <?php else: ?>
-                <span class="text-muted">—</span>
-                <?php endif; ?>
-            </td>
-            <td class="text-center">
-                <?php if ($data && $data['recent_time'] !== null && $data['recent_time'] !== $data['best_time']): ?>
-                <div class="font-monospace text-muted"><?= h($fmtTime($data['recent_time'])) ?></div>
-                <?php if ($data['recent_date']): ?>
-                <div class="text-muted" style="font-size:.72rem"><?= h($data['recent_date']->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></div>
-                <?php endif; ?>
-                <?php elseif ($data): ?>
-                <span class="text-muted small">= PB</span>
-                <?php else: ?>
-                <span class="text-muted">—</span>
-                <?php endif; ?>
-            </td>
-            <?php endforeach; ?>
-        </tr>
-        <?php endforeach; ?>
-    <?php endforeach; ?>
-    </tbody>
-</table>
-</div>
-<?php endif; ?>
-
 <?php elseif ($section === 'practice-times'): ?>
 <?= $this->element('practice_times/list', ['practiceTimes' => $practiceTimes]) ?>
 
@@ -294,11 +159,6 @@ foreach ($orderedEvents as $code => $distances) {
 <?php elseif ($section === 'meet-history'): ?>
 
 <?php
-$fmtTime = function (int $cs): string {
-    $mins = intdiv($cs, 6000);
-    $secs = ($cs % 6000) / 100.0;
-    return $mins > 0 ? sprintf('%d:%05.2f', $mins, $secs) : sprintf('%.2f', $secs);
-};
 // Supplied by the controller from swim_strokes, keyed by stroke code. Falls back
 // to the code itself, which is at least unambiguous.
 $strokeLabels = $strokeLabels ?? [];
@@ -316,8 +176,8 @@ $courseLabels = $courseLabels ?? [];
     var el = document.getElementById('meet-history-counts');
     if (el) {
         el.innerHTML =
-            '<span class="badge text-bg-secondary"><?= $totalMeets ?> <?= h(__('meets')) ?></span>' +
-            '<span class="badge text-bg-secondary"><?= $totalEvents ?> <?= h(__('events')) ?></span>';
+            '<span class="badge text-bg-secondary">' + <?= json_encode(h(__n('{0} meet', '{0} meets', $totalMeets, $totalMeets))) ?> + '</span>' +
+            '<span class="badge text-bg-secondary">' + <?= json_encode(h(__n('{0} event', '{0} events', $totalEvents, $totalEvents))) ?> + '</span>';
     }
 })();
 </script>
@@ -356,7 +216,7 @@ $courseLabels = $courseLabels ?? [];
                     </span>
                 <?php endif; ?>
                 <span class="ms-auto d-flex align-items-center gap-2 flex-shrink-0 ps-3">
-                    <span class="text-muted small"><?= $evtCount ?> <?= $evtCount === 1 ? __('event') : __('events') ?></span>
+                    <span class="text-muted small"><?= __n('{0} event', '{0} events', $evtCount, $evtCount) ?></span>
                     <a href="/meets/results/<?= $meet['meet_id'] ?>" class="btn btn-outline-primary btn-sm py-0 px-2"
                        onclick="event.stopPropagation()" target="_blank" rel="noopener"
                        title="<?= h(__('View meet results')) ?>">
@@ -379,7 +239,7 @@ $courseLabels = $courseLabels ?? [];
                 <?php foreach ($meet['entries'] as $e): ?>
                 <tr>
                     <td><?= h(($strokeLabels[$e['stroke']] ?? $e['stroke']) . ' ' . $e['distance'] . 'm') ?></td>
-                    <td class="text-end font-monospace"><?= h($fmtTime($e['time'])) ?></td>
+                    <td class="text-end font-monospace"><?= h(SwimTime::format($e['time'])) ?></td>
                 </tr>
                 <?php endforeach; ?>
                 </tbody>

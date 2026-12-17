@@ -15,7 +15,7 @@
 $this->assign('title', __('New Registration'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/memberships', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/memberships', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($membership, ['url' => $this->request->getRequestTarget()]) ?>
@@ -91,18 +91,6 @@ $this->assign('title', __('New Registration'));
                     <?= $this->Form->control('payment_reference', ['label' => __('Reference (optional)')]) ?>
                     <p class="form-text mb-0"><?= __('Leave the amount blank to record the full amount due. If it covers the balance, the registration is marked paid.') ?></p>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold"><?= $governingBodyName
-                ? __('{0} registration', hd($governingBodyName))
-                : __('Governing body registration') ?></div>
-            <div class="card-body">
-                <?= $this->Form->control('is_registered_with_governing_body', ['type' => 'checkbox', 'label' => __('Already registered with {0}', $governingBodyName)]) ?>
-                <p class="form-text mb-0"><?= __('Usually done later by an admin on the governing body’s portal, after the member registers.') ?></p>
             </div>
         </div>
     </div>

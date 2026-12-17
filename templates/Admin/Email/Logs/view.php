@@ -4,6 +4,9 @@
  * @var \App\Model\Entity\EmailLog $log
  * @var list<\App\Model\Entity\ClubEvent> $announced Club events the email announced.
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Email Log — {0}', h($log->subject)));
 
 $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, true) : [];
@@ -13,7 +16,7 @@ $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, 
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Back to Log'),
         ['action' => 'index'],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -25,7 +28,7 @@ $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, 
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-5"><?= __('Sent At') ?></dt>
-                    <dd class="col-sm-7"><?= h($log->sent_at?->format('Y-m-d H:i:s')) ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::moment($log->sent_at)) ?></dd>
 
                     <dt class="col-sm-5"><?= __('Sent By') ?></dt>
                     <dd class="col-sm-7">
@@ -66,7 +69,7 @@ $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, 
                     <?php if ($log->period_start || $log->period_end): ?>
                     <dt class="col-sm-5"><?= __('Period') ?></dt>
                     <dd class="col-sm-7">
-                        <?= h($log->period_start?->format('Y-m-d')) ?> – <?= h($log->period_end?->format('Y-m-d')) ?>
+                        <?= h(LocalDate::day($log->period_start)) ?> – <?= h(LocalDate::day($log->period_end)) ?>
                     </dd>
                     <?php endif; ?>
 
@@ -74,7 +77,7 @@ $recipientFilter = $log->recipient_filter ? json_decode($log->recipient_filter, 
                     <dt class="col-sm-5"><?= __('Announces') ?></dt>
                     <dd class="col-sm-7">
                         <?php foreach ($announced as $event): ?>
-                            <div><?= $this->Html->link(h($event->name), ['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'view', $event->id], ['escape' => false]) ?>
+                            <div><?= $this->Html->link(h($event->name), ['prefix' => 'Admin/Club', 'controller' => 'Events', 'action' => 'view', $event->id], ['escapeTitle' => false]) ?>
                             <span class="text-muted">— <?= h($event->date->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></span></div>
                         <?php endforeach; ?>
                     </dd>

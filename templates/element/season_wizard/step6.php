@@ -155,13 +155,14 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
                 </div>
             </div>
             <div class="col-md-2">
-                <div class="mb-3">
-                    <label class="form-label" for="coach-<?= $cIdx ?>-fee"><?= __('Fee ($)') ?></label>
-                    <input type="number" id="coach-<?= $cIdx ?>-fee"
-                           name="coaches[<?= $cIdx ?>][fee]"
-                           value="<?= h($coachData['fee'] ?? 0) ?>"
-                           class="form-control" min="0" step="0.01">
-                </div>
+                <?= $this->Form->control('coaches.' . $cIdx . '.fee', [
+                    'type' => 'number',
+                    'label' => __('Fee ($)'),
+                    'value' => $coachData['fee'] ?? 0,
+                    'id' => 'coach-' . $cIdx . '-fee',
+                    'min' => '0',
+                    'step' => '0.01',
+                ]) ?>
             </div>
             <div class="col-md-2">
                 <div class="mb-3">
@@ -421,17 +422,13 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
         return html;
     }
 
-    function escHtml(s) {
-        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
     // ── User autocomplete (client-side filter over the full user list) ────────
     var userAcMap   = <?= json_encode($usersAcMap) ?>;
 
     function userAcHtml(fieldName, selId) {
         var selName = (selId && userAcMap[selId]) ? userAcMap[selId] : '';
         return '<div class="user-ac position-relative">' +
-            '<input type="text" class="form-control user-ac-input" autocomplete="off" placeholder="<?= addslashes(__('Search name…')) ?>" value="' + escHtml(selName) + '">' +
+            '<input type="text" class="form-control user-ac-input" autocomplete="off" placeholder="' + <?= json_encode(h(__('Search name…'))) ?> + '" value="' + escHtml(selName) + '">' +
             '<input type="hidden" name="' + escHtml(fieldName) + '" class="user-ac-hidden" value="' + escHtml(selId || '') + '">' +
             '<div class="user-ac-list list-group position-absolute w-100 shadow-sm d-none" style="z-index:1050;max-height:240px;overflow-y:auto"></div>' +
             '</div>';
@@ -568,11 +565,11 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
         var groups = pkgGroups[String(pkgId)] || [];
         if (groups.length <= 1) {
             pgCol.classList.add('d-none');
-            pgSel.innerHTML = '<option value=""><?= addslashes(__('-- Select Group --')) ?></option>';
+            pgSel.innerHTML = '<option value="">' + <?= json_encode(h(__('-- Select Group --'))) ?> + '</option>';
             return;
         }
         pgCol.classList.remove('d-none');
-        pgSel.innerHTML = '<option value=""><?= addslashes(__('-- Select Group --')) ?></option>';
+        pgSel.innerHTML = '<option value="">' + <?= json_encode(h(__('-- Select Group --'))) ?> + '</option>';
         groups.forEach(function (g) {
             var opt = document.createElement('option');
             opt.value = g.id;
@@ -601,7 +598,7 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
         div.setAttribute('data-exec-idx', i);
         div.innerHTML =
             '<div class="col-md-5"><div class="mb-3">' +
-              '<label class="visually-hidden" for="exec-' + i + '-role"><?= addslashes(__('Role')) ?></label>' +
+              '<label class="visually-hidden" for="exec-' + i + '-role">' + <?= json_encode(h(__('Role'))) ?> + '</label>' +
               '<div class="input-group">' +
                 '<select id="exec-' + i + '-role" name="executives[' + i + '][club_role_id]" class="form-control club-role-select">' +
                   buildOptions(roleOptions) +
@@ -609,19 +606,19 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
                 '<span class="input-group-text">' +
                   '<button type="button" class="btn btn-secondary btn-sm" onclick="showAddRoleModal()">' +
                     '<span class="bi bi-plus" aria-hidden="true"></span>' +
-                    '<span class="visually-hidden"><?= addslashes(__('New Role')) ?></span>' +
+                    '<span class="visually-hidden">' + <?= json_encode(h(__('New Role'))) ?> + '</span>' +
                   '</button>' +
                 '</span>' +
               '</div>' +
             '</div></div>' +
             '<div class="col-md-5"><div class="mb-3">' +
-              '<label class="visually-hidden"><?= addslashes(__('User')) ?></label>' +
+              '<label class="visually-hidden">' + <?= json_encode(h(__('User'))) ?> + '</label>' +
               userAcHtml('executives[' + i + '][user_id]', '') +
             '</div></div>' +
             '<div class="col-md-2">' +
               '<button type="button" class="btn btn-sm btn-danger remove-exec-btn">' +
                 '<span class="bi bi-x" aria-hidden="true"></span>' +
-                '<span class="visually-hidden"><?= addslashes(__('Remove')) ?></span>' +
+                '<span class="visually-hidden">' + <?= json_encode(h(__('Remove'))) ?> + '</span>' +
               '</button>' +
             '</div>';
         div.querySelector('.remove-exec-btn').addEventListener('click', function () { div.remove(); });
@@ -647,15 +644,15 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
         });
         return '<div class="col-md-6"><div class="row">' +
             '<div class="col-md-6">' +
-              '<label class="form-label form-label-sm" for="coach-' + i + '-pkg"><?= addslashes(__('Swimmer Membership')) ?></label>' +
+              '<label class="form-label form-label-sm" for="coach-' + i + '-pkg">' + <?= json_encode(h(__('Swimmer Membership'))) ?> + '</label>' +
               '<select id="coach-' + i + '-pkg" name="coaches[' + i + '][coach_package_id]"' +
               ' class="form-control form-control-sm coach-pkg-select">' + pkgHtml + '</select>' +
             '</div>' +
             '<div class="col-md-6 coach-pg-col d-none">' +
-              '<label class="form-label form-label-sm" for="coach-' + i + '-pg"><?= addslashes(__('Practice Group')) ?></label>' +
+              '<label class="form-label form-label-sm" for="coach-' + i + '-pg">' + <?= json_encode(h(__('Practice Group'))) ?> + '</label>' +
               '<select id="coach-' + i + '-pg" name="coaches[' + i + '][coach_practice_group_id]"' +
               ' class="form-control form-control-sm coach-pg-select">' +
-              '<option value=""><?= addslashes(__('-- Select Group --')) ?></option></select>' +
+              '<option value="">' + <?= json_encode(h(__('-- Select Group --'))) ?> + '</option></select>' +
             '</div>' +
             '</div></div>';
     }
@@ -667,11 +664,11 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
         div.innerHTML =
             '<div class="row">' +
               '<div class="col-md-4"><div class="mb-3">' +
-                '<label class="form-label"><?= addslashes(__('Coach (User)')) ?></label>' +
+                '<label class="form-label">' + <?= json_encode(h(__('Coach (User)'))) ?> + '</label>' +
                 userAcHtml('coaches[' + i + '][user_id]', '') +
               '</div></div>' +
               '<div class="col-md-3"><div class="mb-3">' +
-                '<label class="form-label" for="coach-' + i + '-role"><?= addslashes(__('Role')) ?></label>' +
+                '<label class="form-label" for="coach-' + i + '-role">' + <?= json_encode(h(__('Role'))) ?> + '</label>' +
                 '<div class="input-group">' +
                   '<select id="coach-' + i + '-role" name="coaches[' + i + '][coach_role_id]" class="form-control coach-role-select">' +
                     buildOptions(coachRoleOptions) +
@@ -679,26 +676,26 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
                   '<span class="input-group-text">' +
                     '<button type="button" class="btn btn-secondary btn-sm" onclick="showAddCoachRoleModal()">' +
                       '<span class="bi bi-plus" aria-hidden="true"></span>' +
-                      '<span class="visually-hidden"><?= addslashes(__('New Role')) ?></span>' +
+                      '<span class="visually-hidden">' + <?= json_encode(h(__('New Role'))) ?> + '</span>' +
                     '</button>' +
                   '</span>' +
                 '</div>' +
               '</div></div>' +
               '<div class="col-md-2"><div class="mb-3">' +
-                '<label class="form-label" for="coach-' + i + '-fee"><?= addslashes(__('Fee ($)')) ?></label>' +
+                '<label class="form-label" for="coach-' + i + '-fee">' + <?= json_encode(h(__('Fee ($)'))) ?> + '</label>' +
                 '<input type="number" id="coach-' + i + '-fee" name="coaches[' + i + '][fee]" value="0" class="form-control" min="0" step="0.01">' +
               '</div></div>' +
               '<div class="col-md-2"><div class="mb-3">' +
-                '<label class="form-label" for="coach-' + i + '-fee-type"><?= addslashes(__('Fee Type')) ?></label>' +
+                '<label class="form-label" for="coach-' + i + '-fee-type">' + <?= json_encode(h(__('Fee Type'))) ?> + '</label>' +
                 '<select id="coach-' + i + '-fee-type" name="coaches[' + i + '][fee_type]" class="form-control">' +
-                  '<option value="hourly" selected><?= addslashes(__('Hourly')) ?></option>' +
-                  '<option value="per_practice"><?= addslashes(__('Per Practice')) ?></option>' +
+                  '<option value="hourly" selected>' + <?= json_encode(h(__('Hourly'))) ?> + '</option>' +
+                  '<option value="per_practice">' + <?= json_encode(h(__('Per Practice'))) ?> + '</option>' +
                 '</select>' +
               '</div></div>' +
               '<div class="col-md-1 text-end" style="padding-top:25px">' +
                 '<button type="button" class="btn btn-sm btn-danger remove-coach-btn">' +
                   '<span class="bi bi-x" aria-hidden="true"></span>' +
-                  '<span class="visually-hidden"><?= addslashes(__('Remove')) ?></span>' +
+                  '<span class="visually-hidden">' + <?= json_encode(h(__('Remove'))) ?> + '</span>' +
                 '</button>' +
               '</div>' +
             '</div>' +
@@ -706,11 +703,11 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
               '<div class="col-md-6">' +
                 '<div class="form-check form-check-inline me-3">' +
                   '<input class="form-check-input" type="checkbox" name="coaches[' + i + '][is_place_pass_provided]" value="1" id="coach-' + i + '-place-pass">' +
-                  '<label class="form-check-label" for="coach-' + i + '-place-pass"><?= addslashes(__('Place pass provided')) ?></label>' +
+                  '<label class="form-check-label" for="coach-' + i + '-place-pass">' + <?= json_encode(h(__('Place pass provided'))) ?> + '</label>' +
                 '</div>' +
                 '<div class="form-check form-check-inline">' +
                   '<input class="form-check-input" type="checkbox" name="coaches[' + i + '][is_club_membership_waived]" value="1" id="coach-' + i + '-mem-waived">' +
-                  '<label class="form-check-label" for="coach-' + i + '-mem-waived"><?= addslashes(__('Club membership waived')) ?></label>' +
+                  '<label class="form-check-label" for="coach-' + i + '-mem-waived">' + <?= json_encode(h(__('Club membership waived'))) ?> + '</label>' +
                 '</div>' +
               '</div>' +
               buildCoachPkgSection(i) +
@@ -737,7 +734,7 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
             boxes +=
                 '<div class="col-md-6"><div class="mb-2">' +
                   '<label class="form-label" for="coach-' + i + '-bio-' + loc + '">' +
-                    '<?= addslashes(__('Biography')) ?> <span class="badge bg-secondary">' + loc.toUpperCase() + '</span>' +
+                    <?= json_encode(h(__('Biography'))) ?> + ' <span class="badge bg-secondary">' + loc.toUpperCase() + '</span>' +
                   '</label>' +
                   '<textarea id="coach-' + i + '-bio-' + loc + '"' +
                   ' name="coaches[' + i + '][biography][' + loc + ']"' +
@@ -747,13 +744,13 @@ $renderUserAc = function (string $fieldName, string $selId) use ($usersAcMap) {
         return '<div class="mt-2">' +
             '<button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse"' +
             ' data-bs-target="#coach-' + i + '-bio" aria-expanded="false" aria-controls="coach-' + i + '-bio">' +
-              '<span class="bi bi-card-text me-1" aria-hidden="true"></span><?= addslashes(__('Biography')) ?>' +
-              '<span class="badge text-bg-info ms-1 d-none coach-bio-carried"><?= addslashes(__('carried over')) ?></span>' +
+              '<span class="bi bi-card-text me-1" aria-hidden="true"></span>' + <?= json_encode(h(__('Biography'))) ?> +
+              '<span class="badge text-bg-info ms-1 d-none coach-bio-carried">' + <?= json_encode(h(__('carried over'))) ?> + '</span>' +
             '</button>' +
             '<div class="collapse" id="coach-' + i + '-bio">' +
               '<div class="alert alert-info py-2 small mt-2 mb-2 d-none coach-bio-note">' +
                 '<span class="bi bi-info-circle me-1" aria-hidden="true"></span>' +
-                '<?= addslashes(__('Carried over from this coach\'s most recent season. Edit or clear it before saving — it is saved with the season either way.')) ?>' +
+                <?= json_encode(__('Carried over from this coach\'s most recent season. Edit or clear it before saving — it is saved with the season either way.')) ?> +
               '</div>' +
               '<div class="row mt-2">' + boxes + '</div>' +
             '</div>' +

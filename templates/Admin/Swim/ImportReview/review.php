@@ -8,6 +8,9 @@
  * @var array<int, string> $ownClubCodes  Club codes whose times count for club records
  * @var \App\Service\Swim\SwimServiceInterface[] $availableServices
  */
+
+use App\Lib\SwimTime;
+
 $this->assign('title', __('Review Import — {0}', h($session->user->full_name ?? $session->user_id)));
 
 $serviceId       = $session->service_identifier;
@@ -15,22 +18,15 @@ $serviceId       = $session->service_identifier;
 // no meet can be judged as belonging to another club.
 $ownCodes = array_map('strtoupper', $ownClubCodes);
 
-function fmtCs(?int $cs): string {
-    if ($cs === null) return '—';
-    $m = intdiv($cs, 6000);
-    $s = intdiv($cs % 6000, 100);
-    $c = $cs % 100;
-    return $m > 0 ? sprintf('%d:%02d.%02d', $m, $s, $c) : sprintf('%d.%02d', $s, $c);
-}
 ?>
 
 <div class="d-flex align-items-center mb-3 gap-2">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'),
         '/admin/swim/import-review',
-        ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+        ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
     <span class="text-muted small">
         <?= __('Submitted {0} · Service: {1} · External ID: {2}',
-            h($session->created?->format('M j, Y')),
+            h($session->created?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE])),
             h(strtoupper($serviceId)),
             h($session->external_id)) ?>
     </span>
@@ -97,7 +93,7 @@ function fmtCs(?int $cs): string {
             </span>
             <?php endif; ?>
             <span class="text-muted small">
-                <?= h($sm->start_date?->format('M j, Y') ?? __('No date')) ?>
+                <?= h($sm->start_date?->i18nFormat(IntlDateFormatter::MEDIUM) ?? __('No date')) ?>
                 <?php if ($sm->proposed_location): ?>
                     · <?= h($sm->proposed_location) ?>
                 <?php endif; ?>
@@ -160,12 +156,12 @@ function fmtCs(?int $cs): string {
 
             <?php if (!empty($nearby)): ?>
             <div class="mb-0" id="match-select-<?= $sm->id ?>">
-                <label class="form-label small"><?= __('Nearby meets (±3 days)') ?></label>
-                <select name="meet[<?= $sm->id ?>][meet_id]" class="form-select form-select-sm">
+                <label class="form-label small" for="meet-<?= $sm->id ?>-meet_id"><?= __('Nearby meets (±3 days)') ?></label>
+                <select id="meet-<?= $sm->id ?>-meet_id" name="meet[<?= $sm->id ?>][meet_id]" class="form-select form-select-sm">
                     <option value=""><?= __('— Select —') ?></option>
                     <?php foreach ($nearby as $nm): ?>
                     <option value="<?= $nm->id ?>"<?= (int)$nm->id === (int)$autoMatchId ? ' selected' : '' ?>>
-                        <?= h($nm->name) ?> (<?= h($nm->start_datetime?->format('M j, Y') ?? '') ?>)
+                        <?= h($nm->name) ?> (<?= h($nm->start_datetime?->i18nFormat([IntlDateFormatter::MEDIUM, IntlDateFormatter::NONE]) ?? '') ?>)
                     </option>
                     <?php endforeach; ?>
                 </select>
@@ -226,7 +222,7 @@ function fmtCs(?int $cs): string {
                         </td>
                         <td><?= h($se->raw_event_string) ?></td>
                         <td><?= h($se->course) ?></td>
-                        <td class="text-end font-monospace"><?= fmtCs($se->time) ?></td>
+                        <td class="text-end font-monospace"><?= h(SwimTime::format($se->time) ?? '—') ?></td>
                         <td class="text-end"><?= $se->place ?? '—' ?></td>
                         <td>
                             <?php // Spelled out per row, because a tick box alone left people
@@ -261,7 +257,7 @@ function fmtCs(?int $cs): string {
     <?= $this->Form->postLink(
         '<i class="bi bi-x-circle"></i> ' . __('Reject'),
         '/admin/swim/import-review/reject/' . $session->id,
-        ['class' => 'btn btn-outline-danger', 'escape' => false,
+        ['class' => 'btn btn-outline-danger', 'escapeTitle' => false,
          'confirm' => __('Reject and discard this import session?')]
     ) ?>
 </div>

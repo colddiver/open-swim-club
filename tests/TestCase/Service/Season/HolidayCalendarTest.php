@@ -30,6 +30,12 @@ class HolidayCalendarTest extends AppTestCase
         $this->assertArrayNotHasKey('2026-12-26', $quebec);
     }
 
+    /** Labour Standards Act (RSNL 1990, c. L-2), s. 14(1)(b.1). */
+    public function testNewfoundlandAndLabradorKeepsRemembranceDay(): void
+    {
+        $this->assertArrayHasKey('2027-11-11', HolidayCalendar::for('CA', 'NL')?->holidays(2027) ?? []);
+    }
+
     public function testVictoriaDayIsTheMondayBeforeMay25(): void
     {
         // May 24 is itself a Monday in 2027, and May 25 is one in 2026.

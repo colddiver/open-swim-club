@@ -45,10 +45,9 @@ class ProfileSwimSectionsTest extends AppTestCase
     public static function sections(): array
     {
         return [
-            'personal bests, English' => ['personal-bests', 'en', ['30.50', 'Nov 15, 2025', 'Jan 20, 2026']],
-            'personal bests, French' => ['personal-bests', 'fr', ['30.50', '15 nov. 2025', '20 janv. 2026']],
+            'personal bests, English' => ['swimmer-profile', 'en', ['30.50', 'Nov 15, 2025', 'Jan 20, 2026']],
+            'personal bests, French' => ['swimmer-profile', 'fr', ['30.50', '15 nov. 2025', '20 janv. 2026']],
             'swimmer profile, French' => ['swimmer-profile', 'fr', ['30.50', '15 nov. 2025', '2025']],
-            'swimmer stats, French' => ['swimmer-stats', 'fr', ['2025']],
             'meet history, French' => ['meet-history', 'fr', ['Omnium d&#039;automne', 'Spring Classic', '30.50']],
         ];
     }

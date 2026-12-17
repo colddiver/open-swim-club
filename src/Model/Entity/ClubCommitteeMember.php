@@ -47,7 +47,7 @@ class ClubCommitteeMember extends AppEntity
         'modified' => false,
         'modified_by' => false,
         'season' => true,
-        'user' => true,
+        'user' => false,
     ];
 
     protected array $_virtual = [

@@ -11,6 +11,9 @@
  * @var string|null $timeFrom
  * @var string|null $timeTo
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Practices'));
 
 $days = [
@@ -29,7 +32,7 @@ $returnUrl = '/admin/season/practices' . (!empty($filterQuery) ? '?' . http_buil
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h4 mb-0"><?= __('Practices') ?></h1>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Practice'), '/admin/season/practices/add', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Practice'), '/admin/season/practices/add', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 
 <form method="get" action="/admin/season/practices" class="card mb-3">
@@ -67,7 +70,7 @@ $returnUrl = '/admin/season/practices' . (!empty($filterQuery) ? '?' . http_buil
         </div>
         <?php if (!empty($filterQuery)): ?>
         <div class="mt-2">
-            <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Clear filters'), '/admin/season/practices', ['class' => 'btn btn-link btn-sm p-0', 'escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-x-circle"></i> ' . __('Clear filters'), '/admin/season/practices', ['class' => 'btn btn-link btn-sm p-0', 'escapeTitle' => false]) ?>
         </div>
         <?php endif; ?>
     </div>
@@ -100,9 +103,9 @@ $returnUrl = '/admin/season/practices' . (!empty($filterQuery) ? '?' . http_buil
                     $dateCls  = $pCancelled ? ' text-danger text-decoration-line-through' : '';
                 ?>
                 <tr<?= $rowClass ?>>
-                    <td class="<?= trim($dateCls) ?>"><?= h($p->date?->format('Y-m-d')) ?></td>
+                    <td class="<?= trim($dateCls) ?>"><?= h(LocalDate::day($p->date)) ?></td>
                     <td><?= h($p->date ? ($days[(int)$p->date->format('N')] ?? '') : '') ?></td>
-                    <td class="<?= trim($dateCls) ?>"><?= h($p->start_time?->format('H:i')) ?>&ndash;<?= h($p->end_time?->format('H:i')) ?></td>
+                    <td class="<?= trim($dateCls) ?>"><?= h(LocalDate::time($p->start_time)) ?>&ndash;<?= h(LocalDate::time($p->end_time)) ?></td>
                     <td><?= h($p->place->name ?? '—') ?></td>
                     <?php if (!$seasonId): ?><td><?= h($p->season->name ?? '—') ?></td><?php endif; ?>
                     <td class="text-center"><span class="badge bg-secondary"><?= (int)($attendance[$p->id] ?? 0) ?></span></td>
@@ -127,8 +130,8 @@ $returnUrl = '/admin/season/practices' . (!empty($filterQuery) ? '?' . http_buil
                         <?php endif; ?>
                     </td>
                     <td class="text-end text-nowrap">
-                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/season/practices/edit/' . $p->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
-                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/season/practices/delete/' . $p->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'), 'confirm' => __('Delete this practice?')]) ?>
+                        <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/season/practices/edit/' . $p->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
+                        <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/season/practices/delete/' . $p->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete'), 'confirm' => __('Delete this practice?')]) ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

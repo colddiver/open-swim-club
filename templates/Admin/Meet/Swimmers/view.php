@@ -3,13 +3,17 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\MeetSwimmer $meetSwimmer
  */
+
+use App\Lib\LocalDate;
+use App\Lib\SwimTime;
+
 $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_name));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/swimmers', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/swimmers', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/meet/swimmers/edit/' . $meetSwimmer->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/meet/swimmers/delete/' . $meetSwimmer->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this swimmer registration?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/meet/swimmers/edit/' . $meetSwimmer->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/meet/swimmers/delete/' . $meetSwimmer->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this swimmer registration?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -21,7 +25,7 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
                     <dt class="col-sm-5"><?= __('Meet') ?></dt>
                     <dd class="col-sm-7">
                         <?= $meetSwimmer->has('meet')
-                            ? $this->Html->link(hd($meetSwimmer->meet->name), '/admin/meet/meets/view/' . $meetSwimmer->meet->id, ['escape' => false])
+                            ? $this->Html->link(hd($meetSwimmer->meet->name), '/admin/meet/meets/view/' . $meetSwimmer->meet->id, ['escapeTitle' => false])
                             : '—' ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('First Name') ?></dt>
@@ -39,7 +43,7 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
                     <dt class="col-sm-5"><?= __('Email') ?></dt>
                     <dd class="col-sm-7"><?= hd($meetSwimmer->email ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Registered') ?></dt>
-                    <dd class="col-sm-7"><?= $meetSwimmer->created ? h($meetSwimmer->created->format('Y-m-d H:i')) : '—' ?></dd>
+                    <dd class="col-sm-7"><?= $meetSwimmer->created ? h(LocalDate::moment($meetSwimmer->created)) : '—' ?></dd>
                 </dl>
             </div>
         </div>
@@ -62,12 +66,7 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
                         <tr>
                             <td>#<?= h($entry->meet_session_event_id) ?></td>
                             <td>
-                                <?php if ($entry->seed_time > 0):
-                                    $min = (int)floor($entry->seed_time / 6000);
-                                    $sec = (int)floor(($entry->seed_time % 6000) / 100);
-                                    $hun = $entry->seed_time % 100;
-                                    echo sprintf('%d:%02d.%02d', $min, $sec, $hun);
-                                else: ?>NT<?php endif; ?>
+                                <?= $entry->seed_time > 0 ? h(SwimTime::format((int)$entry->seed_time)) : 'NT' ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>

@@ -3,20 +3,25 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
+use App\Controller\CodeEditorTrait;
+use App\Controller\MediaUploadTrait;
 use App\Lib\EncryptedSetting;
+use App\Model\Entity\CmsMediaItem;
 use App\Service\AbandonedSignups;
 use App\Service\Cms\BuilderRegistry;
 use App\Service\Cms\StyleTokens;
 use App\Service\Cms\TokenUsages;
 use App\Service\Cms\VisualBlocks;
+use App\Service\Cms\Wording;
+use App\Service\ContentTokens;
 use App\Service\OrphanedUserReferences;
 use App\Service\PaymentProblems;
 use App\Service\SandboxStripe;
 use App\Service\StripeHealth;
 use App\Service\StripeProbe;
 use App\Service\StripeService;
-use App\Service\SvgSanitizer;
 use App\Service\UnconfirmedAccounts;
 use Cake\Core\Configure;
 use Cake\Database\Connection;
@@ -25,7 +30,6 @@ use Cake\Http\Response;
 use Cake\Log\Log;
 use Cake\Mailer\Mailer;
 use Cake\Routing\Router;
-use Cake\Utility\Text;
 use DateTimeImmutable;
 use Exception;
 use HereGeocoding\Service\HereGeocoderService;
@@ -33,6 +37,9 @@ use Throwable;
 
 class SettingsController extends AppController
 {
+    use CodeEditorTrait;
+    use MediaUploadTrait;
+
     /**
      * Settings dashboard — overview of all configurable areas.
      */
@@ -48,13 +55,12 @@ class SettingsController extends AppController
         // What a superuser could clean up: old sign-ups that never became members, and records
         // still naming accounts already deleted. Both pages delete, so nobody else is told.
         $cleanup = null;
-        if ($this->request->getAttribute('identity')?->get('is_superuser')) {
+        if (Staff::isSuperuser($this->request->getAttribute('identity'))) {
             $signups = 0;
             foreach ((new AbandonedSignups())->candidates(AbandonedSignups::DEFAULT_DAYS) as $rows) {
                 $signups += count(array_filter($rows, fn($row) => $row['deletable']));
             }
-            $records = array_sum(array_column((new OrphanedUserReferences())->scan(), 'actionable'));
-            $cleanup = ['signups' => $signups, 'records' => $records];
+            $cleanup = ['signups' => $signups, 'records' => (new OrphanedUserReferences())->actionable()];
         }
         $this->set('cleanup', $cleanup);
     }
@@ -259,6 +265,16 @@ class SettingsController extends AppController
         return array_values(array_merge(self::FORM_KEYS, $other));
     }
 
+    /**
+     * The address links are built on and the server mail leaves by: a password reset goes through both, so
+     * whoever changes them can take over any account. The site's owners' alone: an executive neither sees
+     * nor saves them.
+     */
+    private static function isForSuperusers(string $key): bool
+    {
+        return $key === 'full_base_url' || str_starts_with($key, 'smtp_');
+    }
+
     private static function ownedElsewhere(string $key): bool
     {
         foreach (self::OWNED_ELSEWHERE as $prefix) {
@@ -280,9 +296,19 @@ class SettingsController extends AppController
             $siteSettingsTable->find('all')->orderBy(['setting_key' => 'ASC'])->all()->toList(),
             fn($setting) => !self::ownedElsewhere((string)$setting->get('setting_key')),
         ));
+        $withheld = Staff::isSuperuser($this->request->getAttribute('identity'))
+            ? []
+            : array_values(array_filter(
+                array_merge(self::FORM_KEYS, array_column($settings, 'setting_key')),
+                self::isForSuperusers(...),
+            ));
+        $settings = array_values(array_filter(
+            $settings,
+            fn($setting) => !in_array($setting->get('setting_key'), $withheld, true),
+        ));
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $editable = self::editableKeys($settings);
+            $editable = array_diff(self::editableKeys($settings), $withheld);
             $data = array_filter(
                 (array)$this->request->getData('settings', []),
                 fn($key) => in_array((string)$key, $editable, true),
@@ -347,10 +373,11 @@ class SettingsController extends AppController
                     if ($nameToken) {
                         $allTrans = $nameToken->get('_translations') ?? [];
                         $translations = [];
-                        foreach (['en', 'fr'] as $loc) {
+                        $main = Wording::mainLanguage();
+                        foreach (Wording::languages() as $loc) {
                             $existing = $allTrans[$loc]->value ?? null;
-                            // Only overwrite fr if it was already in sync with en, or empty
-                            if ($loc === 'en' || empty($existing) || $existing === ($allTrans['en']->value ?? null)) {
+                            // Another language keeps a name of its own.
+                            if ($loc === $main || empty($existing) || $existing === ($allTrans[$main]->value ?? null)) {
                                 $translations[$loc] = new \Cake\ORM\Entity(['value' => $newName]);
                             }
                         }
@@ -382,6 +409,7 @@ class SettingsController extends AppController
         }
 
         $this->set('settings', $settings);
+        $this->set('withheldKeys', $withheld);
         // Asked fresh when the treasurer presses "Run check now"; otherwise the cached answer.
         $health = (new StripeHealth())->check((bool)$this->request->getQuery('recheck'));
         $this->set('stripeHealth', $health);
@@ -763,19 +791,17 @@ class SettingsController extends AppController
             if ($this->request->is('ajax')) {
                 $this->disableAutoRender();
                 if ($tokensTable->save($token)) {
-                    $this->response = $this->response->withType('application/json');
-                    $this->response = $this->response->withStringBody(json_encode([
+                    $this->response = $this->_json([
                         'success' => true,
                         'token'   => ['id' => $token->id, 'token_key' => $token->token_key],
-                    ]));
+                    ]);
 
                     return null;
                 }
-                $this->response = $this->response->withType('application/json');
-                $this->response = $this->response->withStringBody(json_encode([
+                $this->response = $this->_json([
                     'success' => false,
                     'errors'  => $token->getErrors(),
-                ]));
+                ]);
 
                 return null;
             }
@@ -793,7 +819,6 @@ class SettingsController extends AppController
         $mediaItems = $this->fetchTable('CmsMediaItems')
             ->find('translations')->orderBy(['CmsMediaItems_name_translation.content' => 'ASC'])->all()->toList();
 
-        // Every place that names each token: widgets, theme blocks and site styles.
         $counts = (new TokenUsages())->counts(array_map(fn($t): string => (string)$t->get('token_key'), $tokens));
         $usageCounts = [];
         foreach ($tokens as $token) {
@@ -895,7 +920,7 @@ class SettingsController extends AppController
     }
 
     /**
-     * Show all places where a token is used (theme blocks, site styles).
+     * Show every place a token is used (see TokenUsages).
      */
     public function tokenUsages(int $id): void
     {
@@ -903,7 +928,7 @@ class SettingsController extends AppController
             ->where(['CmsTokens.id' => $id])
             ->firstOrFail();
 
-        $usages = $this->_getTokenUsageDetails($token->token_key);
+        $usages = (new TokenUsages())->of((string)$token->token_key);
 
         $this->set('token', $token);
         $this->set('usages', $usages);
@@ -911,56 +936,11 @@ class SettingsController extends AppController
     }
 
     /**
-     * Returns the total number of places a token key is actively used: widgets, theme blocks and
-     * site styles (see TokenUsages).
+     * How many places use a token key (see TokenUsages).
      */
     private function _countTokenUsages(string $tokenKey): int
     {
         return (new TokenUsages())->counts([$tokenKey])[$tokenKey] ?? 0;
-    }
-
-    /**
-     * Returns all usages of a token key, grouped by source type.
-     * Also checks default_html so editors can see inherited usages.
-     *
-     * @return array{widgets: array, theme_blocks: array, site_styles: array}
-     */
-    private function _getTokenUsageDetails(string $tokenKey): array
-    {
-        $placeholder = '{{' . $tokenKey . '}}';
-        $usages = ['widgets' => [], 'theme_blocks' => [], 'site_styles' => []];
-
-        $widgets = $this->fetchTable('CmsWidgets')
-            ->find()->select(['id', 'name', 'builder', 'html_content'])->all();
-        foreach ($widgets as $widget) {
-            if (str_contains($widget->html_content ?? '', $placeholder)) {
-                $usages['widgets'][] = $widget;
-            }
-        }
-
-        $themeBlocks = $this->fetchTable('CmsThemeBlocks')
-            ->find()->select(['id', 'block_name', 'label', 'builder', 'block_html', 'default_html'])->all();
-        foreach ($themeBlocks as $block) {
-            $inBlock   = str_contains($block->block_html   ?? '', $placeholder);
-            $inDefault = str_contains($block->default_html ?? '', $placeholder);
-            if ($inBlock || $inDefault) {
-                $usages['theme_blocks'][] = [
-                    'entity'     => $block,
-                    'in_block'   => $inBlock,
-                    'in_default' => $inDefault,
-                ];
-            }
-        }
-
-        $siteStyles = $this->fetchTable('SiteStyles')
-            ->find()->select(['id', 'style_key', 'css_content'])->all();
-        foreach ($siteStyles as $style) {
-            if (str_contains($style->css_content ?? '', $placeholder)) {
-                $usages['site_styles'][] = $style;
-            }
-        }
-
-        return $usages;
     }
 
     /**
@@ -1011,7 +991,6 @@ class SettingsController extends AppController
         return $out;
     }
 
-
     // -------------------------------------------------------------------------
     // Theme blocks
     // -------------------------------------------------------------------------
@@ -1048,7 +1027,10 @@ class SettingsController extends AppController
 
         if ($this->request->is(['patch', 'post', 'put'])) {
             $themeBlock = $themeBlocksTable->patchEntity($themeBlock, [
-                'block_html' => (string)$this->request->getData('block_html'),
+                'block_html' => $this->_codeToStore(
+                    (string)$this->request->getData('block_html'),
+                    (string)$themeBlock->block_html,
+                ),
             ]);
             // Saving markup that differs from what the visual editor generated hands the block
             // over to this editor; its description is kept, for the visual editor to offer back.
@@ -1072,6 +1054,7 @@ class SettingsController extends AppController
         $this->set('hasVisual', (new BuilderRegistry())->forThemeBlock($themeBlock->block_name) !== null);
         $this->set('tokens', $tokens);
         $this->set('mediaItems', $mediaItems);
+        $this->set('siteStringMap', $this->siteStrings());
         $this->set('title', __('Edit Theme Block: {0}', $themeBlock->label ?? $themeBlock->block_name));
 
         return null;
@@ -1103,67 +1086,6 @@ class SettingsController extends AppController
     // Media library
     // -------------------------------------------------------------------------
 
-    /** Allowed image extensions for the media library. */
-    private const MEDIA_ALLOWED_EXT = ['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'avif'];
-
-    /**
-     * Whether the current user may upload an SVG. Only a superuser: an SVG is script-capable, so
-     * the surface is kept to the one role that already holds the keys to everything (finding F7).
-     */
-    private function _mayUploadSvg(): bool
-    {
-        return (bool)$this->request->getAttribute('identity')?->get('is_superuser');
-    }
-
-    /**
-     * Returns disk path and web URL base for a given cms_media_item_type_id.
-     * type 1 = image → webroot/media/img/
-     * type 2 = file  → webroot/media/files/
-     */
-    private function _mediaDirForType(int $typeId): array
-    {
-        if ($typeId === 2) {
-            return ['disk' => WWW_ROOT . 'media' . DS . 'files' . DS, 'url' => '/media/files/'];
-        }
-        return ['disk' => WWW_ROOT . 'media' . DS . 'img' . DS, 'url' => '/media/img/'];
-    }
-
-    /** Infers cms_media_item_type_id (1=image, 2=file) from a MIME type string. */
-    private function _mediaTypeFromMime(string $mimeType): int
-    {
-        return str_starts_with($mimeType, 'image/') ? 1 : 2;
-    }
-
-    /**
-     * Returns $base, or $base-2 / $base-3 / … when the name is already taken.
-     * Media names double as token keys ({{img.name}}), so duplicates would
-     * silently shadow each other. Only used for auto-derived names (drop wells).
-     */
-    private function _uniqueMediaName(string $base): string
-    {
-        $taken = [];
-        foreach ($this->fetchTable('CmsMediaItems')->find('translations')->all() as $m) {
-            foreach (($m->get('_translations') ?? []) as $translation) {
-                if (!empty($translation->name)) {
-                    $taken[$translation->name] = true;
-                }
-            }
-            if (!empty($m->name)) {
-                $taken[$m->name] = true;
-            }
-        }
-
-        if (!isset($taken[$base])) {
-            return $base;
-        }
-        $suffix = 2;
-        while (isset($taken[$base . '-' . $suffix])) {
-            $suffix++;
-        }
-
-        return $base . '-' . $suffix;
-    }
-
     /**
      * Media library gallery.
      */
@@ -1176,127 +1098,6 @@ class SettingsController extends AppController
         $this->set('mediaItems', $mediaItems);
         $this->set('configuredLocales', $configuredLocales);
         $this->set('title', __('Media Library'));
-    }
-
-    /**
-     * Upload a new media item. Supports both regular POST (redirects) and
-     * AJAX POST with X-Requested-With header (returns JSON).
-     */
-    public function uploadMedia(): ?Response
-    {
-        $this->request->allowMethod('post');
-        $isAjax = $this->request->is('ajax');
-
-        // Run validation and file handling; collect result into $savedItem / $error
-        $savedItem = null;
-        $error     = null;
-
-        $name = trim($this->request->getData('name', ''));
-        if ($name === '') {
-            $error = __('Name is required.');
-        } elseif ($this->request->getData('auto_unique')) {
-            // Name was derived from the file name (drop well) — de-duplicate
-            // instead of creating a second item that shadows the same token.
-            $name = $this->_uniqueMediaName($name);
-        }
-
-        $ext = '';
-        if (!$error) {
-            $file = $this->request->getUploadedFile('media_file');
-            if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
-                $error = __('No file uploaded or upload error occurred.');
-            }
-        }
-
-        if (!$error) {
-            $ext = strtolower(pathinfo($file->getClientFilename(), PATHINFO_EXTENSION));
-            if (!in_array($ext, self::MEDIA_ALLOWED_EXT, true)) {
-                $error = __('File type not allowed. Permitted: {0}', implode(', ', self::MEDIA_ALLOWED_EXT));
-            } elseif ($ext === 'svg' && !$this->_mayUploadSvg()) {
-                // SVG is script-capable; only a superuser may add one (audit finding F7).
-                $error = __('SVG images can only be uploaded by a superuser. Please use PNG, WebP or AVIF.');
-            }
-        }
-
-        if (!$error) {
-            $typeId   = $this->_mediaTypeFromMime($file->getClientMediaType());
-            $dir      = $this->_mediaDirForType($typeId);
-            $fileName = Text::uuid() . '.' . $ext;
-            $fullPath = $dir['disk'] . $fileName;
-            try {
-                $file->moveTo($fullPath);
-                chmod($fullPath, 0644);
-            } catch (Exception $e) {
-                $error = __('Could not write file: {0}', $e->getMessage());
-            }
-            // Strip anything executable from the SVG; reject it if it is not a real SVG.
-            if (!$error && $ext === 'svg' && !SvgSanitizer::cleanFile($fullPath)) {
-                if (is_file($fullPath)) {
-                    unlink($fullPath);
-                }
-                $error = __('That SVG could not be read as an image and was not saved.');
-            }
-        }
-
-        if (!$error) {
-            $table             = $this->fetchTable('CmsMediaItems');
-            $configuredLocales = Configure::read('App.configuredLocales', ['en']);
-            $description       = $this->request->getData('description', '');
-            $translations      = [];
-            foreach ($configuredLocales as $locale) {
-                $translations[$locale] = ['name' => $name, 'description' => $description];
-            }
-            $item = $table->newEntity([
-                '_translations'          => $translations,
-                'cms_media_item_type_id' => $typeId,
-                'file_name'              => $fileName,
-                'file_path'              => $dir['url'] . $fileName,
-                'mime_type'              => $file->getClientMediaType(),
-                'file_size'              => $file->getSize(),
-            ]);
-            if ($table->save($item)) {
-                $savedItem = $item;
-            } else {
-                if (file_exists($fullPath)) {
-                    unlink($fullPath);
-                }
-                // 'uniqueName' is the rule declared in CmsMediaItemsTable::buildRules().
-                // This previously looked for 'isUnique', a rule that never existed,
-                // so a duplicate name always reported the generic message.
-                $itemErrors = $item->getErrors();
-                $error = $itemErrors['name']['uniqueName']
-                    ?? __('Media item could not be saved. Please try again.');
-            }
-        }
-
-        if ($isAjax) {
-            $this->disableAutoRender();
-            $body = $savedItem
-                ? ['success' => true, 'item' => [
-                    'id'          => $savedItem->id,
-                    // The entity is saved through _translations only, so the
-                    // name/description properties are never populated on it —
-                    // report the values that were actually written.
-                    'name'        => $name,
-                    'description' => $description ?? '',
-                    'file_path'   => $savedItem->file_path,
-                    'mime_type'   => $savedItem->mime_type,
-                  ]]
-                : ['success' => false, 'error' => $error];
-            $this->response = $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode($body));
-
-            return null;
-        }
-
-        if ($savedItem) {
-            $this->Flash->success(__('"{0}" has been added to the media library.', $name));
-        } else {
-            $this->Flash->error($error);
-        }
-
-        return $this->redirect(['action' => 'media']);
     }
 
     // -------------------------------------------------------------------------
@@ -1337,51 +1138,17 @@ class SettingsController extends AppController
             return $this->redirect(['action' => 'branding']);
         }
 
-        $file = $this->request->getUploadedFile('media_file');
-        if (!$file || $file->getError() !== UPLOAD_ERR_OK) {
-            $this->Flash->error(__('No file uploaded or upload error occurred.'));
+        $stored = $this->_storeMediaFile(
+            $this->request->getUploadedFile('media_file'),
+            1,
+            self::BRANDING_ALLOWED_EXT,
+        );
+        if (is_string($stored)) {
+            $this->Flash->error($stored);
 
             return $this->redirect(['action' => 'branding']);
         }
-
-        $ext = strtolower(pathinfo((string)$file->getClientFilename(), PATHINFO_EXTENSION));
-        if (!in_array($ext, self::BRANDING_ALLOWED_EXT, true)) {
-            $this->Flash->error(__('File type not allowed. Permitted: {0}', implode(', ', self::BRANDING_ALLOWED_EXT)));
-
-            return $this->redirect(['action' => 'branding']);
-        }
-        if ($ext === 'svg' && !$this->_mayUploadSvg()) {
-            // SVG is script-capable; only a superuser may add one (audit finding F7).
-            $this->Flash->error(__('SVG images can only be uploaded by a superuser. Please use PNG, WebP or AVIF.'));
-
-            return $this->redirect(['action' => 'branding']);
-        }
-
-        $fileName = Text::uuid() . '.' . $ext;
-        $disk     = WWW_ROOT . 'media' . DS . 'img' . DS . $fileName;
-        try {
-            $file->moveTo($disk);
-            chmod($disk, 0644);
-        } catch (Throwable $e) {
-            $this->Flash->error(__('Could not write file: {0}', $e->getMessage()));
-
-            return $this->redirect(['action' => 'branding']);
-        }
-        if ($ext === 'svg' && !SvgSanitizer::cleanFile($disk)) {
-            if (is_file($disk)) {
-                unlink($disk);
-            }
-            $this->Flash->error(__('That SVG could not be read as an image and was not saved.'));
-
-            return $this->redirect(['action' => 'branding']);
-        }
-
-        $this->_upsertBrandingItem($slot, [
-            'file_name' => $fileName,
-            'file_path' => '/media/img/' . $fileName,
-            'mime_type' => (string)$file->getClientMediaType(),
-            'file_size' => (int)$file->getSize(),
-        ]);
+        $this->_upsertBrandingItem($slot, $stored);
 
         $this->Flash->success($slot === 'logo' ? __('The logo has been updated.') : __('The favicon has been updated.'));
 
@@ -1452,12 +1219,9 @@ class SettingsController extends AppController
 
         if ($existing) {
             $oldPath  = (string)$existing->file_path;
-            $existing = $table->patchEntity($existing, $attrs);
-            if ($table->save($existing) && str_starts_with($oldPath, '/media/img/')) {
-                $oldDisk = WWW_ROOT . ltrim($oldPath, '/');
-                if (is_file($oldDisk)) {
-                    @unlink($oldDisk);
-                }
+            $existing = $table->patchEntity($existing, $attrs, ['accessibleFields' => CmsMediaItem::FILE_FIELDS]);
+            if ($table->save($existing)) {
+                $this->_deleteMediaFile($oldPath);
             }
 
             return;
@@ -1468,7 +1232,10 @@ class SettingsController extends AppController
         foreach ($locales as $loc) {
             $translations[$loc] = ['name' => $slot, 'description' => ucfirst($slot)];
         }
-        $item = $table->newEntity(['_translations' => $translations, 'cms_media_item_type_id' => 1] + $attrs);
+        $item = $table->newEntity(
+            ['_translations' => $translations, 'cms_media_item_type_id' => 1] + $attrs,
+            ['accessibleFields' => CmsMediaItem::FILE_FIELDS],
+        );
         $table->save($item);
     }
 
@@ -1491,13 +1258,13 @@ class SettingsController extends AppController
             $contentLength = (int)$this->request->getHeaderLine('Content-Length');
             if ($contentLength > 0) {
                 $limit = ini_get('post_max_size');
-                $this->response = $this->response
-                    ->withType('application/json')
-                    ->withStringBody(json_encode([
-                        'saved'  => 0,
-                        'errors' => [__('Upload rejected: total size exceeds the server limit of {0}. Try uploading fewer files at once.', $limit)],
-                        'redirect' => '/admin/media',
-                    ]));
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                $tooLarge = __('Upload rejected: total size exceeds the server limit of {0}. Try uploading fewer files at once.', $limit);
+                $this->response = $this->_json([
+                    'saved'  => 0,
+                    'errors' => [$tooLarge],
+                    'redirect' => '/admin/media',
+                ]);
                 return;
             }
         }
@@ -1523,22 +1290,9 @@ class SettingsController extends AppController
                 continue;
             }
 
-            $ext = strtolower(pathinfo($file->getClientFilename(), PATHINFO_EXTENSION));
-            if (!in_array($ext, self::MEDIA_ALLOWED_EXT, true)) {
-                $errors[] = __('"{0}": file type not allowed.', $primaryName);
-                continue;
-            }
-
-            $typeId   = $this->_mediaTypeFromMime($file->getClientMediaType());
-            $dir      = $this->_mediaDirForType($typeId);
-            $fileName = Text::uuid() . '.' . $ext;
-            $fullPath = $dir['disk'] . $fileName;
-
-            try {
-                $file->moveTo($fullPath);
-                chmod($fullPath, 0644);
-            } catch (Exception $e) {
-                $errors[] = __('"{0}": could not write file.', $primaryName);
+            $stored = $this->_storeMediaFile($file);
+            if (is_string($stored)) {
+                $errors[] = __('"{0}": {1}', $primaryName, $stored);
                 continue;
             }
 
@@ -1551,32 +1305,24 @@ class SettingsController extends AppController
                 ];
             }
 
-            $item = $table->newEntity([
-                '_translations'          => $translations,
-                'cms_media_item_type_id' => $typeId,
-                'file_name'              => $fileName,
-                'file_path'              => $dir['url'] . $fileName,
-                'mime_type'              => $file->getClientMediaType(),
-                'file_size'              => $file->getSize(),
-            ]);
+            $item = $table->newEntity(
+                ['_translations' => $translations] + $stored,
+                ['accessibleFields' => CmsMediaItem::FILE_FIELDS],
+            );
 
             if ($table->save($item)) {
                 $savedCount++;
             } else {
-                if (file_exists($fullPath)) {
-                    unlink($fullPath);
-                }
+                $this->_deleteMediaFile($stored['file_path']);
                 $errors[] = __('"{0}": could not save.', $primaryName);
             }
         }
 
-        $this->response = $this->response
-            ->withType('application/json')
-            ->withStringBody(json_encode([
-                'saved'    => $savedCount,
-                'errors'   => $errors,
-                'redirect' => '/admin/media',
-            ]));
+        $this->response = $this->_json([
+            'saved'    => $savedCount,
+            'errors'   => $errors,
+            'redirect' => '/admin/media',
+        ]);
     }
 
     /**
@@ -1592,47 +1338,31 @@ class SettingsController extends AppController
             $item = $table->patchEntity($item, $this->request->getData());
 
             $file = $this->request->getUploadedFile('media_file');
+            $oldPath = null;
             if ($file && $file->getError() === UPLOAD_ERR_OK) {
-                $ext = strtolower(pathinfo($file->getClientFilename(), PATHINFO_EXTENSION));
-                if (!in_array($ext, self::MEDIA_ALLOWED_EXT, true)) {
-                    $this->Flash->error(__('File type not allowed. Permitted: {0}', implode(', ', self::MEDIA_ALLOWED_EXT)));
+                $stored = $this->_storeMediaFile($file, (int)($item->cms_media_item_type_id ?? 1));
+                if (is_string($stored)) {
+                    $this->Flash->error($stored);
                     $this->set(compact('item', 'configuredLocales'));
                     $this->set('title', __('Edit Media: {0}', $item->name));
 
                     return null;
                 }
-
-                $dir         = $this->_mediaDirForType((int)($item->cms_media_item_type_id ?? 1));
-                $newFileName = Text::uuid() . '.' . $ext;
-                $newFullPath = $dir['disk'] . $newFileName;
-
-                try {
-                    $file->moveTo($newFullPath);
-                    chmod($newFullPath, 0644);
-                } catch (Exception $e) {
-                    $this->Flash->error(__('Could not write file: {0}', $e->getMessage()));
-                    $this->set(compact('item', 'configuredLocales'));
-                    $this->set('title', __('Edit Media: {0}', $item->name));
-
-                    return null;
-                }
-
-                // Delete old file after new one is safely written
-                $oldDiskPath = WWW_ROOT . ltrim($item->file_path, '/');
-                if (file_exists($oldDiskPath)) {
-                    unlink($oldDiskPath);
-                }
-
-                $item->file_name = $newFileName;
-                $item->file_path = $dir['url'] . $newFileName;
-                $item->mime_type = $file->getClientMediaType();
-                $item->file_size = $file->getSize();
+                $oldPath = (string)$item->file_path;
+                $item->patch($stored, ['guard' => false]);
             }
 
             if ($table->save($item)) {
+                if ($oldPath !== null) {
+                    $this->_deleteMediaFile($oldPath);
+                }
                 $this->Flash->success(__('Media item saved.'));
 
                 return $this->redirect(['action' => 'media']);
+            }
+            if ($oldPath !== null) {
+                $this->_deleteMediaFile((string)$item->file_path);
+                $item->set('file_path', $oldPath);
             }
             $this->Flash->error(__('Media item could not be saved. Please try again.'));
         }
@@ -1653,12 +1383,9 @@ class SettingsController extends AppController
         $table    = $this->fetchTable('CmsMediaItems');
         $item     = $table->get($id);
         $name     = $item->name;
-        $diskPath = WWW_ROOT . ltrim($item->file_path, '/');
 
         if ($table->delete($item)) {
-            if (file_exists($diskPath)) {
-                unlink($diskPath);
-            }
+            $this->_deleteMediaFile((string)$item->file_path);
             $this->Flash->success(__('"{0}" has been deleted.', $name));
         } else {
             $this->Flash->error(__('Media item could not be deleted.'));
@@ -1686,32 +1413,21 @@ class SettingsController extends AppController
             ->toArray();
 
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $data  = $this->request->getData();
             $saved = true;
 
             $pageLocales = Configure::read('App.configuredLocales', ['en']);
             foreach ($keys as $key) {
-                $entity = $strings[$key] ?? $stringsTable->newEmptyEntity();
-                $entity->token_key = $key;
-                $entity->type      = 'page';
-                // Build _translations from posted data keyed as {key}_{loc}
-                $trans = [];
+                $values = [];
                 foreach ($pageLocales as $loc) {
-                    $val = $data[$key . '_' . $loc] ?? '';
-                    if ($val !== '') {
-                        $trans[$loc] = new \Cake\ORM\Entity(['value' => $val]);
-                    }
+                    $values[$loc] = (string)$this->request->getData($key . '_' . $loc, '');
                 }
-                $entity->set('_translations', $trans);
-                if (!$stringsTable->save($entity)) {
-                    $saved = false;
-                }
+                $saved = (new ContentTokens())->write($key, $values, 'page') && $saved;
             }
 
             if ($saved) {
                 $this->Flash->success(__('Page content saved.'));
 
-                return $this->redirect(['/admin/pages']);
+                return $this->redirect('/admin/pages');
             }
             $this->Flash->error(__('Could not save page content. Please try again.'));
         }

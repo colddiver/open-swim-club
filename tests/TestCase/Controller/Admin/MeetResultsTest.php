@@ -55,12 +55,13 @@ class MeetResultsTest extends AppTestCase
         $this->assertResponseOk();
 
         $events = $this->viewVariable('resultsByEvent');
-        $this->assertSame(['25|FR|', '50|FR|', '50|BK|', '200|IM|'], array_keys($events));
+        $this->assertSame(['25|FR|', '50|FR||relay', '50|FR|', '50|BK|', '200|IM|'], array_keys($events));
         $this->assertSame(50, $events['50|FR|']['distance']);
         $this->assertSame('Freestyle', $events['50|FR|']['stroke']);
         $this->assertNull($events['50|FR|']['sub_name']);
 
-        // Fastest first; the relay leg is in the same event; the disqualified swim is not.
+        // Fastest first; the relay is an event of its own; the disqualified swim is not there.
+        $this->assertSame([2800], array_column($events['50|FR||relay']['entries'], 'time'));
         $rows = array_map(fn(array $e) => [
             'user_id' => $e['user_id'],
             'time' => (int)$e['time'],
@@ -70,12 +71,10 @@ class MeetResultsTest extends AppTestCase
             'is_own_club' => $e['is_own_club'],
         ], $events['50|FR|']['entries']);
         $this->assertSame([
-            ['user_id' => self::ALEX, 'time' => 2800, 'place' => null, 'club_code' => 'RBS', 'is_personal_best' => false, 'is_own_club' => true],
             ['user_id' => self::BLAIR, 'time' => 2990, 'place' => 1, 'club_code' => 'OTH', 'is_personal_best' => false, 'is_own_club' => false],
             ['user_id' => self::ALEX, 'time' => 3050, 'place' => 2, 'club_code' => 'RBS', 'is_personal_best' => true, 'is_own_club' => true],
         ], $rows);
-        $this->assertSame('Alex', $events['50|FR|']['entries'][0]['first_name']);
-        $this->assertSame('Arsenault', $events['50|FR|']['entries'][0]['last_name']);
+        $this->assertSame([self::BLAIR => 'Blair Boudreau'], $events['50|FR|']['entries'][0]['swimmers']);
 
         $this->assertSame([self::ALEX => 'Alex Arsenault', self::BLAIR => 'Blair Boudreau'], $this->viewVariable('resultSwimmers'));
         $this->assertResponseContains('Blair Boudreau');
@@ -108,10 +107,10 @@ class MeetResultsTest extends AppTestCase
     #[WithoutErrorHandler]
     public function testManageCountsSwimmersByAgeGroupAndGender(): void
     {
-        $year = (int)date('Y');
+        $year = (int)TableRegistry::getTableLocator()->get('Meets')->get(self::AUTUMN)->start_datetime->format('Y');
         $conn = ConnectionManager::get('test');
         $swimmers = [
-            // Age on 31 December this year => gender
+            // Age on 31 December of the meet's year => gender
             ['01', $year - 36 . '-01-01', self::MALE],
             ['02', $year - 14 . '-06-01', self::MALE],
             // Fourteen on the last day of the year, not before.

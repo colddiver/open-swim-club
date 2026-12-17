@@ -4,13 +4,17 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Store;
 
 use App\Controller\AppController;
+use App\Controller\RefundNoticesTrait;
 use App\Model\Table\StoreOrdersTable;
+use Cake\I18n\Number;
 
 /**
  * @property \App\Model\Table\StoreOrdersTable $StoreOrders
  */
 class OrdersController extends AppController
 {
+    use RefundNoticesTrait;
+
     /**
      * Tables this controller reaches for, held as properties so its actions can read
      * `$this->Thing` rather than fetching one each time.
@@ -76,7 +80,7 @@ class OrdersController extends AppController
                 $this->Flash->success(__('The order has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The order could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The order could not be saved because errors were found.'));
         }
 
         $seasons  = $this->StoreOrders->Seasons->find('list')->orderBy(['Seasons.start_date' => 'DESC'])->toArray();
@@ -98,7 +102,7 @@ class OrdersController extends AppController
                 $this->Flash->success(__('The order has been saved.'));
                 return $this->redirect(['action' => 'view', $order->id]);
             }
-            $this->Flash->error(__('The order could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The order could not be saved because errors were found.'));
         }
 
         $seasons  = $this->StoreOrders->Seasons->find('list')->orderBy(['Seasons.start_date' => 'DESC'])->toArray();
@@ -180,7 +184,8 @@ class OrdersController extends AppController
             'foreignKey'   => (string)$order->id,
             'userId'       => $order->user_id,
             'amount'       => $amount,
-            'reasonId'     => $this->_refundReasonId($this->request->getData('payment_refund_reason_id')),
+            'reasonId'     => $this->fetchTable('PaymentRefundReasons')
+                ->chosen($this->request->getData('payment_refund_reason_id')),
             'actorId'      => $actorId,
             'subjectLabel' => (string)__('your store order'),
             'formToken'    => (string)$this->request->getData('refund_form_token')
@@ -193,16 +198,9 @@ class OrdersController extends AppController
         // that never left the club has nothing to put back -- it was only ever
         // reserved, and the refunded status releases that by itself.
         $stock = new \App\Service\StoreStockService();
-        if ($this->request->getData('restock') && $this->_wasFulfilled($order)) {
-            $received = [];
-            foreach ($order->store_order_items ?? [] as $item) {
-                $qty = (int)$item->quantity_received;
-                if ($qty > 0) {
-                    $received[(int)$item->store_product_variant_id] =
-                        ($received[(int)$item->store_product_variant_id] ?? 0) + $qty;
-                }
-            }
-            $stock->returnToStock($received, $actorId);
+        // Nor is anything put back when the refund was refused.
+        if ($result['refunded'] > 0 && $this->request->getData('restock') && $this->_wasFulfilled($order)) {
+            $stock->takeBack($order, $actorId);
         }
 
         // A fully refunded order is finished; a partial one is still live.
@@ -217,7 +215,7 @@ class OrdersController extends AppController
             $stock->releaseOutstanding($order);
         }
 
-        $this->_flashRefund($result);
+        $this->_flashRefund($result, toAMember: false);
         $this->_notifyRefunded($order, $result['refunded']);
 
         return $this->redirect($back);
@@ -229,42 +227,6 @@ class OrdersController extends AppController
         $statuses = $this->fetchTable('StoreOrderStatuses');
 
         return (int)$order->store_order_status_id === (int)$statuses->idForCode('fulfilled');
-    }
-
-    /** A submitted refund reason id, or null when none/unknown was chosen. */
-    private function _refundReasonId(mixed $submitted): ?int
-    {
-        $id = (int)$submitted;
-
-        return $id > 0 && $this->fetchTable('PaymentRefundReasons')->exists(['PaymentRefundReasons.id' => $id])
-            ? $id
-            : null;
-    }
-
-    /**
-     * @param array{refunded: float, stripe: float, manual: float, error: ?string} $result
-     */
-    private function _flashRefund(array $result): void
-    {
-        if ($result['stripe'] > 0) {
-            $this->Flash->success(__('A refund of {0} has been sent back to the buyer’s card.',
-                \Cake\I18n\Number::currency($result['stripe'])));
-        }
-        if ($result['manual'] > 0) {
-            $byWhat = [
-                'etransfer' => __('by e-Transfer'),
-                'cheque'    => __('by cheque'),
-                'cash'      => __('in cash'),
-            ][$result['manualMethod'] ?? ''] ?? '';
-            $this->Flash->success(__('A refund of {0} {1} has been recorded — pay it to the buyer yourself.',
-                \Cake\I18n\Number::currency($result['manual']),
-                $byWhat));
-        }
-        if ($result['error'] !== null) {
-            $this->Flash->error($result['error']);
-        } elseif ($result['refunded'] <= 0) {
-            $this->Flash->error(__('No refund could be issued.'));
-        }
     }
 
     /**
@@ -279,11 +241,10 @@ class OrdersController extends AppController
 
         try {
             (new \App\Service\Email\EmailDispatcher())->dispatch('store_order.refunded', $order, [
-                'tokens' => [
+                'tokens' => fn(): array => [
                     'context.name' => '',
-                    'order.items'  => '',
-                    'order.notes'  => (string)__('A refund of {0} has been issued.',
-                        \Cake\I18n\Number::currency($amount)),
+                    'order.items' => '',
+                    'order.notes' => h(__('A refund of {0} has been issued.', Number::currency($amount))),
                 ],
             ]);
         } catch (\Throwable $e) {

@@ -6,10 +6,10 @@
 $this->assign('title', __('Club Executive'));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/executives', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/executives', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/executives/edit/' . $clubExecutive->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/executives/delete/' . $clubExecutive->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Remove this executive?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/executives/edit/' . $clubExecutive->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/executives/delete/' . $clubExecutive->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this executive?')]) ?>
     </div>
 </div>
 <div class="col-md-5">

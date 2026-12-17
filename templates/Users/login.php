@@ -20,6 +20,8 @@ use Cake\Core\Configure;
                 $reasonMessage = [
                     'idle'    => __('You were signed out after {0} minutes of inactivity.', (int)(\Cake\Core\Configure::read('Session.timeout') ?: 60)),
                     'expired' => __('You were signed out because your session had been open too long. Please sign in again.'),
+                    'password_changed' => __('You were signed out because the password of your account was changed. Please sign in again.'),
+                    'closed' => __('You were signed out because this account can no longer be used. If you think this is a mistake, contact the club.'),
                 ][$reason] ?? null;
                 ?>
                 <?php if ($reasonMessage !== null): ?>
@@ -102,7 +104,7 @@ use Cake\Core\Configure;
                         $links[] = $this->Html->link(
                             __d('cake_d_c/users', 'Send me a login link'),
                             \CakeDC\Users\Utility\UsersUrl::actionUrl('requestLoginLink'),
-                            ['allowed' => true, 'escape' => false]
+                            ['allowed' => true, 'escapeTitle' => false]
                         );
                     }
                 }

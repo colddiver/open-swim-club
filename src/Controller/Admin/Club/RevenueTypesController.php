@@ -67,20 +67,13 @@ class RevenueTypesController extends AppController
         $revenueType = $this->ClubRevenueTypes->newEmptyEntity();
         if ($this->request->is('post')) {
             $revenueType = $this->ClubRevenueTypes->patchEntity($revenueType, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $revenueType->created_by = $user_id;
-            $revenueType->modified_by = $user_id;
-            
+
             if ($this->ClubRevenueTypes->save($revenueType)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('revenueType'));
     }
@@ -97,23 +90,16 @@ class RevenueTypesController extends AppController
         $revenueType = $this->ClubRevenueTypes->find('translations')->where(['ClubRevenueTypes.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $revenueType = $this->ClubRevenueTypes->patchEntity($revenueType, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $revenueType->modified_by = $user_id;
-            
+
             if ($this->ClubRevenueTypes->save($revenueType)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('revenueType'));
-        
-        
+
     }
 
     /**

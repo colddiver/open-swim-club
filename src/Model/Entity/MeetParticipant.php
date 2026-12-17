@@ -27,7 +27,7 @@ class MeetParticipant extends AppEntity
         'is_attending'               => true,
         'is_needing_transportation'  => true,
         'is_providing_transportation'=> true,
-        'user'                       => true,
+        'user'                       => false,
         'meet'                       => true,
     ];
 }

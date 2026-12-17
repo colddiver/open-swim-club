@@ -98,7 +98,7 @@ $uid         = 'icon-picker-' . preg_replace('/[^a-z0-9]/', '-', strtolower($fie
     // ── Load icon list from jsDelivr on first modal open ─────────────────
     modal.addEventListener('show.bs.modal', function () {
         if (loaded) return;
-        fetch('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.json')
+        fetch('/lib/bootstrap-icons-1.11.3/bootstrap-icons.json')
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 allIcons = Object.keys(data).sort();
@@ -107,7 +107,7 @@ $uid         = 'icon-picker-' . preg_replace('/[^a-z0-9]/', '-', strtolower($fie
                 search.focus();
             })
             .catch(function () {
-                grid.innerHTML = '<div class="alert alert-warning"><?= addslashes(__('Could not load icon list. Please check your internet connection.')) ?></div>';
+                grid.innerHTML = '<div class="alert alert-warning">' + <?= json_encode(h(__('Could not load icon list. Please check your internet connection.'))) ?> + '</div>';
             });
     });
 
@@ -122,11 +122,11 @@ $uid         = 'icon-picker-' . preg_replace('/[^a-z0-9]/', '-', strtolower($fie
         if (rendering) return;
         rendering = true;
 
-        counter.textContent = list.length + ' <?= addslashes(__('icons')) ?>';
+        counter.textContent = list.length + ' ' + <?= json_encode(__('icons')) ?>;
         grid.innerHTML = '';
 
         if (list.length === 0) {
-            grid.innerHTML = '<div class="text-muted p-3"><?= addslashes(__('No icons match your search.')) ?></div>';
+            grid.innerHTML = '<div class="text-muted p-3">' + <?= json_encode(h(__('No icons match your search.'))) ?> + '</div>';
             rendering = false;
             return;
         }

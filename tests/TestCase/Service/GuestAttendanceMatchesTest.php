@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Service;
 
 use App\Service\GuestAttendanceMatches;
 use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\QueryLogTrait;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 use DateTimeImmutable;
@@ -24,6 +25,8 @@ use DateTimeZone;
  */
 class GuestAttendanceMatchesTest extends AppTestCase
 {
+    use QueryLogTrait;
+
     private const SEASON = 9601;
     private const PRACTICE = 9601;
     private const PLACE = 9601;
@@ -390,6 +393,18 @@ class GuestAttendanceMatchesTest extends AppTestCase
         $this->assertSame(self::ALREADY_MEMBER, $rows[0]['created_by']);
         // An instant, so UTC.
         $this->assertEqualsWithDelta(time(), strtotime($rows[0]['created'] . ' UTC'), 120);
+    }
+
+    /** What was dismissed in every season there has been was read for this one's. */
+    public function testOnlyThisSeasonsDismissalsAreRead(): void
+    {
+        $this->guest('Gwen');
+
+        $queries = $this->queriesDuring(fn() => $this->matches->forSeason(self::SEASON));
+
+        $reads = $this->readsOf('season_practice_guest_dismissals', $queries);
+        $this->assertCount(1, $reads);
+        $this->assertMatchesRegularExpression('/season_id`? = ' . self::SEASON . '\b/', $reads[0]);
     }
 
     private function utcFor(string $clubWallClock): string

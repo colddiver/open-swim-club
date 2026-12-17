@@ -1,4 +1,7 @@
 <?php
+
+use App\Lib\ClockTime;
+
 /**
  * Heat Sheet PDF — 2-column letter, DomPDF engine.
  *
@@ -73,29 +76,29 @@ function hsEvtHtml(array $evtData): string {
 
     $html  = '<div style="margin-bottom:2mm">';
     $html .= '<div style="font-weight:bold;font-size:8pt;background:#d0d0d0;padding:0.8mm 1.5mm">'
-           . 'Evt ' . h($evtData['event_number']) . ' — ' . h($evtData['label']) . h($relay)
+           . __('Event') . ' ' . h($evtData['event_number']) . ' — ' . h($evtData['label']) . h($relay)
            . '</div>';
 
     foreach ($heats as $heat) {
-        $time    = $heat['start_time'] ? h($heat['start_time']) : '&nbsp;';
+        $time    = $heat['start_time'] ? h(ClockTime::say($heat['start_time'])) : '&nbsp;';
 
         $html .= '<table style="width:100%;border-collapse:collapse;font-size:7pt;margin-top:0.4mm">';
 
         // Heat header row
         $html .= '<tr style="background:#efefef">'
-               . '<td style="width:7mm;padding:0.5mm 1.5mm;border:0.2mm solid #ccc;font-weight:bold;text-align:center">&nbsp;</td>'
-               . '<td style="padding:0.5mm 1.5mm;border:0.2mm solid #ccc;font-weight:bold">Heat ' . h($heat['heat_number']) . '</td>'
+               . '<td style="width:11mm;padding:0.5mm 1.5mm;border:0.2mm solid #ccc;font-weight:bold;text-align:center">&nbsp;</td>'
+               . '<td style="padding:0.5mm 1.5mm;border:0.2mm solid #ccc;font-weight:bold">' . __('Heat') . ' ' . h($heat['heat_number']) . '</td>'
                . '<td style="width:13mm;padding:0.5mm 1.5mm;border:0.2mm solid #ccc">&nbsp;</td>'
-               . '<td style="width:14mm;padding:0.5mm 1.5mm;border:0.2mm solid #ccc;text-align:right">' . $time . '</td>'
+               . '<td style="width:17mm;padding:0.5mm 1.5mm;border:0.2mm solid #ccc;text-align:right">' . $time . '</td>'
                . '</tr>';
 
         // Column header row
         $swimmer = $isRelay ? __('Team') : __('Swimmer');
         $html .= '<tr style="background:#e8e8e8">'
-               . '<th style="width:7mm;padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:center">Ln</th>'
+               . '<th style="width:11mm;padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:center">' . __('Lane') . '</th>'
                . '<th style="padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:left">' . h($swimmer) . '</th>'
-               . '<th style="width:13mm;padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:left">Club</th>'
-               . '<th style="width:14mm;padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:right">Seed</th>'
+               . '<th style="width:13mm;padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:left">' . __('Club') . '</th>'
+               . '<th style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #bbb;text-align:right">' . __('Seed') . '</th>'
                . '</tr>';
 
         // Lane rows
@@ -108,15 +111,15 @@ function hsEvtHtml(array $evtData): string {
 
             if ($empty) {
                 $html .= '<tr>'
-                       . '<td style="width:7mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
+                       . '<td style="width:11mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
                        . '<td colspan="3" style="padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;color:#bbb">—</td>'
                        . '</tr>';
             } elseif ($isRelay) {
                 $html .= '<tr>'
-                       . '<td style="width:7mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
+                       . '<td style="width:11mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
                        . '<td style="padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0">' . h($laneRow['team_name'] ?? '—') . '</td>'
                        . '<td style="width:13mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;color:#555">' . h($laneRow['club_code'] ?? '—') . '</td>'
-                       . '<td style="width:14mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . hsMs($laneRow['seed_time'] ?? null) . '</td>'
+                       . '<td style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . hsMs($laneRow['seed_time'] ?? null) . '</td>'
                        . '</tr>';
             } else {
                 $name = h(trim(($laneRow['first_name'] ?? '') . ' ' . ($laneRow['last_name'] ?? '')));
@@ -124,10 +127,10 @@ function hsEvtHtml(array $evtData): string {
                       ? ' <span style="color:#777;font-size:6pt">(' . h($laneRow['age_group']) . ')</span>'
                       : '';
                 $html .= '<tr>'
-                       . '<td style="width:7mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
+                       . '<td style="width:11mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
                        . '<td style="padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0">' . $name . $age . '</td>'
                        . '<td style="width:13mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;color:#555">' . h($laneRow['club_code'] ?? '—') . '</td>'
-                       . '<td style="width:14mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . hsMs($laneRow['seed_time'] ?? null) . '</td>'
+                       . '<td style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . hsMs($laneRow['seed_time'] ?? null) . '</td>'
                        . '</tr>';
             }
         }
@@ -157,9 +160,9 @@ body  { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #000
     <?php
     $startDate = $meet->start_datetime ?? null;
     if ($startDate instanceof \DateTimeInterface) {
-        echo ' &nbsp;·&nbsp; ' . $startDate->i18nFormat(\IntlDateFormatter::LONG);
+        echo ' &nbsp;·&nbsp; ' . $startDate->i18nFormat([\IntlDateFormatter::LONG, \IntlDateFormatter::NONE]);
     } elseif (is_string($startDate) && $startDate !== '') {
-        try { echo ' &nbsp;·&nbsp; ' . (new \Cake\I18n\DateTime($startDate))->i18nFormat(\IntlDateFormatter::LONG); } catch (\Exception $e) {}
+        try { echo ' &nbsp;·&nbsp; ' . (new \Cake\I18n\DateTime($startDate))->i18nFormat([\IntlDateFormatter::LONG, \IntlDateFormatter::NONE]); } catch (\Exception $e) {}
     }
     ?>
     &nbsp;·&nbsp; <?= __('Generated:') ?> <?= h((new \Cake\I18n\DateTime())->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT])) ?>
@@ -178,11 +181,12 @@ body  { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #000
 </div>
 <div style="font-size:7pt;color:#555;margin-bottom:3mm">
     <?php if ($sd['session_date']): ?>
-    <?= h((new \Cake\I18n\DateTime($sd['session_date']))->i18nFormat(\IntlDateFormatter::FULL)) ?>
+    <?= h((new \Cake\I18n\Date($sd['session_date']))->i18nFormat(\IntlDateFormatter::FULL)) ?>
     <?php endif; ?>
-    <?php if ($sd['session_start']): ?>&nbsp;·&nbsp; <?= __('Start:') ?> <?= h($sd['session_start']) ?><?php endif; ?>
+    <?php if ($sd['session_start']): ?>&nbsp;·&nbsp; <?= __('Start:') ?> <?= h(ClockTime::say($sd['session_start'])) ?><?php endif; ?>
     &nbsp;·&nbsp; <?= __('Lanes:') ?> <?= h(implode(', ', $sd['lane_nums'])) ?>
-    &nbsp;·&nbsp; <?= (($sd['meta']['individual_heat_count'] ?? 0) + ($sd['meta']['relay_heat_count'] ?? 0)) ?> <?= __('heats') ?>
+    &nbsp;·&nbsp; <?php $heatCount = ($sd['meta']['individual_heat_count'] ?? 0) + ($sd['meta']['relay_heat_count'] ?? 0); ?>
+    <?= __n('{0} heat', '{0} heats', $heatCount, $heatCount) ?>
 </div>
 
 <?php foreach ($pages as $pageIdx => [$col1, $col2]):

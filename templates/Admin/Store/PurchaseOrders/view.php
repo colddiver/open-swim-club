@@ -21,7 +21,7 @@ $verdicts = [
         <?php if (!$order->is_received): ?>
         <a href="#receive" class="btn btn-success"><i class="bi bi-box-arrow-in-down me-1"></i><?= __('Receive this delivery') ?></a>
         <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/store/purchase-orders/delete/' . $order->id,
-            ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this restock?')]) ?>
+            ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this restock?')]) ?>
         <?php endif; ?>
     </div>
 </div>
@@ -69,7 +69,7 @@ $verdicts = [
                                 ?? $order->store_group_order->season?->name
                                 ?? __('Group order')),
                             '/admin/store/group-orders/view/' . $order->store_group_order->id,
-                            ['escape' => false]
+                            ['escapeTitle' => false]
                         ) ?>
                         <span class="badge text-bg-info ms-1"><?= __('Group order') ?></span>
                     </dd>
@@ -188,7 +188,7 @@ $verdicts = [
     </div>
     <div class="card-footer bg-white">
         <button type="submit" class="btn btn-success"
-                onclick="return confirm('<?= h(addslashes(__('Put this stock on the shelf and record %s as an expense?', $this->Number->currency($totals['total'])))) ?>')">
+                onclick="return confirm(<?= h(json_encode(__('Put this stock on the shelf and record %s as an expense?', $this->Number->currency($totals['total'])))) ?>)">
             <i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i><?= __('Receive') ?>
         </button>
     </div>

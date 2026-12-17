@@ -14,7 +14,7 @@
  * @var string $label       Optional field label (omit for no label)
  * @var bool   $required    Optional (default false) — enforced via the script's submit guard
  * @var string $placeholder Optional input placeholder
- * @var string $id          Optional id for the text box, for a `<label for>` written outside
+ * @var string $id          Optional id for the text box, for a `<label for for="' . h($id) . '">` written outside
  * @var string $class       Optional wrapper spacing (default 'mb-3'); '' when the caller spaces it
  */
 $users       = $users ?? [];

@@ -1,4 +1,7 @@
 <?php
+
+use App\Model\Entity\SwimGender;
+
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet
@@ -9,7 +12,7 @@
 $this->assign('title', $title ?? '');
 
 // Medley relay stroke labels (positions 1-4)
-$medleyStrokes = [1 => __('Back'), 2 => __('Breast'), 3 => __('Fly'), 4 => __('Free')];
+$medleyStrokes = [1 => __x('stroke', 'Back'), 2 => __('Breast'), 3 => __('Fly'), 4 => __('Free')];
 
 // Build a flat swimmer list keyed by id for JS
 $swimmerList = [];
@@ -19,7 +22,7 @@ foreach ($swimmers as $s) {
         'name'   => trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? '')),
         'last'   => $s->last_name ?? '',
         'first'  => $s->first_name ?? '',
-        'gender' => strtolower($s->swim_gender?->name ?? ''),
+        'gender' => (string)$s->swim_gender_id,
         'club'   => $s->club_code ?? '',
     ];
 }
@@ -45,7 +48,7 @@ foreach ($swimmers as $s) {
            href="#relay-sess-<?= $sess->id ?>">
             <?= hd($sess->name ?? '') ?>
             <?php if ($sess->date): ?>
-            <span class="text-muted small ms-1"><?= h($sess->date->format('M j')) ?></span>
+            <span class="text-muted small ms-1"><?= h($sess->date->i18nFormat(IntlDateFormatter::MEDIUM)) ?></span>
             <?php endif; ?>
         </a>
     </li>
@@ -68,13 +71,6 @@ endif; ?>
 const SWIMMERS = <?= json_encode($swimmerList, JSON_HEX_TAG | JSON_HEX_APOS) ?>;
 const CSRFTOKEN = '<?= $this->request->getAttribute('csrfToken') ?>';
 
-/* ── HTML escape helper ────────────────────────────────────────────────── */
-function escHtml(s) {
-    return String(s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
 /* ── Typeahead initialisation ──────────────────────────────────────────── */
 function initTypeahead(wrapper) {
     if (wrapper.dataset.taInit) return;
@@ -83,7 +79,7 @@ function initTypeahead(wrapper) {
     const hidden = wrapper.querySelector('.relay-member-id');
     const input  = wrapper.querySelector('.relay-member-search');
     const drop   = wrapper.querySelector('.relay-typeahead-drop');
-    const gender  = (wrapper.dataset.gender || '').toLowerCase();
+    const gender  = wrapper.dataset.gender || '';
     const isMixed = wrapper.dataset.mixed === '1';
     const teamId  = wrapper.dataset.teamId ? parseInt(wrapper.dataset.teamId) : null;
     const pos     = wrapper.dataset.pos    ? parseInt(wrapper.dataset.pos)    : null;
@@ -110,7 +106,7 @@ function initTypeahead(wrapper) {
             if (shown >= 20) {
                 const more = document.createElement('div');
                 more.className = 'list-group-item list-group-item-secondary small text-muted text-center py-1';
-                more.textContent = '<?= addslashes(__('Refine search to see more…')) ?>';
+                more.textContent = <?= json_encode(__('Refine search to see more…')) ?>;
                 drop.appendChild(more);
                 break;
             }
@@ -144,7 +140,7 @@ function initTypeahead(wrapper) {
                 hidden.value = savedId = '';
                 input.value  = savedText = '';
             } else {
-                updateMixedCount(wrapper.closest('[data-team-id]'));
+                updateMixedCount(wrapper.parentElement.closest('[data-team-id]'));
             }
         }
     }
@@ -154,7 +150,7 @@ function initTypeahead(wrapper) {
         input.value  = savedText = '';
         if (teamId && pos) {
             await setRelayMember(teamId, pos, '');
-            updateMixedCount(wrapper.closest('[data-team-id]'));
+            updateMixedCount(wrapper.parentElement.closest('[data-team-id]'));
         }
     }
 
@@ -216,7 +212,7 @@ async function saveRelayTeam(form) {
     });
     const json = await resp.json();
     if (!json.success) {
-        alert(json.error || '<?= addslashes(__('Could not save team.')) ?>');
+        alert(json.error || <?= json_encode(__('Could not save team.')) ?>);
         return;
     }
 
@@ -238,7 +234,7 @@ async function saveRelayTeam(form) {
 
 /* ── Relay team deletion ───────────────────────────────────────────────── */
 async function deleteRelayTeam(teamId) {
-    if (!confirm('<?= addslashes(__('Delete this relay team?')) ?>')) return;
+    if (!confirm(<?= json_encode(__('Delete this relay team?')) ?>)) return;
     const resp = await fetch('/admin/meet/meets/delete-relay-team', {
         method: 'POST',
         headers: {'X-CSRF-Token': CSRFTOKEN, 'Content-Type': 'application/x-www-form-urlencoded'},
@@ -246,7 +242,7 @@ async function deleteRelayTeam(teamId) {
     });
     const json = await resp.json();
     if (json.success) location.reload();
-    else alert(json.error || '<?= addslashes(__('Could not delete team.')) ?>');
+    else alert(json.error || <?= json_encode(__('Could not delete team.')) ?>);
 }
 
 /* ── Relay member slot assignment ──────────────────────────────────────── */
@@ -258,7 +254,7 @@ async function setRelayMember(teamId, position, swimmerId) {
     });
     const json = await resp.json();
     if (!json.success) {
-        alert(json.error || '<?= addslashes(__('Could not assign swimmer.')) ?>');
+        alert(json.error || <?= json_encode(__('Could not assign swimmer.')) ?>);
         return false;
     }
     return true;
@@ -274,7 +270,7 @@ function updateMixedCount(teamEl) {
         const swimmer = SWIMMERS[h.value];
         if (!swimmer) return;
         const g = swimmer.gender;
-        if (g === 'male' || g === 'men' || g === 'm') m++;
+        if (g === '<?= SwimGender::MALE ?>') m++;
         else f++;
     });
     const counter = teamEl.querySelector('.mixed-count');

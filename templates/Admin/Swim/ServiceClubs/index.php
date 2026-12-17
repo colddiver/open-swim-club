@@ -18,12 +18,12 @@ $this->assign('title', __('Swim Time Services'));
         <?= $this->Form->postLink(
             '<i class="bi bi-arrow-repeat"></i> ' . __('Recompute'),
             '/admin/swim/service-clubs/recompute',
-            ['class' => 'btn btn-outline-secondary', 'escape' => false,
+            ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false,
              'title' => __('Re-apply this list to existing times')]
         ) ?>
         <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Club'),
             '/admin/swim/service-clubs/add',
-            ['class' => 'btn btn-primary', 'escape' => false]) ?>
+            ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
     </div>
 </div>
 
@@ -73,10 +73,10 @@ $this->assign('title', __('Swim Time Services'));
                 <td class="text-end">
                     <?= $this->Html->link('<i class="bi bi-pencil"></i>',
                         '/admin/swim/service-clubs/edit/' . $club->id,
-                        ['class' => 'btn btn-sm btn-outline-primary', 'escape' => false, 'title' => __('Edit')]) ?>
+                        ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                     <?= $this->Form->postLink('<i class="bi bi-trash"></i>',
                         '/admin/swim/service-clubs/delete/' . $club->id,
-                        ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                        ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                          'confirm' => __('Remove this club? Times under this code will be re-checked against the remaining list.'),
                          'title' => __('Remove')]) ?>
                 </td>

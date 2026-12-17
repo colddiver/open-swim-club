@@ -8,9 +8,13 @@
  * @var \App\Model\Entity\ClubPrivacyPolicy|null $latestPolicy
  * @var mixed $currentSeason
  * @var string $avatarPlaceholder
+ * @var bool $getsNewsletters
  * @var array $swimServiceLinks    service_identifier => UserSwimService[]
  * @var \App\Service\Swim\SwimServiceInterface[] $availableServices
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('My Profile'));
 $photoUrl = $user->photo_url;
 ?>
@@ -70,7 +74,7 @@ $photoUrl = $user->photo_url;
                 <?= $this->Html->link(
                     '<i class="bi bi-camera me-1" aria-hidden="true"></i>' . __('Change photo'),
                     ['action' => 'updateAccount', '#' => 'photo'],
-                    ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+                    ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
                 ) ?>
             </div>
         </div>
@@ -82,13 +86,19 @@ $photoUrl = $user->photo_url;
                 <?= $this->Html->link(
                     '<i class="bi bi-pencil" aria-hidden="true"></i>',
                     ['action' => 'updateAccount'],
-                    ['class' => 'btn btn-outline-primary btn-sm ms-auto', 'escape' => false, 'title' => __('Edit')]
+                    ['class' => 'btn btn-outline-primary btn-sm ms-auto', 'escapeTitle' => false, 'title' => __('Edit')]
                 ) ?>
             </div>
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <dt class="col-5 text-muted"><?= __('Email') ?></dt>
-                    <dd class="col-7 text-break"><?= $this->Html->link(h($user->email), 'mailto:' . $user->email, ['escape' => false]) ?></dd>
+                    <dd class="col-7 text-break"><?= $this->Html->link(h($user->email), 'mailto:' . $user->email, ['escapeTitle' => false]) ?></dd>
+
+                    <dt class="col-5 text-muted"><?= __('Newsletters') ?></dt>
+                    <dd class="col-7">
+                        <?= $getsNewsletters ? __('Yes') : __('No') ?>
+                        · <?= $this->Html->link(__('Change'), '/email-preferences') ?>
+                    </dd>
 
                     <dt class="col-5 text-muted"><?= __('Phone') ?></dt>
                     <dd class="col-7"><?= h($user->phone ?? '—') ?></dd>
@@ -97,7 +107,7 @@ $photoUrl = $user->photo_url;
                     <dd class="col-7"><?= $user->address_line ? hd($user->address_line) : '—' ?></dd>
 
                     <dt class="col-5 text-muted"><?= __('Date of Birth') ?></dt>
-                    <dd class="col-7"><?= h($user->date_of_birth?->format('Y-m-d') ?? '—') ?></dd>
+                    <dd class="col-7"><?= h(LocalDate::day($user->date_of_birth) ?: '—') ?></dd>
 
                     <dt class="col-5 text-muted"><?= __('Gender') ?></dt>
                     <dd class="col-7"><?= hd($user->swim_gender->name ?? '—') ?></dd>
@@ -106,7 +116,7 @@ $photoUrl = $user->photo_url;
                     <dd class="col-7"><?= h($user->age_group ?? '—') ?></dd>
 
                     <dt class="col-5 text-muted"><?= __('Member since') ?></dt>
-                    <dd class="col-7"><?= h($user->created?->format('Y-m-d') ?? '—') ?></dd>
+                    <dd class="col-7"><?= h(LocalDate::day($user->created) ?: '—') ?></dd>
                 </dl>
             </div>
         </div>
@@ -156,7 +166,7 @@ $photoUrl = $user->photo_url;
                             $resetUrl,
                             [
                                 'class' => 'btn btn-outline-secondary btn-sm',
-                                'escape' => false,
+                                'escapeTitle' => false,
                                 'confirm' => __('Reset two-factor? You will set it up again the next time you sign in.'),
                             ],
                         ) ?>
@@ -166,7 +176,7 @@ $photoUrl = $user->photo_url;
                             $resetUrl,
                             [
                                 'class' => 'btn btn-outline-secondary btn-sm',
-                                'escape' => false,
+                                'escapeTitle' => false,
                                 'confirm' => __('Turn off two-factor authentication for your account?'),
                             ],
                         ) ?>
@@ -185,7 +195,7 @@ $photoUrl = $user->photo_url;
                     <?= $this->Html->link(
                         '<i class="bi bi-shield-plus me-1" aria-hidden="true"></i>' . __('Turn on two-factor'),
                         ['action' => 'twoFactorSetup'],
-                        ['class' => 'btn btn-primary btn-sm', 'escape' => false],
+                        ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false],
                     ) ?>
                 <?php endif; ?>
             </div>
@@ -200,12 +210,12 @@ $photoUrl = $user->photo_url;
                 <?= $this->Html->link(
                     '<i class="bi bi-person-gear me-1" aria-hidden="true"></i>' . __('Edit personal info'),
                     ['action' => 'updateAccount'],
-                    ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false]
+                    ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]
                 ) ?>
                 <?= $this->Html->link(
                     '<i class="bi bi-shield-lock me-1" aria-hidden="true"></i>' . __('Change password'),
                     \CakeDC\Users\Utility\UsersUrl::actionUrl('changePassword'),
-                    ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+                    ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
                 ) ?>
 
             </div>
@@ -269,6 +279,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ── Wire fetch button for one identity ───────────────────────────────────
+    var NOT_READ = <?= json_encode(__('The service did not give these meets. Try again later: {0}')) ?>;
+
     function wireFetchBtn(btn) {
         btn.addEventListener('click', function () {
             var service    = this.dataset.service;
@@ -280,33 +292,37 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-cloud-download"></i>';
+                var notRead = data.not_read && data.not_read.length
+                    ? ' <span class="text-warning small">' + escHtml(NOT_READ.replace('{0}', data.not_read.join(', '))) + '</span>'
+                    : '';
                 if (data.error) {
-                    fetchResult.innerHTML = '<span class="text-danger small">' + data.error + '</span>';
+                    fetchResult.innerHTML = '<span class="text-danger small">' + escHtml(data.error) + '</span>';
                 } else if (data.mode === 'direct') {
-                    fetchResult.innerHTML = '<span class="text-success small"><?= addslashes(__('Done: {0} entries imported, {1} skipped.')) ?>'
+                    fetchResult.innerHTML = '<span class="text-success small">' + <?= json_encode(h(__('Done: {0} entries imported, {1} skipped.'))) ?>
                         .replace('{0}', data.created).replace('{1}', data.skipped) + '</span>';
                     reloadSection('/users/profile-section/swimmer-profile');
                 } else if (data.mode === 'mixed') {
                     var msg = '';
                     if (data.direct_created > 0) {
-                        msg += '<span class="text-success small"><?= addslashes(__('Imported: {0} entries from {1} meets.')) ?>'
+                        msg += '<span class="text-success small">' + <?= json_encode(h(__('Imported: {0} entries from {1} meets.'))) ?>
                             .replace('{0}', data.direct_created).replace('{1}', data.direct_meets) + '</span>';
                         reloadSection('/users/profile-section/swimmer-profile');
                     }
                     if (data.staged_meets > 0) {
-                        msg += (msg ? ' ' : '') + '<span class="text-info small"><?= addslashes(__('{0} new meets submitted for review.')) ?>'
+                        msg += (msg ? ' ' : '') + '<span class="text-info small">' + <?= json_encode(h(__('{0} new meets submitted for review.'))) ?>
                             .replace('{0}', data.staged_meets) + '</span>';
                     }
-                    fetchResult.innerHTML = msg || '<span class="text-success small"><?= addslashes(__('No new times found.')) ?></span>';
+                    fetchResult.innerHTML = msg || '<span class="text-success small">' + <?= json_encode(h(__('No new times found.'))) ?> + '</span>';
                 } else {
-                    fetchResult.innerHTML = '<span class="text-info small"><?= addslashes(__('Submitted for review ({0} meets, {1} entries).')) ?>'
+                    fetchResult.innerHTML = '<span class="text-info small">' + <?= json_encode(h(__('Submitted for review ({0} meets, {1} entries).'))) ?>
                         .replace('{0}', data.meets).replace('{1}', data.entries) + '</span>';
                 }
+                fetchResult.innerHTML += notRead;
             })
             .catch(function (err) {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-cloud-download"></i>';
-                fetchResult.innerHTML = '<span class="text-danger small">' + (err.message || '<?= addslashes(__('Request failed.')) ?>') + '</span>';
+                fetchResult.innerHTML = '<span class="text-danger small">' + escHtml(err.message || <?= json_encode(__('Request failed.')) ?>) + '</span>';
             });
         });
     }
@@ -317,7 +333,8 @@ document.addEventListener('DOMContentLoaded', function () {
             var service    = this.dataset.service;
             var externalId = this.dataset.externalId;
             var name       = this.dataset.name;
-            if (!confirm('<?= h(addslashes(__('Remove identity'))) ?> "' + name + '"?\n<?= h(__('Times exclusive to this identity will be deleted. This cannot be undone.')) ?>')) return;
+            var ask = <?= json_encode(__('Remove the identity “{0}”?') . "\n" . __('The times fetched through this identity will be deleted. Other times stay. This cannot be undone.')) ?>;
+            if (!confirm(ask.replace('{0}', name))) return;
             btn.disabled = true;
             apiPost('/users/remove-service-link', {service_identifier: service, external_id: externalId})
             .then(function (d) {
@@ -329,12 +346,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     reloadSection('/users/profile-section/swimmer-profile');
                 } else {
                     btn.disabled = false;
-                    fetchResult.innerHTML = '<span class="text-danger small">' + (d.error || '<?= h(__('Unlink failed.')) ?>') + '</span>';
+                    fetchResult.innerHTML = '<span class="text-danger small">' + escHtml(d.error || <?= json_encode(__('Unlink failed.')) ?>) + '</span>';
                 }
             })
             .catch(function (err) {
                 btn.disabled = false;
-                fetchResult.innerHTML = '<span class="text-danger small">' + err.message + '</span>';
+                fetchResult.innerHTML = '<span class="text-danger small">' + escHtml(err.message) + '</span>';
             });
         });
     }
@@ -354,15 +371,15 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
                 svcResults.innerHTML = '';
                 if (!data.length) {
-                    svcResults.innerHTML = '<span class="list-group-item text-muted small"><?= addslashes(__('No results.')) ?></span>';
+                    svcResults.innerHTML = '<span class="list-group-item text-muted small">' + <?= json_encode(h(__('No results.'))) ?> + '</span>';
                 }
                 data.forEach(function (s) {
                     var a = document.createElement('a');
                     a.href = '#';
                     a.className = 'list-group-item list-group-item-action small py-1';
-                    a.innerHTML = '<strong>' + s.display_name + '</strong>' +
-                        (s.club_code ? ' <span class="text-muted">(' + s.club_code + ')</span>' : '') +
-                        ' <span class="text-muted float-end" style="font-size:.75em">' + s.id + '</span>';
+                    a.innerHTML = '<strong>' + escHtml(s.display_name) + '</strong>' +
+                        (s.club_code ? ' <span class="text-muted">(' + escHtml(s.club_code) + ')</span>' : '') +
+                        ' <span class="text-muted float-end" style="font-size:.75em">' + escHtml(s.id) + '</span>';
                     a.addEventListener('click', function (e) {
                         e.preventDefault();
                         linkIdentity(svc, s.id, s.display_name);
@@ -372,7 +389,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 svcResults.style.display = 'block';
             })
             .catch(function () {
-                svcResults.innerHTML = '<span class="list-group-item text-danger small"><?= addslashes(__('Search failed.')) ?></span>';
+                svcResults.innerHTML = '<span class="list-group-item text-danger small">' + <?= json_encode(h(__('Search failed.'))) ?> + '</span>';
                 svcResults.style.display = 'block';
             });
     }
@@ -380,11 +397,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function linkIdentity(service, id, name) {
         svcResults.style.display = 'none';
         svcInput.value = '';
-        fetchResult.innerHTML = '<span class="text-muted small"><?= addslashes(__('Linking…')) ?></span>';
+        fetchResult.innerHTML = '<span class="text-muted small">' + <?= json_encode(h(__('Linking…'))) ?> + '</span>';
         apiPost('/users/update-service-link', {service_identifier: service, external_id: id, display_name: name})
         .then(function (d) {
             if (!d.success) {
-                fetchResult.innerHTML = '<span class="text-danger small">' + (d.error || '<?= h(__('Could not save link.')) ?>') + '</span>';
+                fetchResult.innerHTML = '<span class="text-danger small">' + escHtml(d.error || <?= json_encode(__('Could not save link.')) ?>) + '</span>';
                 return;
             }
             fetchResult.innerHTML = '<span class="text-success small"><?= h(__('Linked!')) ?></span>';
@@ -395,16 +412,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 div.id = rowId;
                 div.innerHTML =
                     '<i class="bi bi-person-check-fill text-success"></i>' +
-                    '<span class="small fw-semibold">' + name + '</span>' +
-                    '<span class="badge bg-secondary">' + service.toUpperCase() + '</span>' +
-                    '<span class="text-muted font-monospace" style="font-size:.75rem">' + id + '</span>' +
+                    '<span class="small fw-semibold">' + escHtml(name) + '</span>' +
+                    '<span class="badge bg-secondary">' + escHtml(service.toUpperCase()) + '</span>' +
+                    '<span class="text-muted font-monospace" style="font-size:.75rem">' + escHtml(id) + '</span>' +
                     '<div class="ms-auto d-flex gap-1">' +
                         '<button type="button" class="btn btn-sm btn-outline-success swim-fetch-btn"' +
-                            ' data-service="' + service + '" data-external-id="' + id + '">' +
+                            ' data-service="' + escHtml(service) + '" data-external-id="' + escHtml(id) + '">' +
                             '<i class="bi bi-cloud-download"></i>' +
                         '</button>' +
                         '<button type="button" class="btn btn-sm btn-outline-danger swim-unlink-btn"' +
-                            ' data-service="' + service + '" data-external-id="' + id + '" data-name="' + name + '">' +
+                            ' data-service="' + escHtml(service) + '" data-external-id="' + escHtml(id) + '" data-name="' + escHtml(name) + '">' +
                             '<i class="bi bi-x-circle"></i>' +
                         '</button>' +
                     '</div>';
@@ -414,7 +431,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         })
         .catch(function (err) {
-            fetchResult.innerHTML = '<span class="text-danger small">' + err.message + '</span>';
+            fetchResult.innerHTML = '<span class="text-danger small">' + escHtml(err.message) + '</span>';
         });
     }
 

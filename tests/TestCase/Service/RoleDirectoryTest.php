@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Service;
 
 use App\Service\RoleDirectory;
 use App\Test\TestCase\AppTestCase;
+use App\Test\TestCase\QueryLogTrait;
 use Cake\Datasource\ConnectionManager;
 use Cake\I18n\Date;
 use Cake\ORM\TableRegistry;
@@ -19,6 +20,8 @@ use Cake\ORM\TableRegistry;
  */
 class RoleDirectoryTest extends AppTestCase
 {
+    use QueryLogTrait;
+
     private const SEASON = 9101;
     private const COACH = 'dddddddd-0000-4000-8000-00000000000c';
     private const EXEC = 'dddddddd-0000-4000-8000-00000000000e';
@@ -69,6 +72,7 @@ class RoleDirectoryTest extends AppTestCase
         $conn->insert('season_memberships', [
             'id' => 'eeeeeeee-0000-4000-8000-00000000000a',
             'user_id' => self::MEMBER, 'season_id' => self::SEASON, 'is_cancelled' => 0,
+            'is_paid' => 1,
         ]);
     }
 
@@ -125,6 +129,21 @@ class RoleDirectoryTest extends AppTestCase
             $this->assertNotEmpty($role['change'], $role['key'] . ' does not say how to change it');
             $this->assertNotEmpty($role['grants'], $role['key'] . ' does not say what it allows');
         }
+    }
+
+    /** One person's profile read every member, coach and executive there is. */
+    public function testOnePersonsRolesReadNobodyElse(): void
+    {
+        $user = TableRegistry::getTableLocator()->get('Users')->get(self::MEMBER);
+
+        $queries = $this->queriesDuring(fn() => $this->directory->forUser($user));
+
+        foreach (['users', 'club_coaches', 'club_executives', 'season_memberships'] as $table) {
+            foreach ((array)preg_grep('/^SELECT 1 /', $this->readsOf($table, $queries), PREG_GREP_INVERT) as $query) {
+                $this->assertStringContainsString(self::MEMBER, $query);
+            }
+        }
+        $this->assertSame(['member'], array_column($this->directory->forUser($user), 'key'));
     }
 
     private function wipe(): void

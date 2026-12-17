@@ -48,7 +48,7 @@ class OrderStatusesController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $configuredLocales = Configure::read('App.configuredLocales', ['en']);
         $this->set(compact('storeOrderStatus', 'configuredLocales'));
@@ -63,7 +63,7 @@ class OrderStatusesController extends AppController
                 $this->Flash->success(__('The form has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $configuredLocales = Configure::read('App.configuredLocales', ['en']);
         $this->set(compact('storeOrderStatus', 'configuredLocales'));

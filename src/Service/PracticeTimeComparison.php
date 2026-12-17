@@ -4,9 +4,12 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Lib\SwimmerStats;
+use App\Model\Entity\SwimGender;
+use App\Model\Table\SwimAgeGroupsTable;
 use Cake\Chronos\ChronosDate;
+use Cake\Database\Expression\QueryExpression;
+use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
-use DateTimeImmutable;
 use DateTimeInterface;
 
 /**
@@ -53,18 +56,25 @@ final class PracticeTimeComparison
      */
     private ?array $genderLetters = null;
 
+    /**
+     * @var array<int, array<string, list<\App\Model\Entity\SwimRecord>>> By distance and course.
+     */
+    private array $currentRecords = [];
+
     public function __construct(private readonly string $locale = 'en')
     {
     }
 
     /**
-     * Compare each time with the official ones.
+     * Compare each time with the official ones. `season_start` is that of the practice's season, which
+     * says what age the swimmer counts as.
      *
-     * @param list<array{user_id: string, stroke: string, distance: int, course_id: int|null, gender_id: int, date: mixed, birth_date: mixed, variation: string|null, time: int}> $times
+     * @param list<array{user_id: string, stroke: string, distance: int, course_id: int|null, gender_id: int, date: mixed, birth_date: mixed, season_start?: mixed, variation: string|null, time: int}> $times
      * @return list<array{comparable: bool, personal_best: array{time: int, date: mixed, difference: int}|null, club_record: array{time: int, swimmer: string, difference: int}|null, records: list<array{region: string, time: int, holder: string, difference: int}>}>
      */
     public function compare(array $times): array
     {
+        $this->loadRecords(array_map(fn(array $t): int => (int)$t['distance'], $times));
         $out = [];
         foreach ($times as $t) {
             $comparable = ($t['variation'] ?? null) === null && $t['course_id'] !== null;
@@ -129,10 +139,20 @@ final class PracticeTimeComparison
                 'distance'    => 'SwimEventDefinitions.distance',
                 'user_id'     => 'Users.id',
                 'birth_date'  => 'Users.date_of_birth',
+                'season_start' => 's.start_date',
             ])
             // Not through to SwimStrokes: see SwimStrokesTable::codesById().
             ->innerJoinWith('SwimEvents.SwimEventDefinitions')
             ->innerJoinWith('SwimTimeEntrySwimmers.Users')
+            // Seasons are translated, so joined by table name.
+            ->innerJoin(
+                ['p' => 'season_practices'],
+                fn(QueryExpression $on): QueryExpression => $on->equalFields('p.id', 'SwimTimeEntries.practice_id'),
+            )
+            ->innerJoin(
+                ['s' => 'seasons'],
+                fn(QueryExpression $on): QueryExpression => $on->equalFields('s.id', 'p.season_id'),
+            )
             ->where([
                 'SwimTimeEntries.practice_id IS NOT' => null,
                 'SwimTimeEntrySwimmers.user_id'      => $userId,
@@ -156,6 +176,7 @@ final class PracticeTimeComparison
             'gender_id'  => (int)$r['gender_id'],
             'date'       => $r['date'],
             'birth_date' => $r['birth_date'],
+            'season_start' => $r['season_start'],
             'variation'  => $r['variation'] !== null && $r['variation'] !== '' ? (string)$r['variation'] : null,
             'time'       => (int)$r['time'],
         ], $rows);
@@ -205,7 +226,7 @@ final class PracticeTimeComparison
 
     /**
      * The current records fetched from the governing body for this swim: same event, course,
-     * gender, and the age band the swimmer was in on the day. One per region fetched.
+     * gender, and the age band the swimmer was in that season. One per region fetched.
      *
      * @param array<string, mixed> $t
      * @return list<array{region: string, time: int, holder: string}>
@@ -215,29 +236,25 @@ final class PracticeTimeComparison
         $names  = self::RECORD_STROKES[$t['stroke']] ?? [];
         $length = $this->courseLength($courseId);
         $gender = $this->genderLetter((int)$t['gender_id']);
-        $age    = $this->age($t['birth_date'], $t['date']);
+        $age    = $this->age($t['birth_date'], $t['date'], $t['season_start'] ?? null);
         if ($names === [] || $length === null || $gender === null || $age === null) {
             return [];
         }
 
-        $records = $this->fetchTable('SwimRecords')->find()
-            ->contain(['RecordSets'])
-            ->where([
-                'SwimRecords.is_current' => true,
-                'SwimRecords.distance'   => (int)$t['distance'],
-                'SwimRecords.stroke IN'  => $names,
-                'SwimRecords.course'     => $length === 50 ? 'LCM' : 'SCM',
-                'SwimRecords.min_age <=' => $age,
-                'OR' => ['SwimRecords.max_age IS' => null, 'SwimRecords.max_age >=' => $age],
-                // Women's sets are filed as F; the source writes W.
-                'RecordSets.gender IN'   => $gender === 'F' ? ['F', 'W'] : ['M'],
-            ])
-            ->orderBy(['RecordSets.region_name' => 'ASC'])
-            ->all();
+        $course = $length === 50 ? 'LCM' : 'SCM';
+        // Women's sets are filed as F; the source writes W.
+        $genders = $gender === 'F' ? ['F', 'W'] : ['M'];
 
         $out = [];
-        foreach ($records as $record) {
-            /** @var \App\Model\Entity\SwimRecord $record */
+        foreach ($this->currentRecords[(int)$t['distance']][$course] ?? [] as $record) {
+            if (
+                !in_array($record->stroke, $names, true)
+                || !in_array($record->record_set->gender ?? null, $genders, true)
+                || $record->min_age > $age
+                || ($record->max_age !== null && $record->max_age < $age)
+            ) {
+                continue;
+            }
             $out[] = [
                 'region' => (string)$record->record_set?->region_name,
                 'time'   => $record->centiseconds(),
@@ -248,14 +265,39 @@ final class PracticeTimeComparison
         return $out;
     }
 
+    /**
+     * The current records over these distances, in one go: there are a few hundred at most.
+     *
+     * @param list<int> $distances
+     */
+    private function loadRecords(array $distances): void
+    {
+        $missing = array_diff(array_unique($distances), array_keys($this->currentRecords));
+        if ($missing === []) {
+            return;
+        }
+        $this->currentRecords += array_fill_keys($missing, []);
+        $records = $this->fetchTable('SwimRecords')->find()
+            ->contain(['RecordSets'])
+            ->where(['SwimRecords.is_current' => true, 'SwimRecords.distance IN' => array_values($missing)])
+            ->orderBy(['RecordSets.region_name' => 'ASC', 'SwimRecords.id' => 'ASC'])
+            ->all();
+        /** @var \App\Model\Entity\SwimRecord $record */
+        foreach ($records as $record) {
+            $this->currentRecords[(int)$record->distance][(string)$record->course][] = $record;
+        }
+    }
+
     private function genderLetter(int $genderId): ?string
     {
         if ($this->genderLetters === null) {
             $this->genderLetters = [];
             $genders = $this->fetchTable('SwimGenders')->find('translations', locales: ['en'])->all();
             foreach ($genders as $gender) {
-                $acronym = $gender->get('_translations')['en']?->get('acronym') ?? $gender->get('acronym');
-                $this->genderLetters[(int)$gender->get('id')] = strtoupper((string)$acronym);
+                $id = (int)$gender->get('id');
+                $english = $gender->get('_translations')['en'] ?? null;
+                $this->genderLetters[$id] = array_search($id, SwimGender::IDS, true)
+                    ?: strtoupper((string)$english?->get('acronym'));
             }
         }
         $letter = $this->genderLetters[$genderId] ?? null;
@@ -263,23 +305,25 @@ final class PracticeTimeComparison
         return in_array($letter, ['M', 'F'], true) ? $letter : null;
     }
 
-    /** Whole years between a birth date and the day of the swim. */
-    private function age(mixed $born, mixed $on): ?int
+    /** The age a swimmer counts as for a swim at practice, by the club's rule: that of their age group. */
+    private function age(mixed $born, mixed $on, mixed $seasonStart): ?int
     {
         $born = $this->date($born);
         $on   = $this->date($on);
 
-        return $born && $on ? (int)$born->diff($on)->y : null;
+        return $born && $on
+            ? (int)$born->diffInYears(SwimAgeGroupsTable::ageIsTakenOn($this->date($seasonStart), $on))
+            : null;
     }
 
     /** A date however the query gave it: Cake's Date (which is not a DateTimeInterface) or text. */
-    private function date(mixed $value): ?DateTimeImmutable
+    private function date(mixed $value): ?Date
     {
         if ($value instanceof ChronosDate || $value instanceof DateTimeInterface) {
-            return new DateTimeImmutable($value->format('Y-m-d'));
+            return new Date($value->format('Y-m-d'));
         }
         if (is_string($value) && $value !== '') {
-            return new DateTimeImmutable(substr($value, 0, 10));
+            return new Date(substr($value, 0, 10));
         }
 
         return null;

@@ -72,7 +72,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
             <strong><?= __('We are waiting for your payment.') ?></strong><br>
             <?= __('You have finished registering. A club volunteer records cheques and e-transfers by hand, so your registration will be marked complete a few days after your payment arrives — there is nothing further you need to do.') ?>
             <?php if ($offlineInstructions !== null): ?>
-            <div class="mt-3"><?= $offlineInstructions ?></div>
+            <div class="mt-3"><?= $this->RichText->html($offlineInstructions) ?></div>
             <?php endif; ?>
             <div class="mt-3">
                 <a href="/seasons/register/<?= (int)$season->id ?>" class="btn btn-primary btn-sm">
@@ -167,7 +167,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                                 <i class="bi bi-clock-history me-1" aria-hidden="true"></i>
                                 <?= $summaryRow['daysLeft'] === 0
                                     ? __('Ends today')
-                                    : __('Ends in {0} day(s)', $summaryRow['daysLeft']) ?>
+                                    : __n('Ends in {0} day', 'Ends in {0} days', $summaryRow['daysLeft'], $summaryRow['daysLeft']) ?>
                             </span>
                             <?php endif; ?>
                         </td>
@@ -248,7 +248,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                             <span class="badge text-bg-secondary"><?= __('Ended') ?></span>
                             <?php elseif ($row['hasWindow'] && $row['daysLeft'] <= $EXPIRY_NOTICE_DAYS): ?>
                             <span class="badge text-bg-warning">
-                                <?= $row['daysLeft'] === 0 ? __('Ends today') : __('Ends in {0} day(s)', $row['daysLeft']) ?>
+                                <?= $row['daysLeft'] === 0 ? __('Ends today') : __n('Ends in {0} day', 'Ends in {0} days', $row['daysLeft'], $row['daysLeft']) ?>
                             </span>
                             <?php else: ?>
                             <span class="badge text-bg-success"><?= __('Active') ?></span>
@@ -287,7 +287,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                         <?php if ($pkg->weekly_practice_limit !== null): ?>
                         <div class="small text-muted">
                             <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>
-                            <?= __('Includes {0} practice(s)/week', rtrim(rtrim(number_format((float)$pkg->weekly_practice_limit, 2), '0'), '.')) ?>
+                            <?= __('Practices included: {0} a week', rtrim(rtrim(number_format((float)$pkg->weekly_practice_limit, 2), '0'), '.')) ?>
                             <?php if ($pkg->total_practice_limit !== null): ?>
                             &middot; <?= __('{0} total', rtrim(rtrim(number_format((float)$pkg->total_practice_limit, 2), '0'), '.')) ?>
                             <?php endif; ?>
@@ -384,9 +384,9 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                     </div>
                     <div class="text-muted small">
                         <i class="bi bi-clock me-1"></i>
-                        <?= h($practice->start_time ?? '') ?>
+                        <?= h(LocalDate::time($practice->start_time)) ?>
                         <?php if ($practice->end_time): ?>
-                        – <?= h($practice->end_time) ?>
+                        – <?= h(LocalDate::time($practice->end_time)) ?>
                         <?php endif; ?>
                     </div>
                     <?php if ($practice->place): ?>

@@ -14,6 +14,8 @@ use Cake\Validation\Validator;
  */
 class ClubCoachesSeasonPracticesTable extends Table
 {
+    use OnceOnlyTrait;
+
     public function initialize(array $config): void
     {
         parent::initialize($config);
@@ -47,5 +49,10 @@ class ClubCoachesSeasonPracticesTable extends Table
             ->notEmptyString('is_paid');
 
         return $validator;
+    }
+
+    protected function onceOnlyField(string $message): string
+    {
+        return 'club_coach_id';
     }
 }

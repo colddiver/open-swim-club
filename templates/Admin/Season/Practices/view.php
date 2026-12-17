@@ -3,13 +3,16 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\SeasonPractice $practice
  */
-$this->assign('title', __('Practice') . ' ' . ($practice->date?->format('Y-m-d') ?? '#' . $practice->id));
+
+use App\Lib\LocalDate;
+
+$this->assign('title', __('Practice') . ' ' . (LocalDate::day($practice->date) ?: '#' . $practice->id));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/practices', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/practices', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/practices/edit/' . $practice->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/practices/delete/' . $practice->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this practice?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/practices/edit/' . $practice->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/practices/delete/' . $practice->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this practice?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -19,11 +22,11 @@ $this->assign('title', __('Practice') . ' ' . ($practice->date?->format('Y-m-d')
             <div class="card-body">
                 <dl class="row mb-0">
                     <dt class="col-sm-5"><?= __('Date') ?></dt>
-                    <dd class="col-sm-7"><?= h($practice->date?->format('Y-m-d') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::day($practice->date) ?: '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Start Time') ?></dt>
-                    <dd class="col-sm-7"><?= h($practice->start_time?->format('H:i') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::time($practice->start_time) ?: '—') ?></dd>
                     <dt class="col-sm-5"><?= __('End Time') ?></dt>
-                    <dd class="col-sm-7"><?= h($practice->end_time?->format('H:i') ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= h(LocalDate::time($practice->end_time) ?: '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Season') ?></dt>
                     <dd class="col-sm-7"><?= hd($practice->season->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Place') ?></dt>

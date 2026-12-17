@@ -71,8 +71,14 @@ class ProfferCleanupCommand extends Command
             $root = rtrim((string)($settings['root'] ?? WWW_ROOT . 'files'), DS);
             $seedFolders = glob($root . DS . $tableFolder . DS . $field . DS . '*', GLOB_ONLYDIR) ?: [];
 
+            // Folders something else keeps its files in, next to this field's.
+            $others = isset($settings['othersFolders']) ? array_flip($settings['othersFolders']()) : [];
+
             foreach ($seedFolders as $seedFolder) {
                 $seed = basename($seedFolder);
+                if (isset($others[$seed])) {
+                    continue;
+                }
                 $record = $table->unhydratedFind()
                     ->select([$field, $settings['dir']])
                     ->where([$table->aliasField($settings['dir']) => $seed])

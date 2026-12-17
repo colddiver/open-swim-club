@@ -8,8 +8,12 @@ use App\Model\Table\RecordSetsTable;
 use App\Model\Table\SwimRecordsTable;
 use App\Service\AuditTrail;
 use App\Service\Swim\MsoService;
+use App\Service\Swim\SwimServiceRegistry;
 use Cake\Http\Response;
+use Cake\I18n\DateTime;
 use Cake\ORM\Query\SelectQuery;
+use RuntimeException;
+use Throwable;
 
 class RecordsController extends AppController
 {
@@ -83,36 +87,17 @@ class RecordsController extends AppController
         }
 
         try {
-            $service = new MsoService();
+            $service = SwimServiceRegistry::get('mso');
+            assert($service instanceof MsoService);
             $records = $service->fetchRecords($gender, $regionId);
-
-            // Upsert the record set
-            $set = $this->RecordSets->findOrCreate(
-                ['service_identifier' => 'mso', 'region_id' => $regionId, 'gender' => $gender],
-                function ($entity) use ($regionDef, $gender, $regionId) {
-                    $entity->service_identifier = 'mso';
-                    $entity->region_id          = $regionId;
-                    $entity->gender             = $gender;
-                    $entity->region_name        = $regionDef['name'];
-                    $entity->country            = $regionDef['country'];
-                    $entity->province           = $regionDef['province'];
-                    $entity->record_category    = $regionDef['category'];
-                }
-            );
-            $set->last_fetched  = new \DateTimeImmutable();
-            $set->region_name   = $regionDef['name'];
-            $set->country       = $regionDef['country'];
-            $set->province      = $regionDef['province'];
-            $set->record_category = $regionDef['category'];
-            $this->RecordSets->save($set);
-
-            // Replace all records for this set
-            $this->SwimRecords->deleteAll(['record_set_id' => $set->id]);
+            if ($records === []) {
+                // Every region has records: an empty page is one that changed, or an error page.
+                throw new RuntimeException(__('the service’s page has no records on it. Those here were kept.'));
+            }
 
             $rows = [];
             foreach ($records as $r) {
                 $rows[] = [
-                    'record_set_id'      => $set->id,
                     'is_current'         => $r->isCurrent,
                     'min_age'            => $r->minAge,
                     'max_age'            => $r->maxAge,
@@ -129,14 +114,33 @@ class RecordsController extends AppController
                 ];
             }
 
-            if (!empty($rows)) {
-                $entities = $this->SwimRecords->newEntities($rows);
-                // A record set is replaced wholesale; the trail keeps the set, not its rows.
-                AuditTrail::silenced(fn() => $this->SwimRecords->saveManyOrFail($entities));
-            }
+            // The old list goes only with the new one in its place.
+            $this->RecordSets->getConnection()->transactional(
+                function () use ($regionDef, $gender, $regionId, $rows): void {
+                    $key = ['service_identifier' => 'mso', 'region_id' => $regionId, 'gender' => $gender];
+                    $set = $this->RecordSets->find()->where($key)->first() ?? $this->RecordSets->newEmptyEntity();
+                    $set->patch($key + [
+                        'last_fetched' => new DateTime(),
+                        'region_name' => $regionDef['name'],
+                        'country' => $regionDef['country'],
+                        'province' => $regionDef['province'],
+                        'record_category' => $regionDef['category'],
+                    ], ['guard' => false]);
+                    $this->RecordSets->saveOrFail($set);
+
+                    $id = $set->get('id');
+                    // Change History has the set, not its rows.
+                    $this->SwimRecords->deleteAll(['record_set_id' => $id]);
+                    $entities = $this->SwimRecords->newEntities(
+                        array_map(fn(array $row): array => ['record_set_id' => $id] + $row, $rows),
+                    );
+                    // A record set is replaced wholesale; the trail keeps the set, not its rows.
+                    AuditTrail::silenced(fn() => $this->SwimRecords->saveManyOrFail($entities));
+                },
+            );
 
             $this->Flash->success(__('{0} records fetched for {1} ({2}).', count($records), $regionDef['name'], $gender));
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->Flash->error(__('Fetch failed: {0}', $e->getMessage()));
         }
 

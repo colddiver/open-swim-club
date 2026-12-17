@@ -3,10 +3,13 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Payment[]|\Cake\Collection\CollectionInterface $payments
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Staff Payouts'));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Unpaid Practices'), '/admin/payment/staff-payouts/unpaid', ['class' => 'btn btn-primary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Unpaid Practices'), '/admin/payment/staff-payouts/unpaid', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
 </div>
 <div class="card">
     <div class="card-body p-0">
@@ -32,8 +35,8 @@ $this->assign('title', __('Staff Payouts'));
                     <td><?= $this->element('admin/payment_provider_tag', ['provider' => $payment->provider]) ?></td>
                     <td><code><?= h($payment->provider_transfer_id ?? $payment->provider_transaction_id) ?></code></td>
                     <td>$<?= number_format((float)$payment->amount, 2) ?></td>
-                    <td><span class="badge bg-success"><?= h($payment->status) ?></span></td>
-                    <td><?= $payment->created?->format('Y-m-d') ?></td>
+                    <td><span class="badge <?= $payment->status === 'pending' ? 'text-bg-warning' : 'text-bg-success' ?>"><?= h($payment->status) ?></span></td>
+                    <td><?= LocalDate::day($payment->created) ?></td>
                     <td class="text-end">
                         <?= $this->Html->link(__('View'), '/admin/payment/staff-payouts/view/' . $payment->id, ['class' => 'btn btn-sm btn-outline-secondary']) ?>
                     </td>

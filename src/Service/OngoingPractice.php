@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Auth\Staff;
 use Cake\Datasource\EntityInterface;
 use Cake\ORM\TableRegistry;
 use DateTimeImmutable;
@@ -42,20 +43,19 @@ class OngoingPractice
 
         /*
          * Yesterday as well as today: a practice that starts at 21:00 and runs past midnight is
-         * still on at 00:10, and its row carries yesterday's date.
+         * still on at 00:10, and its row carries yesterday's date. Tomorrow too: one that starts
+         * just after midnight opens before it.
          */
         $dates = [
             $now->modify('-1 day')->format('Y-m-d'),
             $now->format('Y-m-d'),
+            $now->modify('+1 day')->format('Y-m-d'),
         ];
 
         $practices = $locator->get('SeasonPractices')->find()
             ->where([
                 'SeasonPractices.date IN' => $dates,
-                'OR' => [
-                    'SeasonPractices.is_cancelled IS' => null,
-                    'SeasonPractices.is_cancelled' => false,
-                ],
+                'SeasonPractices.is_cancelled' => false,
             ])
             ->orderBy(['SeasonPractices.start_time' => 'ASC'])
             ->all()
@@ -65,7 +65,7 @@ class OngoingPractice
             return null;
         }
 
-        $isLeader = $this->isLeader($user);
+        $isLeader = Staff::leads($user);
         $best = null;
         $bestDistance = null;
 
@@ -115,32 +115,11 @@ class OngoingPractice
         return $now >= $opens && $now <= $closes;
     }
 
-    /** Coach, club executive, admin or superuser — the same test the practice screen makes. */
-    private function isLeader(EntityInterface $user): bool
-    {
-        if (
-            $user->get('role') === 'superuser'
-            || (bool)$user->get('is_superuser')
-        ) {
-            return true;
-        }
-
-        $locator = TableRegistry::getTableLocator();
-        $userId = $user->get('id');
-
-        return $locator->get('ClubCoaches')->exists(['user_id' => $userId])
-            || $locator->get('ClubExecutives')->exists(['user_id' => $userId]);
-    }
-
     private function isMemberOf(EntityInterface $user, int $seasonId): bool
     {
-        return TableRegistry::getTableLocator()->get('SeasonMemberships')->exists([
-            'user_id' => $user->get('id'),
-            'season_id' => $seasonId,
-            'OR' => [
-                'is_cancelled IS' => null,
-                'is_cancelled' => false,
-            ],
-        ]);
+        /** @var \App\Model\Table\SeasonMembershipsTable $memberships */
+        $memberships = TableRegistry::getTableLocator()->get('SeasonMemberships');
+
+        return $memberships->isMemberOf((string)$user->get('id'), $seasonId);
     }
 }

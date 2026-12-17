@@ -30,12 +30,12 @@ $helpLink = ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'actio
     <?= $this->Html->link(
         '<i class="bi bi-translate me-1" aria-hidden="true"></i>' . h(__('Translation glossary')),
         ['controller' => 'AiGlossaryTerms', 'action' => 'index'],
-        ['class' => 'btn btn-outline-secondary ms-auto', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary ms-auto', 'escapeTitle' => false],
     ) ?>
     <?= $this->Html->link(
         '<i class="bi bi-list-columns me-1" aria-hidden="true"></i>' . h(__('Run log')),
         ['action' => 'runs'],
-        ['class' => 'btn btn-outline-secondary', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false],
     ) ?>
 </div>
 <p class="text-muted">

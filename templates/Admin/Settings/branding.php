@@ -48,7 +48,7 @@ $faviconIsDefault = $faviconPath === $defaults['favicon'];
                             <?= $this->Form->postLink(
                                 '<i class="bi bi-arrow-counterclockwise me-1"></i>' . __('Reset to default'),
                                 '/admin/branding/reset',
-                                ['data' => ['slot' => 'logo'], 'escape' => false, 'class' => 'btn btn-outline-secondary',
+                                ['data' => ['slot' => 'logo'], 'escapeTitle' => false, 'class' => 'btn btn-outline-secondary',
                                  'confirm' => __('Reset the logo to the default?')]
                             ) ?>
                         <?php endif; ?>
@@ -90,7 +90,7 @@ $faviconIsDefault = $faviconPath === $defaults['favicon'];
                             <?= $this->Form->postLink(
                                 '<i class="bi bi-arrow-counterclockwise me-1"></i>' . __('Reset to default'),
                                 '/admin/branding/reset',
-                                ['data' => ['slot' => 'favicon'], 'escape' => false, 'class' => 'btn btn-outline-secondary',
+                                ['data' => ['slot' => 'favicon'], 'escapeTitle' => false, 'class' => 'btn btn-outline-secondary',
                                  'confirm' => __('Reset the favicon to the default?')]
                             ) ?>
                         <?php endif; ?>

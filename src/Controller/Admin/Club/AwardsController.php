@@ -79,20 +79,13 @@ class AwardsController extends AppController
         $award = $this->ClubAwards->newEmptyEntity();
         if ($this->request->is('post')) {
             $award = $this->ClubAwards->patchEntity($award, $this->request->getData());
-            
-            $user_id = 0;
-            if ($this->request->getAttribute('identity')?->id ?? 0) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $award->created_by = $user_id;
-            $award->modified_by = $user_id;
-            
+
             if ($this->ClubAwards->save($award)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('award'));
     }
@@ -109,23 +102,16 @@ class AwardsController extends AppController
         $award = $this->ClubAwards->find('translations')->where(['ClubAwards.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $award = $this->ClubAwards->patchEntity($award, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $award->modified_by = $user_id;
-            
+
             if ($this->ClubAwards->save($award)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('award'));
-        
-        
+
     }
 
     /**

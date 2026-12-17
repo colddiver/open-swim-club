@@ -36,7 +36,7 @@ $previewBase = $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Wor
             <div class="modal-body">
                 <div class="row g-2 mb-3">
                     <div class="col-md-5">
-                        <label class="form-label small mb-1"><?= __('Type') ?></label>
+                        <label class="form-label small mb-1" for="wp-filter-type"><?= __('Type') ?></label>
                         <select id="wp-filter-type" class="form-select form-select-sm">
                             <option value=""><?= __('All types') ?></option>
                             <?php foreach ($workoutTypes as $tid => $tname): ?>
@@ -45,11 +45,11 @@ $previewBase = $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Wor
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small mb-1"><?= __('Min distance (m)') ?></label>
+                        <label class="form-label small mb-1" for="wp-filter-dmin"><?= __('Min distance (m)') ?></label>
                         <input type="number" min="0" step="50" id="wp-filter-dmin" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small mb-1"><?= __('Max distance (m)') ?></label>
+                        <label class="form-label small mb-1" for="wp-filter-dmax"><?= __('Max distance (m)') ?></label>
                         <input type="number" min="0" step="50" id="wp-filter-dmax" class="form-control form-control-sm">
                     </div>
                     <div class="col-md-1 d-flex align-items-end">
@@ -101,12 +101,6 @@ $previewBase = $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Wor
     var filterClear = document.getElementById('wp-filter-clear');
     var pendingId   = null; // highlighted in modal, not yet applied to the form
 
-    function escapeHtml(s) {
-        return (s || '').replace(/[&<>"]/g, function (c) {
-            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
-        });
-    }
-
     function selectedLabel(r) {
         if (!r) { return ''; }
         var d = r.description ? ' · ' + r.description.substring(0, 80) : '';
@@ -142,10 +136,10 @@ $previewBase = $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Wor
             btn.dataset.id = r.id;
             btn.innerHTML =
                 '<div class="d-flex justify-content-between align-items-center">' +
-                    '<span class="fw-semibold">' + escapeHtml(r.type) + '</span>' +
+                    '<span class="fw-semibold">' + escHtml(r.type) + '</span>' +
                     '<span class="badge text-bg-secondary">' + r.distance + ' m</span>' +
                 '</div>' +
-                (r.description ? '<div class="small text-muted text-truncate">' + escapeHtml(r.description) + '</div>' : '');
+                (r.description ? '<div class="small text-muted text-truncate">' + escHtml(r.description) + '</div>' : '');
             btn.addEventListener('click', function () { selectRow(r.id); });
             listEl.appendChild(btn);
         });
@@ -158,11 +152,11 @@ $previewBase = $this->Url->build(['prefix' => 'Admin/Club', 'controller' => 'Wor
             el.classList.toggle('active', el.dataset.id === String(id));
         });
         useBtn.disabled = false;
-        prevEl.innerHTML = '<div class="text-muted small">' + escapeHtml(loadingTxt) + '</div>';
+        prevEl.innerHTML = '<div class="text-muted small">' + escHtml(loadingTxt) + '</div>';
         fetch(previewBase + '/' + encodeURIComponent(id), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function (r) { return r.text(); })
             .then(function (html) { prevEl.innerHTML = html; })
-            .catch(function () { prevEl.innerHTML = '<div class="text-danger small">' + escapeHtml(errorTxt) + '</div>'; });
+            .catch(function () { prevEl.innerHTML = '<div class="text-danger small">' + escHtml(errorTxt) + '</div>'; });
     }
 
     fType.addEventListener('change', renderList);

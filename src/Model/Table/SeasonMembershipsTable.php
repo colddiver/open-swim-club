@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\I18n\DateTime;
 use Cake\ORM\Query;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker;
@@ -158,7 +159,7 @@ class SeasonMembershipsTable extends Table
 
         $validator
             ->boolean('is_cancelled')
-            ->allowEmptyString('is_cancelled');
+            ->notEmptyString('is_cancelled');
 
         $validator
             ->boolean('is_coach_membership')
@@ -221,6 +222,7 @@ class SeasonMembershipsTable extends Table
             return;
         }
 
+        // Change History has the membership being paid, which this follows.
         \Cake\ORM\TableRegistry::getTableLocator()->get('StoreGroupOrderUserItems')->updateAll(
             ['is_paid' => true],
             ['season_membership_id' => (string)$entity->get('id'), 'is_paid' => false]
@@ -255,6 +257,55 @@ class SeasonMembershipsTable extends Table
                 ['ft.is_governing_body_fee' => 'boolean'],
             )
             ->groupBy(['SeasonMemberships.id']);
+    }
+
+    /**
+     * Memberships somebody really holds: finished or paid for, and not cancelled.
+     *
+     * Not one that was only started, nor one to be paid by cheque that the club has not recorded:
+     * anybody with an account can do either for nothing, so neither may open what is for members.
+     */
+    public function findHeld(SelectQuery $query): SelectQuery
+    {
+        return $query->where([
+            'SeasonMemberships.is_cancelled' => false,
+            ['OR' => ['SeasonMemberships.is_complete' => true, 'SeasonMemberships.is_paid' => true]],
+        ]);
+    }
+
+    /**
+     * Whether somebody is a member for one season.
+     */
+    public function isMemberOf(string $userId, int $seasonId): bool
+    {
+        return !$this->find('held')
+            ->where(['SeasonMemberships.user_id' => $userId, 'SeasonMemberships.season_id' => $seasonId])
+            ->all()
+            ->isEmpty();
+    }
+
+    /**
+     * Whether somebody is a member of the club today, for what is not about one season: of a season
+     * running or still to come, or between two seasons, of the last one.
+     */
+    public function isMemberNow(string $userId): bool
+    {
+        $seasons = $this->getAssociation('Seasons')->getTarget();
+        $today = DateTime::now()->format('Y-m-d');
+        $ids = $seasons->find()->where(['Seasons.end_date >=' => $today])->all()->extract('id')->toList();
+        $isRunning = $seasons->exists(['Seasons.start_date <=' => $today, 'Seasons.end_date >=' => $today]);
+        if (!$isRunning) {
+            $last = $seasons->find()->where(['Seasons.end_date <' => $today])
+                ->orderBy(['Seasons.end_date' => 'DESC', 'Seasons.id' => 'DESC'])->first();
+            if ($last !== null) {
+                $ids[] = $last->get('id');
+            }
+        }
+
+        return $ids !== [] && !$this->find('held')
+            ->where(['SeasonMemberships.user_id' => $userId, 'SeasonMemberships.season_id IN' => $ids])
+            ->all()
+            ->isEmpty();
     }
 
     /**
@@ -297,11 +348,8 @@ class SeasonMembershipsTable extends Table
             ->where([
                 'SeasonMemberships.season_id' => $seasonId,
                 'SeasonMemberships.is_paid' => true,
-            ])
-            ->where(fn($exp) => $exp->or([
-                'SeasonMemberships.is_cancelled IS' => null,
                 'SeasonMemberships.is_cancelled' => false,
-            ]))
+            ])
             ->groupBy(['SeasonMemberships.id', 'SeasonMemberships.total_cost'])
             ->having(fn($exp) => $exp->gt('shortfall', 0, 'integer'));
     }

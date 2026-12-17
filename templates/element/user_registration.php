@@ -31,6 +31,10 @@
  * @var bool   $isSetupWizard
  * @var \Cake\Datasource\EntityInterface|null $entity
  */
+
+use App\Service\Cms\Wording;
+use Cake\I18n\I18n;
+
 $formData           = $formData           ?? [];
 $genders            = $genders            ?? [];
 $showLocationFields = $showLocationFields ?? true;
@@ -109,12 +113,14 @@ $v = fn(string $k) => h($formData[$k] ?? '');
 </div>
 
 <div class="mb-4">
-    <label class="form-label fw-semibold" for="reg-password-confirm">
-        <?= __('Confirm Password') ?> <span class="text-danger" aria-hidden="true">*</span>
-    </label>
-    <input type="password" id="reg-password-confirm" name="password_confirm"
-           class="form-control"
-           required minlength="12" autocomplete="new-password">
+    <?= $this->Form->control('password_confirm', [
+        'type' => 'password',
+        'label' => ['text' => __('Confirm Password') . ' <span class="text-danger" aria-hidden="true">*</span>', 'escape' => false],
+        'id' => 'reg-password-confirm',
+        'required' => true,
+        'minlength' => '12',
+        'autocomplete' => 'new-password',
+    ]) ?>
     <div id="reg-password-match-msg" class="form-text text-danger d-none">
         <?= __('Passwords do not match.') ?>
     </div>
@@ -141,11 +147,9 @@ $v = fn(string $k) => h($formData[$k] ?? '');
                 class="form-select"
                 <?= !$isSetupWizard ? 'required' : '' ?>>
             <option value=""><?= __('— Select —') ?></option>
+            <?php $wording = new Wording(substr((string)I18n::getLocale(), 0, 2)); ?>
             <?php foreach ($genders as $gender):
-                $allTrans = $gender->get('_translations') ?? [];
-                $genderName = $allTrans[$this->request->getParam('lang') ?? 'en']->name
-                           ?? $allTrans['en']->name
-                           ?? $gender->id;
+                $genderName = $wording->of($gender, 'name') ?: $gender->id;
                 $selected = ($formData['swim_gender_id'] ?? '') === $gender->id ? 'selected' : '';
             ?>
             <option value="<?= h($gender->id) ?>" <?= $selected ?>>
@@ -221,7 +225,7 @@ $v = fn(string $k) => h($formData[$k] ?? '');
     function check() {
         var mismatch = pw2.value.length > 0 && pw1.value !== pw2.value;
         msg.classList.toggle('d-none', !mismatch);
-        pw2.setCustomValidity(mismatch ? '<?= addslashes(__('Passwords do not match.')) ?>' : '');
+        pw2.setCustomValidity(mismatch ? <?= json_encode(__('Passwords do not match.')) ?> : '');
     }
     pw1.addEventListener('input', check);
     pw2.addEventListener('input', check);

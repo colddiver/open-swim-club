@@ -20,8 +20,9 @@ l'affaire. N'importe laquelle convient ; il n'en faut qu'une.
 
 - **Les membres** l'activent depuis **votre profil → Compte → Activer la double authentification**.
   Un code QR s'affiche ; scannez-le avec votre application d'authentification, puis entrez le code à
-  six chiffres qu'elle montre pour confirmer que les deux s'accordent. Dès lors, chaque connexion
-  demande un code.
+  six chiffres qu'elle montre pour confirmer que les deux s'accordent. Votre mot de passe
+  vous est d'abord demandé, pour que personne ne puisse le faire à votre place depuis un écran resté
+  ouvert. Dès lors, chaque connexion demande un code.
 - **Les superadministrateurs et les membres du comité exécutif** n'ont pas le choix — à la première connexion
   après son activation, le même écran de code QR apparaît et vous le configurez là avant de
   pouvoir continuer. Les comptes qui peuvent modifier les données et l'argent du club sont ceux qui
@@ -32,6 +33,15 @@ l'affaire. N'importe laquelle convient ; il n'en faut qu'une.
 Entrez votre mot de passe comme d'habitude, puis, à l'écran suivant, le code à six chiffres actuel
 de votre application. Les codes changent toutes les trente secondes ; si l'un est refusé, attendez
 le suivant et entrez celui-là.
+
+Un lien de connexion reçu par courriel demande aussi le code. Le lien remplace votre mot de passe, pas
+votre téléphone.
+
+Après cinq codes erronés en quinze minutes, le site cesse un moment d'accepter les codes pour votre
+compte, même les bons. Il en va de même pour votre mot de passe quand le site vous le redemande
+pendant que vous êtes connecté, et là, la cinquième erreur vous déconnecte aussi. Attendez quinze
+minutes (jusqu'au lendemain, après vingt erreurs en une journée), ou réinitialisez votre mot de passe pour repartir à zéro. Si ce n'est pas vous qui avez entré
+ces codes, quelqu'un connaît votre mot de passe : réinitialisez-le.
 
 ## Si vous perdez votre téléphone
 
@@ -57,3 +67,6 @@ pour la reconfigurer.
 Un membre peut la désactiver depuis **votre profil → Compte**. Les superadministrateurs et les
 membres du comité exécutif ne peuvent pas la désactiver — elle est obligatoire pour ces rôles — mais ils
 peuvent la réinitialiser pour passer à un nouvel appareil.
+
+Dans les deux cas, vous entrez d'abord votre mot de passe et un code valide : faites-le donc pendant que
+vous avez encore l'ancien téléphone. Vos autres appareils connectés sont déconnectés.

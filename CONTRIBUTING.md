@@ -56,7 +56,7 @@ app image, and the rest needs PHP 8.5 and the test database, absent from the hos
 `bin/check` runs, in order: changed-line coding standard → PHPStan → PHPUnit → a deprecation
 filter → the five audits → `smoke_test --debug`. Cheapest first, so a broken push fails fast.
 
-**Test baseline: 1,170 tests, ~5,550 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 2,203 tests, ~10,430 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -69,15 +69,15 @@ through Proffer's folder field (`Docs/plugin-audit-2026-10.md`). A new plugin go
 `phpstan.neon` and `phpcs.xml` when it arrives.
 
 **Both lint ratchets are deliberate, and they only turn one way.** `phpstan-baseline.neon` holds
-~1,300 findings at level 5; `bin/cs-changed` filters phpcs to your diff because a full run is
+~710 findings at level 5; `bin/cs-changed` filters phpcs to your diff because a full run is
 ~5,500 findings across 364 files. Leave the files you touch clean; never run `phpcbf` across the
 codebase.
 
 - **Never add to the PHPStan baseline.** Fix the finding, or say in the commit why it is a false
   positive. Shrinking it is welcome: when a fix removes entries, regenerate with
   `composer stan-baseline` and commit the smaller file.
-- **What is left in it is mostly not bugs.** ~920 are entities PHPStan cannot type because they come
-  out of a `find()` (CakePHP's query results are untyped), ~350 are `?->`/`??` redundancy lint.
+- **What is left in it is mostly not bugs.** Most are entities PHPStan cannot type because they come
+  out of a `find()` (CakePHP's query results are untyped), the rest mainly `?->`/`??` redundancy lint.
   Reading the rest found four real defects in 2,700 findings (see the October 2026 commits), so the
   remainder is worth a look when you are in the file, not a sweep.
 - **Model docblocks are generated, not hand-kept.** Table and entity `@property`/`@method`
@@ -87,12 +87,92 @@ codebase.
 
 ## Conventions
 
+- **A card payment goes through `CardCheckouts`.** `start()` asks for it and keeps what it is for in
+  `card_checkouts`: the lines at the price agreed, which are held on the shelf for 15 minutes.
+  `settle()` delivers it, once, in one transaction, and is called by both the browser that comes back
+  and the webhook, since either may be the only one to arrive. So nothing about a purchase may live
+  only in the session, and what delivers it is a `Purchase` in `src/Service/Checkout`, not a
+  controller: it says what is due now, and throws rather than log and carry on. `settle()` calls
+  `PaymentReturn::check()` first; the id in the return address is the visitor's to write. (Club
+  entries paid by link have their own, `ClubEntryPayments`.)
+- **A card is typed in one form,** `templates/element/stripe_form.php` with `webroot/js/osc-stripe-pay.js`.
+  A page gives it the amount and its addresses; what answers the payment address returns
+  `complete_url` when nothing is owed.
+- **A screen that adds a thing and one that changes it share their fields,** in an element under
+  `templates/element/admin/`. Written twice, one of them ends up short of a field. The index and forms
+  `osc_bake` writes are left as it writes them.
+- **Look a card payment up with `find('byProcessorId', …)`.** It has two ids at Stripe, the intent's
+  and the charge's, and a row may hold either. `payments.provider_payment_intent_id` is unique, so
+  one card payment is one row. Tests drive all of it through `FakeStripeTrait`, whose
+  `stripeSaysPaid()` is the webhook; none talks to Stripe.
+- **Money leaves after it is written down.** A coach's payout (`CoachPayouts`) is recorded as
+  `pending`, then sent under the payment's id as its idempotency key, then settled; with no answer it
+  stays `pending` until somebody presses *Finish this payment*. Anything else that sends money goes the
+  same way round. A refund carries its form's token as the key instead.
+  A coach's bank details are the coach's to give: the site emails them (`CoachPayoutSetup`), and they
+  do it at `/payout-setup`, signed in, after a step-up. No admin screen opens that form.
+- **A figure has one place that works it out.** A season's money, its store and its meets included, is
+  `SeasonFinanceService`; a variant's price is `effective_price`, where 0.00 is free; a meet's fees are
+  `MeetSignUp::feeLines()`; the charge behind a payment is `StripeService::chargeFor()`; what was given back
+  of one is `RefundService::refundsOnBooks()` against `movedMoney()`.
+- **The currency is `SiteSettingsTable::currency()`**, for charges and for display. Never write `'cad'`,
+  and name it to `Number::currency()` in anything a command can run: there it has no default.
+- **Only `StoreStockService::adjust()` changes a count on the shelf.** It locks the row and writes the
+  history with it, so the two always agree.
+- **Amounts are `decimal` columns, which PHP reads as text.** Cast to `(float)` before testing one:
+  `"0.00"` is true.
+- **Filing somebody with the governing body goes through `ClubGoverningBodyRegistrationsTable::record()`,**
+  and `copyToMemberships()` after it; `season_memberships.is_registered_with_governing_body` is only a
+  copy. A form that posts every row it lists posts what each said when it was opened (`was`), and only a
+  row that changed is acted on.
+- **A row in the books is checked where it is and where it is going** (`LedgerOwnerTrait`), and a season
+  whose accounts are closed is not reopened by moving its end (`SeasonsTable::datesReopenAccounts()`).
+- **An edit screen updates rows; it does not delete and recreate them.** Other records hang off the id:
+  volunteers off a meet's session, attendance off a membership. The database cascades some of those
+  deletes, with no ORM event and nothing in Change History. Carry the id through the form, check it
+  belongs to the record being edited, and cancel or keep what is in use.
+- **Both meet wizards save through `MeetWizardSaver`,** in one transaction, every row checked. What is
+  refused throws `MeetWizardRefused` with its step, nothing is saved, and the wizard goes back there with
+  what was typed. A new step saves in it too, through its `write()`; never an unchecked `save()`.
+- **Both season wizards save through `SeasonWizardSaver`,** the same way: one transaction, and what is
+  refused throws `SeasonWizardRefused` with its step. A step removes only what it showed: anything it
+  leaves out (the governing body's fees, a coach package's dates) stays as it is. The edit wizard
+  remembers what it loaded and will not save over a season changed since.
+- **The season a day belongs to is `find('covering', day: …)`** on `SeasonsTable`, which also settles
+  seasons that overlap; `currentSeason` uses it. In a query over many rows it is `caseCovering()`. `is_cancelled` is never null.
+- **Ids posted by a visitor are looked up within what they belong to.** The events and combos of a
+  registration must be in that meet's program and open to the swimmer (`MeetsController::_openTo()`).
+- **A public form does not say whether an address has an account.** It answers everybody in the same words
+  and lets the email make the difference (`MeetsController::_emailAccessLink()`).
+- **Change History is written with the change,** inside its transaction, and undone with it
+  (`AuditStash.saveType` in `config/app.php`). A bulk import wraps itself in `AuditTrail::silenced()`.
+- **An age at a meet is `Meet::ageOn()`**, by the meet's own age rule, and its group is
+  `SwimAgeGroupsTable::groupOf()`: entries, heats, the psych sheet and results must agree. Ages
+  elsewhere follow the site's setting, for the season in question
+  (`SwimAgeGroupsTable::idForDateOfBirth($born, $season->start_date)`), a practice's times included. What is not known stays null; never
+  fall back to the first age group or gender.
+- **Recognise a row by its id, code or flag, never by its name**, which is translated and the club's to
+  change. A mixed event is `SwimGender::isForEverybody()`; a stroke is its `code`, and a
+  gender is `SwimGender::IDS[$letter]`; a course is `SwimCoursesTable::idForLength($metres)`.
+- **Names are compared folded,** by `App\Lib\PlainText::fold()` (accents, punctuation and case aside),
+  and people's by `PersonName`.
+- **What a results service has that is new is read by `App\Service\Swim\NewMeets`,** which names the meets it
+  could not read; whoever asked is told which.
+- **A time from a swim service says which identity brought it** (`swim_time_entries.source_service`,
+  `source_external_id`), and removing the identity deletes those and no others
+  (`SwimTimeEntriesTable::deleteBroughtBy()`). Linking goes through `UserSwimServicesTable::claim()` and
+  `release()`: one identity is one account's. Tests use `FakeSwimService`; none reaches a real service.
+- **Only a confirmed registration is an entry.** Heats, psych sheets and relays leave out drafts and
+  unpaid ones.
 - **Forms:** always `$this->Form->control()`, never raw `<input>`/`<select>`/`<textarea>`.
   `config/form_templates.php` supplies the Bootstrap classes, so don't pass `'class'` or label
-  arrays. Narrow exceptions: input groups, JS-driven fields, radio groups with behaviour.
-- **Dates for people:** `->i18nFormat()` with `IntlDateFormatter` constants, never PHP `->format()`
-  — the latter is not locale-aware and prints English months in French. Machine formats
-  (`'Y-m-d'` for input values, SQL, array keys) stay `format()`.
+  arrays. Narrow exceptions: input groups, JS-driven and compact (`-sm`) fields, radio groups with
+  behaviour; there the label still names its field (`for`, or `aria-label` on the field).
+- **Dates for people are said by `App\Lib\LocalDate`:** `day()`, `moment()`, `time()`, and
+  `parts($date, 'MMMEd')` for a choice of parts, which each language puts in its own order and on its own
+  clock. Never PHP `->format()`, which prints English months, nor a pattern like `'MMM d, y'`, which keeps
+  the English order in French (`DatePatternTest`). Machine formats (`'Y-m-d'` for input values, SQL, array
+  keys) stay `format()`. Text saved for later (a heat sheet) keeps `H:i` and is said by `App\Lib\ClockTime`.
 - **Auth:** favour CakeDC/Users defaults. Extend `UsersTable`/`UsersController` and the `users`
   schema; add no `AuthenticationMiddleware` and no service-provider interfaces on `Application`.
   Custom middleware slots in via `pluginMiddleware()` and `insertAfter(AuthenticationMiddleware…)`.
@@ -103,13 +183,106 @@ codebase.
   remember-me cookie is refused to them, and the screens explain it from it. So a change that
   opens the admin area to anybody new (a rule in `config/permissions.php`, a new earned role)
   changes `Staff` in the same commit. `PermissionRulesTest` fails if the admin-prefix rule and
-  `Staff` disagree about anyone.
+  `Staff` disagree about anyone, or if any rule under an admin prefix admits somebody who is not
+  staff: what coaches use as well lives outside `/admin` (`AiAssistant`, `MediaUploads`).
+- **Who somebody is to the club has one answer.** `Staff::isSuperuser()`, `Staff::is()` (superuser or
+  executive) and `Staff::leads()` (a coach as well) take the signed-in identity; never test `is_superuser`
+  or a role by hand. For which seasons a coach or an executive counts as one is `App\Auth\ClubRoles`: the
+  one running and the next once it is open, and between two seasons the last committee.
+- **Who the executives are changes through `App\Service\ExecutiveChanges`,** whatever the screen: a
+  superuser's change is made, an executive's becomes a request in `club_executive_requests` that a
+  superuser decides. Never save or delete a `ClubExecutives` row that puts somebody on a committee, or
+  takes them off it, from anywhere else.
+- **An admin action that deletes has a name starting with `delete`,** and is then a superuser's alone.
+  The few an executive may use are listed in `config/permissions.php`, and `PermissionRulesTest` lists
+  them again.
+- **What an account may do is set by code, never by a form.** `role`, `active`, `additional_data` and the
+  payout account are closed to mass assignment in `User`, so they are assigned one by one where they are
+  decided. Every password goes through `PasswordPolicy`, and a new username through `User::USERNAME_PATTERN`.
+- **The site's address and its mail server are superusers' alone** (`SettingsController::isForSuperusers()`):
+  every password reset goes through both. A column named `…token`, `…secret` or `…password` is left out of
+  Change History by its name.
+- **A session or an email is not the person.** Changing a password or an email address asks for the
+  current password; turning two-factor on or resetting it asks for a step-up (`_stepUpFirst()`). A
+  sign-in link proves the mailbox only, so it never skips the code, and one made for somebody else
+  goes in `subject_tokens`, never `tokens`: the dispatcher sends `tokens` to every recipient.
+- **What somebody typed is text until a sanitiser says otherwise.** An icon link is
+  `'escapeTitle' => false`, never `'escape' => false`, which also leaves the URL, `title` and `confirm`
+  raw. A path taken from the request goes through `App\Lib\LocalPath`. Rich text is cleaned on save
+  for the fields in `ContentTranslationsTable::RICH_TEXT`, whose tables must name
+  `'translationTable' => 'ContentTranslations'`, and printed with `$this->RichText->html()`. A code
+  editor saves through `CodeEditorTrait::_codeToStore()`, and `{{tokens}}` are filled in only by
+  `SiteTokens::expand()`. A link to a stored address is `WebAddress::safe()`, and its table has the
+  `AllowedAddress` rule. In JavaScript, anything put into `innerHTML` goes through `escHtml()`.
+- **A token in an email is text**, and `AppMailer::_resolveEmailTokens()` escapes it in the body. One whose
+  value is HTML the site built is listed in `EmailTokens::HTML`, and whatever builds it escapes what is in
+  it. A dispatch whose `tokens` hold words, dates or amounts passes a closure: it is called once for each
+  recipient's language. A link in an email is a path (`Router::url('/seasons/…', true)`), never a route
+  array, which takes the prefix of the admin page that sends it and fails from a command.
+- **A group email leaves out who asked not to get them** (`email_opt_outs`, by address): send to what
+  `RecipientGroups::resolve()` returns. What is about one person goes through `EmailDispatcher` and is
+  always sent.
+- **What stands around a page is read in `AppController::beforeRender()`, not `initialize()`.** Wording,
+  pictures, theme blocks, menus and widgets come from `SiteLayout`, and only when a layout is about to
+  be drawn, so an autocomplete pays for none of it. An action that needs the wording itself asks
+  `siteStrings()`. `RequestCostTest` counts the queries.
+- **Do not look one row up inside a loop over many.** Read them in one query and index the result; a
+  list of names is `UsersTable::names()`, which reads nothing else of an account. `QueryLogTrait`
+  (`queriesDuring()`, `readsOf()`) lets a test say how many queries something may run.
+- **Before asking another site or a model something slow, let go of the session** with
+  `HeldSession::release()`, or every other page of that person waits. Put a limit on how long one request
+  may spend, and say on the page what was left out.
+- **Our scripts and stylesheets are loaded with `$this->Html->script()` and `->css()`,** which add the
+  time the file changed (`Asset.timestamp`). A hand-written tag has none, and a browser keeps the old file.
+- **Settings are read once per request.** `SiteSettingsTable::remember()` does it as the request begins,
+  and saving or deleting one forgets them. Write settings through the table: an `updateAll()` would
+  leave the rest of that request with the old value.
+- **A check before an insert is not a guard; a unique key is.** Two requests at once both find nothing.
+  Put the key in the database, and `OnceOnlyTrait` on the table turns its refusal into an ordinary
+  error on the field. A migration that adds one to existing data must survive duplicates: it falls back
+  to a plain index and says so, and `bin/cake unique_keys` finishes the job (`IndexesAndUniqueKeys`).
+  `season_memberships` has no such key on purpose: who cancels and comes back has two rows.
+- **The signed-in account is read again on every request** (`CurrentAccountMiddleware`), so what the
+  club gives or takes away counts from the next page. Never decide from the copy in the session
+  (`$session->read('Auth')`). `active` false means two things: not confirmed yet, or switched off by
+  the club, which `deactivated_at` marks; nothing that is emailed may switch the second back on.
+- **An account is not a membership.** Anybody can make an account, start a registration, or say they
+  will pay by cheque. What is for members (who swims, who is going where) asks
+  `SeasonMembershipsTable::isMemberOf()` for one season or `isMemberNow()` for the club, never whether
+  somebody is signed in or has a `season_memberships` row; `is_valid_member` is
+  `isMemberOf()` the current season.
+- **Whatever checks a password or a code counts the wrong ones**, through `RequestThrottle`
+  (`forLogin()`, `forCodes()`, `forConfirmations()`), and stops checking once the tries are used up,
+  so that right and wrong get the same answer.
+- **No form writes an account through another record.** `patchEntity()` marshals associations by
+  default, so an entity keeps its links to users (`user`, `createdBy`) out of `$_accessible`, which
+  `AccountsAreNotNestedTest` checks. That does not protect an account already loaded with
+  `contain()`: pass `'associated' => []` there.
 - **Logging:** `Log::error($msg, ['exception' => $e])` — **never** pass a `'scope'` key. Both
   engines are configured `'scopes' => null`, which means *unscoped only*, so a scoped message is
   silently discarded. CLI writes to `logs/cli-error.log`, web to `logs/error.log`.
-- **Strings into JavaScript:** `json_encode(__('…'))`, never `h(__('…'))` into `textContent` —
+- **Strings into JavaScript:** `json_encode(__('…'))`, never `addslashes()`, and never `h(__('…'))` into `textContent` —
   `h()` produces entities that `textContent` will not decode, and French is full of apostrophes.
   Emit whole sentences with `{0}` placeholders; never concatenate fragments.
+- **A file in `webroot/js` holds no words of its own.** It asks for each by its English, `T('Clear')`,
+  and the page that loads it says them in `templates/element/script_text.php`, where the catalogues see
+  them (`ScriptTextTest`). Names of months and days, and the clock, come from the browser's `Intl`.
+- **What stands in for a missing language is `App\Service\Cms\Wording`'s to say:** the club's main
+  language, then any other. English has no place of its own, so never `$translations['en'] ?? …`.
+- **A page loads nothing from another site,** Stripe and the map tiles aside. A library goes in
+  `webroot/lib/<name>-<version>/`, only the files that pages load. A new outside address also goes in the
+  Content-Security-Policy in `docker/nginx.conf`, which is reported, not enforced, for now.
+- **A visitor's address is `RequestThrottle::resolveClientIp()`,** which believes the proxy and nobody else.
+- **A picture somebody uploads loses its metadata or is refused** (`ServableImage::withoutMetadata()`, or
+  `ImageTransform::cleanOrRemove()` in Proffer): a phone writes where it was taken. `bin/cake
+  clean_pictures` finds those stored before this, and `--fix` cleans them.
+- **A script of the page is answered with `_json()` or `_jsonError()`** of `AppController`: a refusal is
+  always under `error`.
+- **Who saved a row is the WhoDidIt behaviour's to write** (`created_by`, `modified_by`). An action sets it
+  by hand only for a table without the behaviour.
+- **A folder is emptied with `FolderTree::remove()`,** which removes a link and not what it leads to.
+- **A code editor has an *Edit with AI* panel,** `templates/element/ai_code_panel.php`, and its entry in
+  `CodeSurfaces`. What a model changes is compared with what was there by `CodeGuards`, whoever asked.
 - **A press that waits on a model shows a spinner.** Call `oscBusy.button(button, true)` and
   `oscBusy.status(line, text)` from `webroot/js/osc-busy.js` (every layout loads it), and give the
   button back with `oscBusy.button(button, false)`. A link or submit button that leaves the page
@@ -157,7 +330,8 @@ codebase.
   (`HereGeocoding\Service\HereGeocoderService`), so don't query a plugin's tables from `src/`, and
   never the reverse. One older exception stands: `Users` and `Places` belong to
   `HereGeocoding.Locations`, and the admin's Locations and Places screens read it directly (the
-  plugin README lists them). Don't add to it. Host wiring stays in `config/plugins.php`,
+  plugin README lists them). Don't add to it. What a plugin uses of the host is listed in its README too
+  (a base controller each for Feedback and HereGeocoding), and stays in one place. Host wiring stays in `config/plugins.php`,
   the plugin's own config, `config/permissions.php` and a named element or two; a rule stated on
   both sides drifts (Feedback's triage audience is declared twice, and changing one denies
   everybody). Stripe is the known exception and **not** an oversight: provider-as-plugin was
@@ -197,9 +371,11 @@ codebase.
     `swim_strokes`, `places`, `seasons`, `club_coaches`, fee and expense types) are joined by table
     name (`->innerJoin(['m' => 'meets'], …)`), never with `innerJoinWith()` through them. Fetch
     their names in a second query (see the Gotchas below).
-  - **Raw SQL leaves the behaviours behind** — Translate, WhoDidIt, Timestamp and the audit trail
-    all hang off the ORM save path, so a raw `UPDATE` is unrecorded and invisible in Change
-    History. Sometimes that is what you want; it should never be an accident.
+  - **Raw SQL leaves the behaviours behind, and so do `updateAll()` and `deleteAll()`** — Translate,
+    WhoDidIt, Timestamp and the audit trail all hang off the ORM save path, so the change is
+    invisible in Change History. What somebody may look for there is saved row by row
+    (`saveManyOrFail()`, `deleteManyOrFail()`). Where skipping it is right, a comment just above
+    says why and names Change History: `BulkWritesSayWhyTest` fails without one.
   - **Bind with explicit column types.** Feedback's auto-capture bound values untyped, a
     `Cake\I18n\DateTime` stringified to locale format, MariaDB refused it, and 1,656 reports fell
     through to a log file that reads like success while the board sat empty.
@@ -244,11 +420,13 @@ These each cost a debugging session. They are not hypothetical.
   an eager load that fails with "Unable to load `SwimEventDefinitions` association". The practice
   stopwatch failed this way on every save, unnoticed because the reference data has no practice
   times. Join as far as the foreign key and map it (`SwimStrokesTable::codesById()`).
-- **Two kinds of datetime.** Instants (`created`, `modified`, `*_at`, stored UTC) and wall-clock
-  values (`meets.start_datetime` reads 09:00 because someone typed nine in the morning).
-  Conversion is registered **per column** in `config/bootstrap.php`; a global
-  `setDatabaseTimezone('UTC')` is the obvious fix and would move every meet in the club's history.
-  A new instant column means adding its name to `$instantColumns`. The day an instant falls on is
+- **Two kinds of datetime.** The columns named in `App\Model\InstantColumns` (`created`, `modified`,
+  `sent_at`…) are instants, stored in UTC. **Every other datetime is club time, the older `*_at`
+  columns included** (`fulfilled_at`, `published_at`, `cancelled_at`, `last_login`…): the name does not
+  say which it is, the list does. A meet's `start_datetime` reads 09:00 because someone typed nine in the
+  morning. Conversion is **per column**; a global `setDatabaseTimezone('UTC')` is the obvious fix and
+  would move every meet in the club's history. A new column that records a moment is UTC: add its name to
+  the list in the same commit. The day an instant falls on is
   the club's day: convert it before comparing it with a date (`DATE(created)` in SQL is the UTC
   day). The database connection's `NOW()` is UTC, and PHP's `date()` is club time, so neither is
   right for both kinds of column.

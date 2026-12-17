@@ -23,7 +23,7 @@ $localeLabels = ['en' => 'English', 'fr' => 'French', 'es' => 'Spanish', 'de' =>
     </p>
 </div>
 
-<?= $this->Form->create(null, ['url' => ['/admin/pages']]) ?>
+<?= $this->Form->create(null, ['url' => '/admin/pages']) ?>
 
 <!-- ── About ─────────────────────────────────────────────────────────────── -->
 <div class="card mb-4">
@@ -36,7 +36,7 @@ $localeLabels = ['en' => 'English', 'fr' => 'French', 'es' => 'Spanish', 'de' =>
     <div class="card-body">
         <?php foreach ($locales as $i => $loc):
             $label = $localeLabels[$loc] ?? strtoupper($loc);
-            $val   = $aboutTrans[$loc]->value ?? $aboutTrans['en']->value ?? '';
+            $val   = $aboutTrans[$loc]->value ?? '';
         ?>
         <div class="<?= $i < count($locales) - 1 ? 'mb-3' : 'mb-0' ?>">
             <?= $this->Form->label('page.about_' . $loc, $label . ' <span class="badge bg-secondary fw-normal ms-1">' . strtoupper(h($loc)) . '</span>', [
@@ -65,7 +65,7 @@ $localeLabels = ['en' => 'English', 'fr' => 'French', 'es' => 'Spanish', 'de' =>
     <div class="card-body">
         <?php foreach ($locales as $i => $loc):
             $label = $localeLabels[$loc] ?? strtoupper($loc);
-            $val   = $contactTrans[$loc]->value ?? $contactTrans['en']->value ?? '';
+            $val   = $contactTrans[$loc]->value ?? '';
         ?>
         <div class="<?= $i < count($locales) - 1 ? 'mb-3' : 'mb-0' ?>">
             <?= $this->Form->label('page.contact_' . $loc, $label . ' <span class="badge bg-secondary fw-normal ms-1">' . strtoupper(h($loc)) . '</span>', [

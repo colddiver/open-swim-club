@@ -50,7 +50,7 @@ $kept = array_values(array_filter($found, fn($r) => $r['actionable'] < $r['rows'
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Users'),
         ['action' => 'index'],
-        ['class' => 'btn btn-outline-secondary ms-auto', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary ms-auto', 'escapeTitle' => false],
     ) ?>
 </div>
 

@@ -12,11 +12,11 @@ $hasMedia   = !empty($mediaItems);
 $rteModalId = 'rte-img-modal';  // singleton — one shared modal per page
 // Images are uploaded to the media library rather than kept inline: a pasted image is otherwise
 // stored as a data: URI, which bloats the record and which most email programs refuse to show.
-$rteUploadUrl = $this->Url->build('/admin/media/upload');
+$rteUploadUrl = $this->Url->build('/media-uploads/add');
 $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
 ?>
-<link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/quill-table-better@1.2.3/dist/quill-table-better.css" rel="stylesheet">
+<link href="/lib/quill-2.0.3/quill.snow.css" rel="stylesheet">
+<link href="/lib/quill-table-better-1.2.3/quill-table-better.css" rel="stylesheet">
 <style>
 /* ── Quill container sizing ────────────────────────────────────────────────── */
 .ql-container {
@@ -190,8 +190,8 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
     margin-top: 2px;
 }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/quill-table-better@1.2.3/dist/quill-table-better.js"></script>
+<script src="/lib/quill-2.0.3/quill.js"></script>
+<script src="/lib/quill-table-better-1.2.3/quill-table-better.js"></script>
 
 <!-- ── Image picker modal (singleton, shared by all editors on the page) ───── -->
 <div class="modal fade" id="<?= h($rteModalId) ?>" tabindex="-1" aria-hidden="true">
@@ -762,7 +762,6 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
     (root || document).querySelectorAll('textarea.rtEditor:not(.rte-initialized), textarea.summernote:not(.rte-initialized)').forEach(function (textarea) {
         textarea.classList.add('rte-initialized');
         var editorDiv = document.createElement('div');
-        editorDiv.innerHTML = textarea.value;
         textarea.style.display = 'none';
         textarea.parentNode.insertBefore(editorDiv, textarea);
 
@@ -797,6 +796,13 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
                 }
             }
         });
+
+        // Given to Quill rather than put in the page first: an element's handlers run as soon as it
+        // is made from markup, before Quill has thrown away what it does not know.
+        if (textarea.value.trim() !== '') {
+            quill.setContents(quill.clipboard.convert({html: textarea.value + '<p><br></p>', text: '\n'}));
+            quill.history.clear();
+        }
 
         // Register instance for textarea sync after direct DOM edits
         _quillInstances.push({ quill: quill, textarea: textarea });
@@ -837,6 +843,26 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
             // Quill's empty state is '<p><br></p>' — treat that as truly empty
             // so `required` validation correctly rejects blank editors.
             textarea.value = (html === '<p><br></p>') ? '' : html;
+        });
+
+        // The browser cannot point at a field it does not show: without this, a required editor left
+        // empty stopped the form and said nothing.
+        textarea.addEventListener('invalid', function (e) {
+            e.preventDefault();
+            quill.rteStatus.textContent = textarea.validationMessage;
+            quill.rteStatus.classList.remove('d-none');
+            quill.rteStatus.classList.add('text-danger');
+            if (textarea.form.querySelector(':invalid:not(fieldset)') === textarea) {
+                quill.focus();
+                editorDiv.scrollIntoView({ block: 'center' });
+            }
+        });
+        quill.on('text-change', function () {
+            if (textarea.value !== '' && quill.rteStatus.classList.contains('text-danger')) {
+                quill.rteStatus.textContent = '';
+                quill.rteStatus.classList.add('d-none');
+                quill.rteStatus.classList.remove('text-danger');
+            }
         });
 
         // Also sync on submit as a belt-and-suspenders fallback.

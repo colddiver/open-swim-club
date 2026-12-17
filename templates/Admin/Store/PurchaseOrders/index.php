@@ -8,13 +8,13 @@ $this->assign('title', __('Restocking'));
 ?>
 <div class="mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Store Manager'),
-        '/admin/store/manager', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+        '/admin/store/manager', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <p class="text-muted small mb-0">
         <?= __('What the club ordered and what it cost all in, so a shelf price can be checked against the real cost of the goods rather than the invoice line.') ?>
     </p>
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Restock'), '/admin/store/purchase-orders/add', ['class' => 'btn btn-primary btn-sm text-nowrap ms-3', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Restock'), '/admin/store/purchase-orders/add', ['class' => 'btn btn-primary btn-sm text-nowrap ms-3', 'escapeTitle' => false]) ?>
 </div>
 
 <div class="card">

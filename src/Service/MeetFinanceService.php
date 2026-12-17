@@ -58,7 +58,7 @@ class MeetFinanceService
 
         if ($amount <= 0) {
             if ($existing !== null) {
-                $expenses->delete($existing);
+                $expenses->deleteOrFail($existing);
             }
 
             return;
@@ -75,7 +75,7 @@ class MeetFinanceService
             $entity->set('modified_by', $actorId, ['guard' => false]);
         }
 
-        $expenses->save($entity);
+        $expenses->saveOrFail($entity);
     }
 
     /**

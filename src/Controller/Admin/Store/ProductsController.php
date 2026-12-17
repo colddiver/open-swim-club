@@ -127,9 +127,6 @@ class ProductsController extends AppController
         $product = $this->StoreProducts->newEmptyEntity();
         if ($this->request->is('post')) {
             $product = $this->StoreProducts->patchEntity($product, $this->request->getData());
-            $userId = $this->request->getAttribute('identity')?->id ?? null;
-            $product->created_by  = $userId;
-            $product->modified_by = $userId;
             if ($product->is_discontinued) {
                 $product->is_active = false;
             }
@@ -139,7 +136,7 @@ class ProductsController extends AppController
                 $this->Flash->success(__('The product has been saved.'));
                 return $this->redirect(['action' => 'view', $product->id]);
             }
-            $this->Flash->error(__('The product could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The product could not be saved because errors were found.'));
         }
         $selectedAudiences = array_values((array)$this->request->getData('entitlements'));
         $this->set(compact('product', 'selectedAudiences'));
@@ -154,7 +151,6 @@ class ProductsController extends AppController
 
         if ($this->request->is(['patch', 'post', 'put'])) {
             $product = $this->StoreProducts->patchEntity($product, $this->request->getData());
-            $product->modified_by = $this->request->getAttribute('identity')?->id ?? null;
             // Discontinued products must never be active
             if ($product->is_discontinued) {
                 $product->is_active = false;
@@ -165,7 +161,7 @@ class ProductsController extends AppController
                 $this->Flash->success(__('The product has been saved.'));
                 return $this->redirect(['action' => 'view', $product->id]);
             }
-            $this->Flash->error(__('The product could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The product could not be saved because errors were found.'));
         }
         $selectedAudiences = $this->request->is(['patch', 'post', 'put'])
             ? array_values((array)$this->request->getData('entitlements'))
@@ -258,7 +254,6 @@ class ProductsController extends AppController
     {
         $s1     = $data['step1'] ?? [];
         $s2     = $data['step2'] ?? [];
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
 
         // Build product entity
         $product = $this->StoreProducts->newEntity([
@@ -266,8 +261,6 @@ class ProductsController extends AppController
             'base_price'    => $s1['base_price'] ?? null,
             'is_active'     => !empty($s1['is_active']) ? 1 : 0,
         ]);
-        $product->created_by  = $userId;
-        $product->modified_by = $userId;
 
         if (!$this->StoreProducts->save($product)) {
             $this->Flash->error(__('Could not create the product. Please try again.'));

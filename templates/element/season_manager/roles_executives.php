@@ -5,11 +5,22 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Season $season
  * @var \App\Model\Entity\ClubExecutive[]|\Cake\Collection\CollectionInterface $executives
+ * @var \Cake\Datasource\ResultSetInterface<\App\Model\Entity\ClubExecutiveRequest> $executiveRequests
  * @var array $executiveRoles
  * @var array $users
  */
 $base = '/admin/season/season-manager';
+$decides = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity'));
 ?>
+
+<?php if (!$executiveRequests->isEmpty()): ?>
+<div class="card border-warning mb-3">
+    <div class="card-header fw-semibold"><?= __('Waiting for a superuser') ?></div>
+    <div class="card-body p-0">
+        <?= $this->element('executive_requests', ['requests' => $executiveRequests, 'seasonId' => $season->id]) ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="row g-3">
     <div class="col-lg-8">
@@ -53,7 +64,10 @@ $base = '/admin/season/season-manager';
                                 <?= $this->Form->postLink(
                                     '<i class="bi bi-trash"></i>',
                                     $base . '/delete-executive/' . $season->id . '/' . $exec->id,
-                                    ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Remove this executive?')]
+                                    ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 
+                                        'confirm' => $decides
+                                            ? __('Remove this executive?')
+                                            : __('Ask a superuser to remove this executive?')]
                                 ) ?>
                             </td>
                         </tr>
@@ -72,10 +86,13 @@ $base = '/admin/season/season-manager';
                     <i class="bi bi-shield-exclamation me-1"></i>
                     <?= __('An executive can use the whole administration panel and receives the executives\' notification emails. Somebody who helps with one part of club life, such as social events, belongs on a committee instead.') ?>
                 </div>
+                <?php if (!$decides): ?>
+                <p class="small text-muted"><?= __('You are asking: a superuser decides, and is told at once.') ?></p>
+                <?php endif; ?>
                 <?= $this->Form->create(null, ['url' => $base . '/add-executive/' . $season->id]) ?>
                 <?= $this->element('user_autocomplete', ['name' => 'user_id', 'users' => $users, 'label' => __('User'), 'required' => true]) ?>
                 <?= $this->Form->control('club_executive_role_id', ['options' => $executiveRoles, 'empty' => __('-- Role --'), 'label' => __('Role'), 'required' => true]) ?>
-                <button type="submit" class="btn btn-primary w-100 mt-1"><?= __('Add') ?></button>
+                <button type="submit" class="btn btn-primary w-100 mt-1"><?= $decides ? __('Add') : __('Ask to add') ?></button>
                 <?= $this->Form->end() ?>
             </div>
         </div>
@@ -83,7 +100,7 @@ $base = '/admin/season/season-manager';
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Executive Roles') ?></span>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), '/admin/club/executive-roles/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), '/admin/club/executive-roles/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
@@ -91,7 +108,7 @@ $base = '/admin/season/season-manager';
                     <tr>
                         <td><?= h($rname) ?></td>
                         <td class="text-end">
-                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/executive-roles/edit/' . $rid, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/executive-roles/edit/' . $rid, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

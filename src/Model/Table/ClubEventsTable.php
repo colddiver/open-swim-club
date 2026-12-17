@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\AllowedAddress;
 use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -56,7 +57,7 @@ class ClubEventsTable extends Table
         $this->addBehavior('Translate', [
             'strategyClass' => \Cake\ORM\Behavior\Translate\EavStrategy::class,
             'defaultLocale'    => '',
-            'translationTable' => 'content_translations',
+            'translationTable' => 'ContentTranslations',
             'fallbackLocale' => true,
             'fields' => ['name', 'description', 'url'],
         ]);
@@ -186,6 +187,10 @@ class ClubEventsTable extends Table
         $rules->add($rules->existsIn('club_event_type_id', 'ClubEventTypes'), ['errorField' => 'club_event_type_id']);
         $rules->add($rules->existsIn('club_committee_id', 'ClubCommittees'), ['errorField' => 'club_committee_id']);
         $rules->add($rules->existsIn('club_committee_objective_id', 'ClubCommitteeObjectives'), ['errorField' => 'club_committee_objective_id']);
+        $rules->add(new AllowedAddress('url'), 'urlIsAnAddress', [
+            'errorField' => 'url',
+            'message' => __('Use a web address that starts with https://.'),
+        ]);
 
         return $rules;
     }

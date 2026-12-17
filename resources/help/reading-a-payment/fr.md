@@ -70,6 +70,10 @@ Si ces boutons sont d'ordinaire inutiles, c'est que le processeur avertit ce sit
 mesure. Cette liaison doit être configurée, et quand elle ne l'est pas, la panne est silencieuse :
 l'argent bouge et les livres n'en entendent jamais parler.
 
+Elle sert aussi à conclure les achats. Une personne qui paie puis ferme la page avant de revenir ici
+reçoit quand même ce qu'elle a payé, parce que le processeur l'annonce un instant plus tard. Sans
+cette liaison, sa carte est débitée et rien n'est confirmé.
+
 *Administration → Site → Paramètres du site* comporte une carte **Vérification du webhook** qui
 teste la liaison auprès du processeur et propose de la réparer. Si le panneau d'administration
 affiche un avertissement sur les notifications de paiement, c'est là que cela se règle. Un club dont

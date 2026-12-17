@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubEventType $eventType
  */
-$this->assign('title', __('Edit Event Type') . ': ' . hd($eventType->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Event Type'), hd($eventType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-types/view/' . $eventType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-types/view/' . $eventType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($eventType, ['url' => $this->request->getRequestTarget()]) ?>

@@ -18,7 +18,7 @@ if (!$serviceOptions) {
 <div class="mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'),
         '/admin/swim/service-clubs',
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($serviceClub, ['url' => $this->request->getRequestTarget()]) ?>
@@ -111,7 +111,7 @@ if (!$serviceOptions) {
     function search() {
         var q = input.value.trim();
         if (q.length < 2) { results.style.display = 'none'; return; }
-        results.innerHTML = '<span class="list-group-item small text-muted"><?= addslashes(__('Searching…')) ?></span>';
+        results.innerHTML = '<span class="list-group-item small text-muted">' + <?= json_encode(h(__('Searching…'))) ?> + '</span>';
         results.style.display = 'block';
         fetch('/admin/swim/import-review/search-clubs?service=' +
                 encodeURIComponent(service ? service.value : '') + '&q=' + encodeURIComponent(q),
@@ -121,7 +121,7 @@ if (!$serviceOptions) {
                 var clubs = d.clubs || [];
                 results.innerHTML = '';
                 if (!clubs.length) {
-                    results.innerHTML = '<span class="list-group-item small text-muted"><?= addslashes(__('No clubs found.')) ?></span>';
+                    results.innerHTML = '<span class="list-group-item small text-muted">' + <?= json_encode(h(__('No clubs found.'))) ?> + '</span>';
                     return;
                 }
                 clubs.forEach(function (c) {
@@ -143,7 +143,7 @@ if (!$serviceOptions) {
                 });
             })
             .catch(function () {
-                results.innerHTML = '<span class="list-group-item small text-danger"><?= addslashes(__('Search failed.')) ?></span>';
+                results.innerHTML = '<span class="list-group-item small text-danger">' + <?= json_encode(h(__('Search failed.'))) ?> + '</span>';
             });
     }
 

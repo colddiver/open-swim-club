@@ -35,6 +35,10 @@ Between those days the cap is on hand and reserved, so nobody else can buy it.
 
 This is why a count can look untouched after a busy week of orders: nothing has been collected yet.
 
+While somebody is paying by card, what they are paying for is kept for them for 15 minutes, so that
+two people cannot both pay for the last one. The shop may say something is sold out during that time
+although this screen still counts one available. If they do not pay, it is for sale again.
+
 ## Fulfilling orders
 
 *Admin → Store → Store Manager.* **Active Orders** is the queue.
@@ -49,13 +53,17 @@ Press **Fulfil** when the member has the goods in hand. Stock moves, and the buy
 **Cancel** does the reverse and also emails them; if the order was paid by card, cancelling offers
 the refund.
 
+Goods go back on the shelf once. If an order is refunded in two parts, or refunded and then cancelled,
+they are counted back in the first time only.
+
 ## Group orders
 
 A group order is one bulk purchase with a deadline — the September suit order, a meet shirt. Members
 add their sizes until the deadline, then the club places one order with the supplier.
 
 Each member's line is fulfilled individually as the goods are distributed, so a group order empties
-gradually rather than all at once. Only paid lines count toward what the club orders.
+gradually rather than all at once. Marking a line picked up takes it out of stock, and unmarking it
+puts it back. Only paid lines count toward what the club orders.
 
 From a group order you can raise the club's own supplier order, prefilled with the paid quantities.
 That is the link between what members asked for and what the club buys.
@@ -69,7 +77,8 @@ suits for?" has an answer months later.
 
 ## The money
 
-*Admin → Store → Store Finances.* What the store took in and what restocking cost, for the season.
+*Admin → Store → Store Finances.* What the store took in and what restocking cost, for the
+season. The figures are the ones on the season's Finances tab.
 
 Store revenue also appears on the season's own Finances tab, because a store order is season revenue
 like any other. It is counted there from the ledger — money received less money refunded — so a

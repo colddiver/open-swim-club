@@ -1,15 +1,15 @@
 <?php
-$vsBasePath    = $this->Url->build('/AdminLTE-4.0.0-rc7/dist', ['fullBase' => false]);
+use App\Service\Cms\Wording;
+
 $monacoBasePath = $this->Url->build('/monaco-editor/min/vs', ['fullBase' => false]);
 
 // Build combined token list for Monaco autocomplete
 $siteTokens = [];
+$wording = new Wording();
 foreach ($tokens as $t) {
-    $allTrans = $t->get('_translations') ?? [];
-    $enVal    = $allTrans['en']->value ?? $t->value ?? '';
     $siteTokens[] = [
         'key'         => $t->token_key,
-        'value_en'    => $enVal,
+        'value_en'    => $wording->of($t, 'value'),
         'type'        => $t->type,
         'description' => $t->description ?? '',
     ];
@@ -71,6 +71,13 @@ $siteStringMapJson = json_encode($siteStringMap, JSON_HEX_TAG | JSON_HEX_APOS | 
                       id="theme-block-form">
                     <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
 
+                    <?= $this->element('ai_code_panel', [
+                        'surface' => \App\Service\Ai\Drafting\CodeSurfaces::THEME_BLOCK,
+                        'record'  => $themeBlock->id,
+                        'editor'  => 'monacoEditor',
+                        'help'    => 'theming-the-site',
+                        'preview' => $themeBlock->block_name === 'site_footer' ? 'footer' : 'banner',
+                    ]) ?>
                     <div class="mb-3">
                         <label for="block-html-editor" class="form-label fw-semibold visually-hidden">
                             <?= __('HTML Content') ?>
@@ -116,7 +123,7 @@ $siteStringMapJson = json_encode($siteStringMap, JSON_HEX_TAG | JSON_HEX_APOS | 
                             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i><?= __('Refresh Preview') ?>
                         </button>
                     </div>
-                    <iframe id="preview-frame"
+                    <iframe id="preview-frame" sandbox=""
                             style="width:100%;height:300px;border:1px solid #dee2e6;border-radius:0.375rem;"
                             sandbox="allow-same-origin"
                             title="<?= __('Block preview') ?>"></iframe>

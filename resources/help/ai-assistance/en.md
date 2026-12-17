@@ -40,7 +40,7 @@ the content must not leave the club.
 |---|---|---|
 | **Translation** | Filling in the other language of a text | The fields being translated and the club's glossary |
 | **Reading documents** | Pulling details out of a document, such as a meet package, or noticing what an email announces | The document, or the email's subject and text, with the names of things the club already has (pools, strokes, age groups) |
-| **Writing aids** | Rewording or drafting a text | Your notes and the text being written |
+| **Writing aids** | Rewording or drafting a text; changing the code of a widget, theme block, site style or email template as you describe it | Your notes and the text being written; for code, your request, the code, and the site's public wording tokens |
 | **Assistant** | Answering questions about the club's setup | What the question needs; member data only if allowed below |
 
 Each screen that offers AI help says so on its button, with a *How this works* link back here. A

@@ -124,8 +124,18 @@ class HereGeocodingAddressTest extends AppTestCase
     {
         Configure::write('HereGeocoding.searchesPerMinute', 2);
         try {
-            $this->signIn(['HereGeocoding' => ['searches' => [time(), time()]]]);
+            $this->signIn();
             $this->get('/here-geocoding/locations/autocomplete?q=12+rue');
+            $this->post('/here-geocoding/locations/save', ['here_id' => '']);
+            $this->assertResponseCode(400, 'saving one counts too');
+
+            // Another session of the same account has not a new allowance.
+            $this->signIn();
+            $this->get('/here-geocoding/locations/autocomplete?q=12+rue');
+            $this->assertResponseCode(429);
+            $this->post('/here-geocoding/locations/save', ['here_id' => 'here:af:1']);
+            $this->assertResponseCode(429);
+            $this->post('/here-geocoding/locations/save-manual', ['street' => '12 Rue', 'city' => 'Ville']);
             $this->assertResponseCode(429);
         } finally {
             Configure::delete('HereGeocoding.searchesPerMinute');

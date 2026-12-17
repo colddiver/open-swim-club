@@ -8,6 +8,7 @@
  * otherwise be nested inside it, and the browser discards a nested form.
  *
  * @var \App\View\AppView $this
+ * @var bool $isSuperuser Set for every page (AppController).
  * @var \App\Model\Entity\SeasonMembership $membership
  * @var array{history: array, refundable: array} $ledger
  * @var float $totalPaid
@@ -19,6 +20,9 @@
  * @var string $returnTo local path the money actions send the registrar back to, or '' for the view screen
  * @var array<string, string|null> $deleteBlockers payment id => why it cannot be deleted (null: it can); manual payments only
  */
+
+use App\Lib\LocalDate;
+
 ?>
 <?php
 // Money in and money back out, on the screen the registrar is already on.
@@ -58,6 +62,8 @@ $refundWindowDays = 180;
         <div class="collapse border-bottom" id="record-payment">
             <div class="card-body bg-light-subtle">
                 <?= $this->Form->create(null, ['url' => '/admin/season/memberships/record-payment/' . $membership->id]) ?>
+                <?php // The payment this form makes, named now: pressed twice, it is still one payment. ?>
+                <?= $this->Form->hidden('entry_id', ['value' => \Cake\Utility\Text::uuid()]) ?>
                 <?php if ($returnTo !== ''): ?>
                 <?= $this->Form->hidden('redirect', ['value' => $returnTo]) ?>
                 <?php endif; ?>
@@ -162,7 +168,7 @@ $refundWindowDays = 180;
                     $refundableByApi = $p->provider === 'stripe' && !$blank && $withinWindow;
                     ?>
                     <tr class="<?= $isRefund ? 'table-warning-subtle' : '' ?>">
-                        <td class="text-nowrap"><?= h($p->created?->i18nFormat(\IntlDateFormatter::MEDIUM) ?? '—') ?></td>
+                        <td class="text-nowrap"><?= h(LocalDate::day($p->created) ?: '—') ?></td>
                         <td><?= $this->element('admin/payment_provider_tag', ['provider' => $p->provider]) ?></td>
                         <td>
                             <?php if ($isRefund): ?>
@@ -216,7 +222,7 @@ $refundWindowDays = 180;
                             <?php elseif (!$isRefund && $entry !== null && $entry['refunded'] > 0): ?>
                             <span class="small text-muted"><?= __('fully refunded') ?></span>
                             <?php endif; ?>
-                            <?php if (!$isRefund && !$booksClosed && array_key_exists((string)$p->id, $deleteBlockers)): ?>
+                            <?php if ($isSuperuser && !$isRefund && !$booksClosed && array_key_exists((string)$p->id, $deleteBlockers)): ?>
                             <?php $deleteBlocker = $deleteBlockers[(string)$p->id]; ?>
                             <?php if ($deleteBlocker === null): ?>
                             <?= $this->Form->postLink(
@@ -224,7 +230,7 @@ $refundWindowDays = 180;
                                 '/admin/season/memberships/delete-payment/' . $membership->id . '/' . $p->id,
                                 [
                                     'class'   => 'btn btn-sm btn-outline-secondary ms-1',
-                                    'escape'  => false,
+                                    'escapeTitle'  => false,
                                     'data'    => $returnTo !== '' ? ['redirect' => $returnTo] : [],
                                     'confirm' => __('Delete this {0} payment? Only do this if it was recorded in error: it is removed from the ledger and the member is not told. If the member is getting money back, use Refund instead.', $this->Number->currency($row['amount'])),
                                 ]

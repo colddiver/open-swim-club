@@ -53,9 +53,9 @@ $feeTypes = [
 <div class="row g-2 align-items-end mb-2 fee-row" data-index="<?= $idx ?>">
     <div class="col-md-4">
         <?php if ($idx === 0): ?>
-        <label class="form-label small"><?= __('Fee Type') ?></label>
+        <label class="form-label small" for="fees-<?= $idx ?>-fee_type"><?= __('Fee Type') ?></label>
         <?php endif; ?>
-        <select name="fees[<?= $idx ?>][fee_type]" class="form-select form-select-sm">
+        <select id="fees-<?= $idx ?>-fee_type" name="fees[<?= $idx ?>][fee_type]" class="form-select form-select-sm">
             <option value=""><?= __('-- Select Type --') ?></option>
             <?php foreach ($feeTypes as $val => $label): ?>
             <option value="<?= h($val) ?>"<?= ($fee['fee_type'] ?? '') === $val ? ' selected' : '' ?>><?= h($label) ?></option>
@@ -74,10 +74,10 @@ $feeTypes = [
     </div>
     <div class="col-md-4">
         <?php if ($idx === 0): ?>
-        <label class="form-label small"><?= __('Label (optional)') ?></label>
+        <label class="form-label small" for="fees-<?= $idx ?>-label"><?= __('Label (optional)') ?></label>
         <?php endif; ?>
-        <input type="text" name="fees[<?= $idx ?>][label]"
-               class="form-control form-control-sm" value="<?= h($fee['label'] ?? '') ?>"
+        <input id="fees-<?= $idx ?>-label" type="text" name="fees[<?= $idx ?>][label]"
+               class="form-control form-control-sm" maxlength="200" value="<?= h($fee['label'] ?? '') ?>"
                placeholder="<?= __('e.g. Early bird discount') ?>">
     </div>
     <div class="col-md-1 text-end">
@@ -109,7 +109,7 @@ $feeTypes = [
             </div>
         </div>
         <div class="col-md-4">
-            <input type="text" name="fees[__IDX__][label]" class="form-control form-control-sm"
+            <input type="text" name="fees[__IDX__][label]" class="form-control form-control-sm" maxlength="200"
                    placeholder="<?= __('e.g. Early bird discount') ?>">
         </div>
         <div class="col-md-1 text-end">

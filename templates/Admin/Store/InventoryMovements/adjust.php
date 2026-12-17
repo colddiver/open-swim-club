@@ -5,13 +5,13 @@
  * @var array  $reasons           [id => name]
  * @var array  $configuredLocales e.g. ['en', 'fr']
  */
-$this->assign('title', __('Adjust Quantities') . ': ' . hd($product->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Adjust Quantities'), hd($product->name ?? '')));
 $variants  = $product->store_product_variants ?? [];
 $locales   = $configuredLocales ?? ['en'];
 $csrfToken = (string)$this->request->getAttribute('csrfToken');
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back to Product'), '/admin/store/products/view/' . $product->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back to Product'), '/admin/store/products/view/' . $product->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create(null, ['url' => $this->request->getRequestTarget()]) ?>

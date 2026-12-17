@@ -64,7 +64,7 @@ $isSuperuser = (bool)($isSuperuser ?? false);
         '/admin/meet/meets/set-financial-lock/' . $meet->id,
         [
             'class'   => 'btn btn-sm text-nowrap ' . ($booksClosed ? 'btn-outline-danger' : 'btn-outline-secondary'),
-            'escape'  => false,
+            'escapeTitle'  => false,
             'data'    => ['action' => $booksClosed ? 'unlock' : 'lock'],
             'confirm' => $booksClosed
                 ? __('Reopen this meet’s accounts? Its money becomes editable again, and the reopening is recorded.')

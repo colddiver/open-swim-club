@@ -3,19 +3,22 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\CmsPage $cmsPage
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Edit Page'));
 $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/pages', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/pages', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <div class="d-flex align-items-center gap-2">
         <?php if ($isDraft): ?>
         <span class="badge text-bg-secondary fs-6"><?= __('Draft') ?></span>
-        <?= $this->Form->postLink('<i class="bi bi-send me-1"></i>' . __('Publish'), '/admin/cms/pages/toggle-status/' . $cmsPage->id, ['class' => 'btn btn-success btn-sm', 'escape' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-send me-1"></i>' . __('Publish'), '/admin/cms/pages/toggle-status/' . $cmsPage->id, ['class' => 'btn btn-success btn-sm', 'escapeTitle' => false]) ?>
         <?php else: ?>
         <span class="badge text-bg-success fs-6"><?= __('Published') ?></span>
-        <?= $this->Html->link('<i class="bi bi-eye me-1"></i>' . __('View public page'), '/content/' . $cmsPage->slug, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false, 'target' => '_blank']) ?>
-        <?= $this->Form->postLink('<i class="bi bi-eye-slash me-1"></i>' . __('Revert to draft'), '/admin/cms/pages/toggle-status/' . $cmsPage->id, ['class' => 'btn btn-outline-warning btn-sm', 'escape' => false, 'confirm' => __('This will hide the page from the public. Continue?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-eye me-1"></i>' . __('View public page'), '/content/' . $cmsPage->slug, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false, 'target' => '_blank']) ?>
+        <?= $this->Form->postLink('<i class="bi bi-eye-slash me-1"></i>' . __('Revert to draft'), '/admin/cms/pages/toggle-status/' . $cmsPage->id, ['class' => 'btn btn-outline-warning btn-sm', 'escapeTitle' => false, 'confirm' => __('This will hide the page from the public. Continue?')]) ?>
         <?php endif; ?>
     </div>
 </div>
@@ -76,7 +79,7 @@ $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
                 </div>
                 <?php if ($cmsPage->published_at): ?>
                 <div class="mb-0">
-                    <span class="text-muted small"><?= __('First published:') ?> <?= h($cmsPage->published_at->i18nFormat('MMMM d, y')) ?></span>
+                    <span class="text-muted small"><?= __('First published:') ?> <?= h(LocalDate::parts($cmsPage->published_at, 'yMMMMd')) ?></span>
                 </div>
                 <?php endif; ?>
             </div>
@@ -86,7 +89,7 @@ $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
             <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save') ?></button>
             <?= $this->Html->link(__('Cancel'), '/admin/cms/pages', ['class' => 'btn btn-outline-secondary']) ?>
             <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/cms/pages/delete/' . $cmsPage->id, [
-                'class' => 'btn btn-outline-danger ms-auto', 'escape' => false,
+                'class' => 'btn btn-outline-danger ms-auto', 'escapeTitle' => false,
                 'confirm' => __('Delete "{0}"? This cannot be undone.', $cmsPage->title ?: $cmsPage->slug),
             ]) ?>
         </div>

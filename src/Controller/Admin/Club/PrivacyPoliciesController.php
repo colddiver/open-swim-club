@@ -58,9 +58,6 @@ class PrivacyPoliciesController extends AppController
 
         if ($this->request->is('post')) {
             $privacyPolicy = $this->ClubPrivacyPolicies->patchEntity($privacyPolicy, $this->request->getData());
-            $uid = $this->request->getAttribute('identity')?->get('id') ?? 0;
-            $privacyPolicy->created_by  = $uid;
-            $privacyPolicy->modified_by = $uid;
 
             if ($this->ClubPrivacyPolicies->save($privacyPolicy)) {
                 $this->Flash->success(__('New privacy policy version published.'));
@@ -79,7 +76,6 @@ class PrivacyPoliciesController extends AppController
 
         if ($this->request->is(['patch', 'post', 'put'])) {
             $privacyPolicy = $this->ClubPrivacyPolicies->patchEntity($privacyPolicy, $this->request->getData());
-            $privacyPolicy->modified_by = $this->request->getAttribute('identity')?->get('id') ?? 0;
 
             if ($this->ClubPrivacyPolicies->save($privacyPolicy)) {
                 $this->Flash->success(__('Policy version updated.'));

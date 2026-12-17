@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\SwimStroke $stroke
  */
-$this->assign('title', __('Edit Stroke') . ': ' . hd($stroke->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Stroke'), hd($stroke->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/strokes/view/' . $stroke->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/strokes/view/' . $stroke->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($stroke, ['url' => $this->request->getRequestTarget()]) ?>

@@ -84,7 +84,7 @@ final class EmailDraft extends DataTool
                 $subjects[$locale] = $subject;
             }
             if ($body !== '') {
-                $bodies[$locale] = HelpTopics::safeHtml($body);
+                $bodies[$locale] = HelpTopics::safeHtml($body, outsideLinks: true);
             }
         }
 

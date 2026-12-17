@@ -38,6 +38,11 @@ d'une unité. Entre les deux, le bonnet est en stock et réservé : personne d'a
 C'est pourquoi un compte peut sembler intact après une semaine chargée en commandes : rien n'a encore
 été récupéré.
 
+Pendant qu'une personne paie par carte, ce qu'elle paie lui est gardé 15 minutes, pour que deux
+personnes ne puissent pas payer toutes deux le dernier article. La boutique peut donc indiquer qu'un
+article est épuisé alors que cet écran en compte encore un de disponible. Si la personne ne paie pas,
+il est remis en vente.
+
 ## Remettre les commandes
 
 *Administration → Boutique → Gestionnaire de la boutique.* **Commandes actives** est la file
@@ -53,6 +58,9 @@ Appuyez sur **Remettre** quand le membre a la marchandise en main. Le stock boug
 un courriel. **Annuler** fait l'inverse et lui écrit aussi ; si la commande a été payée par carte,
 l'annulation propose le remboursement.
 
+La marchandise ne revient en stock qu'une fois. Si une commande est remboursée en deux parties, ou
+remboursée puis annulée, elle n'est recomptée que la première fois.
+
 ## Les commandes groupées
 
 Une commande groupée est un achat en bloc avec une date limite — la commande de maillots de
@@ -61,7 +69,8 @@ puis le club passe une seule commande au fournisseur.
 
 La ligne de chaque membre se remet individuellement au fil de la distribution, de sorte qu'une
 commande groupée se vide graduellement plutôt que d'un coup. Seules les lignes payées comptent dans
-ce que le club commande.
+ce que le club commande. Marquer une ligne comme récupérée la sort du stock ; retirer la marque l'y
+remet.
 
 Depuis une commande groupée, vous pouvez lever la commande d'achat du club, préremplie avec les
 quantités payées. C'est le lien entre ce que les membres ont demandé et ce que le club achète.
@@ -77,7 +86,7 @@ quoi servait cette boîte de maillots ? » a encore une réponse des mois plus t
 ## L'argent
 
 *Administration → Boutique → Finances de la boutique.* Ce que la boutique a encaissé et ce qu'a
-coûté le réapprovisionnement, pour la saison.
+coûté le réapprovisionnement, pour la saison. Les chiffres sont ceux de l'onglet Finances de la saison.
 
 Les revenus de la boutique paraissent aussi dans l'onglet Finances de la saison, car une commande est
 un revenu de saison comme un autre. Ils y sont comptés à partir du registre — l'argent reçu moins

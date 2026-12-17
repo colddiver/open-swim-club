@@ -87,20 +87,13 @@ class WorkoutsController extends AppController
         $workout = $this->ClubWorkouts->newEmptyEntity();
         if ($this->request->is('post')) {
             $workout = $this->ClubWorkouts->patchEntity($workout, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $workout->created_by = $user_id;
-            $workout->modified_by = $user_id;
-            
+
             if ($this->ClubWorkouts->save($workout)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $workoutTypes = $this->ClubWorkouts->ClubWorkoutTypes->find('list', limit: 200, keyField: 'id', valueField: 'name');
 
@@ -119,25 +112,18 @@ class WorkoutsController extends AppController
         $workout = $this->ClubWorkouts->find('translations')->where(['ClubWorkouts.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $workout = $this->ClubWorkouts->patchEntity($workout, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $workout->modified_by = $user_id;
-            
+
             if ($this->ClubWorkouts->save($workout)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $workoutTypes = $this->ClubWorkouts->ClubWorkoutTypes->find('list', limit: 200, keyField: 'id', valueField: 'name');
 
         $this->set(compact('workout', 'workoutTypes'));
-        
-        
+
     }
 
     /**

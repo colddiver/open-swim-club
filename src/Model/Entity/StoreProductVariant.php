@@ -31,15 +31,19 @@ class StoreProductVariant extends AppEntity
 {
     use TranslateTrait;
 
+    /* Not its product, orders or photos: see StoreProduct. */
+    /**
+     * `quantity_shown`: the count the edit form was opened with, read by ProductVariantsController::edit()
+     * to know how much it was corrected by.
+     */
+    public const TRANSIENT = ['quantity_shown'];
+
     protected array $_accessible = [
         'store_product_id'      => true,
         'size'                  => true,
         'color'                 => true,
         'price'                 => true,
         'quantity'              => true,
-        'store_product'         => true,
-        'store_order_items'     => true,
-        'store_product_photos'  => true,
         '_translations'         => true,
     ];
 
@@ -68,10 +72,13 @@ class StoreProductVariant extends AppEntity
      */
     protected function _getEffectivePrice(): ?float
     {
+        // "0.00" is not empty: a variant given a price of nothing is free.
         if (!empty($this->price)) {
             return (float)$this->price;
         }
-        return !empty($this->store_product?->base_price) ? (float)$this->store_product->base_price : null;
+
+        // A product with a price of nothing has none.
+        return (float)($this->store_product->base_price ?? 0) ?: null;
     }
 
     /**

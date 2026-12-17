@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Service\WhosComing;
+
 /**
  * Public read-only club events controller.
  */
@@ -71,7 +73,8 @@ class ClubEventsController extends AppController
             }
         }
 
-        $this->set(compact('event', 'locationEntity', 'participants', 'myParticipant', 'identity'));
+        $mayReadNames = WhosComing::mayReadNames($identity);
+        $this->set(compact('event', 'locationEntity', 'participants', 'mayReadNames', 'myParticipant', 'identity'));
         return null;
     }
 

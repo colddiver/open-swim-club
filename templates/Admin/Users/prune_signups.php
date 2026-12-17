@@ -54,7 +54,7 @@ foreach ($groups as $rows) {
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Users'),
         ['action' => 'index'],
-        ['class' => 'btn btn-outline-secondary mb-3 ms-auto', 'escape' => false],
+        ['class' => 'btn btn-outline-secondary mb-3 ms-auto', 'escapeTitle' => false],
     ) ?>
 </div>
 
@@ -112,7 +112,7 @@ foreach ($groups as $rows) {
                         <?php endif; ?>
                     </td>
                     <td class="text-nowrap"><?= h($date($u->created)) ?></td>
-                    <td><?= $this->Html->link(hd($u->username), ['action' => 'view', $u->id], ['escape' => false]) ?></td>
+                    <td><?= $this->Html->link(hd($u->username), ['action' => 'view', $u->id], ['escapeTitle' => false]) ?></td>
                     <td><?= hd($u->email) ?></td>
                     <td class="text-nowrap"><?= h($date($u->last_login)) ?></td>
                     <td class="small">

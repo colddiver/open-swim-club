@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\SwimCourse $course
  */
-$this->assign('title', __('Edit Course') . ': ' . hd($course->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Course'), hd($course->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/courses/view/' . $course->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/swim/courses/view/' . $course->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($course, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

@@ -33,6 +33,7 @@ fonctionner quand les personnes changent :
 | Acteur | Celui qui a fait l'action, quand c'est quelqu'un d'autre |
 | Dirigeants | Les dirigeants de cette saison |
 | Entraîneurs | Les entraîneurs de cette saison |
+| Superutilisateurs | Les personnes qui s'occupent du site, quelle que soit la saison |
 
 Vous pouvez aussi ajouter des adresses fixes, pour la boîte du trésorier ou une boîte partagée qui
 n'appartient à aucun membre.
@@ -68,9 +69,10 @@ S'il figure au journal comme **envoyé**, le site l'a remis au serveur de courri
 échappe à cette application : le dossier indésirable du membre, une boîte pleine, une adresse du club
 que le fournisseur rejette.
 
-S'il figure comme **échoué**, le serveur de courriel l'a refusé. C'est en général la configuration
+S'il figure comme **échoué**, le serveur de courriel l'a refusé, ou l'adresse n'en est pas une à
+laquelle on peut écrire ; l'entrée dit pourquoi. S'ils échouent tous, c'est en général la configuration
 SMTP — *Administration → Site → Paramètres du site* — et le panneau d'administration avertit quand
-elle manque.
+elle manque. Un envoi qui échoue n'empêche pas le même courriel de partir aux autres.
 
 S'il **ne figure pas du tout au journal**, rien n'a été tenté, et les raisons sont peu nombreuses :
 

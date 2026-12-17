@@ -9,6 +9,9 @@
  * @var string $lang
  * @var bool $isSuperuser
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Home'));
 /**
  * @var \Cake\ORM\ResultSet|\App\Model\Entity\Meet[] $upcomingMeets
@@ -45,7 +48,7 @@ $this->assign('title', __('Home'));
                 <h3 class="h6 fw-semibold mb-1">
                     <?= $this->Html->link(h($article->title ?? ''),
                         ['controller' => 'ClubNewsArticles', 'action' => 'view', $article->id],
-                        ['class' => 'text-decoration-none stretched-link', 'escape' => false]) ?>
+                        ['class' => 'text-decoration-none stretched-link', 'escapeTitle' => false]) ?>
                 </h3>
                 <div class="news-excerpt small text-secondary mb-2">
                     <?= mb_strimwidth(strip_tags((string)($article->message ?? '')), 0, 200, '…') ?>
@@ -53,7 +56,7 @@ $this->assign('title', __('Home'));
                 <p class="text-muted small mb-0">
                     <i class="bi bi-clock me-1"></i>
                     <?php if (!empty($article->modified)): ?>
-                        <?= $article->modified->i18nFormat('MMM d, y') ?>
+                        <?= LocalDate::parts($article->modified, 'yMMMd') ?>
                     <?php endif; ?>
                     <?php if (!empty($article->modifiedBy)): ?>
                         &middot; <?= h($article->modifiedBy->first_name . ' ' . $article->modifiedBy->last_name) ?>
@@ -109,7 +112,7 @@ $this->assign('title', __('Home'));
                         </span>
                     </div>
                     <?php if (!empty($practice->place->name)): ?>
-                    <?php $poolUrl = trim((string)($practice->place->url ?? '')); ?>
+                    <?php $poolUrl = \App\Lib\WebAddress::safe($practice->place->url ?? ''); ?>
                     <div class="text-muted">
                         <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>
                         <?php if ($poolUrl): ?>
@@ -134,7 +137,7 @@ $this->assign('title', __('Home'));
                             foreach ($practice->club_coaches as $coach) {
                                 $names[] = h($coach->userName ?? '');
                             }
-                            echo (count($names) > 1 ? __('Coaches') : __('Coach')) . ': ' . implode(', ', array_filter($names));
+                            echo __n('Coach: {0}', 'Coaches: {0}', count($names), implode(', ', array_filter($names)));
                             ?>
                         </span>
                         <?php else: ?>
@@ -167,8 +170,8 @@ $this->assign('title', __('Home'));
                     $meetUrl   = $isDraft
                         ? null
                         : $this->Url->build(['controller' => 'Meets', 'action' => 'view', $upMeet->id]);
-                    $placeUrl  = trim((string)($upMeet->place->url ?? ''));
-                    $extUrl    = trim((string)($upMeet->url ?? ''));
+                    $placeUrl  = \App\Lib\WebAddress::safe($upMeet->place->url ?? '');
+                    $extUrl    = \App\Lib\WebAddress::safe($upMeet->url ?? '');
                     $course    = $upMeet->swim_course->name ?? null;
                     $placeName = $upMeet->place->name ?? null;
                 ?>
@@ -190,7 +193,7 @@ $this->assign('title', __('Home'));
                         </span>
                         <span class="text-muted ms-2 text-nowrap">
                             <?php if (!empty($upMeet->start_datetime)): ?>
-                                <?= $upMeet->start_datetime->i18nFormat('MMM d') ?>
+                                <?= LocalDate::parts($upMeet->start_datetime, 'MMMd') ?>
                             <?php endif; ?>
                         </span>
                     </div>
@@ -227,7 +230,7 @@ $this->assign('title', __('Home'));
                             <span class="badge text-bg-success fw-normal"><?= __('Open') ?></span>
                         <?php endif; ?>
                         <?php if (!$isDraft && !empty($upMeet->registration_deadline)): ?>
-                            &middot; <?= __('Deadline:') ?> <?= $upMeet->registration_deadline->i18nFormat('MMM d') ?>
+                            &middot; <?= __('Deadline:') ?> <?= LocalDate::parts($upMeet->registration_deadline, 'MMMd') ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -252,7 +255,7 @@ $this->assign('title', __('Home'));
                 <?php foreach ($events as $event): ?>
                 <?php
                     $placeName = $event->place->name ?? null;
-                    $placeUrl  = trim((string)($event->place->url ?? ''));
+                    $placeUrl  = \App\Lib\WebAddress::safe($event->place->url ?? '');
                     $placeText = $placeName ?: trim((string)($event->legacy_location ?? ''));
                 ?>
                 <?php // Same layout as Upcoming Meets, and a stretched link for the
@@ -264,13 +267,7 @@ $this->assign('title', __('Home'));
                                class="stretched-link text-reset text-decoration-none"><?= h($event->name) ?></a>
                         </span>
                         <span class="text-muted ms-2 text-nowrap">
-                            <?php
-                            if ($lang === 'fr') {
-                                echo h(ucfirst($event->date->i18nFormat('EEE d MMM')));
-                            } else {
-                                echo h($event->date->i18nFormat('EEE, MMM d'));
-                            }
-                            ?>
+                            <?= h(ucfirst(LocalDate::parts($event->date, 'MMMEd'))) ?>
                         </span>
                     </div>
                     <?php if ($placeText): ?>

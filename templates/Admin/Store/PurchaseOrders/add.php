@@ -7,6 +7,9 @@
  * @var \App\Model\Entity\StoreGroupOrder|null $groupOrder
  * @var array $prefill  Suggested lines when raised from a group order
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('New Restock'));
 
 $groupOrderName = $groupOrder?->meet?->name ?? $groupOrder?->season?->name ?? __('Group order');
@@ -22,7 +25,7 @@ $pastDeadline   = $groupOrder?->deadline && $groupOrder->deadline->getTimestamp(
             <?= __('Quantities are what members have already paid for. Change them freely, and add lines for anything else the club wants in the same order.') ?>
             <?php if (!$pastDeadline && $groupOrder->deadline): ?>
                 <br><?= __('The group order is still open until {0}, so members may still add to it.',
-                    $groupOrder->deadline->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
+                    LocalDate::moment($groupOrder->deadline)) ?>
             <?php endif; ?>
         </div>
     </div>

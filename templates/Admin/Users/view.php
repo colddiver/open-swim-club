@@ -33,11 +33,11 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
 };
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Merge Duplicate'), '/admin/users/merge?a=' . $user->id, ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/users/edit/' . $user->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/users/delete/' . $user->id, ['class' => 'btn btn-outline-danger', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Merge Duplicate'), '/admin/users/merge?a=' . $user->id, ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/users/edit/' . $user->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/users/delete/' . $user->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]) ?>
     </div>
 </div>
 
@@ -62,7 +62,7 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
                     <?php if ($user->active): ?>
                         <span class="badge text-bg-success"><?= __('Can sign in') ?></span>
                     <?php else: ?>
-                        <span class="badge text-bg-warning"><?= __('Not activated') ?></span>
+                        <span class="badge text-bg-warning"><?= $user->deactivated_at ? __('Switched off') : __('Not activated') ?></span>
                     <?php endif; ?>
                     <?php if ($user->is_superuser): ?>
                         <span class="badge text-bg-danger"><?= __('Superuser') ?></span>
@@ -82,6 +82,9 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
                     <?= $row(__('Registered'), $dt($user->created)) ?>
                     <?= $row(__('Last sign-in'), $dt($user->last_login) ?: __('Never')) ?>
                     <?= $row(__('Activated on'), $dt($user->activation_date)) ?>
+                    <?php if ($user->deactivated_at): ?>
+                        <?= $row(__('Switched off on'), $dt($user->deactivated_at)) ?>
+                    <?php endif; ?>
                     <?php if (!$user->active && $user->token): ?>
                         <?= $row(__('Validation link'), $user->token_expires && $user->token_expires->isPast()
                             ? __('Expired')
@@ -130,7 +133,7 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
                             '/users/two-factor-reset/' . $user->id,
                             [
                                 'class' => 'btn btn-sm btn-outline-secondary',
-                                'escape' => false,
+                                'escapeTitle' => false,
                                 'confirm' => __('Reset two-factor for {0}? They will set it up again at their next sign-in.', $user->full_name ?: $user->username),
                             ],
                         ) ?>
@@ -152,7 +155,7 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
                         ['prefix' => 'Admin', 'controller' => 'Users', 'action' => 'resendInvite', $user->id],
                         [
                             'class' => 'btn btn-sm btn-outline-primary',
-                            'escape' => false,
+                            'escapeTitle' => false,
                             'confirm' => __('Send a new confirmation email to {0}?', $user->email),
                         ],
                     ) ?>
@@ -170,6 +173,7 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
             <div class="card-body">
                 <dl class="row mb-0 small">
                     <?= $row(__('Email'), $user->email) ?>
+                    <?= $row(__('Newsletters'), $getsNewsletters ? __('Yes') : __('No')) ?>
                     <?= $row(__('Phone'), $user->phone) ?>
                     <?php // Was rendering swim_gender_id when the association was
                           // not contained, so the page showed a bare number. ?>

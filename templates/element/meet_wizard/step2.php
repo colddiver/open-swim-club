@@ -30,7 +30,10 @@ foreach ($placesWithLanes as $f) {
     $placeLanesMap[$f->id] = $f->lanes; // null if not set
 }
 
-$defaultSession = ['_translations' => [], 'swim_course_id' => 1, 'date' => $meetStartDate, 'start_time' => '', 'end_time' => '', 'warm_up_start_time' => '', 'warm_up_end_time' => '', 'place_id' => ''];
+// A new session is on the meet's course. A lake has none, and the session keeps whichever is first.
+$meetCourse = ($wizardData['step1']['swim_course_id'] ?? '')
+    ?: ($meetPlaceType === 2 ? array_key_first($swimCourses) : '');
+$defaultSession = ['_translations' => [], 'swim_course_id' => $meetCourse, 'date' => $meetStartDate, 'start_time' => '', 'end_time' => '', 'warm_up_start_time' => '', 'warm_up_end_time' => '', 'place_id' => ''];
 $sessions = $d['sessions'] ?? [$defaultSession];
 $sessionsLocked = !empty($wizardData['_locks']['sessions']);
 ?>
@@ -53,6 +56,8 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
 <div id="sessions-container">
 <?php foreach ($sessions as $idx => $session): ?>
 <div class="card mb-3 session-block" data-index="<?= $idx ?>">
+    <?php // The session this is, so that saving changes it: volunteers are signed up to it. ?>
+    <?= $this->Form->hidden("sessions.{$idx}._db_id", ['value' => $session['_db_id'] ?? '', 'id' => false]) ?>
     <div class="card-header d-flex align-items-center py-2">
         <span class="fw-semibold small"><?= __('Session {0}', $idx + 1) ?></span>
         <?php if ($idx > 0 && !$sessionsLocked): ?>
@@ -113,8 +118,9 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
                 <label class="form-label" for="session-<?= $idx ?>-course"><?= __('Course') ?></label>
                 <select name="sessions[<?= $idx ?>][swim_course_id]" id="session-<?= $idx ?>-course"
                         class="form-select form-select-sm course-select" data-idx="<?= $idx ?>">
+                    <option value=""><?= h(__('-- Select --')) ?></option>
                     <?php foreach ($swimCourses as $cid => $cname): ?>
-                    <option value="<?= h($cid) ?>"<?= ($session['swim_course_id'] ?? 1) == $cid ? ' selected' : '' ?>><?= h($cname) ?></option>
+                    <option value="<?= h($cid) ?>"<?= (($session['swim_course_id'] ?? '') ?: $meetCourse) == $cid ? ' selected' : '' ?>><?= h($cname) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
@@ -155,31 +161,31 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
             <div class="row g-2">
                 <?php foreach ($configuredLocales as $locale): ?>
                 <div class="col-md-6">
-                    <label class="form-label">
+                    <label class="form-label" for="sessions-__IDX__-translations-<?= h($locale) ?>-name">
                         <?= __('Name') ?> <span class="badge bg-secondary"><?= strtoupper(h($locale)) ?></span>
                     </label>
-                    <input type="text" name="sessions[__IDX__][_translations][<?= h($locale) ?>][name]" class="form-control form-control-sm">
+                    <input id="sessions-__IDX__-translations-<?= h($locale) ?>-name" type="text" name="sessions[__IDX__][_translations][<?= h($locale) ?>][name]" class="form-control form-control-sm">
                 </div>
                 <?php endforeach; ?>
                 <div class="col-md-3">
-                    <label class="form-label"><?= __('Date') ?></label>
-                    <input type="date" name="sessions[__IDX__][date]" class="form-control form-control-sm">
+                    <label class="form-label" for="sessions-__IDX__-date"><?= __('Date') ?></label>
+                    <input id="sessions-__IDX__-date" type="date" name="sessions[__IDX__][date]" class="form-control form-control-sm">
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label"><?= __('Start') ?></label>
-                    <input type="time" step="900" name="sessions[__IDX__][start_time]" class="form-control form-control-sm">
+                    <label class="form-label" for="sessions-__IDX__-start_time"><?= __('Start') ?></label>
+                    <input id="sessions-__IDX__-start_time" type="time" step="900" name="sessions[__IDX__][start_time]" class="form-control form-control-sm">
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label"><?= __('End') ?></label>
-                    <input type="time" step="900" name="sessions[__IDX__][end_time]" class="form-control form-control-sm">
+                    <label class="form-label" for="sessions-__IDX__-end_time"><?= __('End') ?></label>
+                    <input id="sessions-__IDX__-end_time" type="time" step="900" name="sessions[__IDX__][end_time]" class="form-control form-control-sm">
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label"><?= __('W/U Start') ?></label>
-                    <input type="time" step="900" name="sessions[__IDX__][warm_up_start_time]" class="form-control form-control-sm">
+                    <label class="form-label" for="sessions-__IDX__-warm_up_start_time"><?= __('W/U Start') ?></label>
+                    <input id="sessions-__IDX__-warm_up_start_time" type="time" step="900" name="sessions[__IDX__][warm_up_start_time]" class="form-control form-control-sm">
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label"><?= __('W/U End') ?></label>
-                    <input type="time" step="900" name="sessions[__IDX__][warm_up_end_time]" class="form-control form-control-sm">
+                    <label class="form-label" for="sessions-__IDX__-warm_up_end_time"><?= __('W/U End') ?></label>
+                    <input id="sessions-__IDX__-warm_up_end_time" type="time" step="900" name="sessions[__IDX__][warm_up_end_time]" class="form-control form-control-sm">
                 </div>
                 <div class="col-md-4">
                     <label class="form-label"><?= __('Place') ?></label>
@@ -198,10 +204,11 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label"><?= __('Course') ?></label>
-                    <select name="sessions[__IDX__][swim_course_id]" class="form-select form-select-sm course-select" data-idx="__IDX__">
+                    <label class="form-label" for="sessions-__IDX__-swim_course_id"><?= __('Course') ?></label>
+                    <select id="sessions-__IDX__-swim_course_id" name="sessions[__IDX__][swim_course_id]" class="form-select form-select-sm course-select" data-idx="__IDX__">
+                        <option value=""><?= h(__('-- Select --')) ?></option>
                         <?php foreach ($swimCourses as $cid => $cname): ?>
-                        <option value="<?= h($cid) ?>"<?= $cid == 1 ? ' selected' : '' ?>><?= h($cname) ?></option>
+                        <option value="<?= h($cid) ?>"<?= $cid == $meetCourse ? ' selected' : '' ?>><?= h($cname) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
@@ -242,12 +249,12 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
             const checked = selectedLanes.includes(i);
             boxesEl.innerHTML += `<div class="form-check form-check-inline">
                 <input class="form-check-input lane-cb" type="checkbox" value="${i}" id="lane-${idx}-${i}" ${checked ? 'checked' : ''}>
-                <label class="form-check-label" for="lane-${idx}-${i}"><?= addslashes(__('Lane')) ?> ${i}</label>
+                <label class="form-check-label" for="lane-${idx}-${i}">${<?= json_encode(h(__('Lane'))) ?>} ${i}</label>
             </div>`;
         }
         boxesEl.innerHTML += `<div class="form-check form-check-inline ms-3">
             <input class="form-check-input lane-all" type="checkbox" id="lane-all-${idx}" ${selectedLanes.length === n ? 'checked' : ''}>
-            <label class="form-check-label fw-semibold" for="lane-all-${idx}"><?= addslashes(__('All Lanes')) ?></label>
+            <label class="form-check-label fw-semibold" for="lane-all-${idx}">${<?= json_encode(h(__('All Lanes'))) ?>}</label>
         </div>`;
         const allCb = document.getElementById('lane-all-' + idx);
         allCb.addEventListener('change', function() {
@@ -293,6 +300,8 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
         select.addEventListener('change', function() {
             const idx = this.dataset.idx;
             renderLanesForSession(idx, this.value, []);
+            // The other pool's lanes are no longer ticked, so they are no longer chosen.
+            document.getElementById('lanes-hidden-' + idx).value = '[]';
             applyCourseForPlace(this.value, idx);
         });
         // Init on load if value pre-set
@@ -317,7 +326,9 @@ $sessionsLocked = !empty($wizardData['_locks']['sessions']);
     }
 
     addBtn.addEventListener('click', function () {
-        const idx  = container.querySelectorAll('.session-block').length;
+        // Past the highest in use, not the count: after a removal that could be a session still here.
+        const idx  = 1 + Math.max(-1, ...[...container.querySelectorAll('.session-block')]
+            .map(block => parseInt(block.dataset.index, 10)));
         const html = tmpl.innerHTML.replaceAll('__IDX__', idx);
         const div  = document.createElement('div');
         div.innerHTML = html;

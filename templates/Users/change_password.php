@@ -38,7 +38,6 @@ use Cake\Core\Configure;
                         'label' => __d('cake_d_c/users', 'Current password'),
                         'required' => true,
                         'autocomplete' => 'current-password',
-                        'templateVars' => ['help' => ''],
                     ]) ?>
                     <div class="form-text mb-3">
                         <?= __d('cake_d_c/users', 'Forgot your current password?') ?>

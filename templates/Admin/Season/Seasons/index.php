@@ -14,8 +14,8 @@ $fields = [
 ];
 ?>
 <div class="d-flex justify-content-end mb-3">
-    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Season (Wizard)'), '/admin/season/seasons/start', ['class' => 'btn btn-primary', 'escape' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-plus"></i> ' . __('New Season'), '/admin/season/seasons/add', ['class' => 'btn btn-outline-secondary ms-2', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New Season (Wizard)'), '/admin/season/seasons/start', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-plus"></i> ' . __('New Season'), '/admin/season/seasons/add', ['class' => 'btn btn-outline-secondary ms-2', 'escapeTitle' => false]) ?>
 </div>
 <div class="card">
     <div class="card-body p-0">

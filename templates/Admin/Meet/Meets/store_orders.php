@@ -8,6 +8,9 @@
  * @var array<string, array> $regularItemsByReg  reg_id → [['variant'=>…,'quantity'=>int,'cancelled'=>bool,'is_received'=>bool,'is_paid'=>bool], …]
  * @var array<int, array>    $totals             variantId → ['variant'=>…,'qty'=>int,'type'=>'regular'|'group']
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $title ?? '');
 $meetId    = $meet->id;
 $csrfToken = $this->request->getAttribute('csrfToken');
@@ -270,7 +273,7 @@ $statusBadge = function (string $status): string {
                             <?php endif; ?>
                             <?php if ($isFulfilled && $item->received_at): ?>
                             <div class="small text-success mt-1">
-                                <i class="bi bi-check-circle me-1"></i><?= h($item->received_at->i18nFormat('MMM d, HH:mm')) ?>
+                                <i class="bi bi-check-circle me-1"></i><?= h(LocalDate::parts($item->received_at, 'MMMdjm')) ?>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -304,7 +307,7 @@ $statusBadge = function (string $status): string {
                             </button>
                             <?php elseif (!$isActive && $item->status_changed_at): ?>
                             <small class="text-muted" style="font-size:.75rem">
-                                <?= h($item->status_changed_at->i18nFormat('MMM d, HH:mm')) ?>
+                                <?= h(LocalDate::parts($item->status_changed_at, 'MMMdjm')) ?>
                             </small>
                             <?php endif; ?>
                         </div>
@@ -539,7 +542,7 @@ $statusBadge = function (string $status): string {
             label.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i><?= h(__('All items picked up')) ?>';
             card.classList.add('border-success');
         } else {
-            label.textContent = fulfilled + ' / ' + allItems + ' <?= h(__('items picked up')) ?>';
+            label.textContent = fulfilled + ' / ' + allItems + ' ' + <?= json_encode(__('items picked up')) ?>;
         }
     }
 }());

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Workouts;
 
+use App\Auth\Staff;
 use App\Model\Entity\ClubCoach;
 use App\Model\Entity\Season;
 use Cake\Datasource\EntityInterface;
@@ -64,7 +65,7 @@ final class WorkoutEditing
             return false;
         }
 
-        return (bool)$identity->get('is_superuser')
+        return Staff::isSuperuser($identity)
             || self::coachFor($season, $identity->get('id')) !== null;
     }
 }

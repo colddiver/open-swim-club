@@ -8,9 +8,9 @@
 
 use App\Service\Workouts\WorkoutFormat;
 
-$strokes    = [__('Free'),__('Back'),__('Breast'),__('Fly'),__('IM'),__('IM Order'),__('Reverse IM'),__('Reverse IM Order'),__('Choice'),__('Stroke'),__('Sculling')];
-$strokeMods = ['',__('Kick'),__('Drill'),__('Pull'),__('Easy')];
-$paces      = ['',__('Easy'),__('Moderate'),__('Fast'),__('Sprint'),__('Easy → Fast'),__('Fast → Easy')];
+$strokes    = WorkoutFormat::strokeNames();
+$strokeMods = WorkoutFormat::modifierNames();
+$paces      = WorkoutFormat::paceNames();
 $sections   = ['warmup' => __('Warm Up'), 'mainset' => __('Main Set'), 'cooldown' => __('Cool Down')];
 
 if (empty($workoutData)) {
@@ -59,7 +59,7 @@ foreach ($sections as $sectionKey => $sectionLabel):
                 <?php foreach ($items as $item):
                     $dist     = (int)($item['distance'] ?? 0);
                     $itemRep  = max(1, (int)($item['repetitions'] ?? 1));
-                    $stroke   = $strokes[(int)($item['stroke'] ?? 0)] ?? __('Free');
+                    $stroke   = $strokes[(int)($item['stroke'] ?? 0)] ?? $strokes[0];
                     $mod      = (int)($item['strokeMod'] ?? 0) ? ($strokeMods[(int)$item['strokeMod']] ?? '') : '';
                     $pace     = (int)($item['pace'] ?? 0)      ? ($paces[(int)$item['pace']] ?? '')      : '';
 
@@ -84,8 +84,8 @@ foreach ($sections as $sectionKey => $sectionLabel):
                     <?= h($stroke) ?>
                     <?= $mod  ? '<span class="text-muted">' . h($mod)  . '</span>' : '' ?>
                     <?= $pace ? '<span class="badge text-bg-light border text-dark fw-normal">' . h($pace) . '</span>' : '' ?>
-                    <?= $timeStr ? '<span class="text-muted ms-1"><small>' . __('on') . '</small> ' . h($timeStr) . '</span>' : '' ?>
-                    <?= $restStr ? '<span class="text-muted ms-1"><small>· ' . __('rest') . '</small> ' . h($restStr) . '</span>' : '' ?>
+                    <?= $timeStr ? '<span class="text-muted ms-1">' . __('<small>on</small> {0}', h($timeStr)) . '</span>' : '' ?>
+                    <?= $restStr ? '<span class="text-muted ms-1">· ' . __('<small>rest</small> {0}', h($restStr)) . '</span>' : '' ?>
                     <?= $instr  ? '<span class="text-muted ms-1 small">(' . h($instr) . ')</span>' : '' ?>
                 </div>
                 <?php endforeach; ?>

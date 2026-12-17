@@ -64,7 +64,7 @@ vivent ailleurs, et la correction se fait toujours dans l'enregistrement d'origi
 | Ligne | D'où elle vient |
 |---|---|
 | Adhésions | Les inscriptions payées de la saison, déduction faite des remboursements |
-| Boutique | Les achats reçus pendant la saison |
+| Boutique | Les achats reçus pendant la saison, le réapprovisionnement et ce qui est inscrit à la main dans les finances de la boutique |
 | Compétitions | Les livres de chaque compétition comprise dans la saison |
 | Fédération — nageurs / entraîneurs / club | Les inscriptions déposées auprès de la fédération |
 | Frais de traitement | Ce que le processeur de paiement a facturé |

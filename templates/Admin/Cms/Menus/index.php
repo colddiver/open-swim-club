@@ -32,9 +32,9 @@ $names = [
             <code class="ms-2 text-muted small"><?= h($handle) ?></code>
             <?php if ($menu !== null): ?>
             <span class="ms-auto d-flex gap-1">
-                <?= $this->Html->link('<i class="bi bi-pencil-square"></i>', ['action' => 'edit', $menu->id], ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Rename')]) ?>
+                <?= $this->Html->link('<i class="bi bi-pencil-square"></i>', ['action' => 'edit', $menu->id], ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Rename')]) ?>
                 <?= $this->Form->postLink('<i class="bi bi-trash"></i>', ['action' => 'delete', $menu->id], [
-                    'class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'),
+                    'class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete'),
                     'confirm' => __('Delete "{0}" and all of its items? This cannot be undone.', $menu->label),
                 ]) ?>
             </span>
@@ -44,11 +44,11 @@ $names = [
             <p class="text-muted small"><?= h($where) ?></p>
             <?php if ($menu !== null): ?>
             <p class="small mb-3"><?= __('{0} links', count($menu->cms_menu_items)) ?></p>
-            <?= $this->Html->link('<i class="bi bi-list-nested me-1"></i>' . __('Edit the links'), ['action' => 'view', $menu->id], ['class' => 'btn btn-primary', 'escape' => false]) ?>
+            <?= $this->Html->link('<i class="bi bi-list-nested me-1"></i>' . __('Edit the links'), ['action' => 'view', $menu->id], ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
             <?php else: ?>
             <p class="small mb-3"><?= __('Not created yet. The site shows its built-in links here until it is.') ?></p>
             <?= $this->Form->postLink('<i class="bi bi-plus-lg me-1"></i>' . __('Create it from what the site shows now'), ['action' => 'create', $handle], [
-                'class' => 'btn btn-primary', 'escape' => false,
+                'class' => 'btn btn-primary', 'escapeTitle' => false,
             ]) ?>
             <?php endif; ?>
         </div>
@@ -63,9 +63,9 @@ $names = [
             <span class="fw-semibold"><?= h($menu->label) ?></span>
             <code class="ms-2 text-muted small"><?= h($handle) ?></code>
             <span class="ms-auto d-flex gap-1">
-                <?= $this->Html->link('<i class="bi bi-pencil-square"></i>', ['action' => 'edit', $menu->id], ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Rename')]) ?>
+                <?= $this->Html->link('<i class="bi bi-pencil-square"></i>', ['action' => 'edit', $menu->id], ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Rename')]) ?>
                 <?= $this->Form->postLink('<i class="bi bi-trash"></i>', ['action' => 'delete', $menu->id], [
-                    'class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'title' => __('Delete'),
+                    'class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'title' => __('Delete'),
                     'confirm' => __('Delete "{0}" and all of its items? This cannot be undone.', $menu->label),
                 ]) ?>
             </span>

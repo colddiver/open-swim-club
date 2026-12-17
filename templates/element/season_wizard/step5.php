@@ -8,8 +8,6 @@
 $saved            = $wizardData['step5'] ?? [];
 $savedEvents      = $saved['events'] ?? [];
 $savedRedefs      = $saved['redefinitions'] ?? [];
-$eventsLocked     = $eventsLocked ?? false;
-$eventsLockCounts = $eventsLockCounts ?? [];
 $editMode         = $editMode ?? false;
 $eventImpact      = $eventImpact ?? [];
 $eventGroups      = $eventGroups ?? [];
@@ -158,14 +156,14 @@ foreach ($step3Days as $dow => $dayData) {
                     <div class="redef-std-section mb-2 <?= ($gRedef['recurrence_mode'] ?? 'standard') === 'practice' ? 'd-none' : '' ?>">
                         <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
                             <div>
-                                <label class="form-label small"><?= __('Every') ?></label>
-                                <input type="number" class="form-control form-control-sm" style="width:70px"
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-std_interval"><?= __('Every') ?></label>
+                                <input id="redefinitions-<?= $gKey ?>-std_interval" type="number" class="form-control form-control-sm" style="width:70px"
                                        name="redefinitions[<?= $gKey ?>][std_interval]"
                                        value="<?= (int)($gRedef['std_interval'] ?? 1) ?>" min="1" max="99">
                             </div>
                             <div>
-                                <label class="form-label small">&nbsp;</label>
-                                <select class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][std_frequency]">
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-std_frequency">&nbsp;</label>
+                                <select id="redefinitions-<?= $gKey ?>-std_frequency" class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][std_frequency]">
                                     <?php foreach (['daily' => __('day(s)'), 'weekly' => __('week(s)'), 'monthly' => __('month(s)'), 'yearly' => __('year(s)')] as $fv => $fl): ?>
                                     <option value="<?= h($fv) ?>" <?= ($gRedef['std_frequency'] ?? 'weekly') === $fv ? 'selected' : '' ?>><?= h($fl) ?></option>
                                     <?php endforeach; ?>
@@ -190,37 +188,37 @@ foreach ($step3Days as $dow => $dayData) {
                     <div class="redef-prac-section mb-2 <?= ($gRedef['recurrence_mode'] ?? 'standard') !== 'practice' ? 'd-none' : '' ?>">
                         <div class="d-flex flex-wrap align-items-end gap-2">
                             <div>
-                                <label class="form-label small"><?= __('Offset (days)') ?></label>
-                                <input type="number" class="form-control form-control-sm" style="width:70px"
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-prac_offset"><?= __('Offset (days)') ?></label>
+                                <input id="redefinitions-<?= $gKey ?>-prac_offset" type="number" class="form-control form-control-sm" style="width:70px"
                                        name="redefinitions[<?= $gKey ?>][prac_offset]"
                                        value="<?= (int)($gRedef['prac_offset'] ?? 0) ?>" min="0">
                             </div>
                             <div>
-                                <label class="form-label small"><?= __('Before/After') ?></label>
-                                <select class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][prac_before_after]">
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-prac_before_after"><?= __('Before/After') ?></label>
+                                <select id="redefinitions-<?= $gKey ?>-prac_before_after" class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][prac_before_after]">
                                     <option value="after" <?= ($gRedef['prac_before_after'] ?? 'after') === 'after' ? 'selected' : '' ?>><?= __('after') ?></option>
                                     <option value="before" <?= ($gRedef['prac_before_after'] ?? '') === 'before' ? 'selected' : '' ?>><?= __('before') ?></option>
                                 </select>
                             </div>
                             <div>
-                                <label class="form-label small"><?= __('Occurrence') ?></label>
-                                <select class="form-select form-select-sm redef-prac-occ" name="redefinitions[<?= $gKey ?>][prac_occurrence]">
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-prac_occurrence"><?= __('Occurrence') ?></label>
+                                <select id="redefinitions-<?= $gKey ?>-prac_occurrence" class="form-select form-select-sm redef-prac-occ" name="redefinitions[<?= $gKey ?>][prac_occurrence]">
                                     <option value="all"   <?= ($gRedef['prac_occurrence'] ?? 'all') === 'all'   ? 'selected' : '' ?>><?= __('every') ?></option>
                                     <option value="first" <?= ($gRedef['prac_occurrence'] ?? '') === 'first' ? 'selected' : '' ?>><?= __('first') ?></option>
                                     <option value="last"  <?= ($gRedef['prac_occurrence'] ?? '') === 'last'  ? 'selected' : '' ?>><?= __('last') ?></option>
                                 </select>
                             </div>
                             <div>
-                                <label class="form-label small"><?= __('Practice day') ?></label>
-                                <select class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][prac_day]">
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-prac_day"><?= __('Practice day') ?></label>
+                                <select id="redefinitions-<?= $gKey ?>-prac_day" class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][prac_day]">
                                     <?php foreach ($activePracticeDays as $val => $lbl): ?>
                                     <option value="<?= h($val) ?>" <?= (string)($gRedef['prac_day'] ?? '0') === (string)$val ? 'selected' : '' ?>><?= h($lbl) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="redef-prac-period-grp <?= in_array($gRedef['prac_occurrence'] ?? 'all', ['first', 'last']) ? '' : 'd-none' ?>">
-                                <label class="form-label small"><?= __('of every') ?></label>
-                                <select class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][prac_period]">
+                                <label class="form-label small" for="redefinitions-<?= $gKey ?>-prac_period"><?= __('of every') ?></label>
+                                <select id="redefinitions-<?= $gKey ?>-prac_period" class="form-select form-select-sm" name="redefinitions[<?= $gKey ?>][prac_period]">
                                     <option value="week"  <?= ($gRedef['prac_period'] ?? '') === 'week'  ? 'selected' : '' ?>><?= __('week') ?></option>
                                     <option value="month" <?= ($gRedef['prac_period'] ?? 'month') === 'month' ? 'selected' : '' ?>><?= __('month') ?></option>
                                     <option value="year"  <?= ($gRedef['prac_period'] ?? '') === 'year'  ? 'selected' : '' ?>><?= __('year') ?></option>
@@ -232,14 +230,14 @@ foreach ($step3Days as $dow => $dayData) {
                     <!-- Time + Location -->
                     <div class="row g-2 mb-3 align-items-end">
                         <div class="col-auto">
-                            <label class="form-label small"><?= __('Start Time') ?></label>
-                            <input type="time" class="form-control form-control-sm"
+                            <label class="form-label small" for="redefinitions-<?= $gKey ?>-start_time"><?= __('Start Time') ?></label>
+                            <input id="redefinitions-<?= $gKey ?>-start_time" type="time" class="form-control form-control-sm"
                                    name="redefinitions[<?= $gKey ?>][start_time]"
                                    value="<?= h($gRedef['start_time'] ?? '18:00') ?>">
                         </div>
                         <div class="col-auto">
-                            <label class="form-label small"><?= __('End Time') ?></label>
-                            <input type="time" class="form-control form-control-sm"
+                            <label class="form-label small" for="redefinitions-<?= $gKey ?>-end_time"><?= __('End Time') ?></label>
+                            <input id="redefinitions-<?= $gKey ?>-end_time" type="time" class="form-control form-control-sm"
                                    name="redefinitions[<?= $gKey ?>][end_time]"
                                    value="<?= h($gRedef['end_time'] ?? '20:00') ?>">
                         </div>
@@ -282,12 +280,6 @@ foreach ($step3Days as $dow => $dayData) {
     </div>
 </div>
 
-<?php elseif (!$editMode && $eventsLocked): ?>
-<div class="alert alert-warning mb-3" role="alert">
-    <i class="bi bi-exclamation-triangle-fill me-1"></i>
-    <strong><?= __('Existing events have participant data.') ?></strong>
-    <?= __('Adding new recurring events will create additional events alongside the existing ones. Existing events with {0} participant record(s) will not be affected.', $eventsLockCounts['participants'] ?? 0) ?>
-</div>
 <?php endif; ?>
 
 <p><?= __('Add recurring events to be automatically created throughout the season. Leave empty to skip.') ?></p>

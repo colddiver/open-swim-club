@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Auth\Staff;
 use Cake\ORM\TableRegistry;
 
 /**
@@ -61,33 +62,6 @@ class PhotoOwners
             return false;
         }
 
-        $userId = $identity->get('id');
-        if ($userId === null) {
-            return false;
-        }
-
-        if (
-            $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_superuser')
-        ) {
-            return true;
-        }
-
-        $locator = TableRegistry::getTableLocator();
-
-        return $locator->get('ClubCoaches')->exists(['user_id' => $userId])
-            || $locator->get('ClubExecutives')->exists(['user_id' => $userId]);
-    }
-
-    /**
-     * May this identity see them?
-     *
-     * The same people as may read the practice itself, which this app decides at the route: a
-     * practice page is readable by anybody signed in, so its photographs are too. Kept as its own
-     * question because the next model to be added here will answer it differently.
-     */
-    public static function mayView(string $model, string $foreignKey, mixed $identity): bool
-    {
-        return $identity !== null && self::isKnown($model);
+        return Staff::leads($identity);
     }
 }

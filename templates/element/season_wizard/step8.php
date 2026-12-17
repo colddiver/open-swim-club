@@ -7,6 +7,9 @@
  * @var bool  $editMode
  * @var int|null $seasonId
  */
+
+use App\Lib\RecurrenceLabel;
+
 $editMode = $editMode ?? false;
 $seasonId = $seasonId ?? null;
 $s1 = $wizardData['step1'] ?? [];
@@ -37,56 +40,6 @@ $dayNames = [
 $clubRolesMap  = is_array($clubRoles)  ? $clubRoles  : (method_exists($clubRoles,  'toArray') ? $clubRoles->toArray()  : []);
 $coachRolesMap = is_array($coachRoles) ? $coachRoles : (method_exists($coachRoles, 'toArray') ? $coachRoles->toArray() : []);
 $usersMap      = is_array($users)      ? $users      : (method_exists($users,      'toArray') ? $users->toArray()      : []);
-
-// Build a human-readable recurrence label from the new field structure
-$buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
-    $mode = $ev['recurrence_mode'] ?? null;
-
-    if ($mode === 'standard') {
-        $freq     = $ev['std_frequency'] ?? 'weekly';
-        $interval = max(1, (int)($ev['std_interval'] ?? 1));
-        $stdDays  = array_map('intval', (array)($ev['std_days'] ?? []));
-        $unitMap  = ['daily' => __('day(s)'), 'weekly' => __('week(s)'), 'monthly' => __('month(s)'), 'yearly' => __('year(s)')];
-        $label    = __('Every {0} {1}', $interval, $unitMap[$freq] ?? $freq);
-        if ($stdDays) {
-            $dayLabels = array_map(fn($d) => $dayNames[$d] ?? $d, $stdDays);
-            $label    .= ' ' . __('on {0}', implode(', ', $dayLabels));
-        }
-        return $label;
-    }
-
-    if ($mode === 'practice') {
-        $offset   = (int)($ev['prac_offset'] ?? 0);
-        $ba       = $ev['prac_before_after'] ?? 'after';
-        $occ      = $ev['prac_occurrence'] ?? 'all';
-        $pracDay  = (int)($ev['prac_day'] ?? 0);
-        $period   = $ev['prac_period'] ?? 'month';
-        $occMap    = ['all' => __('every'), 'first' => __('first'), 'last' => __('last')];
-        $baMap     = ['before' => __('before'), 'after' => __('after')];
-        $periodMap = ['week' => __('week'), 'month' => __('month'), 'year' => __('year')];
-        $dayStr    = $pracDay > 0 ? ($dayNames[$pracDay] ?? '') . ' ' : '';
-        if ($offset === 0) {
-            $label = __('On the {0} {1}practice', $occMap[$occ] ?? $occ, $dayStr);
-        } else {
-            $unit  = $offset === 1 ? __('day') : __('days');
-            $label = __('{0} {1} {2} the {3} {4}practice', $offset, $unit, $baMap[$ba] ?? $ba, $occMap[$occ] ?? $occ, $dayStr);
-        }
-        if ($occ !== 'all') {
-            $label .= ' ' . __('of every {0}', $periodMap[$period] ?? $period);
-        }
-        return $label;
-    }
-
-    // Legacy recurrence_type
-    $legacyMap = [
-        'after_every_practice'          => __('After every practice'),
-        'after_first_practice_of_month' => __('After first practice of each month'),
-        'after_last_practice_of_month'  => __('After last practice of each month'),
-        'specific_day_of_week'          => __('Every [weekday] (weekly)'),
-        'nth_weekday_of_month'          => __('On the Nth [weekday] of each month'),
-    ];
-    return $legacyMap[$ev['recurrence_type'] ?? ''] ?? ($ev['recurrence_type'] ?? '—');
-};
 ?>
 <?= $this->Form->create(null, ['url' => ($wizardBase ?? '/seasons/wizard') . '/8', 'id' => 'wizard-review']) ?>
 
@@ -236,7 +189,7 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
                             <div class="alert alert-success py-1 px-2 mb-0 small">
                                 <i class="bi bi-shield-fill-check me-1"></i>
                                 <strong><?= $pi['future_protected'] ?></strong>
-                                <?= __('practice(s) have attendance or coach data and will NOT be deleted.') ?>
+                                <?= __('practice(s) are cancelled, moved, or have attendance, coaches, a workout, times or photos, and will NOT be deleted.') ?>
                             </div>
                             <?php endif; ?>
                         </div>
@@ -253,7 +206,11 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
                             <?php if (($pi['new_total'] ?? 0) > 0): ?>
                             <p class="mb-1">
                                 <span class="fs-4 fw-bold text-success"><?= $pi['new_total'] ?></span>
-                                <?= __('new practice(s) will be <strong>created</strong>.') ?>
+                                <?= __n(
+                                    'new practice will be <strong>created</strong>.',
+                                    'new practices will be <strong>created</strong>.',
+                                    $pi['new_total'],
+                                ) ?>
                             </p>
                             <p class="small text-muted mb-1"><?= __('From {0} through {1}:', h($pi['from_date'] ?? ''), h($s1['end_date'] ?? '')) ?></p>
                             <?php if (!empty($pi['new_by_day'])): ?>
@@ -262,9 +219,9 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
                                 <li>
                                     <strong><?= h($dayInfo['label']) ?></strong>:
                                     <?= h(implode(', ', $dayInfo['slot_times'])) ?>
-                                    — <?= $dayInfo['occurrences'] ?> <?= __('week(s)') ?>
-                                    × <?= $dayInfo['slot_count'] ?> <?= __('slot(s)') ?>
-                                    = <strong><?= $dayInfo['total'] ?></strong> <?= __('practice(s)') ?>
+                                    — <?= __n('{0} week', '{0} weeks', $dayInfo['occurrences'], $dayInfo['occurrences']) ?>
+                                    × <?= __n('{0} time slot', '{0} time slots', $dayInfo['slot_count'], $dayInfo['slot_count']) ?>
+                                    = <strong><?= __n('{0} practice', '{0} practices', $dayInfo['total'], $dayInfo['total']) ?></strong>
                                 </li>
                                 <?php endforeach; ?>
                             </ul>
@@ -424,7 +381,7 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
             <div class="form-check mb-0">
                 <input class="form-check-input regen-confirm" type="checkbox" id="ev-confirm-create" value="1">
                 <label class="form-check-label" for="ev-confirm-create">
-                    <?= __('I confirm that {0} new event(s) will be created as shown above.', $evTotalNew) ?>
+                    <?= __n('I confirm that {0} new event will be created as shown above.', 'I confirm that {0} new events will be created as shown above.', $evTotalNew, $evTotalNew) ?>
                 </label>
             </div>
             <?php endif; ?>
@@ -499,7 +456,7 @@ $buildRecurrenceLabel = function (array $ev) use ($dayNames): string {
         <tr>
             <td><?= h($ev['_translations'][$locale]['name'] ?? '') ?></td>
             <td><?= h($ev['start_time'] ?? '') ?> – <?= h($ev['end_time'] ?? '') ?></td>
-            <td><?= h($buildRecurrenceLabel($ev)) ?></td>
+            <td><?= h(RecurrenceLabel::of($ev)) ?></td>
         </tr>
         <?php endforeach; ?>
         </tbody>

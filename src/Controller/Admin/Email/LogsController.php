@@ -6,6 +6,8 @@ namespace App\Controller\Admin\Email;
 use App\Controller\AppController;
 use App\Service\Email\CampaignEvents;
 use App\Service\Email\RecipientGroups;
+use Cake\I18n\DateTime;
+use Cake\Validation\Validation;
 
 class LogsController extends AppController
 {
@@ -26,13 +28,14 @@ class LogsController extends AppController
         }
 
         // Filter by date range
-        $dateFrom = $this->request->getQuery('date_from');
-        $dateTo   = $this->request->getQuery('date_to');
-        if (!empty($dateFrom)) {
-            $query->where(['EmailLogs.sent_at >=' => $dateFrom . ' 00:00:00']);
+        $dateFrom = self::day($this->request->getQuery('date_from'));
+        $dateTo   = self::day($this->request->getQuery('date_to'));
+        // Days are the club's and the column is UTC: a DateTime is converted as it is bound, text is not.
+        if ($dateFrom !== null) {
+            $query->where(['EmailLogs.sent_at >=' => new DateTime($dateFrom . ' 00:00:00')]);
         }
-        if (!empty($dateTo)) {
-            $query->where(['EmailLogs.sent_at <=' => $dateTo . ' 23:59:59']);
+        if ($dateTo !== null) {
+            $query->where(['EmailLogs.sent_at <' => (new DateTime($dateTo . ' 00:00:00'))->addDays(1)]);
         }
 
         $logs = $this->paginate($query, ['limit' => 25]);
@@ -40,6 +43,12 @@ class LogsController extends AppController
         $groups = RecipientGroups::labels() + ['individual' => __('Individual')];
 
         $this->set(compact('logs', 'groups', 'groupFilter', 'dateFrom', 'dateTo'));
+    }
+
+    /** A day typed in the filter, or null when it is not one. */
+    private static function day(mixed $typed): ?string
+    {
+        return is_string($typed) && Validation::date($typed) ? $typed : null;
     }
 
     public function view(int $id): void

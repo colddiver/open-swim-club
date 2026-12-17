@@ -15,6 +15,9 @@
  * @var bool  $isOwnProfile
  * @var string $lang
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $title ?? '');
 $csrfToken   = $this->request->getAttribute('csrfToken');
 $swimmerId   = h($swimmer->id);
@@ -30,7 +33,7 @@ foreach ($swimServiceLinks as $links) {
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left"></i> ' . __('Back to Dashboard'),
         ['controller' => 'Coaching', 'action' => 'index'],
-        ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]
+        ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
@@ -50,7 +53,7 @@ foreach ($swimServiceLinks as $links) {
         <h1 class="h3 fw-bold mb-0"><?= $swimmerName ?></h1>
         <p class="text-muted small mb-0">
             <i class="bi bi-calendar3 me-1"></i>
-            <?= __('Season') ?>: <?= h($season->start_date->i18nFormat('MMM d, y')) ?> – <?= h($season->end_date->i18nFormat('MMM d, y')) ?>
+            <?= __('Season') ?>: <?= h(LocalDate::parts($season->start_date, 'yMMMd')) ?> – <?= h(LocalDate::parts($season->end_date, 'yMMMd')) ?>
         </p>
     </div>
 </div>
@@ -152,6 +155,8 @@ foreach ($swimServiceLinks as $links) {
 
     function selectedService() { return svcSelect ? svcSelect.value : ''; }
 
+    var NOT_READ = <?= json_encode(__('The service did not give these meets. Try again later: {0}')) ?>;
+
     // Wire fetch buttons
     function wireFetchBtn(btn) {
         btn.addEventListener('click', function () {
@@ -168,15 +173,19 @@ foreach ($swimServiceLinks as $links) {
                 btn.disabled  = false;
                 btn.innerHTML = '<i class="bi bi-cloud-download"></i>';
                 if (d.error) {
-                    resultEl.innerHTML = '<span class="text-danger">' + d.error + '</span>';
+                    resultEl.innerHTML = '<span class="text-danger">' + escHtml(d.error) + '</span>';
                 } else {
-                    resultEl.innerHTML = '<span class="text-success"><?= addslashes(__('Done: {0} entries imported, {1} skipped.')) ?>'
+                    resultEl.innerHTML = '<span class="text-success">' + <?= json_encode(h(__('Done: {0} entries imported, {1} skipped.'))) ?>
                         .replace('{0}', d.created).replace('{1}', d.skipped) + '</span>';
+                    if (d.not_read && d.not_read.length) {
+                        resultEl.innerHTML += ' <span class="text-warning">'
+                            + escHtml(NOT_READ.replace('{0}', d.not_read.join(', '))) + '</span>';
+                    }
                 }
             }).catch(function (e) {
                 btn.disabled  = false;
                 btn.innerHTML = '<i class="bi bi-cloud-download"></i>';
-                resultEl.innerHTML = '<span class="text-danger">' + (e.message || '<?= addslashes(__('Request failed.')) ?>') + '</span>';
+                resultEl.innerHTML = '<span class="text-danger">' + escHtml(e.message || <?= json_encode(__('Request failed.')) ?>) + '</span>';
             });
         });
     }
@@ -194,15 +203,15 @@ foreach ($swimServiceLinks as $links) {
             .then(function (data) {
                 resultsEl.innerHTML = '';
                 if (!data.length) {
-                    resultsEl.innerHTML = '<span class="list-group-item text-muted small"><?= addslashes(__('No results.')) ?></span>';
+                    resultsEl.innerHTML = '<span class="list-group-item text-muted small">' + <?= json_encode(h(__('No results.'))) ?> + '</span>';
                 }
                 data.forEach(function (s) {
                     var a = document.createElement('a');
                     a.href      = '#';
                     a.className = 'list-group-item list-group-item-action small py-1';
-                    a.innerHTML = '<strong>' + s.display_name + '</strong>' +
-                        (s.club_code ? ' <span class="text-muted">(' + s.club_code + ')</span>' : '') +
-                        ' <span class="text-muted float-end" style="font-size:.75em">' + s.id + '</span>';
+                    a.innerHTML = '<strong>' + escHtml(s.display_name) + '</strong>' +
+                        (s.club_code ? ' <span class="text-muted">(' + escHtml(s.club_code) + ')</span>' : '') +
+                        ' <span class="text-muted float-end" style="font-size:.75em">' + escHtml(s.id) + '</span>';
                     a.addEventListener('click', function (e) {
                         e.preventDefault();
                         linkIdentity(svc, s.id, s.display_name);
@@ -211,7 +220,7 @@ foreach ($swimServiceLinks as $links) {
                 });
                 resultsEl.style.display = 'block';
             }).catch(function () {
-                resultsEl.innerHTML = '<span class="list-group-item text-danger small"><?= addslashes(__('Search failed.')) ?></span>';
+                resultsEl.innerHTML = '<span class="list-group-item text-danger small">' + <?= json_encode(h(__('Search failed.'))) ?> + '</span>';
                 resultsEl.style.display = 'block';
             });
     }
@@ -220,7 +229,7 @@ foreach ($swimServiceLinks as $links) {
     function linkIdentity(service, id, name) {
         resultsEl.style.display = 'none';
         searchInput.value       = '';
-        resultEl.innerHTML      = '<span class="text-muted"><?= addslashes(__('Linking…')) ?></span>';
+        resultEl.innerHTML      = '<span class="text-muted">' + <?= json_encode(h(__('Linking…'))) ?> + '</span>';
         apiPost('/coaching/swimmer-service-link', {
             swimmer_user_id:    SWIMMER_ID,
             service_identifier: service,
@@ -228,10 +237,10 @@ foreach ($swimServiceLinks as $links) {
             display_name:       name
         }).then(function (d) {
             if (!d.success) {
-                resultEl.innerHTML = '<span class="text-danger">' + (d.error || '<?= addslashes(__('Could not save link.')) ?>') + '</span>';
+                resultEl.innerHTML = '<span class="text-danger">' + escHtml(d.error || <?= json_encode(__('Could not save link.')) ?>) + '</span>';
                 return;
             }
-            resultEl.innerHTML = '<span class="text-success"><?= addslashes(__('Linked!')) ?></span>';
+            resultEl.innerHTML = '<span class="text-success">' + <?= json_encode(h(__('Linked!'))) ?> + '</span>';
             var rowId = 'csi-' + service + '-' + id;
             // Remove "no service linked" placeholder if present
             var placeholder = identityList.querySelector('p.text-muted');
@@ -242,12 +251,12 @@ foreach ($swimServiceLinks as $links) {
                 div.id = rowId;
                 div.innerHTML =
                     '<i class="bi bi-person-check-fill text-success"></i>' +
-                    '<span class="small fw-semibold">' + name + '</span>' +
-                    '<span class="badge bg-secondary">' + service.toUpperCase() + '</span>' +
-                    '<span class="text-muted font-monospace" style="font-size:.75rem">' + id + '</span>' +
+                    '<span class="small fw-semibold">' + escHtml(name) + '</span>' +
+                    '<span class="badge bg-secondary">' + escHtml(service.toUpperCase()) + '</span>' +
+                    '<span class="text-muted font-monospace" style="font-size:.75rem">' + escHtml(id) + '</span>' +
                     '<div class="ms-auto d-flex gap-1">' +
                         '<button type="button" class="btn btn-sm btn-outline-primary coach-svc-fetch-btn"' +
-                            ' data-service="' + service + '" data-external-id="' + id + '"' +
+                            ' data-service="' + escHtml(service) + '" data-external-id="' + escHtml(id) + '"' +
                             ' title="<?= h(__('Fetch times from service')) ?>">' +
                             '<i class="bi bi-cloud-download"></i>' +
                         '</button>' +
@@ -256,7 +265,7 @@ foreach ($swimServiceLinks as $links) {
                 wireFetchBtn(div.querySelector('.coach-svc-fetch-btn'));
             }
         }).catch(function (e) {
-            resultEl.innerHTML = '<span class="text-danger">' + e.message + '</span>';
+            resultEl.innerHTML = '<span class="text-danger">' + escHtml(e.message) + '</span>';
         });
     }
 

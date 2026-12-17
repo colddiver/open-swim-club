@@ -11,6 +11,7 @@
  * @var string|null $closureCalendar The province whose holidays are offered, or null.
  * @var bool $readsNotices Whether a model is connected to read a closure notice.
  */
+use App\Lib\LocalDate;
 use Cake\I18n\Date;
 
 $url = '/admin/season/season-manager/closure/' . $season->id;
@@ -85,7 +86,7 @@ $day = fn(string $ymd): string => (new Date($ymd))->i18nFormat(\IntlDateFormatte
                         <?php
                         $list = [];
                         foreach ($proposal['practices'] as $practice) {
-                            $list[] = ($proposal['from'] === $proposal['to'] ? '' : $practice->date->i18nFormat('EEE d MMM') . ' ')
+                            $list[] = ($proposal['from'] === $proposal['to'] ? '' : LocalDate::parts($practice->date, 'MMMEd') . ' ')
                                 . $practice->start_time->i18nFormat(\IntlDateFormatter::SHORT)
                                 . ($practice->place !== null ? ', ' . $practice->place->name : '');
                         }

@@ -12,6 +12,9 @@
  * @var bool $booksClosed
  * @var array<string, array<int, array{key: string, title: string, action: string}>> $memberWarnings
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', __('Registrations') . ' — ' . hd($season->name));
 
 // Where the screens this page links out to should send Back: those screens
@@ -112,12 +115,12 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
     <div class="d-flex gap-2 flex-wrap">
         <?= $this->Html->link(
             '<i class="bi bi-clipboard-check2 me-1"></i>' . ($govBodyName
-                ? __('Register with {0}', $govBodyName)
+                ? h(__('Register with {0}', $govBodyName))
                 : __('Register with the governing body')),
             ['action' => 'governingBody', $season->id],
-            ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false],
+            ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false],
         ) ?>
-        <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Registration'), '/admin/season/memberships/add', ['class' => 'btn btn-primary btn-sm', 'escape' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Registration'), '/admin/season/memberships/add', ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]) ?>
     </div>
 </div>
 
@@ -160,7 +163,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                         ]) ?>
                     </td>
                     <td>
-                        <div><?= $this->Html->link(h($m->user->full_name ?? '—'), '/admin/season/memberships/view/' . $m->id . '?redirect=' . urlencode($backToManager), ['escape' => false]) ?></div>
+                        <div><?= $this->Html->link(h($m->user->full_name ?? '—'), '/admin/season/memberships/view/' . $m->id . '?redirect=' . urlencode($backToManager), ['escapeTitle' => false]) ?></div>
                         <?php // Under the name, always. Beside it, badges of three colours and four
                               // lengths wrapped on some rows and not others, and the column of
                               // names stopped being a column. ?>
@@ -178,7 +181,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                         <?php elseif ($m->offline_payment_requested_at !== null): ?>
                         <?php // Not simply unpaid: the member said they are sending a cheque or
                               // e-transfer, and is waiting on the club to record it. ?>
-                        <span class="badge text-bg-info" title="<?= __('Chose to pay by cheque or e-transfer on {0}', h($m->offline_payment_requested_at->i18nFormat(\IntlDateFormatter::MEDIUM))) ?>">
+                        <span class="badge text-bg-info" title="<?= __('Chose to pay by cheque or e-transfer on {0}', h(LocalDate::day($m->offline_payment_requested_at))) ?>">
                             <i class="bi bi-envelope-paper me-1" aria-hidden="true"></i><?= __('Cheque / e-transfer') ?>
                         </span>
                         <?php else: ?>
@@ -225,7 +228,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                             <?= $this->Html->link(
                                 '<i class="bi bi-cash-stack"></i>',
                                 $memberUrl . '#record-payment',
-                                ['class' => 'btn btn-outline-success', 'escape' => false,
+                                ['class' => 'btn btn-outline-success', 'escapeTitle' => false,
                                  'title' => __('Record a cash, cheque or e-transfer payment ({0} owing)', $this->Number->currency($owing))]
                             ) ?>
                             <?php endif; ?>
@@ -233,7 +236,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                             <?= $this->Html->link(
                                 '<i class="bi bi-arrow-counterclockwise"></i>',
                                 $memberUrl . '#payments',
-                                ['class' => 'btn btn-outline-danger', 'escape' => false,
+                                ['class' => 'btn btn-outline-danger', 'escapeTitle' => false,
                                  'title' => __('Refund part or all of the {0} paid', $this->Number->currency($paid))]
                             ) ?>
                             <?php endif; ?>
@@ -241,7 +244,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                             <?= $this->Html->link(
                                 '<i class="bi bi-x-octagon"></i>',
                                 '/admin/season/memberships/cancel/' . $m->id . '?redirect=' . urlencode($backToManager),
-                                ['class' => 'btn btn-outline-warning', 'escape' => false,
+                                ['class' => 'btn btn-outline-warning', 'escapeTitle' => false,
                                  'title' => __('Cancel this membership, settling any refund')]
                             ) ?>
                             <?php endif; ?>

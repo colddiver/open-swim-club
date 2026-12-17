@@ -67,20 +67,13 @@ class ExecutiveRolesController extends AppController
         $clubRole = $this->ClubExecutiveRoles->newEmptyEntity();
         if ($this->request->is('post')) {
             $clubRole = $this->ClubExecutiveRoles->patchEntity($clubRole, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $clubRole->created_by = $user_id;
-            $clubRole->modified_by = $user_id;
-            
+
             if ($this->ClubExecutiveRoles->save($clubRole)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('clubRole'));
     }
@@ -97,23 +90,16 @@ class ExecutiveRolesController extends AppController
         $clubRole = $this->ClubExecutiveRoles->find('translations')->where(['ClubExecutiveRoles.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $clubRole = $this->ClubExecutiveRoles->patchEntity($clubRole, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $clubRole->modified_by = $user_id;
-            
+
             if ($this->ClubExecutiveRoles->save($clubRole)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $this->set(compact('clubRole'));
-        
-        
+
     }
 
     /**
@@ -123,27 +109,7 @@ class ExecutiveRolesController extends AppController
      */
     public function quickAdd(): \Cake\Http\Response
     {
-        $this->request->allowMethod(['post']);
-        $clubRole = $this->ClubExecutiveRoles->newEntity($this->request->getData());
-        $userId = $this->request->getAttribute('identity')?->id ?? null;
-        $clubRole->set('created_by', $userId, ['guard' => false]);
-        $clubRole->set('modified_by', $userId, ['guard' => false]);
-        $this->response = $this->response->withType('application/json');
-        if ($this->ClubExecutiveRoles->save($clubRole)) {
-            // `name` is a translated (EAV) field — null right after save under the
-            // defaultLocale='' strategy — so return the submitted current-locale name.
-            $locale = \Cake\I18n\I18n::getLocale();
-            $tr     = (array)($this->request->getData('_translations') ?? []);
-            $name   = $tr[$locale]['name'] ?? $tr['en']['name'] ?? (string)$clubRole->name;
-
-            return $this->response->withStringBody(json_encode([
-                'success' => true, 'id' => $clubRole->id,
-                'name' => $name,
-            ]));
-        }
-        return $this->response->withStatus(422)->withStringBody(json_encode([
-            'success' => false, 'errors' => $clubRole->getErrors(),
-        ]));
+        return $this->_quickAdded($this->ClubExecutiveRoles);
     }
 
     /**

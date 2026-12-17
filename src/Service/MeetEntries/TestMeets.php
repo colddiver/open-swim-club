@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\MeetEntries;
 
+use App\Auth\Staff;
 use App\Model\Entity\Meet;
 use App\Service\SandboxStripe;
 use App\Service\StripeService;
@@ -36,25 +37,15 @@ final class TestMeets
     /** Put before the name of a test meet's entry file. */
     public const FILE_PREFIX = 'TEST-';
 
-    public static function isAdmin(?object $identity): bool
-    {
-        if ($identity === null) {
-            return false;
-        }
-
-        return $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_superuser');
-    }
-
     public static function isExecutive(?object $identity): bool
     {
         return $identity !== null && (bool)$identity->get('is_executive');
     }
 
-    /** Who may open a test meet's page: the executives who register for it, and administrators. */
+    /** Who may open a test meet's page: the executives who register for it, and superusers. */
     public static function maySee(?object $identity): bool
     {
-        return self::isExecutive($identity) || self::isAdmin($identity);
+        return Staff::is($identity);
     }
 
     /** Who may register for one: executives, members or not. */
@@ -168,11 +159,13 @@ final class TestMeets
                         ->toList();
                 }
                 if ($paymentIds !== []) {
+                    // A test leaves nothing behind. Change History says the meet was deleted.
                     $items->deleteAll(['payment_id IN' => $paymentIds]);
                     $payments->deleteAll(['id IN' => $paymentIds]);
                 }
                 $this->fetchTable('StoreOrders')->deleteAll(['meet_swimmer_registration_id IN' => $registrationIds]);
             }
+            // As above: Change History has the meet.
             $this->fetchTable('SwimTimeEntries')->deleteAll(['meet_id' => $meet->id]);
             $this->fetchTable('MeetExternalIds')->deleteAll(['meet_id' => $meet->id]);
             $this->fetchTable('CmsWidgets')->deleteAll(['meet_id' => $meet->id]);

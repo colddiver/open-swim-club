@@ -20,7 +20,8 @@ can do this themselves, from their own profile, without asking anybody.
 the whole arrangement: a service's meet names and dates rarely match this club's exactly, and a
 swimmer importing directly would quietly create duplicate meets.
 
-Nothing a member fetches reaches the club's records until somebody approves it.
+Times for a meet the club already holds under the service's own number are written at once, since
+there is nothing to decide. Everything else waits until somebody approves it.
 
 ## Linking a swimmer
 
@@ -28,8 +29,13 @@ The member searches the service for their own name and picks themselves. Masters
 clubs and spell their names differently over the years, so more than one match is normal, and the
 member is the only person who reliably knows which is theirs.
 
-The **Linked Swimmers** list here shows who has linked to what. Removing a link can also remove the
-times it brought in, which is the right thing when somebody linked to the wrong person.
+An identity belongs to one account. If somebody else has linked it already, the site says so and
+changes nothing; remove it there first.
+
+The **Linked Swimmers** list here shows who has linked to what. Removing a link also deletes the
+times it brought in, which is the right thing when somebody linked to the wrong person. Times typed
+in, or brought by another link, stay. So do times imported before the
+site began to record which link a time came from (December 2026): it cannot tell which are whose.
 
 ## Reviewing an import
 
@@ -43,10 +49,13 @@ in it. For each meet you either:
 
 Then approve the session, and the times are written.
 
-Matching is done on the meet's identifier where the service provides one, and otherwise on name and
-date within a day either way. That is deliberately loose enough to catch *Provincial Championships*
-against *Provincial Champs*, and deliberately not trusted — which is why it is offered for
-confirmation rather than applied.
+Matching is done on the meet's identifier where the service provides one, and otherwise on the day,
+the pool length and the name, in either language. When two meets would do, neither is proposed. A
+match on the name is never simply trusted, which is why it is offered for confirmation rather than
+applied.
+
+A meet can have several numbers on the service, when it lists each day as a meet of its own. Link
+them all on the meet's **Import results** page, and the results of each are read.
 
 A session can be rejected outright, and nothing is written.
 

@@ -6,7 +6,7 @@
     <title><?= h($title ?? __('Setup Wizard')) ?> | <?= __('Setup Wizard') ?></title>
     <!-- AdminLTE CSS -->
     <link rel="stylesheet" href="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/css/adminlte.min.css') ?>">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
     <?= $this->element('favicon') ?>
     <?= $this->fetch('css') ?>
     <style>

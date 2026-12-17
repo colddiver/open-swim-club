@@ -63,6 +63,8 @@ class CoachEditorUploadTest extends AppTestCase
         $this->assertSame(false, $this->json()['success']);
         $this->assertStringContainsString('No file uploaded', $this->json()['error'], 'refused by the action, not the rule');
 
+        $this->post('/admin/media/upload', ['name' => 'Pool deck']);
+        $this->assertRedirect('/', 'the admin area is not theirs, whatever the action');
         $this->get('/admin/settings/edit-media');
         $this->assertRedirect('/', 'the rest of the media library stays with admins');
     }
@@ -80,7 +82,7 @@ class CoachEditorUploadTest extends AppTestCase
     private function upload(): void
     {
         $this->configRequest(['headers' => ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json']]);
-        $this->post('/admin/media/upload', ['name' => 'Pool deck']);
+        $this->post('/media-uploads/add', ['name' => 'Pool deck']);
     }
 
     /**

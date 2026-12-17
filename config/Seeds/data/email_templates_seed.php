@@ -675,6 +675,57 @@ et <strong>{{meet.register_url}}</strong>.]</p>
 <p>Merci de faire partie de l\'équipe de direction !</p>',
     ],
 
+    // ── Change to the executives asked for (trigger: club_executive.requested) ──
+    [
+        'slug' => 'club_executive_requested', 'name' => 'Executives — Change Asked For', 'category' => 'system',
+        'description' => 'Sent to superusers when an executive asks for somebody to be added or removed. '
+                       . 'Tokens: {{requester.name}}, {{season.name}}, {{request.changes}}, {{request.url}}.',
+        'body_html' => $shell, 'is_active' => true,
+        'en_subject' => 'Executives to approve — {{season.name}}',
+        'fr_subject' => 'Dirigeants à approuver — {{season.name}}',
+        'en_default_body' => '<p>Hello,</p>
+<p><strong>{{requester.name}}</strong> asks for a change to the executives of the <strong>{{season.name}}</strong>
+season at {{site.name}}. This is waiting for you:</p>
+{{request.changes}}
+<p>An executive can open the whole administration area, so nothing changes until a superuser approves.</p>
+<p style="text-align:center;margin:32px 0;">
+  <a href="{{request.url}}"
+     style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;
+            border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;"
+  >Decide</a>
+</p>',
+        'fr_default_body' => '<p>Bonjour,</p>
+<p><strong>{{requester.name}}</strong> demande un changement aux dirigeants de la saison
+<strong>{{season.name}}</strong> à {{site.name}}. Ceci attend votre décision :</p>
+{{request.changes}}
+<p>Un dirigeant a accès à toute l\'administration : rien ne change tant qu\'un superutilisateur n\'a pas
+approuvé.</p>
+<p style="text-align:center;margin:32px 0;">
+  <a href="{{request.url}}"
+     style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;
+            border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;"
+  >Décider</a>
+</p>',
+    ],
+
+    // ── Change to the executives decided (trigger: club_executive.decided) ──
+    [
+        'slug' => 'club_executive_decided', 'name' => 'Executives — Change Decided', 'category' => 'system',
+        'description' => 'Sent to the executive who asked for a change to the executives, once a superuser decides. '
+                       . 'Tokens: {{requester.name}}, {{season.name}}, {{request.what}}, {{request.outcome}}.',
+        'body_html' => $shell, 'is_active' => true,
+        'en_subject' => '{{request.outcome}}: {{request.what}}',
+        'fr_subject' => '{{request.outcome}} : {{request.what}}',
+        'en_default_body' => '<p>Hi {{requester.name}},</p>
+<p>You asked for a change to the executives of the <strong>{{season.name}}</strong> season at {{site.name}}:</p>
+<p>{{request.what}}</p>
+<p>A superuser has decided: <strong>{{request.outcome}}</strong>.</p>',
+        'fr_default_body' => '<p>Bonjour {{requester.name}},</p>
+<p>Vous avez demandé un changement aux dirigeants de la saison <strong>{{season.name}}</strong> à {{site.name}} :</p>
+<p>{{request.what}}</p>
+<p>Un superutilisateur a décidé : <strong>{{request.outcome}}</strong>.</p>',
+    ],
+
     // ── Coach assigned (trigger: club_coach.assigned) ──
     [
         'slug' => 'club_coach_assigned', 'name' => 'Coach Assigned', 'category' => 'system',
@@ -775,5 +826,39 @@ pas à moins qu\'une personne du club ne le demande.</p>',
             border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;"
   >Voir l\'inscription</a>
 </p>',
+    ],
+
+    // ── Coach payouts — invitation (trigger: coach_payouts.invited) ──
+    [
+        'slug' => 'coach_payouts_invited', 'name' => 'Coach Payouts — Invitation', 'category' => 'system',
+        'description' => 'Sent when the club invites a coach to be paid straight to their bank account. '
+                       . 'Tokens: {{user.first_name}}, {{payouts.setup_url}}.',
+        'body_html' => $shell, 'is_active' => true,
+        'en_subject' => 'Being paid to your bank account — {{site.name}}',
+        'fr_subject' => 'Être payé dans votre compte bancaire — {{site.name}}',
+        'en_default_body' => '<p>Hi {{user.first_name}},</p>
+<p><strong>{{site.name}}</strong> would like to pay you for your coaching straight to your bank account.
+It takes a few minutes to set up, once.</p>
+<p style="text-align:center;margin:32px 0;">
+  <a href="{{payouts.setup_url}}"
+     style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;
+            border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;"
+  >Set it up</a>
+</p>
+<p>You will be asked to sign in, then to give your banking and tax details to Stripe, our payment
+provider. The club never sees them.</p>
+<p>If you would rather be paid another way, simply tell the club.</p>',
+        'fr_default_body' => '<p>Bonjour {{user.first_name}},</p>
+<p><strong>{{site.name}}</strong> aimerait vous payer pour votre travail d\'entraîneur directement dans votre
+compte bancaire. La configuration prend quelques minutes, une seule fois.</p>
+<p style="text-align:center;margin:32px 0;">
+  <a href="{{payouts.setup_url}}"
+     style="background:{{color.primary}};color:{{color.primary.text}};padding:12px 28px;
+            border-radius:6px;text-decoration:none;font-weight:600;display:inline-block;"
+  >Commencer</a>
+</p>
+<p>On vous demandera de vous connecter, puis de donner vos renseignements bancaires et fiscaux à Stripe,
+notre fournisseur de paiement. Le club ne les voit jamais.</p>
+<p>Si vous préférez être payé autrement, dites-le simplement au club.</p>',
     ],
 ];

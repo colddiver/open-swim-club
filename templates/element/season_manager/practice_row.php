@@ -161,8 +161,8 @@ $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
                 </td>
 
                 <td class="text-end text-nowrap" style="width:170px">
-                    <?= $this->Html->link('<i class="bi bi-eye"></i>', '/season-practices/view/' . $practice->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
-                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/season/practices/edit/' . $practice->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]) ?>
+                    <?= $this->Html->link('<i class="bi bi-eye"></i>', '/season-practices/view/' . $practice->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/season/practices/edit/' . $practice->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                     <?php
                     // Removing a date the recurring schedule should not have made
                     // -- a holiday, a pool closure. Mirrors what
@@ -172,7 +172,7 @@ $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
                     // present. A coach being assigned is fine, since the practice
                     // has not happened.
                     $identity   = $this->getRequest()->getAttribute('identity');
-                    $isExempt   = (bool)$identity?->get('is_superuser') || $identity?->get('role') === 'superuser';
+                    $isExempt   = \App\Auth\Staff::isSuperuser($identity);
                     $attended   = (int)($attendanceCounts[$practice->id] ?? 0);
                     $blockedBy  = $isPast ? __('it has already taken place')
                                 : ($attended > 0 ? __('people are marked present') : null);
@@ -193,14 +193,14 @@ $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
                         $base . '/toggle-cancelled/' . $season->id . '/' . $practice->id
                             . '?redirect=' . urlencode($returnUrl),
                         ['class' => 'btn btn-sm ' . ($practice->is_cancelled ? 'btn-outline-success' : 'btn-outline-warning'),
-                         'escape' => false,
+                         'escapeTitle' => false,
                          'title'  => $practice->is_cancelled ? __('Put this practice back on') : __('Cancel this practice')]
                     ) ?>
                     <?php if ($mayDelete): ?>
                     <?= $this->Form->postLink(
                         '<i class="bi bi-trash"></i>',
                         '/admin/season/practices/delete/' . $practice->id . '?redirect=' . urlencode($returnUrl),
-                        ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                        ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                          'title' => __('Delete'), 'confirm' => $delConfirm]
                     ) ?>
                     <?php else: ?>

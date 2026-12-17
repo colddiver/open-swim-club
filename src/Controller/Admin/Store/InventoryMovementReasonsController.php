@@ -88,22 +88,18 @@ class InventoryMovementReasonsController extends AppController
                     break;
                 }
             }
-            return $this->response
-                ->withType('application/json')
-                ->withStringBody(json_encode([
-                    'success' => true,
-                    'id'      => $reason->id,
-                    'name'    => $displayName ?: ($reason->name ?? ''),
-                ]));
+
+            return $this->_json([
+                'success' => true,
+                'id'      => $reason->id,
+                'name'    => $displayName ?: ($reason->name ?? ''),
+            ]);
         }
 
-        return $this->response
-            ->withStatus(422)
-            ->withType('application/json')
-            ->withStringBody(json_encode([
-                'success' => false,
-                'error'   => __('Could not save the reason. Please try again.'),
-            ]));
+        return $this->_json([
+            'success' => false,
+            'error'   => __('Could not save the reason. Please try again.'),
+        ], 422);
     }
 
     public function delete($id = null)

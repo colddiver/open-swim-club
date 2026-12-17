@@ -27,7 +27,7 @@ $to = (string)$this->request->getAttribute('identity')?->get('email');
         <?= $this->Form->postLink(
             '<i class="bi bi-envelope-check me-1"></i>' . __('Send me a test message'),
             '/admin/settings/test-email',
-            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false, 'block' => 'settingsCheckForms'],
+            ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false, 'block' => 'settingsCheckForms'],
         ) ?>
         <div class="form-text"><?= __('Uses the settings as they were last saved — save any change first.') ?></div>
     </div>

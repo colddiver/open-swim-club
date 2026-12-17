@@ -6,7 +6,8 @@ Attendance.
 
 > **Who can do this:** coaches, executives and administrators — and **registered swimmers**, who can
 > time each other when a coach hands the stopwatch round. Deleting a time is for coaches,
-> executives and administrators only.
+> executives and administrators only. A swimmer is registered once their registration is finished or
+> the club has recorded their payment.
 
 ## Coaches: take attendance first
 

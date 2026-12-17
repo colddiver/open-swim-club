@@ -53,13 +53,4 @@ class MembershipRefundService
             'subjectLabel' => (string)__('your {0} membership', $season?->name ?? __('club')),
         ]);
     }
-
-    /**
-     * Whether the provider can send this payment's money back by itself.
-     * Kept as a passthrough because the membership screens ask it directly.
-     */
-    public function isStripeRefundable(\App\Model\Entity\Payment $payment): bool
-    {
-        return (new RefundService())->refundableByApi($payment);
-    }
 }

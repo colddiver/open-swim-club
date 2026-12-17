@@ -115,13 +115,13 @@ $likelyReturning = $isLikelyReturning ?? false;
             <div class="mt-1 small text-muted">
                 <i class="bi bi-calendar-check me-1" aria-hidden="true"></i>
                 <?php if ($wkLimit !== null && $totLimit !== null): ?>
-                    <?= __('Includes {0} practice(s)/week · {1} total', $fmtLimit($wkLimit), $fmtLimit($totLimit)) ?>
+                    <?= __('Practices included: {0} a week, {1} in total', $fmtLimit($wkLimit), $fmtLimit($totLimit)) ?>
                 <?php elseif ($wkLimit !== null): ?>
-                    <?= __('Includes {0} practice(s)/week', $fmtLimit($wkLimit)) ?>
+                    <?= __('Practices included: {0} a week', $fmtLimit($wkLimit)) ?>
                 <?php else: ?>
                     <?= $covers !== null
-                        ? __('Includes {0} practice(s) over this period', $fmtLimit($totLimit))
-                        : __('Includes {0} practice(s) for the season', $fmtLimit($totLimit)) ?>
+                        ? __('Practices included over this period: {0}', $fmtLimit($totLimit))
+                        : __('Practices included for the season: {0}', $fmtLimit($totLimit)) ?>
                 <?php endif; ?>
             </div>
             <?php else: ?>
@@ -138,11 +138,11 @@ $likelyReturning = $isLikelyReturning ?? false;
                     <?= __('Practice Group') ?>
                     <?= count($pgList) === 1 ? '' : '<span class="text-danger">*</span>' ?>
                 </label>
-                <select name="club_practice_group_id"
+                <select name="practice_group[<?= (int)$pkg->id ?>]"
                         id="pg-select-<?= $pkg->id ?>"
                         class="form-select form-select-sm pg-select"
                         style="max-width:280px"
-                        <?= count($pgList) === 1 ? '' : 'required' ?>>
+                        <?= $isSelect && count($pgList) > 1 ? 'required' : '' ?>>
                     <?php if (count($pgList) > 1): ?>
                     <option value=""><?= __('-- Select group --') ?></option>
                     <?php endif; ?>

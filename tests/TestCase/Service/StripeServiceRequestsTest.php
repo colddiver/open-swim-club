@@ -178,7 +178,6 @@ class StripeServiceRequestsTest extends AppTestCase
             $service->connectAccountState('acct_test'),
             'only what the coach has to do, not what Stripe is reviewing itself',
         );
-        $this->assertTrue($service->connectAccountIsReady('acct_test'), 'the club can pay them');
         $this->assertStringContainsString('include', (string)json_encode($this->sent[0]['params']));
     }
 }

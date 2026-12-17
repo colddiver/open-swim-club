@@ -30,7 +30,13 @@ travail de thème, et ni l'un ni l'autre n'exige de connaître le CSS.
 ## Au-delà : les éditeurs de code
 
 Les deux écrans suivants sont là où le site se thème vraiment plutôt que se configure, et ils
-accepteront tout ce que vous taperez.
+accepteront presque tout ce que vous taperez.
+
+**Les scripts, les formulaires, les blocs `<style>` et les commentaires sont réservés aux
+superutilisateurs.** Quand une autre personne enregistre un bloc de thème ou un widget qu'elle a
+modifié, ils sont retirés et l'écran le dit. La mise en page, les images, les liens, les carrousels et
+les cartes ou vidéos intégrées sont conservés. Un jeton de texte peut porter du gras ou un lien, quel
+que soit son auteur, mais jamais un script.
 
 ![Ce que chaque éditeur atteint, et jusqu'où va une erreur.](figures/theming-layers.svg)
 
@@ -41,6 +47,15 @@ disent, et tous deux renvoient à la documentation du cadriciel sur lequel le si
 **Le site est bâti sur Bootstrap 5.3.** Ses classes sont ce dont ces blocs sont faits, et sa
 documentation est la référence de ce que vous pouvez écrire. Chaque éditeur renvoie à la partie qui
 concerne ce que vous modifiez.
+
+<!-- requires: ai:drafting -->
+**Vous pouvez aussi le demander dans vos mots.** Quand un modèle est branché pour la rédaction, les deux
+écrans ont une boîte **Modifier avec l'IA** : dites *rendre la barre de menu plus foncée* ou *ajouter
+notre numéro de téléphone au pied de page*, regardez l'aperçu, puis appuyez sur **Utiliser cette
+modification** pour la mettre dans l'éditeur. Pour les styles, l'aperçu est la page d'accueil elle-même,
+telle qu'elle serait. Rien n'est publié tant que vous n'enregistrez pas. *Les widgets de la page
+d'accueil* en dit plus.
+<!-- /requires -->
 
 ### Les styles du site
 

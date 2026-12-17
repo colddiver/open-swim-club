@@ -421,9 +421,10 @@ class ApiController extends Controller
             'reporter_roles' => Roles::decode($report->reporter_roles),
             'status' => $report->status,
             'priority' => $report->priority,
-            'title' => $report->title,
-            'decline_reason' => $report->decline_reason,
-            'resolution' => $report->resolution,
+            // Written by people, who put addresses in them.
+            'title' => Scrubber::addresses($report->title),
+            'decline_reason' => Scrubber::addresses($report->decline_reason),
+            'resolution' => Scrubber::addresses($report->resolution),
             'is_closed' => (bool)$report->is_closed,
             'page_route' => $report->page_route,
             'created' => $report->created?->jsonSerialize(),

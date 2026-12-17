@@ -66,6 +66,8 @@ class MeetSession extends AppEntity
         'warm_up_end_time' => true,
         'place_id' => true,
         'place_hourly_cost' => true,
+        // Missing until December 2026 too: heats were seeded into all of the pool's lanes.
+        'lanes' => true,
         'tech_meeting_place_id' => true,
         'tech_meeting_datetime'    => true,
         'additional_instructions'  => true,

@@ -139,4 +139,12 @@ class MeetSessionEventsTable extends Table
 
         return $validator;
     }
+
+    /** The column has no foreign key, and an event that names none is nowhere on the meet's pages. */
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add($rules->existsIn('swim_event_id', 'SwimEvents'), ['errorField' => 'swim_event_id']);
+
+        return $rules;
+    }
 }

@@ -30,9 +30,6 @@ class PlaceTypesController extends AppController
         $placeType = $this->PlaceTypes->newEmptyEntity();
         if ($this->request->is('post')) {
             $placeType = $this->PlaceTypes->patchEntity($placeType, $this->request->getData());
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $placeType->set('created_by',  $userId, ['guard' => false]);
-            $placeType->set('modified_by', $userId, ['guard' => false]);
             if ($this->PlaceTypes->save($placeType)) {
                 $this->Flash->success(__('Place type has been saved.'));
                 return $this->redirect('/admin/places');
@@ -51,8 +48,6 @@ class PlaceTypesController extends AppController
             ->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $placeType = $this->PlaceTypes->patchEntity($placeType, $this->request->getData());
-            $userId = $this->request->getAttribute('identity')?->id ?? 0;
-            $placeType->set('modified_by', $userId, ['guard' => false]);
             if ($this->PlaceTypes->save($placeType)) {
                 $this->Flash->success(__('Place type has been saved.'));
                 return $this->redirect('/admin/places');

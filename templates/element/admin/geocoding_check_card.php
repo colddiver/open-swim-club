@@ -26,7 +26,7 @@
         <?= $this->Form->postLink(
             '<i class="bi bi-geo-alt me-1"></i>' . __('Test the geocoding key'),
             '/admin/settings/test-geocoding',
-            ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false, 'block' => 'settingsCheckForms'],
+            ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false, 'block' => 'settingsCheckForms'],
         ) ?>
         <div class="form-text"><?= __('One lookup, counted against the key’s plan.') ?></div>
     </div>

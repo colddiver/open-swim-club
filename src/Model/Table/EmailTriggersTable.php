@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Service\Email\EmailEventRegistry;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\Table;
+use Cake\Validation\Validation;
 use Cake\Validation\Validator;
 
 /**
@@ -83,11 +85,28 @@ class EmailTriggersTable extends Table
         // recipient_roles + condition are JSON strings produced by the admin form.
         $validator
             ->scalar('recipient_roles')
-            ->allowEmptyString('recipient_roles');
+            ->allowEmptyString('recipient_roles')
+            ->add('recipient_roles', 'offered', [
+                'rule' => function (mixed $value, array $context): bool {
+                    $event = EmailEventRegistry::get((string)($context['data']['event_key'] ?? ''));
+                    $roles = json_decode((string)$value, true);
+
+                    return $event === null || (is_array($roles) && array_diff($roles, $event['recipients']) === []);
+                },
+                'message' => __('This email is not for all of the groups chosen.'),
+            ]);
 
         $validator
             ->scalar('recipient_emails')
-            ->allowEmptyString('recipient_emails');
+            ->allowEmptyString('recipient_emails')
+            ->add('recipient_emails', 'addresses', [
+                'rule' => function (mixed $value): bool {
+                    $emails = json_decode((string)$value, true);
+
+                    return is_array($emails) && array_filter($emails, fn($e) => !Validation::email($e)) === [];
+                },
+                'message' => __('One of these is not a valid email address.'),
+            ]);
 
         $validator
             ->scalar('conditions')

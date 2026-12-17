@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
 use App\Lib\EncryptedSetting;
 use App\Service\Ai\AiClient;
@@ -25,7 +26,7 @@ class AiController extends AppController
     {
         parent::beforeFilter($event);
         $identity = $this->request->getAttribute('identity');
-        if (!$identity || !$identity->get('is_superuser')) {
+        if (!Staff::isSuperuser($identity)) {
             throw new ForbiddenException(__('This area is restricted to superadministrators.'));
         }
     }

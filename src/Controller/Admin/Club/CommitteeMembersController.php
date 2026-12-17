@@ -75,20 +75,13 @@ class CommitteeMembersController extends AppController
         ));
         if ($this->request->is('post')) {
             $committeeMember = $this->ClubCommitteeMembers->patchEntity($committeeMember, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $committeeMember->created_by = $user_id;
-            $committeeMember->modified_by = $user_id;
-            
+
             if ($this->ClubCommitteeMembers->save($committeeMember)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error($this->_formatEntityErrors($committeeMember->getErrors()));
         }
         $seasons = $this->ClubCommitteeMembers->Seasons->find('list', limit: 200);
         
@@ -111,19 +104,13 @@ class CommitteeMembersController extends AppController
         $committeeMember = $this->ClubCommitteeMembers->get($id, contain: []);
         if ($this->request->is(['patch', 'post', 'put'])) {
             $committeeMember = $this->ClubCommitteeMembers->patchEntity($committeeMember, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $committeeMember->modified_by = $user_id;
-            
+
             if ($this->ClubCommitteeMembers->save($committeeMember)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error($this->_formatEntityErrors($committeeMember->getErrors()));
         }
         $seasons = $this->ClubCommitteeMembers->Seasons->find('list', limit: 200);
         
@@ -132,8 +119,7 @@ class CommitteeMembersController extends AppController
         $users = $this->ClubCommitteeMembers->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
         
         $this->set(compact('committeeMember', 'seasons', 'committees', 'users'));
-        
-        
+
     }
 
     /**

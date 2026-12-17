@@ -131,7 +131,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
                 </div>
             </div>
             <div id="session-select-row" class="mt-2 d-none">
-                <label class="form-label small"><?= __('Apply to') ?></label>
+                <label class="form-label small" for="builder-session-idx"><?= __('Apply to') ?></label>
                 <select class="form-select form-select-sm" id="builder-session-idx" style="max-width:300px">
                     <?php foreach ($sessionLabels as $idx => $lbl): ?>
                     <option value="<?= (int)$idx ?>"><?= h($lbl) ?></option>
@@ -142,7 +142,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
 
         <!-- Count (for max/min rules) -->
         <div class="mb-3 d-none" id="count-row">
-            <label class="form-label small fw-semibold" id="count-label"><?= __('Count') ?></label>
+            <label class="form-label small fw-semibold" id="count-label" for="builder-count"><?= __('Count') ?></label>
             <input type="number" class="form-control form-control-sm" id="builder-count"
                    min="1" max="999" value="5" style="max-width:100px">
         </div>
@@ -218,23 +218,23 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
     const ALL_EVENTS     = <?= json_encode(array_values($catalogById), JSON_UNESCAPED_UNICODE) ?>;
 
     const RULE_HINTS = {
-        max_events: '<?= addslashes(__('Swimmer may enter at most N events (from the selected set, or all events if none selected).')) ?>',
-        max_combos: '<?= addslashes(__('Swimmer may enter at most N relay combos.')) ?>',
-        min_events: '<?= addslashes(__('Swimmer must enter at least N events (from the selected set, or all events if none selected).')) ?>',
-        exclusive:  '<?= addslashes(__('Swimmer may only enter one of the selected events (mutually exclusive).')) ?>',
+        max_events: <?= json_encode(__('Swimmer may enter at most N events (from the selected set, or all events if none selected).')) ?>,
+        max_combos: <?= json_encode(__('Swimmer may enter at most N relay combos.')) ?>,
+        min_events: <?= json_encode(__('Swimmer must enter at least N events (from the selected set, or all events if none selected).')) ?>,
+        exclusive:  <?= json_encode(__('Swimmer may only enter one of the selected events (mutually exclusive).')) ?>,
     };
 
     const RULE_TYPE_LABELS = {
-        max_events: '<?= addslashes(__('Max Events')) ?>',
-        max_combos: '<?= addslashes(__('Max Combos')) ?>',
-        min_events: '<?= addslashes(__('Min Events')) ?>',
-        exclusive:  '<?= addslashes(__('Exclusive')) ?>',
+        max_events: <?= json_encode(__('Max Events')) ?>,
+        max_combos: <?= json_encode(__('Max Combos')) ?>,
+        min_events: <?= json_encode(__('Min Events')) ?>,
+        exclusive:  <?= json_encode(__('Exclusive')) ?>,
     };
 
     const CATEGORY_LABELS = {
-        all:        '<?= addslashes(__('All events')) ?>',
-        individual: '<?= addslashes(__('Individual only')) ?>',
-        relay:      '<?= addslashes(__('Relay only')) ?>',
+        all:        <?= json_encode(__('All events')) ?>,
+        individual: <?= json_encode(__('Individual only')) ?>,
+        relay:      <?= json_encode(__('Relay only')) ?>,
     };
 
     // ── State ─────────────────────────────────────────────────────────────────
@@ -285,10 +285,10 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
         // Count row
         if (selectedType === 'max_events' || selectedType === 'max_combos') {
             countRow.classList.remove('d-none');
-            countLbl.textContent = '<?= addslashes(__('Maximum')) ?>';
+            countLbl.textContent = <?= json_encode(__('Maximum')) ?>;
         } else if (selectedType === 'min_events') {
             countRow.classList.remove('d-none');
-            countLbl.textContent = '<?= addslashes(__('Minimum')) ?>';
+            countLbl.textContent = <?= json_encode(__('Minimum')) ?>;
         } else {
             countRow.classList.add('d-none');
         }
@@ -343,7 +343,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
             ? (SESSION_EVENTS[parseInt(sessionSel.value)] || [])
             : ALL_EVENTS;
         if (!events.length) {
-            eventList.innerHTML = '<span class="text-muted small"><?= addslashes(__('No events found for this scope. Assign events in Step 3 first.')) ?></span>';
+            eventList.innerHTML = '<span class="text-muted small">' + <?= json_encode(h(__('No events found for this scope. Assign events in Step 3 first.'))) ?> + '</span>';
             return;
         }
         events.forEach(function (e) {
@@ -363,7 +363,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
         const count      = parseInt(countInput.value) || 1;
         const scopeLabel = scopeSess.checked
             ? (SESSION_LABELS[parseInt(sessionSel.value)] || '?')
-            : '<?= addslashes(__('the meet')) ?>';
+            : <?= json_encode(__('the meet')) ?>;
         const catLabel   = (selectedCategory && selectedCategory !== 'all')
             ? ' (' + CATEGORY_LABELS[selectedCategory] + ')'
             : '';
@@ -383,7 +383,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
     // ── Add rule ──────────────────────────────────────────────────────────────
     addBtn.addEventListener('click', function () {
         if (!selectedType) {
-            alert('<?= addslashes(__('Please select a rule type first.')) ?>');
+            alert(<?= json_encode(__('Please select a rule type first.')) ?>);
             return;
         }
         const scope      = scopeMeet.checked ? 'meet' : 'session';
@@ -408,7 +408,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
         if (!desc) {
             const scopeLbl = scope === 'session'
                 ? (SESSION_LABELS[sessionIdx] || ('Session ' + sessionIdx))
-                : '<?= addslashes(__('the meet')) ?>';
+                : <?= json_encode(__('the meet')) ?>;
             const catLbl = (category && category !== 'all')
                 ? ' (' + CATEGORY_LABELS[category] + ')'
                 : '';
@@ -468,8 +468,8 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
             card.className = 'alert alert-secondary d-flex justify-content-between align-items-start py-2 px-3 mb-2';
 
             const scopeLabel = rule.scope === 'session'
-                ? (SESSION_LABELS[rule.session_idx] || ('<?= addslashes(__('Session')) ?> ' + rule.session_idx))
-                : '<?= addslashes(__('Entire Meet')) ?>';
+                ? (SESSION_LABELS[rule.session_idx] || (<?= json_encode(__('Session')) ?> + ' ' + rule.session_idx))
+                : <?= json_encode(__('Entire Meet')) ?>;
 
             const catBadge = (rule.event_category && rule.event_category !== 'all')
                 ? ' <span class="badge text-bg-' + (rule.event_category === 'relay' ? 'warning' : 'info') + ' ms-1">'
@@ -484,7 +484,7 @@ $rulesLocked = !empty($wizardData['_locks']['sessions']);
 
             if (rule.items && rule.items.length) {
                 const evLabels = rule.items.map(function (it) {
-                    if (it.item_type === 'combo') return '<?= addslashes(__('(all combos)')) ?>';
+                    if (it.item_type === 'combo') return <?= json_encode(__('(all combos)')) ?>;
                     const e = ALL_EVENTS.find(function (e) { return e.id === it.item_id; });
                     return e ? e.label : ('#' + it.item_id);
                 });

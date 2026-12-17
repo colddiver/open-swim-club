@@ -3,26 +3,34 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Service\Cms\MenuTree;
-use App\Service\Cms\SiteTokens;
+use App\Auth\Staff;
 use App\Controller\Admin\ImpersonateController;
 use App\Lib\EncryptedSetting;
+use App\Lib\LocalPath;
+use App\Service\AdminSetupChecks;
 use App\Service\Ai\AiSettings;
 use App\Service\Ai\Assistant\Assistant;
 use App\Service\AuditTrail;
+use App\Service\Cms\MenuTree;
+use App\Service\Cms\SiteLayout;
+use App\Service\Help\HelpTopics;
 use App\Service\RefundService;
 use App\Service\RequestThrottle;
+use App\Service\SetupAccess;
 use App\Service\StripeHealth;
 use App\Service\StripeService;
+use App\View\AppView;
 use Cake\Controller\Controller;
 use Cake\Core\Configure;
-use Cake\Database\Expression\QueryExpression;
+use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
 use Cake\Http\Response;
 use Cake\I18n\DateTime;
 use Cake\I18n\I18n;
+use Cake\I18n\Number;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
+use Cake\ORM\Table;
 use Cake\Routing\Router;
 use Exception;
 
@@ -46,7 +54,24 @@ class AppController extends Controller
     private const SESSION_MAX_LIFETIME = 12 * 3600;
 
     public string $lang = 'en';
+
+    /**
+     * Whether the address is in the administration area, which only staff can reach (config/permissions.php).
+     * It says nothing about who somebody is: that is App\Auth\Staff.
+     */
     public bool $isAdmin = false;
+
+    /**
+     * Every setting by its key, as this request found them. Empty before the first-run wizard.
+     *
+     * @var array<string, string|null>
+     */
+    protected array $siteSettings = [];
+
+    /**
+     * What stands around a page. Null until initialize() has settled the language.
+     */
+    private ?SiteLayout $siteLayout = null;
 
     public function initialize(): void
     {
@@ -102,21 +127,13 @@ class AppController extends Controller
             'impersonated_by' => $session->read('Impersonation.real_user_id'),
         ]);
 
-        // ── Load site settings, strings, and media ────────────────────────────
+        // ── Load site settings ────────────────────────────────────────────────
         $siteSettings     = [];
-        $siteStringMap    = ['en' => [], 'fr' => []];
-        $footerLinks      = [];
-        $themeBlockMap    = [];
         $configuredLocales = ['en'];
         try {
-            $siteSettings = $this->fetchTable('SiteSettings')->findAsKeyValue();
+            $siteSettings = $this->fetchTable('SiteSettings')->remember();
 
-            // Configured locales (set in setup wizard; default ['en','fr'])
-            $rawLocales = $siteSettings['locales'] ?? '["en","fr"]';
-            $decoded    = json_decode($rawLocales, true);
-            if (is_array($decoded) && count($decoded) > 0) {
-                $configuredLocales = $decoded;
-            }
+            $configuredLocales = $this->fetchTable('SiteSettings')->locales();
 
             // Re-validate the current lang against configured locales
             if (!in_array($this->lang, $configuredLocales, true)) {
@@ -157,62 +174,8 @@ class AppController extends Controller
                 $this->_rememberPreferredLanguage($identity, $this->lang);
             }
 
-            // Load all locales in a single query via TranslateBehavior's eager-load finder
-            $siteStrings = $this->fetchTable('CmsTokens')->find('translations')->all();
-            foreach ($siteStrings as $s) {
-                $allTrans = $s->get('_translations') ?? [];
-                $enVal    = $allTrans['en']->value ?? $s->value ?? '';
-                foreach ($configuredLocales as $loc) {
-                    $siteStringMap[$loc][$s->token_key] =
-                        $allTrans[$loc]->value ?? $enVal;
-                }
-                // Always keep 'en' as a universal fallback even if not in configuredLocales
-                if (!isset($siteStringMap['en'][$s->token_key])) {
-                    $siteStringMap['en'][$s->token_key] = $enVal;
-                }
-            }
-
-            $mediaItems = $this->fetchTable('CmsMediaItems')->find('translations')->all();
-            foreach ($mediaItems as $m) {
-                $allTrans = $m->get('_translations') ?? [];
-                foreach ($configuredLocales as $loc) {
-                    $name = $allTrans[$loc]->name ?? $allTrans['en']->name ?? null;
-                    if ($name !== null && $name !== '') {
-                        $siteStringMap[$loc]['img.' . $name] = $m->file_path;
-                    }
-                }
-            }
-
-            // Footer links stored as JSON in site_settings key 'footer_links'
-            $raw = $siteSettings['footer_links'] ?? null;
-            if ($raw) {
-                $decoded = json_decode($raw, true);
-                if (is_array($decoded)) {
-                    $footerLinks = $decoded;
-                }
-            }
-
             // Set default currency for Number::currency() formatting
-            $currency = $siteSettings['currency'] ?? 'CAD';
-            \Cake\I18n\Number::setDefaultCurrency($currency);
-
-            // Add dynamic tokens not stored in the DB
-            foreach ($configuredLocales as $loc) {
-                $siteStringMap[$loc]['site.year'] = date('Y');
-            }
-
-            // Resolve theme blocks for the current locale. Twice, as widgets are, so a value may
-            // name another ("© {{site.year}} {{site.name}}" is one copyright line, typed once);
-            // and with `{{menu.<handle>}}` rendered from the menu, which is how the footer shows
-            // the footer menu's links in the reader's language.
-            $themeBlocks = $this->fetchTable('CmsThemeBlocks')->find()->all();
-            $menuTree    = new MenuTree();
-            foreach ($themeBlocks as $block) {
-                $html     = (string)($block->block_html ?? $block->default_html ?? '');
-                $tokenMap = ($siteStringMap[$this->lang] ?? $siteStringMap['en'] ?? [])
-                    + $menuTree->tokensIn($html);
-                $themeBlockMap[$block->block_name] = SiteTokens::expand($html, $tokenMap);
-            }
+            Number::setDefaultCurrency($this->fetchTable('SiteSettings')->currency());
         } catch (Exception $e) {
             // Tables not yet created — first-run wizard will handle
         }
@@ -222,163 +185,6 @@ class AppController extends Controller
         // below formats dates and reads translations, so the locale has to be set
         // by here regardless.
         I18n::setLocale($this->lang);
-
-        // ── Load and resolve active widgets (public pages only) ───────────────
-        $activeWidgets = [];
-        if (!$isAdmin) {
-            try {
-                /*
-                 * Hide group-order jumbotrons once their order deadline has passed.
-                 *
-                 * `deadline` is wall-clock -- what somebody typed, in the club's timezone -- so it
-                 * is compared with a PHP DateTime in PHP's default timezone, which is the club's,
-                 * as the store's own open-order checks do. SQL NOW() is UTC on this connection
-                 * and took every banner down three or four hours early.
-                 */
-                $closedOrder = $this->fetchTable('StoreGroupOrders')->subquery()
-                    ->select(['one' => 1])
-                    ->where(fn(QueryExpression $exp) => $exp
-                        ->equalFields('StoreGroupOrders.id', 'CmsWidgets.store_group_order_id')
-                        ->lte('StoreGroupOrders.deadline', new DateTime(), 'datetime'));
-                $widgets = $this->fetchTable('CmsWidgets')
-                    ->find()
-                    ->where(['is_active' => true])
-                    ->where(fn(QueryExpression $exp) => $exp->or([
-                        'CmsWidgets.store_group_order_id IS' => null,
-                        $exp->notExists($closedOrder),
-                    ]))
-                    // A banner for a test meet is shown to nobody (TestMeets).
-                    ->where(fn(QueryExpression $exp) => $exp->or([
-                        'CmsWidgets.meet_id IS' => null,
-                        $exp->notExists($this->fetchTable('Meets')->subquery()
-                            ->select(['one' => 1])
-                            ->where(fn(QueryExpression $e) => $e
-                                ->equalFields('Meets.id', 'CmsWidgets.meet_id')
-                                ->eq('Meets.is_test', true, 'boolean'))),
-                    ]))
-                    ->orderBy(['sort_order' => 'ASC'])
-                    ->all();
-
-                $widgetList = $widgets->toList();
-
-                // A widget label, taken from its CMS token when one exists.
-                $labelToken = function (string $key, string $fallback) use ($siteStringMap): string {
-                    $value = $siteStringMap[$this->lang][$key] ?? $siteStringMap['en'][$key] ?? '';
-
-                    return trim($value) !== '' ? $value : $fallback;
-                };
-
-                // Pre-load any meets linked to widgets (one query, avoids N+1)
-                $meetTokenMaps = [];
-                $meetIds = array_unique(array_filter(array_map(fn($w) => $w->meet_id, $widgetList)));
-                if (!empty($meetIds)) {
-                    $lang = $this->lang;
-                    $meets = $this->fetchTable('Meets')
-                        ->find('translations')
-                        ->where(['Meets.id IN' => $meetIds])
-                        ->all();
-                    foreach ($meets as $meet) {
-                        $allTrans   = $meet->get('_translations') ?? [];
-                        $locTrans   = $allTrans[$lang] ?? $allTrans['en'] ?? null;
-                        $enTrans    = $allTrans['en'] ?? null;
-                        $name       = $locTrans->name        ?? $enTrans->name        ?? $meet->name        ?? '';
-                        $desc       = $locTrans->description ?? $enTrans->description ?? $meet->description ?? '';
-                        $startDate  = $meet->start_datetime  ? $meet->start_datetime->i18nFormat(\IntlDateFormatter::LONG)  : '';
-                        $endDate    = $meet->end_datetime    ? $meet->end_datetime->i18nFormat(\IntlDateFormatter::LONG)    : '';
-                        // Date plus a short time, in the club's timezone. LONG on a
-                        // datetime rendered "June 1, 2026 at 12:00:00 AM UTC" —
-                        // seconds nobody needs and a timezone the club does not
-                        // swim in.
-                        $deadline   = $meet->registration_deadline
-                            ? $meet->registration_deadline->i18nFormat(
-                                [\IntlDateFormatter::LONG, \IntlDateFormatter::SHORT],
-                                $this->fetchTable('SiteSettings')->timezone()
-                            )
-                            : '';
-                        $meetTokenMaps[$meet->id] = [
-                            'meet.name'                  => $name,
-                            'meet.description'           => $desc,
-                            'meet.start_date'            => $startDate,
-                            'meet.end_date'              => $endDate,
-                            'meet.registration_deadline' => $deadline,
-                            'meet.register_url'          => '/meets/register/' . $meet->id,
-                            'meet.volunteer_url'         => '/meets/volunteer/' . $meet->id,
-                            // Wording comes from cms_tokens so it can be reworded
-                            // in the admin, like the season widget's. These were
-                            // an inline English/French ternary: not editable, and
-                            // silently English for any third locale. The literals
-                            // stay only as the fallback for an install whose token
-                            // rows are not in place yet.
-                            'meet.register_by_label'     => $labelToken('meet.register_by_label', $lang === 'fr' ? 'Inscription avant le :' : 'Register by:'),
-                            'meet.register_label'        => $labelToken('meet.register_label', $lang === 'fr' ? "S'inscrire (nageur)" : 'Register as Swimmer'),
-                            'meet.volunteer_label'       => $labelToken('meet.volunteer_label', $lang === 'fr' ? 'Bénévole' : 'Volunteer'),
-                        ];
-                    }
-                }
-
-                // Pre-load any seasons linked to widgets
-                $seasonTokenMaps = [];
-                $seasonIds = array_unique(array_filter(array_map(fn($w) => $w->season_id, $widgetList)));
-                if (!empty($seasonIds)) {
-                    $lang = $this->lang;
-                    $seasons = $this->fetchTable('Seasons')
-                        ->find('translations')
-                        ->where(['Seasons.id IN' => $seasonIds])
-                        ->all();
-                    foreach ($seasons as $season) {
-                        $allTrans  = $season->get('_translations') ?? [];
-                        $locTrans  = $allTrans[$lang] ?? $allTrans['en'] ?? null;
-                        $enTrans   = $allTrans['en'] ?? null;
-                        $name      = $locTrans->name        ?? $enTrans->name        ?? $season->name        ?? '';
-                        $desc      = $locTrans->description ?? $enTrans->description ?? $season->description ?? '';
-                        $startDate = $season->start_date ? $season->start_date->i18nFormat(\IntlDateFormatter::LONG) : '';
-                        $endDate   = $season->end_date   ? $season->end_date->i18nFormat(\IntlDateFormatter::LONG)   : '';
-                        $seasonTokenMaps[$season->id] = [
-                            'season.name'         => $name,
-                            'season.description'  => $desc,
-                            'season.start_date'   => $startDate,
-                            'season.end_date'     => $endDate,
-                            'season.register_url' => '/seasons/register/' . $season->id,
-                        ];
-                    }
-                }
-
-                $validPositions = ['top', 'main-top', 'sidebar-top', 'sidebar-bottom'];
-                $widgetZones    = array_fill_keys($validPositions, []);
-
-                $baseTokenMap = $siteStringMap[$this->lang] ?? $siteStringMap['en'] ?? [];
-                foreach ($widgets as $widget) {
-                    $html = $widget->html_content ?? '';
-                    if (!$html) continue;
-                    $tokenMap = $baseTokenMap;
-                    if (!empty($widget->meet_id) && isset($meetTokenMaps[$widget->meet_id])) {
-                        $tokenMap = array_merge($tokenMap, $meetTokenMaps[$widget->meet_id]);
-                    }
-                    if (!empty($widget->season_id) && isset($seasonTokenMaps[$widget->season_id])) {
-                        $tokenMap = array_merge($tokenMap, $seasonTokenMaps[$widget->season_id]);
-                    }
-                    // Two passes, so a token's own text may reference another —
-                    // "Season {{season.name}} is now open" is one editable
-                    // sentence with the name in the right place for the language,
-                    // rather than three fragments glued together in an order that
-                    // only works in English. Bounded at two: enough for a token to
-                    // name a value, not enough to loop.
-                    $expand = function (string $subject) use ($tokenMap): string {
-                        return (string)preg_replace_callback(
-                            '/\{\{([^}]+)\}\}/',
-                            fn(array $m): string => $tokenMap[trim($m[1])] ?? $m[0],
-                            $subject
-                        );
-                    };
-                    $html = $expand($expand($html));
-                    $pos = in_array($widget->position, $validPositions, true) ? $widget->position : 'top';
-                    $widgetZones[$pos][] = $html;
-                    $activeWidgets[]     = $html; // kept for backwards compat
-                }
-            } catch (Exception $e) {
-                // Widgets table not yet created
-            }
-        }
 
         // ── Publish globally-needed config values ─────────────────────────────
         // Configured locales used by HereGeocoding plugin for multi-language saves.
@@ -477,15 +283,8 @@ class AppController extends Controller
         // Make site settings available to BroadcastMailer token resolution.
         Configure::write('App.siteSettings', $siteSettings);
 
-        // ── Load main navigation menu (public only) ───────────────────────────
-        $mainNavItems = [];
-        if (!$isAdmin) {
-            try {
-                $mainNavItems = (new MenuTree())->items(MenuTree::MAIN_HANDLE);
-            } catch (Exception $e) {
-                // Tables not yet created — fall through to empty array
-            }
-        }
+        $this->siteSettings = $siteSettings;
+        $this->siteLayout = new SiteLayout($this->lang, array_values($configuredLocales));
 
         // True while a superuser is signed in as somebody else. Set here rather than read from
         // the session in the layouts: a layout importing a controller to reach a constant is the
@@ -495,20 +294,8 @@ class AppController extends Controller
             (bool)$session->read(ImpersonateController::REAL_USER_KEY),
         );
         $this->set('lang', $this->lang);
-        $this->set('mainNavItems', $mainNavItems);
-        $this->set('activeWidgets', $activeWidgets);
-        $this->set('widgetZones', $widgetZones ?? []);
         $this->set('configuredLocales', $configuredLocales);
         $this->set('siteSettings', $siteSettings);
-        $this->set('siteStringMap', $siteStringMap);
-        // The club's own favicon, from the {{img.favicon}} media token, or null when it has not
-        // set one. Null rather than a default: the element needs to tell the two apart, because a
-        // club that has set an icon must not also be advertising the shipped one (see there).
-        $brandMap = (($siteStringMap[$this->lang] ?? []) + ($siteStringMap['en'] ?? []));
-        $favicon = trim((string)($brandMap['img.favicon'] ?? ''));
-        $this->set('faviconUrl', $favicon !== '' ? $favicon : null);
-        $this->set('footerLinks', $footerLinks);
-        $this->set('themeBlockMap', $themeBlockMap);
         $this->set('isAdmin', $isAdmin);
         $this->set('identity', $identity);
 
@@ -516,23 +303,74 @@ class AppController extends Controller
             $this->set('adminController', $this->request->getParam('controller'));
             $this->set('adminAction', $this->request->getParam('action'));
         }
+    }
 
-        // Whether to offer the manual in the user menu and the admin sidebar. Asked as "is there
-        // anything here for you" rather than "are you an administrator", because a coach has topics
-        // of their own and no admin panel to find them in -- see App\Service\Help\HelpTopics.
-        $this->set('helpTopicsAvailable', (bool)\App\Service\Help\HelpTopics::forReader($identity, $this->lang));
-
-        // ── Season info ────────────────────────────────────────────────────────
-        try {
-            $seasonsTable = $this->fetchTable('Seasons');
-            $this->set('currentRegistrationSeason', $seasonsTable->find('currentRegistrationSeason')->first());
-            $this->set('currentSeason', $seasonsTable->find('currentSeason')->first());
-            $this->set('seasons', $seasonsTable->find('recentSeasons')->all());
-        } catch (Exception $e) {
-            $this->set('currentRegistrationSeason', null);
-            $this->set('currentSeason', null);
-            $this->set('seasons', []);
+    /**
+     * Give the layout what it shows around the page, when there is one: an answer to an autocomplete,
+     * a fragment or a PDF has none, and this once made each of them read every word, picture and menu
+     * of the site first. An action or a template that needs some of it for itself asks siteStrings().
+     *
+     * What an action has set under one of these names is left as it is.
+     */
+    public function beforeRender(EventInterface $event): void
+    {
+        parent::beforeRender($event);
+        // Null on an error page, which is drawn without the database.
+        if ($this->siteLayout === null || !$this->_hasLayout()) {
+            return;
         }
+        $builder = $this->viewBuilder();
+        $give = function (string $name, callable $value) use ($builder): void {
+            if (!$builder->hasVar($name)) {
+                $this->set($name, $value());
+            }
+        };
+
+        try {
+            if (in_array($builder->getLayout(), [null, 'default'], true)) {
+                $give('siteStringMap', fn(): array => $this->siteStrings());
+                $give('themeBlockMap', fn(): array => $this->siteLayout->themeBlocks());
+                $give('widgetZones', fn(): array => $this->siteLayout->widgetZones());
+                $give('mainNavItems', fn(): array => (new MenuTree())->items(MenuTree::MAIN_HANDLE));
+            }
+            $give('faviconUrl', fn(): ?string => $this->siteLayout->favicon());
+
+            $seasons = $this->fetchTable('Seasons');
+            $give('currentRegistrationSeason', fn() => $seasons->find('currentRegistrationSeason')->first());
+            $give('currentSeason', fn() => $seasons->find('currentSeason')->first());
+            $give('seasons', fn() => $seasons->find('recentSeasons')->all());
+        } catch (Exception $e) {
+            // The page is worth more than what stands around it, and every layout reads these guarded.
+            Log::error('[AppController] could not read what the layout shows', ['exception' => $e]);
+        }
+
+        // Asked as "is there anything here for you" rather than "are you an administrator", because a
+        // coach has topics of their own and no admin panel to find them in.
+        $give('helpTopicsAvailable', fn(): bool => HelpTopics::anyFor($this->request->getAttribute('identity')));
+        // Configuration gaps that make a feature fail quietly, shown as a banner in the admin layout.
+        $give('adminSetupIssues', fn(): array => $this->isAdmin
+            ? AdminSetupChecks::all(Staff::isSuperuser($this->request->getAttribute('identity')))
+            : []);
+    }
+
+    /** Whether what is being rendered is a page: HTML, with one of the site's layouts around it. */
+    private function _hasLayout(): bool
+    {
+        $builder = $this->viewBuilder();
+
+        return $builder->isAutoLayoutEnabled()
+            && $builder->getLayout() !== 'ajax'
+            && in_array($builder->getClassName(), [null, AppView::class, 'App'], true);
+    }
+
+    /**
+     * The site's wording and pictures by placeholder, in every language the club uses.
+     *
+     * @return array<string, array<string, string>>
+     */
+    protected function siteStrings(): array
+    {
+        return $this->siteLayout?->strings() ?? ['en' => []];
     }
 
     // ── Shared store refund helpers ────────────────────────────────────────────
@@ -643,10 +481,7 @@ class AppController extends Controller
         }
 
         try {
-            $intent   = $stripe->retrievePaymentIntent($intentId);
-            $chargeId = is_string($intent->latest_charge)
-                ? $intent->latest_charge
-                : ($intent->latest_charge?->id ?? null);
+            $chargeId = $stripe->chargeFor((string)$intentId);
 
             if (!$chargeId) {
                 Log::warning('[StoreRefund] No charge found for PaymentIntent ' . $intentId);
@@ -699,17 +534,13 @@ class AppController extends Controller
             $payments = $this->fetchTable('Payments');
 
             // The charge this refund comes out of, so the ledger can say how much
-            // of that payment is left. The meet flow files the intent id; the
-            // webhook may since have replaced it with the charge id.
+            // of that payment is left. By either of its ids: the registration keeps
+            // the intent's, and the payment may hold the charge's.
             // Not narrowed to Stripe any more: the payment being reversed may have come in as
             // cash or a cheque, and a refund that points at nothing leaves the ledger unable to
             // say how much of that payment is left.
-            $original = $intentId === '' ? null : $payments->find()
-                ->where([
-                    'Payments.direction'               => 'inbound',
-                    'Payments.provider_transaction_id' => $intentId,
-                ])
-                ->orderBy(['Payments.created' => 'DESC'])
+            $original = $intentId === '' ? null : $payments
+                ->find('byProcessorId', $intentId)
                 ->first();
 
             $swimmer = $this->fetchTable('MeetSwimmerRegistrations')->unhydratedFind()
@@ -756,20 +587,96 @@ class AppController extends Controller
     }
 
     /**
-     * Compute the refund amount in dollars for a store product variant × quantity.
-     * Uses variant.price if set, falls back to product.base_price, then 0.0.
+     * Cancel one group order item, giving back what was paid for it. Expects its variant with the product.
      *
-     * @param \App\Model\Entity\StoreProductVariant $variant
+     * The status is claimed first and put back if the money cannot be returned. Two presses of the
+     * button then cannot both refund it, and no refund is left beside an item that is still active.
+     *
+     * @param string $label What to call it in the refund email.
+     * @return array{status: ?string, error: ?string, needsMethod: bool} `status` is what it became, null on failure.
      */
-    protected function _variantRefundAmount(object $variant, int $quantity = 1): float
+    protected function _cancelGroupItem(EntityInterface $item, string $notes, string $label): array
     {
-        $unitPrice = null;
-        if (isset($variant->price)) {
-            $unitPrice = (float)$variant->price;
-        } elseif (isset($variant->store_product)) {
-            $unitPrice = (float)($variant->store_product->base_price ?? 0);
+        $items = $this->fetchTable('StoreGroupOrderUserItems');
+        $amount = $item->get('is_paid') ? $this->_groupItemPaid($item) : 0.0;
+        $status = $amount > 0 ? 'refunded' : 'cancelled';
+        $before = [
+            'status' => $item->get('status'),
+            'status_changed_at' => $item->get('status_changed_at'),
+            'status_notes' => $item->get('status_notes'),
+        ];
+        // Claimed first, so that two requests do not both refund it. Change History has the save that follows.
+        if ($items->updateAll(['status' => $status], ['id' => $item->get('id'), 'status' => 'active']) !== 1) {
+            return [
+                'status' => null,
+                'error' => (string)__('This item has already been cancelled.'),
+                'needsMethod' => false,
+            ];
         }
-        return $unitPrice !== null ? round($unitPrice * $quantity, 2) : 0.0;
+        $item->patch(['status' => $status, 'status_changed_at' => DateTime::now(), 'status_notes' => $notes ?: null]);
+        if (!$items->save($item)) {
+            // The claim is taken back: Change History never had it.
+            $items->updateAll(['status' => 'active'], ['id' => $item->get('id')]);
+            Log::error(sprintf(
+                '[Store] Group order item %s could not be cancelled: %s',
+                $item->get('id'),
+                json_encode($item->getErrors()),
+            ));
+
+            return ['status' => null, 'error' => (string)__('The item could not be updated.'), 'needsMethod' => false];
+        }
+        if ($amount <= 0) {
+            return ['status' => $status, 'error' => null, 'needsMethod' => false];
+        }
+
+        $method = $this->_refundMethodChoice();
+        $line = [
+            'model' => 'StoreGroupOrders',
+            'foreign_key' => (string)$item->get('store_group_order_id'),
+            'amount' => $amount,
+        ];
+        if ($item->get('meet_swimmer_registration_id')) {
+            $given = $this->_issueStripeRefundForRegistration(
+                (string)$item->get('meet_swimmer_registration_id'),
+                $amount,
+                [$line],
+                $label,
+                $method,
+            );
+            $result = [
+                'error' => $given !== null ? null : (string)__(
+                    'The refund could not be issued, so the item has not been cancelled. '
+                        . 'If this was not paid by card, choose how the club is paying it back.',
+                ),
+                'needsMethod' => $given === null && $method === null,
+            ];
+        } else {
+            $result = (new RefundService())->issueToBuyer([
+                'model' => $line['model'],
+                'foreignKey' => $line['foreign_key'],
+                'userId' => (string)$item->get('user_id'),
+                'amount' => $amount,
+                'reasonId' => $this->fetchTable('PaymentRefundReasons')->idForCode('requested_by_customer'),
+                'actorId' => $this->request->getAttribute('identity')?->id,
+                'subjectLabel' => $label,
+                'method' => $method,
+            ]);
+        }
+        if ($result['error'] !== null) {
+            $items->saveOrFail($item->patch($before));
+
+            return ['status' => null, 'error' => $result['error'], 'needsMethod' => $result['needsMethod']];
+        }
+
+        return ['status' => $status, 'error' => null, 'needsMethod' => false];
+    }
+
+    /** What was paid for a group order item, or the product's price now for one sold before that was kept. */
+    protected function _groupItemPaid(EntityInterface $item): float
+    {
+        $price = $item->get('unit_price') ?? $item->get('store_product_variant')?->effective_price;
+
+        return round((float)$price * (int)$item->get('quantity'), 2);
     }
 
     /**
@@ -866,15 +773,9 @@ class AppController extends Controller
      * on the internet, so it is checked before it is used rather than passed to _safeRedirect() as
      * its *default*, which is a way of not checking it that reads like checking it.
      */
-    protected function _localPath(?string $path): ?string
+    protected function _localPath(mixed $path): ?string
     {
-        $path = trim((string)$path);
-        $isLocal = $path !== ''
-            && str_starts_with($path, '/')
-            && !str_starts_with($path, '//')
-            && !str_contains($path, '\\');
-
-        return $isLocal ? $path : null;
+        return LocalPath::from($path);
     }
 
     /**
@@ -923,13 +824,22 @@ class AppController extends Controller
             return true;
         }
 
-        $this->request->getSession()->write('stepUpReturn', $returnUrl);
-        $event->setResult($this->redirect([
-            'prefix' => false, 'plugin' => false, 'controller' => 'Users', 'action' => 'stepUp',
-        ]));
+        $event->setResult($this->_stepUpFirst($returnUrl));
         $event->stopPropagation();
 
         return false;
+    }
+
+    /**
+     * Send the caller to re-enter their password, and back to `$returnUrl` afterwards.
+     */
+    protected function _stepUpFirst(string $returnUrl): ?Response
+    {
+        $this->request->getSession()->write('stepUpReturn', $returnUrl);
+
+        return $this->redirect([
+            'prefix' => false, 'plugin' => false, 'controller' => 'Users', 'action' => 'stepUp',
+        ]);
     }
 
     /**
@@ -950,6 +860,17 @@ class AppController extends Controller
     }
 
     /**
+     * Whose session this is: while a superuser is signed in as somebody else, still the superuser's.
+     * Their password is the one it was opened with, and the two accounts' stamps have nothing to do
+     * with each other.
+     */
+    private function _sessionOwner(): string
+    {
+        return (string)($this->request->getSession()->read(ImpersonateController::REAL_USER_KEY)
+            ?: $this->request->getAttribute('identity')?->getIdentifier());
+    }
+
+    /**
      * Move an account's session stamp on, signing out every other session it has (audit finding
      * F18). Called after a password change. The session that made the change -- if it is this
      * user's -- is re-stamped to the new value so it stays signed in; a change made from a reset
@@ -963,7 +884,7 @@ class AppController extends Controller
             ->where(['id' => $userId])
             ->execute();
 
-        if ((string)$this->request->getAttribute('identity')?->getIdentifier() === $userId) {
+        if ($this->_sessionOwner() === $userId) {
             $this->request->getSession()->write('sessionEpoch', $epoch);
         }
     }
@@ -976,18 +897,11 @@ class AppController extends Controller
             return;
         }
 
-        // First-run detection: if site_settings is empty — or the tables don't
-        // exist yet (fresh/wiped DB throws on describe) — send the visitor to the
-        // setup wizard. Setting the result on the event (and halting) short-circuits
-        // the request BEFORE the action runs, so we never query missing tables.
-        // A bare $this->redirect() here would not stop the action (beforeFilter is
-        // typed void), which let the homepage hit a missing table on a wiped DB.
-        try {
-            $needsSetup = $this->fetchTable('SiteSettings')->find()->count() === 0;
-        } catch (Exception $e) {
-            $needsSetup = true;
-        }
-        if ($needsSetup) {
+        // First-run detection: with no settings -- or no tables yet, on a fresh or wiped database,
+        // which initialize() reads as none -- send the visitor to the setup wizard. Setting the
+        // result on the event and stopping it keeps the action from running, so nothing queries a
+        // table that is missing; a bare redirect here would not.
+        if ($this->siteSettings === [] && SetupAccess::isOpen()) {
             $event->setResult(
                 $this->redirect(['controller' => 'Setup', 'action' => 'index', 'plugin' => false])
             );
@@ -1031,7 +945,7 @@ class AppController extends Controller
             // stamp yet (just signed in, or predating this) takes the current value and is left
             // alone; the mismatch only bites a session that was stamped before the change.
             $stamped = $session->read('sessionEpoch');
-            $current = $this->_currentSessionEpoch((string)$identity->getIdentifier());
+            $current = $this->_currentSessionEpoch($this->_sessionOwner());
             if ($stamped === null) {
                 $session->write('sessionEpoch', $current);
             } elseif ((int)$stamped !== $current) {
@@ -1042,7 +956,7 @@ class AppController extends Controller
             }
         }
 
-        $isSuperuser = $identity && (bool)$identity->get('is_superuser');
+        $isSuperuser = Staff::isSuperuser($identity);
         $this->set('isSuperuser', $isSuperuser);
 
         // Who the admin link is shown to. Mirrors the $isExecutive rule
@@ -1051,23 +965,12 @@ class AppController extends Controller
         // along -- but the menu offered the way in only to superusers, so nine of
         // the ten current executives had no visible route to a screen they were
         // entitled to use.
-        $this->set('canAccessAdmin', $identity && (
-            $isSuperuser
-            || $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_executive')
-        ));
+        $this->set('canAccessAdmin', Staff::is($identity));
 
         if ($this->_redirectToConfirmDetails($event, $identity)) {
             return;
         }
 
-        // Configuration gaps that make a feature fail quietly, shown as a banner in the
-        // admin layout. Only gathered on admin requests: these are cheap counts, but
-        // there is no reason to run them on every public page view.
-        $prefix = (string)($this->request->getParam('prefix') ?? '');
-        $this->set('adminSetupIssues', str_starts_with($prefix, 'Admin')
-            ? \App\Service\AdminSetupChecks::all()
-            : []);
         // The assistant's panel, in either layout: superusers, executives and coaches, with a model
         // connected for it. Who may use it is Assistant::mayUse(), as in config/permissions.php.
         $this->set('assistantPanel', Assistant::mayUse($identity)
@@ -1082,7 +985,7 @@ class AppController extends Controller
      * session — bouncing them would lock the account out of its own login.
      */
     private const CONFIRM_EXEMPT_ACTIONS = [
-        'updateAccount', 'completeProfile', 'logout', 'login', 'changePassword',
+        'updateAccount', 'cancelEmailChange', 'completeProfile', 'logout', 'login', 'changePassword',
         'requestResetPassword', 'resetPassword', 'requestLoginLink', 'singleTokenLogin',
         'verify', 'resendTokenValidation', 'socialEmail', 'twofa', 'webauthn2fa', 'u2f',
     ];
@@ -1123,6 +1026,7 @@ class AppController extends Controller
         }
 
         try {
+            // The language somebody reads the site in is not one for Change History.
             $this->fetchTable('Users')->updateAll(
                 ['preferred_language' => $lang],
                 ['id' => $identity->get('id')]
@@ -1182,5 +1086,67 @@ class AppController extends Controller
             }
         });
         return __('Could not save: {0}', implode('; ', $messages));
+    }
+
+    /**
+     * An answer to a script of the page: what it asked for, as JSON.
+     *
+     * @param array<mixed> $body
+     */
+    protected function _json(array $body, int $status = 200): Response
+    {
+        return $this->response
+            ->withStatus($status)
+            ->withType('application/json')
+            ->withStringBody((string)json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
+    }
+
+    /** The same for a refusal, which every script finds under `error`. */
+    protected function _jsonError(string $why, int $status = 400): Response
+    {
+        return $this->_json(['ok' => false, 'error' => $why], $status);
+    }
+
+    /** Answer with the page as a PDF to download, named for what it is and what it is of. */
+    protected function _asPdf(string $kind, string $of): void
+    {
+        $this->viewBuilder()
+            ->setClassName('CakePdf.Pdf')
+            ->setLayout('default')
+            ->setOption('pdfConfig', [
+                'download' => true,
+                'filename' => $kind . '-' . preg_replace('/[^a-zA-Z0-9_\-]/', '_', $of) . '-' . date('Ymd') . '.pdf',
+                'engine' => [
+                    'className' => 'CakePdf.DomPdf',
+                    'options' => [
+                        'isPhpEnabled' => false,
+                        'isRemoteEnabled' => false,
+                        'defaultPaperSize' => 'letter',
+                        'defaultPaperOrientation' => 'portrait',
+                        'dpi' => 150,
+                    ],
+                ],
+            ]);
+    }
+
+    /**
+     * Save what a small form inside another screen adds (a role, in the season wizard) and answer
+     * with it. Its name is the one typed, in the reader's language: a translated field is empty
+     * right after a save.
+     */
+    protected function _quickAdded(Table $table): Response
+    {
+        $this->request->allowMethod(['post']);
+        $entity = $table->newEntity($this->request->getData());
+        if (!$table->save($entity)) {
+            return $this->_json(['success' => false, 'errors' => $entity->getErrors()], 422);
+        }
+        $typed = (array)$this->request->getData('_translations');
+
+        return $this->_json([
+            'success' => true,
+            'id' => $entity->get('id'),
+            'name' => $typed[I18n::getLocale()]['name'] ?? $typed['en']['name'] ?? (string)$entity->get('name'),
+        ]);
     }
 }

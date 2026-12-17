@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubAward $award
  */
-$this->assign('title', __('Edit Award') . ': ' . hd($award->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Award'), hd($award->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/awards/view/' . $award->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/awards/view/' . $award->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($award, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

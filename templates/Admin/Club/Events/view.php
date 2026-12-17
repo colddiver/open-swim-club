@@ -7,15 +7,15 @@
 $this->assign('title', hd($event->name ?? ''));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/events', ['class' => 'btn btn-outline-secondary', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/events', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
         <?= $this->Html->link(
             '<i class="bi bi-envelope"></i> ' . __('Email about this event'),
             ['prefix' => 'Admin/Email', 'controller' => 'Campaigns', 'action' => 'add', '?' => ['club_event_id' => $event->id]],
-            ['class' => 'btn btn-outline-primary', 'escape' => false],
+            ['class' => 'btn btn-outline-primary', 'escapeTitle' => false],
         ) ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/events/edit/' . $event->id, ['class' => 'btn btn-primary', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/events/delete/' . $event->id, ['class' => 'btn btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this event?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/events/edit/' . $event->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/events/delete/' . $event->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this event?')]) ?>
     </div>
 </div>
 
@@ -30,7 +30,7 @@ $this->assign('title', hd($event->name ?? ''));
                     <dt class="col-sm-4"><?= __('Season') ?></dt>
                     <dd class="col-sm-8">
                         <?= $event->has('season')
-                            ? $this->Html->link(hd($event->season->name), '/admin/season/seasons/view/' . $event->season->id, ['escape' => false])
+                            ? $this->Html->link(hd($event->season->name), '/admin/season/seasons/view/' . $event->season->id, ['escapeTitle' => false])
                             : '—' ?>
                     </dd>
                     <dt class="col-sm-4"><?= __('Type') ?></dt>
@@ -43,9 +43,9 @@ $this->assign('title', hd($event->name ?? ''));
                     <dd class="col-sm-8"><?= hd($event->place->name ?? ($event->legacy_location ?: '—')) ?></dd>
                     <?php if ($event->url): ?>
                     <dt class="col-sm-4"><?= __('URL') ?></dt>
-                    <dd class="col-sm-8"><a href="<?= hd($event->url) ?>" target="_blank"><?= hd($event->url) ?></a></dd>
+                    <dd class="col-sm-8"><a href="<?= hd(\App\Lib\WebAddress::safe($event->url)) ?>" target="_blank"><?= hd($event->url) ?></a></dd>
                     <?php endif; ?>
-                    <?php if ($event->cost): ?>
+                    <?php if ((float)$event->cost): ?>
                     <dt class="col-sm-4"><?= __('Cost') ?></dt>
                     <dd class="col-sm-8"><?= $this->Number->currency($event->cost) ?></dd>
                     <?php endif; ?>
@@ -81,7 +81,7 @@ $this->assign('title', hd($event->name ?? ''));
         <div class="card">
             <div class="card-header fw-semibold"><?= __('Description') ?></div>
             <div class="card-body">
-                <?= html_entity_decode($event->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                <?= $this->RichText->html($event->description) ?>
             </div>
         </div>
     </div>
@@ -100,7 +100,7 @@ $this->assign('title', hd($event->name ?? ''));
                     <ul class="list-unstyled mb-0">
                     <?php foreach ($announcements as $log): ?>
                         <li>
-                            <?= $this->Html->link(h($log->subject), ['prefix' => 'Admin/Email', 'controller' => 'Logs', 'action' => 'view', $log->id], ['escape' => false]) ?>
+                            <?= $this->Html->link(h($log->subject), ['prefix' => 'Admin/Email', 'controller' => 'Logs', 'action' => 'view', $log->id], ['escapeTitle' => false]) ?>
                             <span class="text-muted">— <?= h($log->sent_at->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT])) ?>,
                             <?= __n('{0} recipient', '{0} recipients', (int)$log->sent_to_count, (int)$log->sent_to_count) ?></span>
                         </li>

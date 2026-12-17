@@ -15,6 +15,8 @@ use App\Service\Swim\Dto\ParsedTimeEntry;
 use App\Utility\MsoStringCleaner;
 use Cake\Cache\Cache;
 use DateTimeImmutable;
+use DateTimeInterface;
+use RuntimeException;
 
 /**
  * Masters Swimming Ontario (MSO) service.
@@ -59,6 +61,9 @@ class MsoService implements SwimServiceInterface
      */
     private const CACHE_VOLATILE = 'swim_short';
     private const CACHE_SETTLED  = 'swim_long';
+
+    /** Days after a meet before its results are taken to be all there. */
+    private const SETTLED_AFTER_DAYS = 7;
 
     /** Microtime of the last request, for the interval above. */
     private static float $lastRequestAt = 0.0;
@@ -424,7 +429,8 @@ class MsoService implements SwimServiceInterface
                 [$finalsStr, $seedStr, $status] = $this->extractTimes($cells, $format);
 
                 $normalizedFinals  = $this->normalizeTimeStr($finalsStr);
-                $invalidReasonCode = $this->extractInvalidCode($normalizedFinals);
+                // A disqualified swim may show the time it was swum in, with the reason in its own column.
+                $invalidReasonCode = SwimTime::noTimeCode($normalizedFinals) ?? SwimTime::noTimeCode($status);
                 $time              = $invalidReasonCode !== null ? null : $this->parseTime($normalizedFinals);
                 $seedTime          = $this->parseTime($this->normalizeTimeStr($seedStr));
 
@@ -650,14 +656,17 @@ class MsoService implements SwimServiceInterface
      *
      * Swimmers are identified by name, "Last, First". The page carries no swimmer id.
      */
-    public function fetchClubMeetResults(string $externalClubId, string $externalMeetId): ParsedClubMeetResults
-    {
-        $html = $this->get(
-            self::TEAM_MEET_URL,
-            ['MeetID' => $externalMeetId, 'ClubID' => $externalClubId],
-            // A finished meet's results do not change, so hold them a long time.
-            self::CACHE_SETTLED
-        );
+    public function fetchClubMeetResults(
+        string $externalClubId,
+        string $externalMeetId,
+        ?DateTimeInterface $meetDate = null,
+    ): ParsedClubMeetResults {
+        $asked = ['MeetID' => $externalMeetId, 'ClubID' => $externalClubId];
+        // A finished meet's results do not change, so they are held a long time -- once they are all
+        // there. Read on the Saturday, they were Saturday's for a year.
+        $settled = $meetDate !== null
+            && $meetDate->format('Y-m-d') < date('Y-m-d', strtotime('-' . self::SETTLED_AFTER_DAYS . ' days'));
+        $html = $this->get(self::TEAM_MEET_URL, $asked, $settled ? self::CACHE_SETTLED : self::CACHE_VOLATILE);
 
         $doc     = $this->loadHtml($html);
         $entries = [];
@@ -681,7 +690,7 @@ class MsoService implements SwimServiceInterface
             }
 
             $eventTail = $m[4];                 // e.g. "100 Fly"
-            $status    = $this->extractInvalidCode($cells[4]) ?? $this->extractInvalidCode($cells[2]);
+            $status    = SwimTime::noTimeCode($cells[4]) ?? SwimTime::noTimeCode($cells[2]);
             $time      = $this->parseTime($cells[2]);
 
             $entries[] = new ParsedTimeEntry(
@@ -718,6 +727,11 @@ class MsoService implements SwimServiceInterface
                     'place'    => null,
                 ];
             }
+        }
+
+        if ($settled && $entries === []) {
+            // Not posted yet, however old the meet is.
+            Cache::delete($this->cacheKey(self::TEAM_MEET_URL, $asked), self::CACHE_SETTLED);
         }
 
         return new ParsedClubMeetResults(
@@ -997,15 +1011,6 @@ class MsoService implements SwimServiceInterface
     }
 
     /**
-     * Returns the DQ/disqualification code if the string is one, otherwise null.
-     */
-    private function extractInvalidCode(string $s): ?string
-    {
-        $upper = strtoupper(trim($s));
-        return in_array($upper, ['DQ', 'NS', 'DNF', 'SCR', 'NT'], true) ? $upper : null;
-    }
-
-    /**
      * Parse a time string like "1:02.34" or "59.87" into centiseconds.
      * Returns null for DQ/NS/DNF/empty.
      */
@@ -1039,15 +1044,23 @@ class MsoService implements SwimServiceInterface
         return $splits;
     }
 
+    /** The day the page gives, at midnight in the club's zone: the service says no hour. */
     private function parseDate(string $s): ?DateTimeImmutable
     {
-        if ($s === '') return null;
-        foreach (['M j, Y', 'M d, Y', 'Y-m-d', 'd/m/Y'] as $fmt) {
+        if ($s === '') {
+            return null;
+        }
+        // The `!` zeroes what the format does not name; without it the hour is this minute's.
+        foreach (['!M j, Y', '!M d, Y', '!Y-m-d', '!d/m/Y'] as $fmt) {
             $d = DateTimeImmutable::createFromFormat($fmt, $s);
-            if ($d !== false) return $d;
+            if ($d !== false) {
+                return $d;
+            }
         }
         $ts = strtotime($s);
-        return $ts !== false ? new DateTimeImmutable('@' . $ts) : null;
+
+        // Not '@' . $ts, which is in UTC: a day east of it would come out as the one before.
+        return $ts !== false ? (new DateTimeImmutable())->setTimestamp($ts)->setTime(0, 0) : null;
     }
 
     // ── HTML helpers ──────────────────────────────────────────────────────────
@@ -1074,11 +1087,11 @@ class MsoService implements SwimServiceInterface
      */
     private function get(string $url, array $params = [], ?string $cacheConfig = self::CACHE_VOLATILE): string
     {
-        if (!empty($params)) {
+        $cacheKey = $this->cacheKey($url, $params);
+        if ($params) {
             $url .= '?' . http_build_query($params);
         }
 
-        $cacheKey = 'mso_' . sha1($url);
         if ($cacheConfig !== null) {
             $cached = Cache::read($cacheKey, $cacheConfig);
             if (is_string($cached)) {
@@ -1095,11 +1108,21 @@ class MsoService implements SwimServiceInterface
         return $body;
     }
 
+    /** @param array<string, string> $params */
+    private function cacheKey(string $url, array $params): string
+    {
+        return 'mso_' . sha1($url . ($params ? '?' . http_build_query($params) : ''));
+    }
+
     /**
      * One URL, up to MAX_ATTEMPTS times, pausing longer after each failure.
      *
      * Only the last error surfaces: the caller cares that the page could not be read,
      * not that the first two attempts also could not.
+     *
+     * Only a 200 is a page. "Not found" and "too many requests" come with a body as well, and
+     * used to be cached and read as a meet with no results. A refusal is not asked again; being
+     * told to wait is.
      */
     private function fetchWithRetry(string $url): string
     {
@@ -1108,33 +1131,46 @@ class MsoService implements SwimServiceInterface
         for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
             $this->throttle();
 
-            $ch = curl_init();
-            curl_setopt_array($ch, [
-                CURLOPT_URL            => $url,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 20,
-                CURLOPT_CONNECTTIMEOUT => 10,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_USERAGENT      => 'Mozilla/5.0',
-                CURLOPT_ENCODING       => 'gzip, deflate',
-            ]);
-            $body   = curl_exec($ch);
-            $errno  = curl_errno($ch);
-            $error  = curl_error($ch);
-            $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-            // No curl_close(): a no-op since PHP 8.0 and deprecated in 8.5.
-
-            if (!$errno && $status < 500) {
-                return (string)$body;
+            [$status, $body, $error] = $this->request($url);
+            if ($error === '' && $status === 200) {
+                return $body;
             }
 
-            $lastError = $errno ? "[{$errno}] {$error}" : "HTTP {$status}";
+            $lastError = $error !== '' ? $error : "HTTP {$status}";
+            if ($error === '' && $status < 500 && $status !== 429) {
+                throw new RuntimeException("MSO refused the request: {$lastError}");
+            }
             if ($attempt < self::MAX_ATTEMPTS) {
                 usleep(self::MIN_REQUEST_INTERVAL_US * 2 * $attempt);
             }
         }
 
-        throw new \RuntimeException("MSO HTTP error after " . self::MAX_ATTEMPTS . " attempts: {$lastError}");
+        throw new RuntimeException('MSO HTTP error after ' . self::MAX_ATTEMPTS . " attempts: {$lastError}");
+    }
+
+    /**
+     * One request, as it was answered.
+     *
+     * @return array{0: int, 1: string, 2: string} Status, body, and what went wrong if it never arrived.
+     */
+    protected function request(string $url): array
+    {
+        $ch = curl_init();
+        curl_setopt_array($ch, [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 20,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_USERAGENT => 'Mozilla/5.0',
+            CURLOPT_ENCODING => 'gzip, deflate',
+        ]);
+        $body = curl_exec($ch);
+        $errno = curl_errno($ch);
+        $error = $errno ? "[{$errno}] " . curl_error($ch) : '';
+
+        // No curl_close(): a no-op since PHP 8.0 and deprecated in 8.5.
+        return [(int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE), (string)$body, $error];
     }
 
     /** Waits until MIN_REQUEST_INTERVAL_US has passed since the last request. */

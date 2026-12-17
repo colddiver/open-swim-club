@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     document.head.removeChild(s);
                 });
             })
-            .catch(function () { el.innerHTML = '<p class="text-danger small p-2 mb-0"><?= addslashes(__('Could not load section.')) ?></p>'; });
+            .catch(function () { el.innerHTML = '<p class="text-danger small p-2 mb-0">' + <?= json_encode(h(__('Could not load section.'))) ?> + '</p>'; });
     }
 
     window.reloadProfileSection = function (url) {

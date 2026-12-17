@@ -33,7 +33,7 @@ $this->assign('title', __('Registration Confirmed — {0}', $meetName));
 
                 <?php if ($meet->start_datetime): ?>
                 <dt class="col-sm-5"><?= __('Meet Date') ?></dt>
-                <dd class="col-sm-7"><?= h($meet->start_datetime->i18nFormat(\IntlDateFormatter::FULL)) ?></dd>
+                <dd class="col-sm-7"><?= h($meet->start_datetime->i18nFormat([\IntlDateFormatter::FULL, \IntlDateFormatter::SHORT])) ?></dd>
                 <?php endif; ?>
 
                 <?php if (!empty($reg->total_amount)): ?>

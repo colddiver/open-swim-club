@@ -6,6 +6,9 @@
  * @var iterable $orderItems       flat list of StoreOrderItem entities with _variant, store_order, user
  * @var array $claimsByVariant     variant_id → who is waiting on it (StoreStockService)
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', hd($product->name ?? ''));
 ?>
 <?php if (!empty($product->is_discontinued)): ?>
@@ -19,11 +22,11 @@ $this->assign('title', hd($product->name ?? ''));
 </div>
 <?php endif; ?>
 <div class="mb-3 d-flex justify-content-between align-items-center">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/products', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/store/products', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Adjust Quantities'), '/admin/store/inventory-movements/adjust/' . $product->id, ['class' => 'btn btn-outline-primary btn-sm', 'escape' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/products/edit/' . $product->id, ['class' => 'btn btn-warning btn-sm', 'escape' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/products/delete/' . $product->id, ['class' => 'btn btn-danger btn-sm', 'escape' => false, 'confirm' => __('Delete this product and all its variants?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Adjust Quantities'), '/admin/store/inventory-movements/adjust/' . $product->id, ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/store/products/edit/' . $product->id, ['class' => 'btn btn-warning btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/store/products/delete/' . $product->id, ['class' => 'btn btn-danger btn-sm', 'escapeTitle' => false, 'confirm' => __('Delete this product and all its variants?')]) ?>
     </div>
 </div>
 <div class="row g-3">
@@ -79,7 +82,7 @@ $this->assign('title', hd($product->name ?? ''));
                     <dt class="col-sm-5"><?= __('Name') ?></dt>
                     <dd class="col-sm-7"><?= hd($product->name ?? '') ?></dd>
                     <dt class="col-sm-5"><?= __('Base Price') ?></dt>
-                    <dd class="col-sm-7"><?= $product->base_price ? $this->Number->currency($product->base_price) : '—' ?></dd>
+                    <dd class="col-sm-7"><?= (float)$product->base_price ? $this->Number->currency($product->base_price) : '—' ?></dd>
                     <dt class="col-sm-5"><?= __('Active') ?></dt>
                     <dd class="col-sm-7"><?= $product->is_active ? '<span class="badge text-bg-success">' . __('Yes') . '</span>' : '<span class="badge text-bg-secondary">' . __('No') . '</span>' ?></dd>
                     <dt class="col-sm-5"><?= __('Discontinued') ?></dt>
@@ -92,7 +95,7 @@ $this->assign('title', hd($product->name ?? ''));
         <div class="card h-100">
             <div class="card-header fw-semibold"><?= __('Description') ?></div>
             <div class="card-body">
-                <?= html_entity_decode($product->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                <?= $this->RichText->html($product->description) ?>
             </div>
         </div>
     </div>
@@ -102,7 +105,7 @@ $this->assign('title', hd($product->name ?? ''));
         <div class="card">
             <div class="card-header fw-semibold d-flex align-items-center">
                 <?= __('Variants') ?>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Variant'), '/admin/store/product-variants/add?product_id=' . $product->id, ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Variant'), '/admin/store/product-variants/add?product_id=' . $product->id, ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <div class="card-body p-0">
                 <?php if (empty($product->store_product_variants)): ?>
@@ -151,8 +154,8 @@ $this->assign('title', hd($product->name ?? ''));
                             <td class="text-end <?= $available <= 0 ? 'text-danger fw-semibold' : '' ?>"><?= $available ?></td>
                             <td><?= $orderCount ?></td>
                             <td class="text-end">
-                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/store/product-variants/edit/' . $variant->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false, 'title' => __('Edit')]) ?>
-                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/store/product-variants/delete/' . $variant->id, ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false, 'confirm' => __('Delete this variant?')]) ?>
+                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/store/product-variants/edit/' . $variant->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
+                                <?= $this->Form->postLink('<i class="bi bi-trash"></i>', '/admin/store/product-variants/delete/' . $variant->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this variant?')]) ?>
                             </td>
                         </tr>
                         <?php if ($claims): ?>
@@ -197,7 +200,7 @@ $this->assign('title', hd($product->name ?? ''));
                             <td><?= h($item->_variant->label ?? '—') ?></td>
                             <td><?= h($item->quantity ?? 1) ?></td>
                             <td><?= $item->unit_price ? $this->Number->currency($item->unit_price) : '—' ?></td>
-                            <td><?= h($item->store_order->created?->format('Y-m-d') ?? '—') ?></td>
+                            <td><?= h(LocalDate::day($item->store_order->created) ?: '—') ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -212,7 +215,7 @@ $this->assign('title', hd($product->name ?? ''));
         <div class="card">
             <div class="card-header fw-semibold d-flex align-items-center">
                 <span><?= __('Inventory Movement History') ?></span>
-                <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Adjust Quantities'), '/admin/store/inventory-movements/adjust/' . $product->id, ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escape' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Adjust Quantities'), '/admin/store/inventory-movements/adjust/' . $product->id, ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <?php if (empty($movements)): ?>
             <div class="card-body">
@@ -238,7 +241,7 @@ $this->assign('title', hd($product->name ?? ''));
                         $delta    = (int)$mv->change_amount;
                     ?>
                     <tr>
-                        <td class="text-nowrap"><?= h($mv->created?->format('Y-m-d H:i') ?? '—') ?></td>
+                        <td class="text-nowrap"><?= h(LocalDate::moment($mv->created) ?: '—') ?></td>
                         <td><?= h($varLabel) ?></td>
                         <td class="text-center font-monospace">
                             <?php if ($delta > 0): ?>

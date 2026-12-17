@@ -3,10 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubCommittee $committee
  */
-$this->assign('title', __('Edit Committee') . ': ' . hd($committee->name ?? ''));
+$this->assign('title', __('{0}: {1}', __('Edit Committee'), hd($committee->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committees/view/' . $committee->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committees/view/' . $committee->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($committee, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

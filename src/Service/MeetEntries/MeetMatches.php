@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 namespace App\Service\MeetEntries;
 
+use App\Lib\PlainText;
 use App\Model\Entity\Meet;
+use Cake\Database\Expression\QueryExpression;
 use Cake\I18n\Date;
 use Cake\ORM\Locator\LocatorAwareTrait;
-use Transliterator;
 
 /**
  * The meets already here that a host's meet events file could be for.
@@ -23,6 +24,16 @@ final class MeetMatches
 
     /** A candidate this good is offered first: its dates and at least one other thing agree. */
     public const LIKELY = 4.0;
+
+    /** Words half the meets of a season have in their names, folded. */
+    private const ANY_MEET = [
+        'meet', 'swim', 'swimming', 'masters', 'master', 'championship', 'championships', 'champs', 'invitational',
+        'open', 'cup', 'provincial', 'provincials', 'national', 'nationals', 'annual', 'the', 'and', 'club',
+        'winter', 'spring', 'summer', 'fall', 'short', 'long', 'course', 'scm', 'lcm',
+        'rencontre', 'competition', 'natation', 'maitres', 'championnat', 'championnats', 'invitation', 'coupe',
+        'omnium', 'nationaux', 'provinciaux', 'annuel', 'annuelle', 'des', 'les', 'hiver', 'printemps', 'ete',
+        'automne',
+    ];
 
     /**
      * The candidates, best first.
@@ -165,7 +176,11 @@ final class MeetMatches
         // Sessions are translated: joined by table name, never through the association.
         $rows = $this->fetchTable('MeetSessionEvents')->unhydratedFind()
             ->select(['meet_id' => 'ms.meet_id', 'MeetSessionEvents.event_number', 'MeetSessionEvents.event_letter'])
-            ->innerJoin(['ms' => 'meet_sessions'], ['ms.id = MeetSessionEvents.meet_session_id'])
+            ->innerJoin(
+                ['ms' => 'meet_sessions'],
+                fn(QueryExpression $on): QueryExpression => $on
+                    ->equalFields('ms.id', 'MeetSessionEvents.meet_session_id'),
+            )
             ->where(['ms.meet_id IN' => $meetIds, 'MeetSessionEvents.event_number IS NOT' => null])
             ->all();
         $out = [];
@@ -178,29 +193,48 @@ final class MeetMatches
     }
 
     /**
+     * Whether two names are certainly one meet's, for a caller that will not ask anybody: the same
+     * words, or half of the words that tell meets apart. "Masters championships" tells nothing apart.
+     */
+    public static function sameName(string $a, string $b): bool
+    {
+        $x = self::words($a);
+        $y = self::words($b);
+        if ($x !== [] && array_diff_key($x, $y) === [] && array_diff_key($y, $x) === []) {
+            return true;
+        }
+        $x = array_diff_key($x, array_flip(self::ANY_MEET));
+        $y = array_diff_key($y, array_flip(self::ANY_MEET));
+
+        return $x !== [] && $y !== []
+            && count(array_intersect_key($x, $y)) / min(count($x), count($y)) >= 0.5;
+    }
+
+    /**
      * How much two meet names share: the words of the shorter that the longer has too. Years,
      * numbers and short words say little, so they are left out.
      */
     private static function likeness(string $a, string $b): float
     {
-        $words = function (string $text): array {
-            $toAscii = Transliterator::create('Any-Latin; Latin-ASCII; Lower()');
-            $ascii = (string)($toAscii?->transliterate($text) ?? mb_strtolower($text));
-            $out = [];
-            foreach (preg_split('/[^a-z0-9]+/', $ascii) ?: [] as $word) {
-                if (strlen($word) >= 3 && !ctype_digit($word)) {
-                    $out[$word] = true;
-                }
-            }
-
-            return $out;
-        };
-        $x = $words($a);
-        $y = $words($b);
+        $x = self::words($a);
+        $y = self::words($b);
         if ($x === [] || $y === []) {
             return 0.0;
         }
 
         return count(array_intersect_key($x, $y)) / min(count($x), count($y));
+    }
+
+    /** @return array<string, true> */
+    private static function words(string $text): array
+    {
+        $out = [];
+        foreach (explode(' ', PlainText::fold($text)) as $word) {
+            if (strlen($word) >= 3 && !ctype_digit($word)) {
+                $out[$word] = true;
+            }
+        }
+
+        return $out;
     }
 }

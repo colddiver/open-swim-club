@@ -5,6 +5,7 @@ namespace App\Controller\Admin\Club;
 
 use App\Controller\AppController;
 use App\Model\Table\ClubEventParticipantsTable;
+use IntlDateFormatter;
 
 /**
  * EventParticipants Controller
@@ -67,30 +68,21 @@ class EventParticipantsController extends AppController
         $eventParticipant = $this->ClubEventParticipants->newEmptyEntity();
         if ($this->request->is('post')) {
             $eventParticipant = $this->ClubEventParticipants->patchEntity($eventParticipant, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $eventParticipant->created_by = $user_id;
-            $eventParticipant->modified_by = $user_id;
-            
+
             if ($this->ClubEventParticipants->save($eventParticipant)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
-        $createdBy = $this->ClubEventParticipants->CreatedBy->find('list', limit: 200);
+        $users = $this->ClubEventParticipants->Users->find('list', keyField: 'id', valueField: 'full_name')
+            ->orderBy(['Users.last_name' => 'ASC'])
+            ->toArray();
         
-        $modifiedBy = $this->ClubEventParticipants->ModifiedBy->find('list', limit: 200);
-        
-        $users = $this->ClubEventParticipants->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
-        
-        $events = $this->ClubEventParticipants->ClubEvents->find('list', limit: 200, keyField: 'id', valueField: 'name');
-        
-        $this->set(compact('eventParticipant', 'createdBy', 'modifiedBy', 'users', 'events'));
+        $events = $this->_eventsByDate();
+
+        $this->set(compact('eventParticipant', 'users', 'events'));
     }
 
     /**
@@ -105,31 +97,38 @@ class EventParticipantsController extends AppController
         $eventParticipant = $this->ClubEventParticipants->get($id, contain: []);
         if ($this->request->is(['patch', 'post', 'put'])) {
             $eventParticipant = $this->ClubEventParticipants->patchEntity($eventParticipant, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $eventParticipant->modified_by = $user_id;
-            
+
             if ($this->ClubEventParticipants->save($eventParticipant)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
-        $createdBy = $this->ClubEventParticipants->CreatedBy->find('list', limit: 200);
+        $users = $this->ClubEventParticipants->Users->find('list', keyField: 'id', valueField: 'full_name')
+            ->orderBy(['Users.last_name' => 'ASC'])
+            ->toArray();
         
-        $modifiedBy = $this->ClubEventParticipants->ModifiedBy->find('list', limit: 200);
-        
-        $users = $this->ClubEventParticipants->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
-        
-        $events = $this->ClubEventParticipants->ClubEvents->find('list', limit: 200, keyField: 'id', valueField: 'name');
-        
-        $this->set(compact('eventParticipant', 'createdBy', 'modifiedBy', 'users', 'events'));
-        
-        
+        $events = $this->_eventsByDate();
+
+        $this->set(compact('eventParticipant', 'users', 'events'));
+    }
+
+    /**
+     * Every event, the newest first, each with its day: a club has the same ones every year.
+     *
+     * @return array<int, string>
+     */
+    private function _eventsByDate(): array
+    {
+        return $this->ClubEventParticipants->ClubEvents->find()
+            ->orderBy(['ClubEvents.date' => 'DESC', 'ClubEvents.id' => 'DESC'])
+            ->all()
+            ->combine('id', fn($event) => implode(' — ', array_filter([
+                (string)$event->get('name'),
+                $event->get('date')?->i18nFormat(IntlDateFormatter::MEDIUM),
+            ])))
+            ->toArray();
     }
 
     /**

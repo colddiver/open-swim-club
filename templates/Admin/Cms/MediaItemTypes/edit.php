@@ -2,7 +2,7 @@
 $this->assign('title', __('Edit Media Item Type'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/media-item-types', ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/media-item-types', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($cmsMediaItemType, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

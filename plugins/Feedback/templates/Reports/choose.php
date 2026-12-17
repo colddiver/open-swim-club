@@ -72,7 +72,7 @@ $kinds = [
                     . '</span>',
                 ['action' => 'add', $kind] + $query,
                 [
-                    'escape' => false,
+                    'escapeTitle' => false,
                     'class' => 'card h-100 text-decoration-none text-body',
                 ],
             ) ?>

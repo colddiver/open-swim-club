@@ -15,8 +15,8 @@ $turns ??= [];
 $remember ??= false;
 $listLink ??= true;
 $config = [
-    'askUrl' => $this->Url->build(['prefix' => 'Admin', 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'ask']),
-    'historyUrl' => $this->Url->build(['prefix' => 'Admin', 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'history']),
+    'askUrl' => $this->Url->build(['prefix' => false, 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'ask']),
+    'historyUrl' => $this->Url->build(['prefix' => false, 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'history']),
     'csrf' => (string)$this->request->getAttribute('csrfToken'),
     'conversationId' => $conversationId ?? null,
     'remember' => $remember,
@@ -38,7 +38,7 @@ $config = [
         <?php endforeach; ?>
     </div>
     <div class="small text-muted mb-1 d-none" data-status role="status"></div>
-    <?= $this->Form->create(null, ['url' => ['prefix' => 'Admin', 'controller' => 'AiAssistant', 'action' => 'ask'], 'data-ask' => true]) ?>
+    <?= $this->Form->create(null, ['url' => ['prefix' => false, 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'ask'], 'data-ask' => true]) ?>
     <?= $this->Form->control('question', [
         'type' => 'textarea',
         'rows' => 3,
@@ -50,7 +50,7 @@ $config = [
         <?= $this->Form->button('<i class="bi bi-send me-1" aria-hidden="true"></i>' . h(__('Ask')), ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]) ?>
         <button type="button" class="btn btn-outline-secondary btn-sm" data-new><?= __('New conversation') ?></button>
         <?php if ($listLink): ?>
-        <?= $this->Html->link(__('Earlier conversations'), ['prefix' => 'Admin', 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'index'], ['class' => 'small ms-auto']) ?>
+        <?= $this->Html->link(__('Earlier conversations'), ['prefix' => false, 'plugin' => false, 'controller' => 'AiAssistant', 'action' => 'index'], ['class' => 'small ms-auto']) ?>
         <?php endif; ?>
     </div>
     <?= $this->Form->end() ?>

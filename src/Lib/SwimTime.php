@@ -17,7 +17,15 @@ namespace App\Lib;
 final class SwimTime
 {
     /** What a results file writes where there is no time to give. */
-    private const NO_TIME = ['DQ', 'NS', 'DNF', 'SCR', 'NT', 'DNS'];
+    private const NO_TIME = ['DQ', 'DSQ', 'NS', 'DNF', 'SCR', 'NT', 'DNS'];
+
+    /** The code a results file wrote in place of a time, or null when it is not one. */
+    public static function noTimeCode(?string $text): ?string
+    {
+        $code = strtoupper(trim((string)$text));
+
+        return in_array($code, self::NO_TIME, true) ? $code : null;
+    }
 
     /**
      * A time as somebody wrote it, in centiseconds; null when there is none or it is not a time.
@@ -30,7 +38,7 @@ final class SwimTime
     public static function parse(?string $text): ?int
     {
         $s = str_replace(',', '.', trim((string)$text));
-        if ($s === '' || in_array(strtoupper($s), self::NO_TIME, true)) {
+        if ($s === '' || self::noTimeCode($s) !== null) {
             return null;
         }
 

@@ -20,6 +20,8 @@ namespace App\Service\Workouts;
  *     200 pull
  *     4x50 @:50
  *   200 r:20 / 200 rest 0:20     a rest, which is not a send-off
+ *   6x50 on 50 / 6x50 @ 50       300 m on 50 seconds: a bare number after "on" or "@" is a send-off
+ *   @ 75% / HR 150 / hold 1:15   how hard or how fast to swim, neither a distance nor a send-off
  *
  * A distance is a whole number of lengths of a 25 m pool (25 to 10,000), so "desc 1-5" and
  * "odds 1:30" count nothing. A multiplier with nothing after it to multiply cannot be counted.
@@ -34,6 +36,11 @@ final class ShorthandTotals
         $normalised = self::normalise($shorthand);
         // A range of repetitions ("3-4x") has no one total; read as anything, it would be wrong.
         if (preg_match('/^\s*(?:[-•*]\s*)?\d+\s*-\s*\d+\s*(?:x|rounds?|times|fois|tours?)\b/mu', $normalised)) {
+            return null;
+        }
+        $normalised = self::withoutEffort($normalised);
+        // "@ 130" is 1:30 to one coach and 130 seconds to another.
+        if (preg_match("/(?:@|\bon\b)\s*\d{3,}\b(?!\s*[x:'])/u", $normalised)) {
             return null;
         }
         $text = self::blocks($normalised);
@@ -98,6 +105,12 @@ final class ShorthandTotals
      */
     private static function tokens(string $text): array
     {
+        // "on 50" and "@ 75" are seconds.
+        $text = (string)preg_replace_callback(
+            '/(@|\bon\b)\s*(\d{2})\b(?!\s*[x:\']|\.\d)/u',
+            fn(array $m): string => sprintf('%s %d:%02d', $m[1], intdiv((int)$m[2], 60), (int)$m[2] % 60),
+            $text,
+        );
         // "0:20 rest" reads as "rest 0:20", so a rest written after its time is not a send-off.
         $text = (string)preg_replace('/((?:\d{1,2})?:\d{2})\s*r(?:est)?\b/u', 'rest $1', $text);
         $pattern = '/(?<rest>\br(?:est)?\s*(?:\d{0,2}:\d{2}|\d{1,3}\b))'
@@ -135,6 +148,23 @@ final class ShorthandTotals
         }
 
         return $tokens;
+    }
+
+    /**
+     * The text without the numbers that say how hard or how fast a set is swum: a percentage, a heart
+     * rate, a pace to hold. Read as distances they were added to the total.
+     */
+    private static function withoutEffort(string $text): string
+    {
+        $number = '\d+(?::\d{2})?(?:\s*-\s*\d+(?::\d{2})?)?';
+
+        return (string)preg_replace([
+            '/@?[ \t]*' . $number . '\s*%/u',
+            '/\b(?:hr|fc|heart\s+rate|hold(?:ing)?|tenir)\s*[:@]?\s*' . $number . '\b/u',
+            '/\b' . $number . '\s*bpm\b/u',
+            // Not "8x50 pace", which is eight fifties at it.
+            '/(?:@|\b(?:on|at)\b)\s*' . $number . '\s*pace\b/u',
+        ], ' ', $text);
     }
 
     /**

@@ -126,22 +126,25 @@ $tokenType  = $token->type ?? 'text';
 
                     <div id="edit-url-single-section" <?= $isMultilingual ? 'class="d-none"' : '' ?>>
                         <div class="mb-2" id="edit-url-external-single" <?= $isMultilingual ? 'class="d-none"' : '' ?>>
-                            <label class="form-label"><?= __('URL') ?></label>
-                            <input type="url" name="_translations[en][value]" id="edit-url-single-input"
-                                   class="form-control" value="<?= h($urlVals['en'] ?? '') ?>">
+                            <?= $this->Form->control('_translations.en.value', [
+                                'type' => 'url',
+                                'label' => __('URL'),
+                                'value' => $urlVals['en'] ?? '',
+                                'id' => 'edit-url-single-input',
+                            ]) ?>
                         </div>
                         <div class="mb-2 d-none" id="edit-url-internal-single">
                             <div class="row g-2">
                                 <div class="col">
-                                    <label class="form-label form-label-sm"><?= __('Controller') ?></label>
+                                    <label class="form-label form-label-sm" for="edit-url-ctrl"><?= __('Controller') ?></label>
                                     <input type="text" id="edit-url-ctrl" class="form-control form-control-sm edit-url-builder" data-field="controller">
                                 </div>
                                 <div class="col">
-                                    <label class="form-label form-label-sm"><?= __('Action') ?></label>
+                                    <label class="form-label form-label-sm" for="edit-url-action"><?= __('Action') ?></label>
                                     <input type="text" id="edit-url-action" class="form-control form-control-sm edit-url-builder" data-field="action">
                                 </div>
                                 <div class="col">
-                                    <label class="form-label form-label-sm"><?= __('Param') ?></label>
+                                    <label class="form-label form-label-sm" for="edit-url-id"><?= __('Param') ?></label>
                                     <input type="text" id="edit-url-id" class="form-control form-control-sm edit-url-builder" data-field="id">
                                 </div>
                             </div>
@@ -152,11 +155,11 @@ $tokenType  = $token->type ?? 'text';
                     <div id="edit-url-multi-section" <?= !$isMultilingual ? 'class="d-none"' : '' ?>>
                         <?php foreach ($locales as $loc): ?>
                         <div class="mb-2">
-                            <label class="form-label">
-                                <?= __('URL') ?> <span class="badge bg-secondary fw-normal"><?= strtoupper(h($loc)) ?></span>
-                            </label>
-                            <input type="url" name="_translations[<?= h($loc) ?>][value]"
-                                   class="form-control" value="<?= h($urlVals[$loc] ?? '') ?>">
+                            <?= $this->Form->control('_translations.' . $loc . '.value', [
+                                'type' => 'url',
+                                'label' => ['text' => __('URL') . ' <span class="badge bg-secondary fw-normal">' . strtoupper(h($loc)) . '</span>', 'escape' => false],
+                                'value' => $urlVals[$loc] ?? '',
+                            ]) ?>
                         </div>
                         <?php endforeach; ?>
                     </div>
@@ -187,11 +190,12 @@ $tokenType  = $token->type ?? 'text';
                     <?php endif; ?>
 
                     <!-- Description (always shown) -->
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold" for="edit-description"><?= __('Description') ?></label>
-                        <input type="text" id="edit-description" name="description"
-                               class="form-control" value="<?= h($token->description) ?>">
-                    </div>
+                    <?= $this->Form->control('description', [
+                        'type' => 'text',
+                        'label' => __('Description'),
+                        'value' => $token->description,
+                        'id' => 'edit-description',
+                    ]) ?>
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">
@@ -295,8 +299,8 @@ document.querySelectorAll('.edit-media-pick-radio').forEach(function (radio) {
 
 <?php if ($tokenType === 'text'): ?>
 <!-- Rich text editor toggle for text tokens -->
-<link href="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.snow.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
+<link href="/lib/quill-2.0.3/quill.snow.css" rel="stylesheet">
+<script src="/lib/quill-2.0.3/quill.js"></script>
 <script>
 (function () {
     var quillInstances = {};
@@ -313,14 +317,13 @@ document.querySelectorAll('.edit-media-pick-radio').forEach(function (radio) {
                 quillInstances[targetId].container.parentNode.removeChild(quillInstances[targetId].container);
                 delete quillInstances[targetId];
                 textarea.style.display = '';
-                btn.innerHTML = '<i class="bi bi-text-paragraph me-1" aria-hidden="true"></i><?= addslashes(__('Rich Text')) ?>';
+                btn.innerHTML = '<i class="bi bi-text-paragraph me-1" aria-hidden="true"></i>' + <?= json_encode(h(__('Rich Text'))) ?>;
                 btn.classList.remove('btn-primary');
                 btn.classList.add('btn-outline-secondary');
             } else {
                 // Switch to Quill editor
                 textarea.style.display = 'none';
                 var editorDiv = document.createElement('div');
-                editorDiv.innerHTML = textarea.value;
                 textarea.parentNode.insertBefore(editorDiv, textarea);
 
                 quillInstances[targetId] = new Quill(editorDiv, {
@@ -335,6 +338,12 @@ document.querySelectorAll('.edit-media-pick-radio').forEach(function (radio) {
                         ]
                     }
                 });
+                // Through Quill, not innerHTML, which would run the handlers in it.
+                if (textarea.value.trim() !== '') {
+                    quillInstances[targetId].setContents(
+                        quillInstances[targetId].clipboard.convert({html: textarea.value + '<p><br></p>', text: '\n'})
+                    );
+                }
 
                 textarea.form.addEventListener('submit', function () {
                     if (quillInstances[targetId]) {
@@ -342,7 +351,7 @@ document.querySelectorAll('.edit-media-pick-radio').forEach(function (radio) {
                     }
                 }, { once: true });
 
-                btn.innerHTML = '<i class="bi bi-textarea-t me-1" aria-hidden="true"></i><?= addslashes(__('Plain Text')) ?>';
+                btn.innerHTML = '<i class="bi bi-textarea-t me-1" aria-hidden="true"></i>' + <?= json_encode(h(__('Plain Text'))) ?>;
                 btn.classList.remove('btn-outline-secondary');
                 btn.classList.add('btn-primary');
             }

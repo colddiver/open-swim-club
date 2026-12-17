@@ -525,10 +525,6 @@ $displayS2Fees = array_filter(
 
     function fmt(n) { return '$' + parseFloat(n || 0).toFixed(2); }
 
-    function escHtml(s) {
-        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
     function updateBadges() {
         swimmerCountBadge.textContent = swimmerContainer.querySelectorAll('.package-row').length;
         coachCountBadge.textContent   = coachContainer.querySelectorAll('.package-row').length;
@@ -552,7 +548,7 @@ $displayS2Fees = array_filter(
     // ── Build swimmer-only fee checkboxes HTML ─────────────────────────────────
     function buildFeeCheckboxes(i) {
         if (!swimmerFeeKeys.length) {
-            return '<p class="text-muted small"><?= addslashes(__('No swimmer fee schedules defined in step 2.')) ?></p>';
+            return '<p class="text-muted small">' + <?= json_encode(h(__('No swimmer fee schedules defined in step 2.'))) ?> + '</p>';
         }
         var html = '';
         swimmerFeeKeys.forEach(function (fi) {
@@ -569,16 +565,16 @@ $displayS2Fees = array_filter(
                 '</label></div>';
         });
         html +=
-            '<div class="mt-2 small"><span class="text-muted"><?= addslashes(__('Included subtotal:')) ?></span> ' +
+            '<div class="mt-2 small"><span class="text-muted">' + <?= json_encode(h(__('Included subtotal:'))) ?> + '</span> ' +
             '<strong class="pkg-included-total">$0.00</strong></div>' +
-            '<div class="small"><span class="text-muted"><?= addslashes(__('Club portion:')) ?></span> ' +
+            '<div class="small"><span class="text-muted">' + <?= json_encode(h(__('Club portion:'))) ?> + '</span> ' +
             '<strong class="pkg-club-portion text-primary">$0.00</strong></div>';
         return html;
     }
 
     function buildPracticeGroupCheckboxes(i) {
         if (!practiceGroups.length) {
-            return '<p class="text-muted small"><?= addslashes(__('No practice groups defined.')) ?></p>';
+            return '<p class="text-muted small">' + <?= json_encode(h(__('No practice groups defined.'))) ?> + '</p>';
         }
         var autoCheck = practiceGroups.length === 1;
         var html = '';
@@ -602,17 +598,17 @@ $displayS2Fees = array_filter(
         return '<div class="form-check form-check-inline">' +
             '<input class="form-check-input" type="radio" name="packages[' + i + '][is_for_new_swimmers]"' +
             ' id="pkg-' + i + '-isnew-null" value="" checked>' +
-            '<label class="form-check-label" for="pkg-' + i + '-isnew-null"><?= addslashes(__('All members')) ?></label>' +
+            '<label class="form-check-label" for="pkg-' + i + '-isnew-null">' + <?= json_encode(h(__('All members'))) ?> + '</label>' +
             '</div>' +
             '<div class="form-check form-check-inline">' +
             '<input class="form-check-input" type="radio" name="packages[' + i + '][is_for_new_swimmers]"' +
             ' id="pkg-' + i + '-isnew-1" value="1">' +
-            '<label class="form-check-label" for="pkg-' + i + '-isnew-1"><?= addslashes(__('New members')) ?></label>' +
+            '<label class="form-check-label" for="pkg-' + i + '-isnew-1">' + <?= json_encode(h(__('New members'))) ?> + '</label>' +
             '</div>' +
             '<div class="form-check form-check-inline">' +
             '<input class="form-check-input" type="radio" name="packages[' + i + '][is_for_new_swimmers]"' +
             ' id="pkg-' + i + '-isnew-0" value="0">' +
-            '<label class="form-check-label" for="pkg-' + i + '-isnew-0"><?= addslashes(__('Returning members')) ?></label>' +
+            '<label class="form-check-label" for="pkg-' + i + '-isnew-0">' + <?= json_encode(h(__('Returning members'))) ?> + '</label>' +
             '</div>';
     }
 
@@ -631,14 +627,14 @@ $displayS2Fees = array_filter(
             var tData = translations[locale] || {};
             nameInputsHtml +=
                 '<div class="col-md-4"><div class="mb-3">' +
-                '<label class="form-label" for="pkg-' + i + '-name-' + locale + '"><?= addslashes(__('Name')) ?> <span class="badge bg-secondary">' + localeUpper + '</span></label>' +
+                '<label class="form-label" for="pkg-' + i + '-name-' + locale + '">' + <?= json_encode(h(__('Name'))) ?> + ' <span class="badge bg-secondary">' + localeUpper + '</span></label>' +
                 '<input type="text" id="pkg-' + i + '-name-' + locale + '"' +
                 ' name="packages[' + i + '][_translations][' + locale + '][name]"' +
                 ' value="' + escHtml(tData.name || '') + '" class="form-control" maxlength="100">' +
                 '</div></div>';
             descInputsHtml +=
                 '<div class="col-md-6"><div class="mb-3">' +
-                '<label class="form-label" for="pkg-' + i + '-desc-' + locale + '"><?= addslashes(__('Description')) ?> <span class="badge bg-secondary">' + localeUpper + '</span></label>' +
+                '<label class="form-label" for="pkg-' + i + '-desc-' + locale + '">' + <?= json_encode(h(__('Description'))) ?> + ' <span class="badge bg-secondary">' + localeUpper + '</span></label>' +
                 '<textarea id="pkg-' + i + '-desc-' + locale + '"' +
                 ' name="packages[' + i + '][_translations][' + locale + '][description]"' +
                 ' class="form-control rtEditor" rows="2"></textarea>' +
@@ -647,52 +643,52 @@ $displayS2Fees = array_filter(
 
         var availToHtml = isCoach
             ? ''
-            : '<div class="mb-3"><label class="form-label"><?= addslashes(__('Available To')) ?></label><div>' +
+            : '<div class="mb-3"><label class="form-label">' + <?= json_encode(h(__('Available To'))) ?> + '</label><div>' +
               buildIsForNewRadios(i) + '</div>' +
-              '<div class="form-text"><?= addslashes(__('Who the package is meant for. New members pay the governing-body registration fee; returning members already hold one for this swim year. During registration this recommends a package rather than restricting the list — a swimmer transferring from another club may already be registered, and the club cannot tell.')) ?></div></div>';
+              '<div class="form-text">' + <?= json_encode(h(__('Who the package is meant for. New members pay the governing-body registration fee; returning members already hold one for this swim year. During registration this recommends a package rather than restricting the list — a swimmer transferring from another club may already be registered, and the club cannot tell.'))) ?> + '</div></div>';
 
         // Coverage dates sit under the availability dates, in the same column.
         var coverageHtml = isCoach ? '' :
-            '<div class="mb-3"><label class="form-label"><?= addslashes(__('Coverage Dates')) ?></label>' +
+            '<div class="mb-3"><label class="form-label">' + <?= json_encode(h(__('Coverage Dates'))) ?> + '</label>' +
             '<div class="row g-2">' +
-            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-valid-start"><?= addslashes(__('Covers from')) ?></label>' +
+            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-valid-start">' + <?= json_encode(h(__('Covers from'))) ?> + '</label>' +
             '<input type="date" id="pkg-' + i + '-valid-start" name="packages[' + i + '][validity_start_date]"' +
             ' value="' + escHtml(data.validity_start_date || '') + '" class="form-control form-control-sm pkg-valid-start"></div>' +
-            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-valid-end"><?= addslashes(__('Covers until')) ?></label>' +
+            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-valid-end">' + <?= json_encode(h(__('Covers until'))) ?> + '</label>' +
             '<input type="date" id="pkg-' + i + '-valid-end" name="packages[' + i + '][validity_end_date]"' +
             ' value="' + escHtml(data.validity_end_date || '') + '" class="form-control form-control-sm pkg-valid-end"></div>' +
             '</div>' +
-            '<div class="form-text"><?= addslashes(__('Blank = the whole season. Set these when one season is sold as more than one session.')) ?></div></div>';
+            '<div class="form-text">' + <?= json_encode(h(__('Blank = the whole season. Set these when one season is sold as more than one session.'))) ?> + '</div></div>';
 
         var limitsHtml = isCoach ? '' :
-            '<div class="mb-3"><label class="form-label"><?= addslashes(__('Practices Included')) ?></label>' +
+            '<div class="mb-3"><label class="form-label">' + <?= json_encode(h(__('Practices Included'))) ?> + '</label>' +
             '<div class="row g-1">' +
-            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-weekly"><?= addslashes(__('Per week')) ?></label>' +
+            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-weekly">' + <?= json_encode(h(__('Per week'))) ?> + '</label>' +
             '<input type="number" min="0" step="0.01" id="pkg-' + i + '-weekly" name="packages[' + i + '][weekly_practice_limit]"' +
             ' value="' + escHtml(data.weekly_practice_limit || '') + '" class="form-control form-control-sm pkg-weekly-limit" placeholder="∞"></div>' +
-            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-total"><?= addslashes(__('Total')) ?></label>' +
+            '<div class="col-6"><label class="form-label form-label-sm mb-0" for="pkg-' + i + '-total">' + <?= json_encode(h(__('Total'))) ?> + '</label>' +
             '<input type="number" min="0" step="0.01" id="pkg-' + i + '-total" name="packages[' + i + '][total_practice_limit]"' +
             ' value="' + escHtml(data.total_practice_limit || '') + '" class="form-control form-control-sm pkg-total-limit" placeholder="∞"></div>' +
-            '</div><div class="form-text"><?= addslashes(__('Blank = unlimited (all practices). Filling one auto-calculates the other,')) ?>' +
+            '</div><div class="form-text">' + <?= json_encode(h(__('Blank = unlimited (all practices). Filling one auto-calculates the other,'))) ?> +
             ' <span class="pkg-weeks-hint"></span></div></div>';
 
         var datesHtml =
-            '<label class="form-label"><?= addslashes(__('Available Dates')) ?></label>' +
+            '<label class="form-label">' + <?= json_encode(h(__('Available Dates'))) ?> + '</label>' +
             (seasonStart || seasonEnd
-                ? '<div class="small text-muted mb-1"><span class="bi bi-calendar-range" aria-hidden="true"></span> <?= addslashes(__('Season:')) ?> ' + escHtml(seasonStart) + ' &rarr; ' + escHtml(seasonEnd) + '</div>'
+                ? '<div class="small text-muted mb-1"><span class="bi bi-calendar-range" aria-hidden="true"></span> ' + <?= json_encode(h(__('Season:'))) ?> + ' ' + escHtml(seasonStart) + ' &rarr; ' + escHtml(seasonEnd) + '</div>'
                 : '') +
             '<div class="row g-2">' +
-            '<div class="col-6"><label class="form-label form-label-sm" for="pkg-' + i + '-start"><?= addslashes(__('From')) ?>' + (isCoach ? '' : ' <span class="text-danger">*</span>') + '</label>' +
+            '<div class="col-6"><label class="form-label form-label-sm" for="pkg-' + i + '-start">' + <?= json_encode(h(__('From'))) ?> + (isCoach ? '' : ' <span class="text-danger">*</span>') + '</label>' +
             '<input type="date" id="pkg-' + i + '-start" name="packages[' + i + '][available_start_date]"' +
             ' value="' + escHtml(data.available_start_date || '') + '" class="form-control form-control-sm"' + (isCoach ? '' : ' required') + '></div>' +
-            '<div class="col-6"><label class="form-label form-label-sm" for="pkg-' + i + '-end"><?= addslashes(__('Until')) ?>' + (isCoach ? '' : ' <span class="text-danger">*</span>') + '</label>' +
+            '<div class="col-6"><label class="form-label form-label-sm" for="pkg-' + i + '-end">' + <?= json_encode(h(__('Until'))) ?> + (isCoach ? '' : ' <span class="text-danger">*</span>') + '</label>' +
             '<input type="date" id="pkg-' + i + '-end" name="packages[' + i + '][available_end_date]"' +
             ' value="' + escHtml(data.available_end_date || '') + '" class="form-control form-control-sm"' + (isCoach ? '' : ' required') + '></div>' +
             '</div>' +
-            '<div class="form-text"><?= addslashes(__('When the package can be bought — it only appears during registration between these dates. This is not the period it covers.')) ?></div>';
+            '<div class="form-text">' + <?= json_encode(h(__('When the package can be bought — it only appears during registration between these dates. This is not the period it covers.'))) ?> + '</div>';
 
         var pgCellInner =
-            '<div class="mb-3"><label class="form-label"><?= addslashes(__('Practice Groups')) ?></label>' +
+            '<div class="mb-3"><label class="form-label">' + <?= json_encode(h(__('Practice Groups'))) ?> + '</label>' +
             buildPracticeGroupCheckboxes(i) + '</div>';
 
         div.innerHTML =
@@ -703,12 +699,12 @@ $displayS2Fees = array_filter(
             // Row 1: total fee + included fees
             '<div class="row align-items-start">' +
             '<div class="col-md-6"><div class="mb-3">' +
-            '<label class="form-label fw-semibold" for="pkg-' + i + '-fee"><?= addslashes(__('Total Fee ($)')) ?></label>' +
+            '<label class="form-label fw-semibold" for="pkg-' + i + '-fee">' + <?= json_encode(h(__('Total Fee ($)'))) ?> + '</label>' +
             '<input type="number" id="pkg-' + i + '-fee" name="packages[' + i + '][fee]"' +
             ' value="' + escHtml(data.fee || '') + '" class="form-control pkg-fee-input" min="0" step="0.01" placeholder="0.00">' +
             '</div></div>' +
             '<div class="col-md-6"><div class="mb-3">' +
-            '<label class="form-label"><?= addslashes(__('Included Fees (swimmer)')) ?></label>' +
+            '<label class="form-label">' + <?= json_encode(h(__('Included Fees (swimmer)'))) ?> + '</label>' +
             buildFeeCheckboxes(i) +
             '</div></div>' +
             '</div>' +
@@ -731,7 +727,7 @@ $displayS2Fees = array_filter(
                   '<div class="col-md-6">' + pgCellInner + '</div>' +
                   '</div>') +
             '<div class="text-end"><button type="button" class="btn btn-sm btn-danger remove-pkg-btn">' +
-            '<span class="bi bi-x" aria-hidden="true"></span> <?= addslashes(__('Remove Package')) ?>' +
+            '<span class="bi bi-x" aria-hidden="true"></span> ' + <?= json_encode(h(__('Remove Package'))) ?> +
             '</button></div>';
 
         bindPackageRow(div);

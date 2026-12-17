@@ -29,7 +29,7 @@ class UserDuplicateDismissal extends AppEntity
         'note' => true,
         'created' => false,
         'created_by' => false,
-        'user_a' => true,
-        'user_b' => true,
+        'user_a' => false,
+        'user_b' => false,
     ];
 }

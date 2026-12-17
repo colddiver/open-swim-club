@@ -47,13 +47,22 @@ class DuplicateAccountFinderTest extends AppTestCase
 
     public function testACoupleSharingAMailboxIsNotADuplicate(): void
     {
-        $shared = 'household@example.test';
-        $this->account('couple-a', 'Rowena', 'Quill', $shared, '1970-03-11', 4242, '5551234');
-        $this->account('couple-b', 'Marcus', 'Elden', $shared, '1972-01-19', 4242, '5551234');
+        // Accounts from the old site may share an address, and one that has some keeps a plain index.
+        $c = ConnectionManager::get('test');
+        $c->execute('ALTER TABLE users DROP INDEX idx_email, ADD INDEX idx_email (email)');
+        try {
+            $shared = 'household@example.test';
+            $this->account('couple-a', 'Rowena', 'Quill', $shared, '1970-03-11', 4242, '5551234');
+            $this->account('couple-b', 'Marcus', 'Elden', $shared, '1972-01-19', 4242, '5551234');
+            $found = $this->finder->candidates();
+        } finally {
+            $this->wipe();
+            $c->execute('ALTER TABLE users DROP INDEX idx_email, ADD UNIQUE INDEX idx_email (email)');
+        }
 
         $this->assertSame(
             [],
-            $this->finder->candidates(),
+            $found,
             'Same email, same address and same phone still describe two people when the names '
             . 'and the birthdays differ. Suggesting this pair is how the tool loses its credit.',
         );

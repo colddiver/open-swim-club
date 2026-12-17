@@ -65,6 +65,10 @@ The reason those buttons are usually unnecessary is that the processor notifies 
 happen. That connection has to be set up, and when it is not, the failure is silent — money moves
 and the books never hear.
 
+It also finishes purchases. Somebody who pays and then closes the page before coming back here still
+gets what they paid for, because the processor says so a moment later. Without the connection, their
+card is charged and nothing is confirmed.
+
 *Admin → Site → Site Settings* has a **Webhook check** card that tests it against the processor and
 offers to repair it. If the admin panel is showing a warning about payment notifications, that card
 is where it is fixed. A club whose notifications have never included refunds will have refunds

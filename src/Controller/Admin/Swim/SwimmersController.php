@@ -4,8 +4,12 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Swim;
 
 use App\Controller\AppController;
+use App\Lib\HeldSession;
+use App\Model\Table\UserSwimServicesTable;
 use App\Service\Swim\SwimServiceRegistry;
 use App\Service\Swim\TimeEntryImporter;
+use Cake\Log\Log;
+use Throwable;
 
 /**
  * Reconciles our members against the swimmers the external services know about.
@@ -29,6 +33,12 @@ class SwimmersController extends AppController
     /** Rows shown before the list is cut short, for the broad filters. */
     private const ROW_LIMIT = 250;
 
+    /** How long one page may spend reading past seasons. What was read is kept, so the next goes further. */
+    private const ROSTER_SECONDS = 60;
+
+    /** This many seasons in a row that cannot be read, and the service is taken to be down. */
+    private const ROSTER_FAILURES = 2;
+
     public function index(): void
     {
         $services = $this->_services();
@@ -51,6 +61,7 @@ class SwimmersController extends AppController
                 $roster = $this->_roster($service, (string)$club->external_club_id, $season, $thisYear);
                 $rosters[$id]       = $roster['entries'];
                 $rosterSeasons[$id] = $roster['seasons'];
+                $this->_sayWhatIsMissing($id, $roster['missing']);
             } catch (\Throwable $e) {
                 $this->Flash->error(__('Could not read the {0} roster: {1}',
                     strtoupper($id), $e->getMessage()));
@@ -156,8 +167,7 @@ class SwimmersController extends AppController
         try {
             $found = $service->searchSwimmers($q);
         } catch (\Throwable $e) {
-            return $this->response->withStatus(502)->withType('application/json')
-                ->withStringBody(json_encode(['error' => $e->getMessage()]));
+            return $this->_jsonError($e->getMessage(), 502);
         }
 
         $ownCodes = $this->fetchTable('SwimServiceClubs')->ownClubCodes($serviceId);
@@ -226,25 +236,12 @@ class SwimmersController extends AppController
             return $this->_back();
         }
 
-        $links = $this->fetchTable('UserSwimServices');
-        $existing = $links->find()->where([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-        ])->first();
-
-        if ($existing !== null) {
-            $this->Flash->success(__('Already linked.'));
+        $refused = $this->_links()->claim($userId, $serviceId, $externalId, $name);
+        if ($refused !== null) {
+            $this->Flash->error($refused);
 
             return $this->_back();
         }
-
-        $links->saveOrFail($links->newEntity([
-            'user_id'            => $userId,
-            'service_identifier' => $serviceId,
-            'external_id'        => $externalId,
-            'display_name'       => $name !== '' ? $name : null,
-        ]));
 
         $this->Flash->success(__('Linked to {0} {1}.', strtoupper($serviceId), $externalId));
 
@@ -301,15 +298,17 @@ class SwimmersController extends AppController
     {
         $this->request->allowMethod(['post']);
 
-        $deleted = $this->fetchTable('UserSwimServices')->deleteAll([
-            'user_id'            => (string)$this->request->getData('user_id'),
-            'service_identifier' => (string)$this->request->getData('service_identifier'),
-            'external_id'        => (string)$this->request->getData('external_id'),
-        ]);
-
-        $this->Flash->success($deleted > 0
-            ? __('Identity removed. Times already imported are kept.')
-            : __('That identity was not found.'));
+        $removed = $this->_links()->release(
+            (string)$this->request->getData('user_id'),
+            (string)$this->request->getData('service_identifier'),
+            (string)$this->request->getData('external_id'),
+            false,
+        );
+        if ($removed) {
+            $this->Flash->success(__('Identity removed. Times already imported are kept.'));
+        } else {
+            $this->Flash->error(__('That identity was not found.'));
+        }
 
         return $this->_back();
     }
@@ -341,7 +340,9 @@ class SwimmersController extends AppController
                 continue;
             }
             try {
-                $rosters[$id] = $this->_roster($service, (string)$club->external_club_id, $season, $thisYear)['entries'];
+                $roster = $this->_roster($service, (string)$club->external_club_id, $season, $thisYear);
+                $rosters[$id] = $roster['entries'];
+                $this->_sayWhatIsMissing($id, $roster['missing']);
             } catch (\Throwable) {
                 continue;
             }
@@ -349,7 +350,7 @@ class SwimmersController extends AppController
 
         [$memberRows, , ] = $this->_reconcile($this->_members(), $this->_linksByUser(), $rosters, $services);
 
-        $links   = $this->fetchTable('UserSwimServices');
+        $links   = $this->_links();
         $linked  = 0;
         $skipped = 0;
 
@@ -376,32 +377,28 @@ class SwimmersController extends AppController
                     continue;
                 }
 
-                $already = $links->find()->where([
-                    'user_id'            => $row['user']->id,
-                    'service_identifier' => $serviceId,
-                    'external_id'        => $exact[0]->externalId,
-                ])->first();
-                if ($already !== null) {
+                $refused = $links->claim(
+                    (string)$row['user']->id,
+                    $serviceId,
+                    $exact[0]->externalId,
+                    $exact[0]->displayName,
+                );
+                if ($refused !== null) {
+                    $skipped++;
                     continue;
                 }
-
-                $links->saveOrFail($links->newEntity([
-                    'user_id'            => $row['user']->id,
-                    'service_identifier' => $serviceId,
-                    'external_id'        => $exact[0]->externalId,
-                    'display_name'       => $exact[0]->displayName,
-                ]));
                 $linked++;
             }
         }
 
         $this->Flash->success($linked > 0
-            ? __('Linked {0} swimmer(s).', $linked)
+            ? __n('Linked {0} swimmer.', 'Linked {0} swimmers.', $linked, $linked)
             : __('Nothing was linked.'));
         if ($skipped > 0) {
             $this->Flash->error(__(
-                '{0} could not be linked automatically — the service returned no single match. Link those by hand.',
-                $skipped
+                // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+                '{0} could not be linked automatically — the service returned no single match, or the match is linked already. Link those by hand.',
+                $skipped,
             ));
         }
 
@@ -556,10 +553,12 @@ class SwimmersController extends AppController
     /**
      * The season roster, for one year or every year the service holds.
      *
-     * @return \App\Service\Swim\Dto\ParsedClubRosterEntry[]
+     * @return array{entries: array<\App\Service\Swim\Dto\ParsedClubRosterEntry>, seasons: array<string, array<int>>, missing: list<int>}
+     *   `missing`: the seasons that could not be read.
      */
     private function _roster($service, string $externalClubId, string $season, int $thisYear): array
     {
+        HeldSession::release($this->request); // The first visit reads every page from the service.
         if ($season !== 'all') {
             $entries = $service->fetchClubRoster($externalClubId, (int)$season);
             $seasons = [];
@@ -570,7 +569,7 @@ class SwimmersController extends AppController
                 }
             }
 
-            return ['entries' => $entries, 'seasons' => $seasons];
+            return ['entries' => $entries, 'seasons' => $seasons, 'missing' => []];
         }
 
         // Newest first, so the entry kept per swimmer is their most recent — the age it
@@ -581,10 +580,22 @@ class SwimmersController extends AppController
         $seasons = [];
         $totals  = [];
 
+        $missing = [];
+        $failures = 0;
+        $until = microtime(true) + self::ROSTER_SECONDS;
+
         for ($year = $thisYear; $year >= 2001; $year--) {
+            if ($failures >= self::ROSTER_FAILURES || microtime(true) > $until) {
+                $missing[] = $year;
+                continue;
+            }
             try {
                 $entries = $service->fetchClubRoster($externalClubId, $year);
-            } catch (\Throwable) {
+                $failures = 0;
+            } catch (Throwable $e) {
+                Log::warning(sprintf('[Swimmers] The %d roster could not be read: %s', $year, $e->getMessage()));
+                $missing[] = $year;
+                $failures++;
                 continue;
             }
             foreach ($entries as $entry) {
@@ -616,7 +627,32 @@ class SwimmersController extends AppController
             $seasons[$key] = array_values($years);
         }
 
-        return ['entries' => $merged, 'seasons' => $seasons];
+        return ['entries' => $merged, 'seasons' => $seasons, 'missing' => $missing];
+    }
+
+    /**
+     * A list with seasons left out must not look complete.
+     *
+     * @param list<int> $years
+     */
+    private function _sayWhatIsMissing(string $serviceId, array $years): void
+    {
+        if ($years === []) {
+            return;
+        }
+        sort($years);
+        $first = $years[0];
+        $last = $years[count($years) - 1];
+        $said = count($years) > 2 && $last - $first === count($years) - 1
+            ? __('{0} to {1}', (string)$first, (string)$last)
+            : implode(', ', $years);
+        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+        $this->Flash->warning(__('These seasons could not be read from {0}, so the list is not complete: {1}. Open this page again in a few minutes to read the rest.', strtoupper($serviceId), $said));
+    }
+
+    private function _links(): UserSwimServicesTable
+    {
+        return $this->fetchTable('UserSwimServices');
     }
 
     /** @return array<string, array<string, array<int, \Cake\Datasource\EntityInterface>>> */
@@ -695,12 +731,6 @@ class SwimmersController extends AppController
         }
 
         return $missing;
-    }
-
-    private function _json(array $data): \Cake\Http\Response
-    {
-        return $this->response->withType('application/json')
-            ->withStringBody(json_encode($data));
     }
 
     /**

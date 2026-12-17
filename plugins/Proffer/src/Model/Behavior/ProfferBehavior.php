@@ -20,6 +20,7 @@ use Cake\ORM\Behavior;
 use Cake\Utility\Text;
 use Proffer\Exception\CannotUploadFileException;
 use Proffer\Exception\InvalidClassException;
+use Proffer\Exception\UncleanImageException;
 use Proffer\Lib\ImageTransform;
 use Proffer\Lib\ImageTransformInterface;
 use Proffer\Lib\ProfferPath;
@@ -121,7 +122,17 @@ class ProfferBehavior extends Behavior
             }
             if ($entity->has($field) && $entity->get($field) instanceof UploadedFileInterface) {
                 if ($entity->get($field)->getError() === UPLOAD_ERR_OK) {
-                    $this->process($field, $settings, $entity, $path);
+                    try {
+                        $this->process($field, $settings, $entity, $path);
+                    } catch (UncleanImageException $e) {
+                        Log::warning($e->getMessage(), ['exception' => $e]);
+                        $message = $settings['uncleanMessage'] ?? fn(): string => 'This picture could not be read.';
+                        $entity->setError($field, $message());
+                        $event->setResult(false);
+                        $event->stopPropagation();
+
+                        return;
+                    }
                 } else {
                     if (empty($settings['skipEmpty'])) {
                         throw new \Exception("Cannot find anything to process for the field `$field`");
@@ -172,16 +183,9 @@ class ProfferBehavior extends Behavior
                 $upload->moveTo($path->fullPath());
 
                 if (!empty($settings['stripMetadata'])) {
-                    try {
-                        ImageTransform::rewriteWithoutMetadata($path->fullPath(), $settings['thumbnailMethod'] ?? 'gd');
-                    } catch (Throwable $e) {
-                        // The picture is kept as it came; losing it over its metadata would be worse.
-                        Log::warning(sprintf(
-                            'Proffer could not strip metadata from %s: %s',
-                            $path->fullPath(),
-                            $e->getMessage(),
-                        ));
-                    }
+                    // A picture that still says where it was taken is not kept: it is refused, and whoever
+                    // sent it can save it again.
+                    ImageTransform::cleanOrRemove($path->fullPath(), $settings['thumbnailMethod'] ?? 'gd');
                 }
 
                 $entity->set($field, $path->getFilename());

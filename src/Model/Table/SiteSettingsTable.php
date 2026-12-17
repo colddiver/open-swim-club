@@ -26,6 +26,13 @@ use Cake\Validation\Validator;
  */
 class SiteSettingsTable extends Table
 {
+    /**
+     * Every setting, once remember() has read them; null when they are to be read from the database.
+     *
+     * @var array<string, string|null>|null
+     */
+    private ?array $remembered = null;
+
     public function initialize(array $config): void
     {
         parent::initialize($config);
@@ -65,10 +72,7 @@ class SiteSettingsTable extends Table
      */
     public function timezone(): \DateTimeZone
     {
-        $configured = $this->unhydratedFind()
-            ->select(['setting_value'])
-            ->where(['setting_key' => 'timezone'])
-            ->first()['setting_value'] ?? null;
+        $configured = $this->value('timezone');
 
         if (is_string($configured) && $configured !== '') {
             try {
@@ -88,28 +92,88 @@ class SiteSettingsTable extends Table
     }
 
     /**
+     * The currency the club works in, as chosen in the settings: what cards are charged in and what
+     * amounts are shown in. Everything that names a currency reads it here.
+     */
+    public function currency(): string
+    {
+        $configured = $this->value('currency');
+
+        return is_string($configured) && preg_match('/^[A-Z]{3}$/', $configured) === 1 ? $configured : 'CAD';
+    }
+
+    /**
+     * The languages the site is in, the club's main one first (English and French until it chooses).
+     *
+     * @return non-empty-list<string>
+     */
+    public function locales(): array
+    {
+        $chosen = json_decode((string)$this->value('locales'), true);
+        $chosen = is_array($chosen) ? array_values(array_filter($chosen, is_string(...))) : [];
+
+        return $chosen ?: ['en', 'fr'];
+    }
+
+    /**
      * The public address of the site (`full_base_url`), without a trailing slash, or null when
      * unset. Absolute URLs and redirects are built on it; see CanonicalHostMiddleware.
      */
     public function fullBaseUrl(): ?string
     {
-        $configured = $this->unhydratedFind()
-            ->select(['setting_value'])
-            ->where(['setting_key' => 'full_base_url'])
-            ->first()['setting_value'] ?? null;
+        $configured = $this->value('full_base_url');
 
         return is_string($configured) && trim($configured) !== '' ? rtrim(trim($configured), '/') : null;
     }
 
     /**
      * Returns all settings as a flat key => value array.
+     *
+     * @return array<string, string|null>
      */
     public function findAsKeyValue(): array
     {
-        $result = [];
-        foreach ($this->find('all')->all() as $setting) {
-            $result[$setting->setting_key] = $setting->setting_value;
+        return $this->remembered ?? $this->unhydratedFind()
+            ->select(['setting_key', 'setting_value'])
+            ->all()
+            ->combine('setting_key', 'setting_value')
+            ->toArray();
+    }
+
+    /**
+     * Read every setting, and answer from that until one is saved: a page asks for them a dozen
+     * times. AppController::initialize() does this as each request begins; a command, which may run
+     * for long beside a site that is being changed, reads them as it goes.
+     *
+     * @return array<string, string|null>
+     */
+    public function remember(): array
+    {
+        $this->remembered = null;
+
+        return $this->remembered = $this->findAsKeyValue();
+    }
+
+    public function afterSave(): void
+    {
+        $this->remembered = null;
+    }
+
+    public function afterDelete(): void
+    {
+        $this->remembered = null;
+    }
+
+    /** One setting, or null when it is not there. */
+    private function value(string $key): ?string
+    {
+        if ($this->remembered !== null) {
+            return $this->remembered[$key] ?? null;
         }
-        return $result;
+
+        return $this->unhydratedFind()
+            ->select(['setting_value'])
+            ->where(['setting_key' => $key])
+            ->first()['setting_value'] ?? null;
     }
 }

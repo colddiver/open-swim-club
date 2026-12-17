@@ -75,14 +75,14 @@ $cascades = ['social_accounts', 'meet_participants'];
                     <?= $this->Html->link(
                         '<i class="bi bi-arrow-left me-1"></i>' . __('Cancel'),
                         '/admin/users/view/' . $user->id,
-                        ['class' => 'btn btn-outline-secondary', 'escape' => false]
+                        ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
                     ) ?>
                     <?= $this->Form->postLink(
                         '<i class="bi bi-trash me-1"></i>' . __('Yes, delete this account'),
                         '/admin/users/delete/' . $user->id,
                         [
                             'class'   => 'btn btn-danger',
-                            'escape'  => false,
+                            'escapeTitle' => false,
                             'confirm' => __('Last chance — permanently delete {0}?', $user->full_name ?: $user->username),
                         ]
                     ) ?>

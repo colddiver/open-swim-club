@@ -3,14 +3,19 @@ declare(strict_types=1);
 
 namespace App\Service\Email;
 
+use App\Model\Entity\EmailTemplate;
+use App\Service\Cms\Wording;
 use App\Service\MeetEntries\TestMeets;
 use Cake\Core\Configure;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
+use Cake\I18n\I18n;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\TableRegistry;
+use Closure;
+use Throwable;
 
 /**
  * Single entry point for configurable, trigger-driven emails.
@@ -35,7 +40,7 @@ class EmailDispatcher
 
     public function __construct()
     {
-        $this->defaultLocale       = (string)(Configure::read('App.defaultLocale') ?: 'en');
+        $this->defaultLocale       = Wording::mainLanguage();
         $this->dedupeWindowSeconds = (int)(Configure::read('App.emailTriggers.dedupeWindow') ?: 600);
         $this->recipients          = new RecipientResolver($this->defaultLocale);
         $this->tokens              = new EmailTokenBuilder();
@@ -44,7 +49,9 @@ class EmailDispatcher
     /**
      * Fire all active triggers configured for $eventKey against $entity.
      *
-     * @param array<string,mixed> $context  optional: 'actor_id' (string), 'force' (bool — bypass dedupe)
+     * @param array<string,mixed> $context  optional: 'actor_id' (string), 'force' (bool — bypass dedupe),
+     *   'subject' (email, name and locale of the person it is about), 'tokens' and 'subject_tokens'
+     *   (arrays, or closures called in each recipient's language: see inLocale()).
      */
     public function dispatch(string $eventKey, EntityInterface $entity, array $context = []): void
     {
@@ -68,7 +75,7 @@ class EmailDispatcher
                 ])
                 ->contain(['EmailTemplates' => fn($q) => $q->find('translations')])
                 ->all();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('[EmailTrigger] Could not load triggers for ' . $eventKey . ': ' . $e->getMessage());
 
             return;
@@ -77,7 +84,7 @@ class EmailDispatcher
         foreach ($triggers as $trigger) {
             try {
                 $this->runTrigger($trigger, $event, $eventKey, $entity, $context);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::error('[EmailTrigger] ' . $eventKey . ' (trigger #' . $trigger->id . '): ' . $e->getMessage());
             }
         }
@@ -105,34 +112,89 @@ class EmailDispatcher
         // Every email about a test meet says so in its subject.
         $testPrefix = self::isAboutTestMeet($entity) ? TestMeets::SUBJECT_PREFIX : '';
 
+        // One mailer for them all: it reads the site's tokens once for each language.
+        /** @var \App\Mailer\BroadcastMailer $mailer */
+        $mailer = $this->getMailer('Broadcast');
+        $tokens = [];
         foreach ($recipients as $r) {
             if (!$force && $this->alreadySent($eventKey, $entity, $r['email'])) {
                 continue;
             }
-            // Builder tokens from the entity, overlaid with any explicit tokens
-            // the caller passed (used for composite content like store order item
-            // tables that aren't derivable from a single generic entity).
-            $tokenMap = array_merge(
-                $this->tokens->build($event['model'], $entity, $r['locale']),
-                (array)($context['tokens'] ?? [])
-            );
-
-            $mailer = $this->getMailer('Broadcast');
-            $mailer->send('individual', [
-                $template, $r['email'], $r['name'], $r['locale'], null, $tokenMap,
-                $testPrefix !== '' ? $testPrefix . $template->subjectForLocale($r['locale']) : null,
-            ]);
-
-            // Log the subject that was actually sent, resolved through the same
-            // map the mailer used. Resolving only the entity tokens here left
-            // site.* and cms tokens raw, so the log recorded "Welcome to
-            // {{site.name}}!" for a message that went out correctly — an audit
-            // trail that misreports what was sent is worse than none.
-            $rawSubject = $template->subjectForLocale($r['locale']) ?: (string)$trigger->name;
-            $subject    = $testPrefix . $mailer->resolveText($rawSubject, $tokenMap, $r['locale']);
-
-            $this->logSend($template, $eventKey, $entity, $r, $context, $subject);
+            $locale = $r['locale'];
+            // Each by itself: an address that cannot be written to must not keep the others waiting.
+            try {
+                $tokens[$locale] ??= $this->tokensIn($locale, $event['model'], $entity, $context['tokens'] ?? []);
+                $tokenMap = $this->isSubject($r, $context)
+                    ? array_merge($tokens[$locale], $this->inLocale($locale, $context['subject_tokens'] ?? []))
+                    : $tokens[$locale];
+                $subject = $testPrefix . $template->subjectForLocale($locale);
+                $mailer->send('individual', [
+                    $template, $r['email'], $r['name'], $locale, null, $tokenMap,
+                    $testPrefix !== '' ? $subject : null,
+                ]);
+                $this->logSend($template, $eventKey, $entity, $r, $context, $mailer->resolveText(
+                    $subject !== '' ? $subject : (string)$trigger->name,
+                    $tokenMap,
+                    $locale,
+                ));
+            } catch (Throwable $e) {
+                Log::error(
+                    "[EmailTrigger] $eventKey (trigger #{$trigger->id}) not sent to {$r['email']}: " . $e->getMessage(),
+                    ['exception' => $e],
+                );
+                $this->logSend($template, $eventKey, $entity, $r, $context, (string)$trigger->name, $e->getMessage());
+            }
         }
+    }
+
+    /**
+     * The tokens of one event in one language: those the entity gives, and over them those the caller
+     * passed for what an entity does not say, such as a table of items.
+     *
+     * @param (\Closure(): array<string, string>)|array<string, string> $given
+     * @return array<string, string>
+     */
+    private function tokensIn(string $locale, string $model, EntityInterface $entity, Closure|array $given): array
+    {
+        return array_merge(
+            $this->inLocale($locale, fn(): array => $this->tokens->build($model, $entity, $locale)),
+            $this->inLocale($locale, $given),
+        );
+    }
+
+    /**
+     * Tokens as a reader of this language gets them. Those with words, dates or amounts in them are
+     * given as a closure, which is called with the site in that language.
+     *
+     * @param (\Closure(): array<string, string>)|array<string, string> $tokens
+     * @return array<string, string>
+     */
+    private function inLocale(string $locale, Closure|array $tokens): array
+    {
+        if (is_array($tokens)) {
+            return $tokens;
+        }
+        $was = I18n::getLocale();
+        I18n::setLocale($locale);
+        try {
+            return $tokens();
+        } finally {
+            I18n::setLocale($was);
+        }
+    }
+
+    /**
+     * Whether this copy goes to the person the email is about. What only they may have (a link that
+     * signs them in) is passed as `subject_tokens`; the other copies, which a trigger can send to
+     * any address, keep what `tokens` says.
+     *
+     * @param array{email: string, name: string, locale: string} $recipient
+     */
+    private function isSubject(array $recipient, array $context): bool
+    {
+        $subject = trim((string)($context['subject']['email'] ?? ''));
+
+        return $subject !== '' && strcasecmp($subject, trim($recipient['email'])) === 0;
     }
 
     /** Whether what an email is about belongs to a test meet: a registration, or a row with a meet. */
@@ -157,8 +219,9 @@ class EmailDispatcher
     {
         foreach ($condition as $field => $expected) {
             $actual = $entity->has($field) ? $entity->get($field) : null;
-            // Loose compare so "1"/true/1 all match a true gate.
-            if ((bool)$actual !== (bool)$expected && $actual != $expected) {
+            // Yes and no are the same however they are written: true, 1 and "1". A word is only itself.
+            $isFlag = is_bool($expected) || in_array($expected, [null, 0, 1, '', '0', '1'], true);
+            if ($isFlag ? (bool)$actual !== (bool)$expected : (string)$actual !== (string)$expected) {
                 return false;
             }
         }
@@ -176,12 +239,25 @@ class EmailDispatcher
                 'status'           => 'sent',
                 'sent_at >='       => $since,
             ]);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return false; // never block a send on the guard itself
         }
     }
 
-    private function logSend($template, string $eventKey, EntityInterface $entity, array $r, array $context, string $subject): void
+    /**
+     * @param array{email: string, name: string, locale: string} $r
+     * @param array<string, mixed> $context
+     * @param string|null $error Why it did not go, when it did not.
+     */
+    private function logSend(
+        EmailTemplate $template,
+        string $eventKey,
+        EntityInterface $entity,
+        array $r,
+        array $context,
+        string $subject,
+        ?string $error = null,
+    ): void
     {
         try {
             $logs = $this->fetchTable('EmailLogs');
@@ -192,13 +268,14 @@ class EmailDispatcher
                 'recipient_filter'  => $this->dedupeKey($eventKey, $entity, $r['email']),
                 'subject'           => $subject,
                 'body_html_sent'    => '',
-                'sent_to_count'     => 1,
+                'sent_to_count'     => $error === null ? 1 : 0,
                 'sent_at'           => new DateTime(),
                 'sent_by'           => $context['actor_id'] ?? null,
-                'status'            => 'sent',
+                'status'            => $error === null ? 'sent' : 'failed',
+                'error_message'     => $error,
             ], ['validate' => false]);
             $logs->save($log, ['checkRules' => false]);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('[EmailTrigger] log write failed for ' . $eventKey . ': ' . $e->getMessage());
         }
     }

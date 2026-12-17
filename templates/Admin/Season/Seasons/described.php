@@ -22,7 +22,7 @@ $steps = [
                 <?= $this->Html->link(
                     '<i class="bi bi-question-circle"></i> ' . __('How this works'),
                     '/help/setting-up-a-season',
-                    ['class' => 'btn btn-sm btn-link ms-auto', 'escape' => false],
+                    ['class' => 'btn btn-sm btn-link ms-auto', 'escapeTitle' => false],
                 ) ?>
             </div>
             <div class="card-body">

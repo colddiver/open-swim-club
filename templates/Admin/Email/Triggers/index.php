@@ -19,6 +19,7 @@ $roleLabels = [
     'subject'    => __('Person concerned'),
     'executives' => __('Executives'),
     'coaches'    => __('Coaches'),
+    'superusers' => __('Superusers'),
 ];
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -32,7 +33,7 @@ $roleLabels = [
             '<i class="bi bi-bell-slash me-1"></i>' . __('Turn all off'),
             ['action' => 'toggleAll'],
             [
-                'class' => 'btn btn-outline-secondary btn-sm', 'escape' => false,
+                'class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false,
                 'data' => ['active' => '0'],
                 'confirm' => __('Disable every email trigger? The site will stop sending automated email until you turn them back on.'),
             ]
@@ -41,7 +42,7 @@ $roleLabels = [
             '<i class="bi bi-bell me-1"></i>' . __('Turn all on'),
             ['action' => 'toggleAll'],
             [
-                'class' => 'btn btn-outline-secondary btn-sm', 'escape' => false,
+                'class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false,
                 'data' => ['active' => '1'],
                 'confirm' => __('Enable every email trigger, including any you had deliberately switched off?'),
             ]
@@ -49,7 +50,7 @@ $roleLabels = [
         <?= $this->Html->link(
             '<i class="bi bi-plus-lg me-1"></i>' . __('New Trigger'),
             ['action' => 'add'],
-            ['class' => 'btn btn-primary btn-sm', 'escape' => false]
+            ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
         ) ?>
     </div>
 </div>
@@ -93,9 +94,9 @@ $roleLabels = [
                     </td>
                     <td class="text-end">
                         <?= $this->Html->link('<i class="bi bi-pencil"></i>', ['action' => 'edit', $trigger->id],
-                            ['class' => 'btn btn-sm btn-outline-primary me-1', 'escape' => false, 'title' => __('Edit')]) ?>
+                            ['class' => 'btn btn-sm btn-outline-primary me-1', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                         <?= $this->Form->postLink('<i class="bi bi-trash"></i>', ['action' => 'delete', $trigger->id],
-                            ['class' => 'btn btn-sm btn-outline-danger', 'escape' => false,
+                            ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                              'confirm' => __('Delete trigger "{0}"?', $trigger->name)]) ?>
                     </td>
                 </tr>

@@ -17,13 +17,9 @@
  * @var string      $lang             'en'|'fr'
  */
 
-$practiceStats = $practiceStats ?? null;
+use App\Lib\SwimTime;
 
-$fmtTime = function (int $cs): string {
-    $mins = intdiv($cs, 6000);
-    $secs = ($cs % 6000) / 100.0;
-    return $mins > 0 ? sprintf('%d:%05.2f', $mins, $secs) : sprintf('%.2f', $secs);
-};
+$practiceStats = $practiceStats ?? null;
 
 $dayLabels = [
     'Sunday'    => __('Sun'), 'Monday'   => __('Mon'), 'Tuesday' => __('Tue'),
@@ -38,7 +34,7 @@ $dayLabels = [
     <div class="card-header fw-semibold">
         <i class="bi bi-person-walking me-1"></i><?= __('Practice Attendance') ?>
         <?php if (!empty($practiceStats['total_attended'])): ?>
-        <span class="badge bg-secondary fw-normal ms-2"><?= $practiceStats['total_attended'] ?> <?= __('practices') ?></span>
+        <span class="badge bg-secondary fw-normal ms-2"><?= __n('{0} practice', '{0} practices', $practiceStats['total_attended'], $practiceStats['total_attended']) ?></span>
         <?php endif; ?>
     </div>
     <?php if ($practiceStats['total_attended'] === 0): ?>
@@ -196,10 +192,10 @@ foreach ($orderedEvents as $code => $distances) {
                 <?php foreach ([1 => $scm, 2 => $lcm] as $courseId => $data): ?>
                 <td class="text-center border-start">
                     <?php if ($data): ?>
-                    <div class="font-monospace fw-semibold"><?= h($fmtTime($data['best_time'])) ?></div>
+                    <div class="font-monospace fw-semibold"><?= h(SwimTime::format($data['best_time'])) ?></div>
                     <div class="text-muted" style="font-size:.72rem; line-height:1.3">
                         <?php if ($data['count'] > 1): ?>
-                        <?= $data['count'] ?> <?= __('swims') ?>
+                        <?= __n('{0} swim', '{0} swims', $data['count'], $data['count']) ?>
                         <?php if ($data['pb_date']): ?> &middot; <?= h($data['pb_date']->i18nFormat(\IntlDateFormatter::MEDIUM)) ?><?php endif; ?>
                         <?php elseif ($data['pb_date']): ?>
                         <?= h($data['pb_date']->i18nFormat(\IntlDateFormatter::MEDIUM)) ?>
@@ -213,7 +209,7 @@ foreach ($orderedEvents as $code => $distances) {
                     <?php if ($data): ?>
                     <?php if ($data['recent_time'] !== null && $data['recent_time'] !== $data['best_time']): ?>
                     <div class="font-monospace <?= $data['recent_time'] < $data['best_time'] ? 'text-success' : 'text-muted' ?>">
-                        <?= h($fmtTime($data['recent_time'])) ?>
+                        <?= h(SwimTime::format($data['recent_time'])) ?>
                     </div>
                     <?php if ($data['recent_date']): ?>
                     <div class="text-muted" style="font-size:.72rem"><?= h($data['recent_date']->i18nFormat(\IntlDateFormatter::MEDIUM)) ?></div>

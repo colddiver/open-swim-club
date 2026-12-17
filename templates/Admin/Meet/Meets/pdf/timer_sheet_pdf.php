@@ -1,4 +1,7 @@
 <?php
+
+use App\Lib\ClockTime;
+
 /**
  * Timer Sheet PDF — letter portrait, one lane per page.
  *
@@ -105,7 +108,7 @@ foreach ($laneKeys as $lIdx => $lane):
     $sd = $firstEntry['session'] ?? [];
     $sessionName  = $sd['session_name'] ?? '';
     $sessionDate  = $sd['session_date'] ?? '';
-    $sessionStart = $sd['session_start'] ?? '';
+    $sessionStart = ClockTime::say($sd['session_start'] ?? '');
 ?>
 <?php if ($lIdx > 0): ?><div style="page-break-before:always"></div><?php endif; ?>
 
@@ -113,7 +116,7 @@ foreach ($laneKeys as $lIdx => $lane):
 <table style="width:100%;margin-bottom:4mm;padding-bottom:2mm;border-bottom:1mm solid #000">
     <tr>
         <td>
-            <div class="lane-hdr">LANE <?= h($lane) ?></div>
+            <div class="lane-hdr"><?= h(mb_strtoupper(__('Lane'))) ?> <?= h($lane) ?></div>
             <div class="meet-name"><?= h($meet->name ?? '') ?></div>
         </td>
         <td style="text-align:right;vertical-align:bottom">
@@ -122,7 +125,7 @@ foreach ($laneKeys as $lIdx => $lane):
             <?php endif; ?>
             <?php if ($sessionDate): ?>
             <div style="font-size:8pt;color:#555">
-                <?= h((new \Cake\I18n\DateTime($sessionDate))->i18nFormat(\IntlDateFormatter::FULL)) ?>
+                <?= h((new \Cake\I18n\Date($sessionDate))->i18nFormat(\IntlDateFormatter::FULL)) ?>
                 <?php if ($sessionStart): ?>&nbsp;·&nbsp; <?= h($sessionStart) ?><?php endif; ?>
             </div>
             <?php endif; ?>
@@ -180,7 +183,7 @@ foreach ($entries as $entry) {
         $empty     = $entry['empty'] ?? false;
         $isLastHeat = ($hIdx === $heatCount - 1);
         $heatNum   = $heat['heat_number'] ?? '';
-        $startTime = $heat['start_time'] ?? null;
+        $startTime = ClockTime::say($heat['start_time'] ?? null);
         $heatLabel = __('Heat') . ' ' . h($heatNum);
         if ($startTime) {
             $heatLabel .= '<br><span style="font-size:7pt;font-weight:normal">' . h($startTime) . '</span>';

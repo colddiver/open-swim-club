@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Email;
 
+use App\Model\Table\EmailOptOutsTable;
 use Cake\ORM\Locator\LocatorAwareTrait;
 
 /**
@@ -80,7 +81,7 @@ class RecipientGroups
     }
 
     /**
-     * Everyone in any of the groups, each address once.
+     * Everyone in any of the groups, each address once, but for those who asked not to get them.
      *
      * @param list<string> $groups Group keys, as {@see self::normalise()} returns them.
      * @param array<string, mixed> $filter `season_id`, `meet_id`, `status`.
@@ -88,21 +89,53 @@ class RecipientGroups
      */
     public function resolve(array $groups, array $filter): array
     {
+        $list = $this->everybody($groups, $filter);
+        $out = $this->optOuts()->among(array_column($list, 'email'));
+
+        return array_values(array_diff_key($list, array_flip($out)));
+    }
+
+    /**
+     * How many in the groups asked not to get newsletters and announcements.
+     *
+     * @param list<string> $groups
+     * @param array<string, mixed> $filter
+     */
+    public function optedOut(array $groups, array $filter): int
+    {
+        return count($this->optOuts()->among(array_column($this->everybody($groups, $filter), 'email')));
+    }
+
+    private function optOuts(): EmailOptOutsTable
+    {
+        /** @var \App\Model\Table\EmailOptOutsTable $optOuts */
+        $optOuts = $this->fetchTable('EmailOptOuts');
+
+        return $optOuts;
+    }
+
+    /**
+     * @param list<string> $groups
+     * @param array<string, mixed> $filter
+     * @return array<string, array{email: string, name: string}> By address, in lower case.
+     */
+    private function everybody(array $groups, array $filter): array
+    {
         $list = [];
         foreach (self::normalise($groups) as $group) {
             foreach ($this->people($group, $filter) as $person) {
                 $email = trim((string)($person['email'] ?? ''));
-                if ($email === '' || isset($list[strtolower($email)])) {
+                if ($email === '' || isset($list[mb_strtolower($email)])) {
                     continue;
                 }
-                $list[strtolower($email)] = [
+                $list[mb_strtolower($email)] = [
                     'email' => $email,
                     'name'  => trim(($person['first_name'] ?? '') . ' ' . ($person['last_name'] ?? '')),
                 ];
             }
         }
 
-        return array_values($list);
+        return $list;
     }
 
     /**
@@ -122,14 +155,25 @@ class RecipientGroups
                     return [];
                 }
 
+                // Who finished registering, whether the cheque has come or not, and did not cancel.
                 return $this->fetchTable('SeasonMemberships')->unhydratedFind()
                     ->select($person)->innerJoinWith('Users')
-                    ->where(['SeasonMemberships.season_id' => $seasonId])
+                    ->where([
+                        'SeasonMemberships.season_id' => $seasonId,
+                        'SeasonMemberships.is_cancelled' => false,
+                        'Users.active' => true,
+                        'OR' => [
+                            'SeasonMemberships.is_complete' => true,
+                            'SeasonMemberships.is_paid' => true,
+                            'SeasonMemberships.offline_payment_requested_at IS NOT' => null,
+                        ],
+                    ])
                     ->all();
 
             case 'coaches':
                 $q = $this->fetchTable('ClubCoaches')->unhydratedFind()
-                    ->select($person)->innerJoinWith('Users');
+                    ->select($person)->innerJoinWith('Users')
+                    ->where(['Users.active' => true]);
                 if ($seasonId !== null) {
                     $q->where(['ClubCoaches.season_id' => $seasonId]);
                 }
@@ -138,7 +182,8 @@ class RecipientGroups
 
             case 'club_executives':
                 $q = $this->fetchTable('ClubExecutives')->unhydratedFind()
-                    ->select($person)->innerJoinWith('Users');
+                    ->select($person)->innerJoinWith('Users')
+                    ->where(['Users.active' => true]);
                 if ($seasonId !== null) {
                     $q->where(['ClubExecutives.season_id' => $seasonId]);
                 }
@@ -147,7 +192,8 @@ class RecipientGroups
 
             case 'committee_members':
                 $q = $this->fetchTable('ClubCommitteeMembers')->unhydratedFind()
-                    ->select($person)->innerJoinWith('Users');
+                    ->select($person)->innerJoinWith('Users')
+                    ->where(['Users.active' => true]);
                 if ($seasonId !== null) {
                     $q->where(['ClubCommitteeMembers.season_id' => $seasonId]);
                 }

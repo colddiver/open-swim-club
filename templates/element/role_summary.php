@@ -32,7 +32,7 @@ $manage = $manage ?? false;
             <p class="text-muted small mb-0">
                 <?= $manage
                     ? __('This person has no permissions beyond being signed in.')
-                    : __('You are signed in, and that is all. Registering for the current season is what opens the members-only parts of the site.') ?>
+                    : __('You are signed in, and that is all. The members-only parts of the site open once your registration for the current season is paid.') ?>
             </p>
         <?php else: ?>
             <dl class="row mb-0 small">

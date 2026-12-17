@@ -45,7 +45,7 @@ foreach ($storeProducts as $product) {
             &nbsp;<?= $this->Html->link(
                 '<i class="bi bi-bag-x me-1"></i>' . __('Manage Store Orders'),
                 ['controller' => 'Meets', 'action' => 'storeOrders', $meetId, 'prefix' => 'Admin/Meet'],
-                ['class' => 'alert-link fw-semibold', 'escape' => false, 'target' => '_blank']
+                ['class' => 'alert-link fw-semibold', 'escapeTitle' => false, 'target' => '_blank']
             ) ?>
             <?php endif; ?>
         </span>
@@ -113,7 +113,7 @@ foreach ($storeProducts as $product) {
                             </label>
                         </div>
                         <div class="small text-muted mt-1">
-                            <?php if ($product->base_price): ?>
+                            <?php if ((float)$product->base_price): ?>
                             <?= $this->Number->currency($product->base_price) ?>
                             &nbsp;·&nbsp;
                             <?php endif; ?>
@@ -191,7 +191,7 @@ foreach ($storeProducts as $product) {
                                 <?= h($product->name) ?>
                             </label>
                         </div>
-                        <?php if ($product->base_price): ?>
+                        <?php if ((float)$product->base_price): ?>
                         <div class="small text-muted mt-1"><?= $this->Number->currency($product->base_price) ?></div>
                         <?php endif; ?>
                     </div>

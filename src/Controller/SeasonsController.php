@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Auth\Staff;
 use App\Lib\PackageValidity;
 use Cake\Http\Exception\NotFoundException;
 
@@ -32,8 +33,7 @@ class SeasonsController extends AppController
         }
 
         $openSeasons = $this->fetchTable('Seasons')->find('translations')
-            ->where(['is_closed_for_registration' => false])
-            ->orderBy(['Seasons.start_date' => 'DESC'])
+            ->find('openForRegistration')
             ->all()
             ->toList();
 
@@ -99,10 +99,11 @@ class SeasonsController extends AppController
             ->contain([
                 'SeasonMembershipPackages' => ['finder' => 'translations'],
             ])
+            // Who cancelled and came back has two, and is here for the one that counts.
+            ->orderBy(['SeasonMemberships.is_cancelled' => 'ASC', 'SeasonMemberships.created' => 'DESC'])
             ->first();
 
-        $isElevated = $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_executive');
+        $isElevated = Staff::is($identity);
 
         if (!$membership && !$isElevated) {
             throw new NotFoundException(__('You do not have a membership for this season.'));
@@ -112,6 +113,13 @@ class SeasonsController extends AppController
 
         if ($membership) {
             $viewVars += $this->_buildMemberView($seasonId, $membership, $userId);
+            // A membership that was only started, or was cancelled, shows its own details and nobody else's.
+            /** @var \App\Model\Table\SeasonMembershipsTable $memberships */
+            $memberships = $this->fetchTable('SeasonMemberships');
+            $viewVars['maySeePartners'] = $isElevated || $memberships->isMemberOf((string)$userId, $seasonId);
+            if (!$viewVars['maySeePartners']) {
+                $viewVars['partners'] = [];
+            }
         } else {
             $viewVars += $this->_buildRosterView($seasonId);
         }
@@ -128,12 +136,7 @@ class SeasonsController extends AppController
     {
         $practicesTable = $this->fetchTable('SeasonPractices');
 
-        // is_cancelled is nullable, so "not cancelled" means NULL or 0 — the
-        // COALESCE(is_cancelled, 0) = 0 this replaced.
-        $notCancelled = ['OR' => [
-            ['SeasonPractices.is_cancelled IS' => null],
-            ['SeasonPractices.is_cancelled' => 0],
-        ]];
+        $notCancelled = ['SeasonPractices.is_cancelled' => false];
 
         // Every count below is bounded by the window the member's package covers.
         // A season can be sold as two sessions, and counting a Fall member's

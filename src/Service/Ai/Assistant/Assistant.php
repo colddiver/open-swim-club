@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Ai\Assistant;
 
+use App\Auth\Staff;
 use App\Model\Entity\AiConversation;
 use App\Model\Table\AiConversationsTable;
 use App\Service\Ai\AiClient;
@@ -71,10 +72,7 @@ final class Assistant
             return false;
         }
 
-        return (bool)$identity->get('is_superuser')
-            || $identity->get('role') === 'superuser'
-            || (bool)$identity->get('is_executive')
-            || (bool)$identity->get('is_coach');
+        return Staff::leads($identity);
     }
 
     /** The assistant with every tool there is: the help topics, and the club's data read-only. */
@@ -144,6 +142,7 @@ final class Assistant
         $before = DateTime::now('UTC')->subDays(AiConversationsTable::KEEP_DAYS);
 
         // Messages go with them: the foreign key cascades.
+        // Old conversations expire: not a change anybody made, so not in Change History.
         return $conversations->deleteAll(['modified <' => $before]);
     }
 
@@ -161,7 +160,8 @@ final class Assistant
             return ['text' => '', 'notes' => [$full]];
         }
         $messages = $this->messages($conversation);
-        $messages[] = $this->save($conversation, ['role' => 'user', 'text' => $question]);
+        $asked = ['role' => 'user', 'text' => $question, 'context' => $this->today($context)];
+        $messages[] = $this->save($conversation, $asked);
 
         $started = time();
         $toolCalls = 0;
@@ -189,6 +189,7 @@ final class Assistant
                     $notes[] = $full;
                     break;
                 }
+                $this->setAside($conversation);
                 throw $e;
             }
             $conversation->tokens += (int)$response->inputTokens + (int)$response->outputTokens;
@@ -234,24 +235,25 @@ final class Assistant
     }
 
     /**
-     * What the model is told: who it is talking to, in which language, and what it may do.
+     * What the model is told: who it is talking to, and what it may do.
+     *
+     * Nothing here may change from one question to the next: the model's reasoning, sent back with each
+     * turn, holds only for the instructions it was given with. What does change is in today().
      */
     public function system(AssistantContext $context): string
     {
         $club = $this->fetchTable('SwimServiceClubs')->find()
             ->where(['is_own_club' => true, 'club_name IS NOT' => null])
             ->first()?->get('club_name');
-        $language = Locale::getDisplayLanguage($context->locale, 'en') ?: 'English';
-        $today = Date::today()->i18nFormat(IntlDateFormatter::FULL, 'en');
         $name = trim((string)$context->identity?->get('first_name'));
 
         return implode("\n", [
             'You are the assistant in the administration of ' . ($club ? $club . ', ' : '') . 'a swim club, which runs '
                 . 'Open Swim Club: memberships, seasons, practices, meets and their entry files, a store, '
                 . 'payments, email, pages and help, in English and French.',
-            'You are talking with ' . ($name !== '' ? $name . ', ' : '') . 'one of the people who run it. '
-                . 'Today is ' . $today . '.',
-            'Answer in ' . $language . ', briefly and practically, in Markdown.',
+            'You are talking with ' . ($name !== '' ? $name . ', ' : '') . 'one of the people who run it.',
+            'Each question comes with the day it is asked and the language to answer in. Answer briefly and '
+                . 'practically, in Markdown.',
             'For any question on how to do something in the application, call search_help, read the best topics with '
                 . 'read_help, and answer from what they say, with a link to each topic you used, '
                 . 'as [its title](/help/slug).',
@@ -269,8 +271,33 @@ final class Assistant
         ]);
     }
 
+    /** What goes with a question: the day, and the language of the answer. */
+    private function today(AssistantContext $context): string
+    {
+        return sprintf(
+            '[Today is %s. Answer in %s.]',
+            Date::today()->i18nFormat(IntlDateFormatter::FULL, 'en'),
+            Locale::getDisplayLanguage($context->locale, 'en') ?: 'English',
+        );
+    }
+
     /**
-     * The conversation so far, as it was sent.
+     * Leave the last question, which the model refused, out of what is sent from now on: sent again with
+     * every later one, it would be refused each time. The person still sees what they asked.
+     */
+    private function setAside(AiConversation $conversation): void
+    {
+        $messages = $this->fetchTable('AiMessages');
+        $ofThis = ['ai_conversation_id' => $conversation->id];
+        $question = $messages->find()->where($ofThis + ['role' => 'user'])->orderBy(['id' => 'DESC'])->firstOrFail();
+        // Change History does not keep what was said.
+        $messages->deleteAll($ofThis + ['id >' => $question->get('id')]);
+        $question->set('content', ['refused' => true] + (array)$question->get('content'));
+        $messages->saveOrFail($question);
+    }
+
+    /**
+     * The conversation so far, as it was sent, without the questions the model refused.
      *
      * @return list<array<string, mixed>>
      */
@@ -282,7 +309,34 @@ final class Assistant
             ->orderBy(['id' => 'ASC'])
             ->all();
         foreach ($rows as $row) {
-            $messages[] = (array)$row->get('content');
+            $message = (array)$row->get('content');
+            if ($message['role'] !== 'tool') {
+                $messages = self::answered($messages);
+            }
+            if (empty($message['refused'])) {
+                $messages[] = $message;
+            }
+        }
+
+        return self::answered($messages);
+    }
+
+    /**
+     * The same, with an answer to the lookups of its last turn when they have none: the request that made
+     * them was cut off, and a call without an answer is refused.
+     *
+     * @param list<array<string, mixed>> $messages
+     * @return list<array<string, mixed>>
+     */
+    private static function answered(array $messages): array
+    {
+        $calls = (array)($messages[array_key_last($messages) ?? 0]['calls'] ?? []);
+        if ($calls !== []) {
+            $messages[] = ['role' => 'tool', 'results' => array_map(fn(array $call): array => [
+                'id' => $call['id'],
+                'name' => $call['name'],
+                'content' => 'Interrupted before it was looked up.',
+            ], $calls)];
         }
 
         return $messages;

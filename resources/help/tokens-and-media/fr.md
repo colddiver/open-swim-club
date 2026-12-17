@@ -51,9 +51,10 @@ toutes les diapositives qui l'utilisent.
 
 ## Savoir où un jeton est utilisé
 
-Chaque jeton a une vue **utilisations**, qui liste les widgets, les blocs de thème et les styles du
-site qui le citent — en précisant, pour un bloc de thème, si la référence se trouve dans le HTML
-actif ou seulement dans celui de repli.
+Chaque jeton a une vue **utilisations**, qui liste tous les endroits où il paraît : les widgets et
+leurs modèles, les blocs de thème (leur HTML par défaut compris), les styles du site, les modèles de
+courriel, la politique de confidentialité et les autres jetons. Un jeton utilisé ne peut pas être
+supprimé.
 
 Consultez-la avant toute suppression. Un jeton supprimé alors qu'il est encore cité laisse la
 référence en place, et `{{club.tagline}}` paraît sur le site public exactement tel quel.

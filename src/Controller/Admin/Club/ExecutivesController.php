@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Club;
 
+use App\Auth\Staff;
 use App\Controller\AppController;
 use App\Model\Table\ClubExecutivesTable;
+use App\Service\ExecutiveChanges;
 
 /**
  * ClubExecutives Controller
@@ -50,12 +52,21 @@ class ExecutivesController extends AppController
     {
         $clubExecutive = $this->ClubExecutives->newEmptyEntity();
         if ($this->request->is('post')) {
-            $clubExecutive = $this->ClubExecutives->patchEntity($clubExecutive, $this->request->getData());
-            if ($this->ClubExecutives->save($clubExecutive)) {
-                $this->Flash->success(__('The executive has been saved.'));
+            $changes = new ExecutiveChanges($this->request->getAttribute('identity'));
+            $made = $changes->add(
+                (int)$this->request->getData('season_id'),
+                (string)$this->request->getData('user_id'),
+                (int)$this->request->getData('club_executive_role_id'),
+            );
+            if (!$made->hasErrors()) {
+                $this->Flash->success($changes->announce([$made]) > 0
+                    ? __('A superuser has been asked, and will decide. Nothing has changed yet.')
+                    : __('The executive has been saved.'));
+
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The executive could not be saved. Please try again.'));
+            $this->Flash->error($this->_formatEntityErrors($made->getErrors()));
+            $clubExecutive = $this->ClubExecutives->patchEntity($clubExecutive, $this->request->getData());
         }
         $clubRoles = $this->ClubExecutives->ClubExecutiveRoles->find('list', keyField: 'id', valueField: 'name')->toArray();
         $users   = $this->ClubExecutives->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
@@ -67,18 +78,22 @@ class ExecutivesController extends AppController
     public function edit(int $id): ?\Cake\Http\Response
     {
         $clubExecutive = $this->ClubExecutives->get($id, contain: []);
+        // Who, and of which season, is a change to who the executives are: for a superuser, or to be asked.
+        $mayMove = Staff::isSuperuser($this->request->getAttribute('identity'));
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $clubExecutive = $this->ClubExecutives->patchEntity($clubExecutive, $this->request->getData());
+            $clubExecutive = $this->ClubExecutives->patchEntity($clubExecutive, $this->request->getData(), [
+                'fields' => ['club_executive_role_id', ...($mayMove ? ['user_id', 'season_id'] : [])],
+            ]);
             if ($this->ClubExecutives->save($clubExecutive)) {
                 $this->Flash->success(__('The executive has been saved.'));
                 return $this->redirect(['action' => 'index']);
             }
-            $this->Flash->error(__('The executive could not be saved. Please try again.'));
+            $this->Flash->error($this->_formatEntityErrors($clubExecutive->getErrors()));
         }
         $clubRoles = $this->ClubExecutives->ClubExecutiveRoles->find('list', keyField: 'id', valueField: 'name')->toArray();
         $users   = $this->ClubExecutives->Users->find('list', keyField: 'id', valueField: 'full_name')->orderBy(['Users.last_name' => 'ASC'])->toArray();
         $seasons = $this->ClubExecutives->Seasons->find('list')->toArray();
-        $this->set(compact('clubExecutive', 'clubRoles', 'users', 'seasons'));
+        $this->set(compact('clubExecutive', 'clubRoles', 'users', 'seasons', 'mayMove'));
         return null;
     }
 

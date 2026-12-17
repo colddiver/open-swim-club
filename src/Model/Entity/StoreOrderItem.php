@@ -12,6 +12,8 @@ namespace App\Model\Entity;
  * @property int $quantity
  * @property int $quantity_received
  * @property int $quantity_cancelled
+ * @property int $quantity_returned Of those received, how many are back on the shelf.
+ * @property-read int $quantity_outstanding
  * @property float|string $unit_price
  * @property bool $is_gift
  * @property \Cake\I18n\DateTime|null $created
@@ -27,6 +29,7 @@ class StoreOrderItem extends AppEntity
         'quantity'                  => true,
         'quantity_received'         => true,
         'quantity_cancelled'        => true,
+        'quantity_returned'         => true,
         'unit_price'                => true,
         'is_gift'                   => true,
         'store_order'               => true,

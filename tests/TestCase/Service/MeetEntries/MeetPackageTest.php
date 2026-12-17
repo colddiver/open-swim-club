@@ -64,6 +64,29 @@ class MeetPackageTest extends AppTestCase
         MeetPackage::open(self::zip(['readme.html' => '<p>hi</p>']), 'package.zip');
     }
 
+    /** Each is held in memory until it is stored: a zip of hundreds is not a meet package. */
+    public function testOnlySoManyDocumentsAreTaken(): void
+    {
+        $files = [];
+        for ($i = 1; $i <= MeetPackage::MAX_DOCUMENTS + 3; $i++) {
+            $files[sprintf('document-%02d.pdf', $i)] = '%PDF-1.7 the meet package';
+        }
+
+        $package = MeetPackage::open(self::zip($files), 'package.zip');
+
+        $this->assertCount(MeetPackage::MAX_DOCUMENTS, $package['files']);
+        $this->assertCount(3, $package['ignored'], 'and the page says which were left');
+    }
+
+    public function testDocumentsTooBigTogetherAreNotAllTaken(): void
+    {
+        $big = '%PDF-1.7 ' . str_repeat(' ', 19_000_000);
+        $package = MeetPackage::open(self::zip(['a.pdf' => $big, 'b.pdf' => $big, 'c.pdf' => $big, 'd.pdf' => $big]), 'p.zip');
+
+        $this->assertCount(3, $package['files']);
+        $this->assertSame(['d.pdf'], $package['ignored']);
+    }
+
     /** @param array<string, string> $files */
     private static function zip(array $files): string
     {

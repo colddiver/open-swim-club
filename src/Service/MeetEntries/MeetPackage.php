@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service\MeetEntries;
 
 use App\Lib\Hytek\MeetEventsFile;
+use App\Lib\ZipBytes;
 use Cake\Utility\Text;
 use RuntimeException;
 use ZipArchive;
@@ -39,6 +40,10 @@ final class MeetPackage
 
     /** Bigger than any meet package PDF yet seen. */
     private const DOCUMENT_BYTES = 20_000_000;
+
+    /** How many documents one package may bring, and how much they may come to. */
+    public const MAX_DOCUMENTS = 20;
+    private const DOCUMENTS_BYTES = 60_000_000;
 
     /**
      * @return array{
@@ -84,19 +89,11 @@ final class MeetPackage
      */
     private static function fromZip(string $bytes): array
     {
-        $tmp = tempnam(sys_get_temp_dir(), 'pkg');
-        if ($tmp === false) {
-            throw new RuntimeException(__('The zip could not be opened.'));
-        }
         $events = [];
         $documents = [];
         $ignored = [];
-        try {
-            file_put_contents($tmp, $bytes);
-            $zip = new ZipArchive();
-            if ($zip->open($tmp) !== true) {
-                throw new RuntimeException(__('That is not a zip file that can be opened.'));
-            }
+        $taken = 0;
+        ZipBytes::read($bytes, function (ZipArchive $zip) use (&$events, &$documents, &$ignored, &$taken): void {
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = (string)$zip->getNameIndex($i);
                 if ($entry === '' || str_ends_with($entry, '/') || str_starts_with(basename($entry), '.')) {
@@ -113,23 +110,24 @@ final class MeetPackage
                         continue;
                     }
                 } elseif (isset(self::DOCUMENT_SIGNATURES[$extension])) {
-                    $content = $zip->getFromIndex($i, self::DOCUMENT_BYTES + 1);
-                    $document = is_string($content) && strlen($content) <= self::DOCUMENT_BYTES
+                    // Its size is what the zip says it is, so what is read is measured as well.
+                    $room = count($documents) >= self::MAX_DOCUMENTS
+                        ? 0
+                        : min(self::DOCUMENT_BYTES, self::DOCUMENTS_BYTES - $taken);
+                    $fits = ($zip->statIndex($i)['size'] ?? PHP_INT_MAX) <= $room;
+                    $content = $fits ? $zip->getFromIndex($i, $room + 1) : false;
+                    $document = is_string($content) && strlen($content) <= $room
                         ? self::document($name, $content)
                         : null;
                     if ($document !== null) {
+                        $taken += strlen($document['bytes']);
                         $documents[] = $document;
                         continue;
                     }
                 }
                 $ignored[] = basename($entry);
             }
-            $zip->close();
-        } finally {
-            if (is_file($tmp)) {
-                unlink($tmp);
-            }
-        }
+        });
 
         // An .ev3 and a .hyv of one name are the same events in two layouts: the .ev3 has more.
         $files = [];

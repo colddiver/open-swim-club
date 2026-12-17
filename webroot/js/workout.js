@@ -6,9 +6,20 @@
 (function () {
   'use strict';
 
-  const STROKES     = ['Free','Back','Breast','Fly','IM','IM Order','Reverse IM','Reverse IM Order','Choice','Stroke','Sculling'];
-  const STROKE_MODS = ['—','Kick','Drill','Pull','Easy'];
-  const PACES       = ['—','Easy','Moderate','Fast','Sprint','Easy → Fast','Fast → Easy'];
+  // The words come from the page (templates/element/workoutform.php), in its language. A workout keeps
+  // the place of a stroke, a modifier or a pace in its list: the order is WorkoutFormat's.
+  const said = window.oscText || {};
+  const T = text => said[text] || text;
+  const STROKES = [
+    T('Free'), T('Back'), T('Breast'), T('Fly'), T('IM'), T('IM Order'), T('Reverse IM'),
+    T('Reverse IM Order'), T('Choice'), T('Stroke'), T('Sculling'),
+  ];
+  const STROKE_MODS = [
+    '—', T('Kick'), T('Drill'), T('Pull'), T('Easy'),
+  ];
+  const PACES = [
+    '—', T('Easy'), T('Moderate'), T('Fast'), T('Sprint'), T('Easy → Fast'), T('Fast → Easy'),
+  ];
   const SECTIONS    = ['warmup','mainset','cooldown'];
 
   // ── DOM helpers ───────────────────────────────────────────────────────────
@@ -115,7 +126,7 @@
     tr.appendChild(tdRest);
 
     // Instructions
-    const instrInput = mkEl('input', { type: 'text', class: 'form-control form-control-sm wo-instr', placeholder: 'Instructions…' });
+    const instrInput = mkEl('input', { type: 'text', class: 'form-control form-control-sm wo-instr', placeholder: T('Instructions…') });
     instrInput.style.minWidth = '100px';
     if (item.instructions) instrInput.value = item.instructions;
     const tdInstr = mkEl('td'); tdInstr.appendChild(instrInput); tr.appendChild(tdInstr);
@@ -136,7 +147,7 @@
     repInput.addEventListener('input', updateDistances);
 
     const xLabel = mkEl('span', { class: 'fw-semibold', text: '×' });
-    const restLabel = mkEl('span', { class: 'ms-auto text-muted small text-nowrap', text: 'Series rest:' });
+    const restLabel = mkEl('span', { class: 'ms-auto text-muted small text-nowrap', text: T('Series rest:') });
     const restWrap = mkTimeWrap(series.restMin ?? '', series.restSec ?? '', 'wo-series-rest-mm', 'wo-series-rest-ss');
 
     const delBtn = mkEl('button', { type: 'button', class: 'btn btn-sm btn-outline-danger py-0 px-2', html: '<i class="bi bi-trash3"></i>' });
@@ -152,7 +163,9 @@
 
     const thead = mkEl('thead', { class: 'table-light' });
     const hrow = mkEl('tr');
-    ['', 'Reps', 'Dist.', 'Stroke / Mod', 'Pace', 'Time on', 'Item rest', 'Instructions'].forEach(h => {
+    [
+      '', T('Reps'), T('Dist.'), T('Stroke / Mod'), T('Pace'), T('Time on'), T('Item rest'), T('Instructions'),
+    ].forEach(h => {
       hrow.appendChild(mkEl('th', { text: h, class: 'fw-normal text-nowrap' }));
     });
     thead.appendChild(hrow); table.appendChild(thead);
@@ -161,7 +174,8 @@
     (series.items ?? []).forEach(item => tbody.appendChild(makeItemRow(item)));
     table.appendChild(tbody); tableWrap.appendChild(table); body.appendChild(tableWrap);
 
-    const addItemBtn = mkEl('button', { type: 'button', class: 'btn btn-sm btn-outline-primary', html: '<i class="bi bi-plus-lg me-1"></i>Add Item' });
+    const addItemBtn = mkEl('button', { type: 'button', class: 'btn btn-sm btn-outline-primary', html: '<i class="bi bi-plus-lg me-1"></i>' });
+    addItemBtn.append(T('Add Item'));
     addItemBtn.addEventListener('click', () => {
       tbody.appendChild(makeItemRow());
     });

@@ -40,10 +40,10 @@ $popupHtml = h($location->label ?? trim(implode(', ', array_filter([
 if (!($this->getVars()['_leafletAssetsLoaded'] ?? false)) {
     $this->set('_leafletAssetsLoaded', true);
     $this->Html->css(
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+        '/lib/leaflet-1.9.4/leaflet.css',
         ['block' => true]
     );
-    echo '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>' . "\n";
+    echo '<script src="/lib/leaflet-1.9.4/leaflet.js"></script>' . "\n";
 }
 ?>
 <div id="<?= $mapId ?>" style="height:<?= h($height) ?>;z-index:0"></div>

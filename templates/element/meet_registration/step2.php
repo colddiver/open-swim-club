@@ -36,7 +36,7 @@
 
     <?php if ($meet->description): ?>
     <div class="border rounded p-3 bg-light mb-3">
-        <?= html_entity_decode($meet->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+        <?= $this->RichText->html($meet->description) ?>
     </div>
     <?php endif; ?>
 </div>

@@ -5,6 +5,7 @@ namespace App\Controller\Admin\Store;
 
 use App\Controller\AppController;
 use App\Model\Table\StoreProductVariantsTable;
+use App\Service\StoreStockService;
 
 class ProductVariantsController extends AppController
 {
@@ -55,7 +56,7 @@ class ProductVariantsController extends AppController
                 $this->Flash->success(__('The variant has been saved.'));
                 return $this->redirect('/admin/store/products/view/' . $storeProductVariant->store_product_id);
             }
-            $this->Flash->error(__('The variant could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The variant could not be saved because errors were found.'));
         }
 
         $storeProducts = $this->StoreProductVariants->StoreProducts
@@ -83,12 +84,25 @@ class ProductVariantsController extends AppController
             ->contain(['StoreProducts', 'StoreProductPhotos'])
             ->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
-            $storeProductVariant = $this->StoreProductVariants->patchEntity($storeProductVariant, $this->request->getData());
+            $data = $this->request->getData();
+            // By how much the count was corrected, not what it was corrected to: goods may have been
+            // sold since the page was opened, and what it says would put them back on the shelf.
+            $correction = (int)($data['quantity'] ?? 0) - (int)($data['quantity_shown'] ?? $data['quantity'] ?? 0);
+            unset($data['quantity'], $data['quantity_shown']);
+            $storeProductVariant = $this->StoreProductVariants->patchEntity($storeProductVariant, $data);
             if ($this->StoreProductVariants->save($storeProductVariant)) {
+                if ($correction !== 0) {
+                    (new StoreStockService())->adjust(
+                        (int)$storeProductVariant->get('id'),
+                        $correction,
+                        $this->fetchTable('StoreInventoryMovementReasons')->idForCode('correction'),
+                        $this->request->getAttribute('identity')?->id,
+                    );
+                }
                 $this->Flash->success(__('The variant has been saved.'));
                 return $this->redirect('/admin/store/products/view/' . $storeProductVariant->store_product_id);
             }
-            $this->Flash->error(__('The variant could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The variant could not be saved because errors were found.'));
         }
 
         $storeProducts = $this->StoreProductVariants->StoreProducts

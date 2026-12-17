@@ -183,7 +183,8 @@ class TwoFactorSetupTest extends AppTestCase
 
     private function signIn(string $id): void
     {
-        $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get($id)]);
+        // Having just confirmed who they are; AccountTakeoverTest covers somebody who has not.
+        $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get($id), 'stepUpAt' => time()]);
     }
 
     private function wipe(): void

@@ -1,17 +1,18 @@
 <?php
+use App\Service\Cms\Wording;
+
 $monacoBasePath = $this->Url->build('/monaco-editor/min/vs', ['fullBase' => false]);
 
 // Build combined token list for Monaco CSS autocomplete
 $allTokens = [];
+$wording = new Wording();
 foreach ($colorTokens as $c) {
-    $allTrans = $c->get('_translations') ?? [];
-    $enVal    = $allTrans['en']->value ?? $c->value ?? '';
     $allTokens[] = [
         'key'         => $c->token_key,
         'insertText'  => '{{' . $c->token_key . '}}',
         'type'        => 'color',
         'description' => $c->description ?? '',
-        'value'       => $enVal,
+        'value'       => $wording->of($c, 'value'),
     ];
 }
 foreach ($mediaItems as $m) {
@@ -50,6 +51,13 @@ $allTokensJson = json_encode($allTokens, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX
                       id="site-styles-form">
                     <?= $this->Form->hidden('_csrfToken', ['value' => $this->request->getAttribute('csrfToken')]) ?>
 
+                    <?= $this->element('ai_code_panel', [
+                        'surface' => \App\Service\Ai\Drafting\CodeSurfaces::SITE_STYLES,
+                        'record'  => null,
+                        'editor'  => 'monacoEditor',
+                        'help'    => 'theming-the-site',
+                        'preview' => 'styles',
+                    ]) ?>
                     <div class="mb-3">
                         <label for="css-content-editor" class="form-label fw-semibold visually-hidden">
                             <?= __('CSS Content') ?>

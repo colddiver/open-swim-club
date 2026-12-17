@@ -75,20 +75,13 @@ class CommitteeObjectivesController extends AppController
         ));
         if ($this->request->is('post')) {
             $committeeObjective = $this->ClubCommitteeObjectives->patchEntity($committeeObjective, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $committeeObjective->created_by = $user_id;
-            $committeeObjective->modified_by = $user_id;
-            
+
             if ($this->ClubCommitteeObjectives->save($committeeObjective)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-                $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+                $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $committees = $this->ClubCommitteeObjectives->ClubCommittees->find('list', limit: 200, keyField: 'id', valueField: 'name');
         
@@ -109,27 +102,20 @@ class CommitteeObjectivesController extends AppController
         $committeeObjective = $this->ClubCommitteeObjectives->find('translations')->where(['ClubCommitteeObjectives.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
             $committeeObjective = $this->ClubCommitteeObjectives->patchEntity($committeeObjective, $this->request->getData());
-            
-            $user_id = 0;
-            if ( $this->request->getAttribute('identity')?->id ?? 0 ) {
-                $user_id = $this->request->getAttribute('identity')?->id ?? 0;
-            }
-            $committeeObjective->modified_by = $user_id;
-            
+
             if ($this->ClubCommitteeObjectives->save($committeeObjective)) {
                 $this->Flash->success(__('The form has been saved.'));
 
                 return $this->_redirectBack(['action' => 'index']);
             }
-            $this->Flash->error(__('The form could not be saved because error(s) were found.'));
+            $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
         $committees = $this->ClubCommitteeObjectives->ClubCommittees->find('list', limit: 200, keyField: 'id', valueField: 'name');
         
         $seasons = $this->ClubCommitteeObjectives->Seasons->find('list', limit: 200);
         
         $this->set(compact('committeeObjective', 'committees', 'seasons'));
-        
-        
+
     }
 
     /**

@@ -3,9 +3,13 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Model\Entity\StoreOrderItem;
 use Cake\Datasource\EntityInterface;
+use Cake\I18n\DateTime;
 use Cake\Log\Log;
 use Cake\ORM\Locator\LocatorAwareTrait;
+use Cake\ORM\Query\SelectQuery;
+use Throwable;
 
 /**
  * What is on the shelf, what is spoken for, and what is left to sell.
@@ -17,7 +21,8 @@ use Cake\ORM\Locator\LocatorAwareTrait;
  *
  *   reserved  = everything owed to a buyer -- regular orders that are not
  *               finished, cancelled or refunded, plus group order items the
- *               member has not received yet
+ *               member has not received yet, and, for a few minutes, what
+ *               somebody is paying for right now (see CardCheckouts)
  *   available = on hand - reserved, floored at zero
  *
  * Available is what the shop offers. Without it, a group order's goods land in
@@ -38,6 +43,20 @@ class StoreStockService
     public const CLOSED_CODES = ['fulfilled', 'cancelled', 'refunded'];
 
     /**
+     * @var list<string>
+     */
+    private array $buyer;
+
+    /**
+     * @param string|null ...$buyer Who is asking, by their account and their registration: what they
+     *     are paying for themselves is not kept from them.
+     */
+    public function __construct(?string ...$buyer)
+    {
+        $this->buyer = array_values(array_filter($buyer));
+    }
+
+    /**
      * How much of each variant is spoken for.
      *
      * @param list<int>|null $variantIds Limit to these variants, or all of them.
@@ -46,11 +65,50 @@ class StoreStockService
     public function reservedByVariant(?array $variantIds = null): array
     {
         $reserved = [];
-        foreach ($this->claimsByVariant($variantIds) as $variantId => $claims) {
-            $reserved[$variantId] = array_sum(array_column($claims, 'quantity'));
+        $items = [
+            ...($this->openOrderItems($variantIds)?->all()->toList() ?? []),
+            ...($this->openGroupItems($variantIds)?->all()->toList() ?? []),
+        ];
+        foreach ($items as $item) {
+            // An order's line is owed what is left of it; a group order's, all of it.
+            $quantity = (int)$item->get($item instanceof StoreOrderItem ? 'quantity_outstanding' : 'quantity');
+            if ($quantity > 0) {
+                $variantId = (int)$item->get('store_product_variant_id');
+                $reserved[$variantId] = ($reserved[$variantId] ?? 0) + $quantity;
+            }
+        }
+        foreach ($this->beingPaidFor($variantIds) as $variantId => $quantity) {
+            $reserved[$variantId] = ($reserved[$variantId] ?? 0) + $quantity;
         }
 
         return $reserved;
+    }
+
+    /**
+     * What others are paying for right now.
+     *
+     * @param list<int>|null $variantIds
+     * @return array<int, int> variant id => quantity
+     */
+    private function beingPaidFor(?array $variantIds): array
+    {
+        $held = [];
+        $checkouts = $this->fetchTable('CardCheckouts')->find()
+            ->where(['held_until >' => DateTime::now(), 'settled_at IS' => null])
+            ->all();
+        foreach ($checkouts as $checkout) {
+            if (array_intersect([$checkout->get('user_id'), $checkout->get('foreign_key')], $this->buyer) !== []) {
+                continue;
+            }
+            foreach ($checkout->get('payload')['regular'] ?? [] as $line) {
+                $variantId = (int)$line['variant_id'];
+                if ($variantIds === null || in_array($variantId, $variantIds, true)) {
+                    $held[$variantId] = ($held[$variantId] ?? 0) + (int)$line['qty'];
+                }
+            }
+        }
+
+        return $held;
     }
 
     /**
@@ -198,6 +256,65 @@ class StoreStockService
     }
 
     /**
+     * Put back on the shelf what an order's buyer had received, each piece once.
+     *
+     * An order can be refunded in parts, and cancelled after that, with its goods coming back at
+     * any of them. What has come back is counted on the line.
+     */
+    public function takeBack(EntityInterface $order, ?string $actorId = null): void
+    {
+        $items = $this->fetchTable('StoreOrderItems');
+        $back = [];
+        foreach ($order->get('store_order_items') ?? [] as $item) {
+            $quantity = (int)$item->quantity_received - (int)$item->quantity_returned;
+            if ($quantity <= 0) {
+                continue;
+            }
+            $item->set('quantity_returned', (int)$item->quantity_received);
+            $items->saveOrFail($item);
+            $variantId = (int)$item->store_product_variant_id;
+            $back[$variantId] = ($back[$variantId] ?? 0) + $quantity;
+        }
+
+        $this->returnToStock($back, $actorId);
+    }
+
+    /** A member has picked up their group order item: it is theirs, and off the shelf. */
+    public function handOverGroupItem(EntityInterface $item, ?string $actorId = null): bool
+    {
+        return $this->markGroupItem($item, true, $actorId);
+    }
+
+    /** It was marked picked up by mistake, or brought back. */
+    public function takeBackGroupItem(EntityInterface $item, ?string $actorId = null): bool
+    {
+        return $this->markGroupItem($item, false, $actorId);
+    }
+
+    private function markGroupItem(EntityInterface $item, bool $received, ?string $actorId): bool
+    {
+        if ((bool)$item->get('is_received') === $received) {
+            return true;
+        }
+        $item->set('is_received', $received);
+        $item->set('received_at', $received ? DateTime::now() : null);
+        if (!$this->fetchTable('StoreGroupOrderUserItems')->save($item)) {
+            Log::error(sprintf(
+                '[Store] Group order item %s could not be marked as %s: %s',
+                $item->get('id'),
+                $received ? 'picked up' : 'not picked up',
+                json_encode($item->getErrors()),
+            ));
+
+            return false;
+        }
+        $lines = [(int)$item->get('store_product_variant_id') => (int)$item->get('quantity')];
+        $received ? $this->recordSale($lines, $actorId) : $this->returnToStock($lines, $actorId);
+
+        return true;
+    }
+
+    /**
      * Write off what an order still owes, without moving stock.
      *
      * Used when an order is cancelled or refunded before it was handed over:
@@ -226,32 +343,14 @@ class StoreStockService
      */
     private function orderClaims(?array $variantIds): array
     {
-        $statuses = $this->fetchTable('StoreOrderStatuses');
-        $closed   = array_values(array_filter(array_map(
-            fn(string $code) => $statuses->idForCode($code),
-            self::CLOSED_CODES
-        )));
-
-        $where = [];
-        if ($closed) {
-            $where['StoreOrders.store_order_status_id NOT IN'] = $closed;
-        }
-        if ($variantIds !== null) {
-            if (!$variantIds) {
-                return [];
-            }
-            $where['StoreOrderItems.store_product_variant_id IN'] = $variantIds;
-        }
-
-        $items = $this->fetchTable('StoreOrderItems')->find()
-            ->contain(['StoreOrders' => [
+        $items = $this->openOrderItems($variantIds)
+            ?->contain(['StoreOrders' => [
                 'Users',
                 'StoreOrderStatuses',
                 'MeetSwimmerRegistrations' => ['MeetSwimmers' => ['Meets']],
             ]])
-            ->where($where)
             ->all()
-            ->toList();
+            ->toList() ?? [];
 
         $orders = [];
         foreach ($items as $item) {
@@ -308,35 +407,14 @@ class StoreStockService
      */
     private function groupClaims(?array $variantIds): array
     {
-        $statuses = $this->fetchTable('StoreOrderStatuses');
-        $closed   = array_values(array_filter(array_map(
-            fn(string $code) => $statuses->idForCode($code),
-            ['cancelled', 'refunded']
-        )));
-
-        $where = [
-            'StoreGroupOrderUserItems.status'      => 'active',
-            'StoreGroupOrderUserItems.is_received' => false,
-        ];
-        if ($closed) {
-            $where['StoreGroupOrders.store_order_status_id NOT IN'] = $closed;
-        }
-        if ($variantIds !== null) {
-            if (!$variantIds) {
-                return [];
-            }
-            $where['StoreGroupOrderUserItems.store_product_variant_id IN'] = $variantIds;
-        }
-
-        $items = $this->fetchTable('StoreGroupOrderUserItems')->find()
-            ->contain([
+        $items = $this->openGroupItems($variantIds)
+            ?->contain([
                 'Users',
                 'MeetSwimmerRegistrations' => ['MeetSwimmers'],
                 'StoreGroupOrders' => ['Meets', 'Seasons'],
             ])
-            ->where($where)
             ->all()
-            ->toList();
+            ->toList() ?? [];
 
         $claims = [];
         foreach ($items as $item) {
@@ -364,6 +442,66 @@ class StoreStockService
         }
 
         return $claims;
+    }
+
+    /**
+     * The lines of store orders that are still open, or null when asked about no variant at all.
+     *
+     * @param list<int>|null $variantIds
+     * @return \Cake\ORM\Query\SelectQuery<\App\Model\Entity\StoreOrderItem>|null
+     */
+    private function openOrderItems(?array $variantIds): ?SelectQuery
+    {
+        return $this->ofVariants(
+            $this->fetchTable('StoreOrderItems')->find()->contain(['StoreOrders']),
+            $variantIds,
+            self::CLOSED_CODES,
+            'StoreOrders',
+        );
+    }
+
+    /**
+     * The same for group orders: ordered, and not yet picked up.
+     *
+     * @param list<int>|null $variantIds
+     * @return \Cake\ORM\Query\SelectQuery<\App\Model\Entity\StoreGroupOrderUserItem>|null
+     */
+    private function openGroupItems(?array $variantIds): ?SelectQuery
+    {
+        return $this->ofVariants(
+            $this->fetchTable('StoreGroupOrderUserItems')->find()->contain(['StoreGroupOrders'])->where([
+                'StoreGroupOrderUserItems.status' => 'active',
+                'StoreGroupOrderUserItems.is_received' => false,
+            ]),
+            $variantIds,
+            ['cancelled', 'refunded'],
+            'StoreGroupOrders',
+        );
+    }
+
+    /**
+     * @param list<int>|null $variantIds
+     * @param list<string> $closedCodes
+     */
+    private function ofVariants(
+        SelectQuery $items,
+        ?array $variantIds,
+        array $closedCodes,
+        string $orders,
+    ): ?SelectQuery {
+        if ($variantIds === []) {
+            return null;
+        }
+        $statuses = $this->fetchTable('StoreOrderStatuses');
+        $closed = array_values(array_filter(array_map($statuses->idForCode(...), $closedCodes)));
+        if ($closed) {
+            $items->where([$orders . '.store_order_status_id NOT IN' => $closed]);
+        }
+        if ($variantIds !== null) {
+            $items->where([$items->getRepository()->getAlias() . '.store_product_variant_id IN' => $variantIds]);
+        }
+
+        return $items;
     }
 
     /**
@@ -490,35 +628,79 @@ class StoreStockService
             return;
         }
 
-        $movements = $this->fetchTable('StoreInventoryMovements');
-        $variants  = $this->fetchTable('StoreProductVariants');
-        $reasonId  = $this->fetchTable('StoreInventoryMovementReasons')->idForCode($reasonCode);
+        $reasonId = $this->fetchTable('StoreInventoryMovementReasons')->idForCode($reasonCode);
+        // One order for everybody, so that two of these cannot each wait for the other.
+        ksort($lines);
 
         foreach ($lines as $variantId => $qty) {
-            $qty = (int)$qty;
             try {
-                $movements->saveOrFail($movements->newEntity([
-                    'store_product_variant_id'           => (int)$variantId,
-                    'change_amount'                      => $sign * $qty,
-                    'store_inventory_movement_reason_id' => $reasonId,
-                ]));
-
-                $variant = $variants->get($variantId);
-                $variant->set('quantity', max(0, (int)$variant->quantity + $sign * $qty));
-                if ($actorId !== null) {
-                    $variant->set('modified_by', $actorId, ['guard' => false]);
+                $moved = $this->adjust((int)$variantId, $sign * (int)$qty, $reasonId, $actorId);
+                if ($moved !== $sign * (int)$qty) {
+                    Log::warning(sprintf(
+                        '[Store] variant %d: %d to move (%s), and the count allowed %d',
+                        (int)$variantId,
+                        $sign * (int)$qty,
+                        $reasonCode,
+                        $moved,
+                    ));
                 }
-                $variants->saveOrFail($variant);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 Log::error(sprintf(
                     '[Store] stock did not move for variant %d (%s %d): %s',
                     (int)$variantId,
                     $reasonCode,
-                    $sign * $qty,
+                    $sign * (int)$qty,
                     $e->getMessage()
                 ));
             }
         }
+    }
+
+    /**
+     * Change the count of one variant, and say why in its history: both or neither.
+     *
+     * The only thing that changes a count. The row is locked first, so two sales at the same moment
+     * take two off and not one. A count stops at zero, and the history says what it really moved by,
+     * so that the one always adds up to the other.
+     *
+     * @return int What the count moved by.
+     */
+    public function adjust(int $variantId, int $change, ?int $reasonId, ?string $actorId = null): int
+    {
+        $variants = $this->fetchTable('StoreProductVariants');
+        $movements = $this->fetchTable('StoreInventoryMovements');
+
+        return $variants->getConnection()->transactional(function () use (
+            $variants,
+            $movements,
+            $variantId,
+            $change,
+            $reasonId,
+            $actorId,
+        ): int {
+            $variant = $variants->find()
+                ->where(['StoreProductVariants.id' => $variantId])
+                ->epilog('FOR UPDATE')
+                ->firstOrFail();
+            $before = (int)$variant->get('quantity');
+            $after = max(0, $before + $change);
+            if ($after === $before) {
+                return 0;
+            }
+
+            $movements->saveOrFail($movements->newEntity([
+                'store_product_variant_id' => $variantId,
+                'change_amount' => $after - $before,
+                'store_inventory_movement_reason_id' => $reasonId,
+            ]));
+            $variant->set('quantity', $after);
+            if ($actorId !== null) {
+                $variant->set('modified_by', $actorId, ['guard' => false]);
+            }
+            $variants->saveOrFail($variant);
+
+            return $after - $before;
+        });
     }
 
     /** A person's name for a list, however the record happens to hold it. */

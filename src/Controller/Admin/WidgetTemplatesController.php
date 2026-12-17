@@ -4,11 +4,14 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Controller\AppController;
+use App\Controller\CodeEditorTrait;
 use Cake\Http\Response;
 use Cake\Routing\Router;
 
 class WidgetTemplatesController extends AppController
 {
+    use CodeEditorTrait;
+
     public function index(): void
     {
         $templates = $this->fetchTable('CmsWidgetTemplates')->find()
@@ -32,7 +35,7 @@ class WidgetTemplatesController extends AppController
                 'cms_widget_type_id' => (int)($data['cms_widget_type_id'] ?? 0),
                 'name'               => $data['name'] ?? '',
                 'description'        => $data['description'] ?? null,
-                'template_html'      => $data['template_html'] ?? '',
+                'template_html'      => $this->_codeToStore((string)($data['template_html'] ?? ''), ''),
                 'is_system'          => false,
             ], ['accessibleFields' => ['*' => true]]);
             if ($table->save($entity)) {
@@ -63,7 +66,10 @@ class WidgetTemplatesController extends AppController
                 'cms_widget_type_id' => (int)($data['cms_widget_type_id'] ?? $entity->cms_widget_type_id),
                 'name'               => $data['name'] ?? $entity->name,
                 'description'        => $data['description'] ?? null,
-                'template_html'      => $data['template_html'] ?? $entity->template_html,
+                'template_html'      => $this->_codeToStore(
+                    (string)($data['template_html'] ?? $entity->template_html),
+                    (string)$entity->template_html,
+                ),
             ], ['accessibleFields' => ['*' => true]]);
             if ($table->save($entity)) {
                 $this->Flash->success(__('Template saved.'));

@@ -10,8 +10,8 @@ namespace App\Model\Entity;
  * @property string $direction
  * @property int $payment_type_id
  * @property string|null $user_id
- * @property float $amount
- * @property float|null $fee
+ * @property string $amount
+ * @property string|null $fee
  * @property string|null $notes
  * @property \Cake\I18n\DateTime|null $created
  * @property string|null $created_by
@@ -19,6 +19,7 @@ namespace App\Model\Entity;
  * @property string|null $modified_by
  * @property string $provider
  * @property string $provider_transaction_id
+ * @property string|null $provider_payment_intent_id
  * @property string|null $refunded_payment_id
  * @property int|null $payment_refund_reason_id
  * @property string|null $raw_metadata
@@ -42,6 +43,7 @@ class Payment extends AppEntity
         'fee'                     => true,
         'provider'                => true,
         'provider_transaction_id' => true,
+        'provider_payment_intent_id' => true,
         'refunded_payment_id'     => true,
         'payment_refund_reason_id' => true,
         'raw_metadata'            => true,
@@ -53,7 +55,7 @@ class Payment extends AppEntity
         'created_by'              => false,
         'modified_by'             => false,
         'payment_type'            => true,
-        'user'                    => true,
+        'user'                    => false,
         'payment_items'           => true,
         'payment_refund_reason'   => true,
     ];

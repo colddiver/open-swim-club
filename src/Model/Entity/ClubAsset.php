@@ -11,7 +11,7 @@ use Cake\ORM\TableRegistry;
  *
  * @property int $id
  * @property int $quantity
- * @property float|null $unit_purchase_price
+ * @property string|null $unit_purchase_price
  * @property \Cake\I18n\Date|null $purchase_date
  * @property string|null $serial_number
  * @property bool|null $is_discarded
@@ -66,7 +66,7 @@ class ClubAsset extends AppEntity
         'created_by' => false,
         'modified' => false,
         'modified_by' => false,
-        'user' => true,
+        'user' => false,
     ];
 
     protected array $_virtual = [

@@ -11,6 +11,9 @@
  * @var bool $isSuperuser
  * @var string $lang
  */
+
+use App\Lib\LocalDate;
+
 $this->assign('title', $event->name ?? __('Event'));
 ?>
 
@@ -27,13 +30,13 @@ $this->assign('title', $event->name ?? __('Event'));
                 <?= $this->Html->link(
                     '<i class="bi bi-pencil me-1"></i>' . __('Edit'),
                     '/admin/club/events/edit/' . $event->id,
-                    ['class' => 'btn btn-sm btn-primary', 'escape' => false]
+                    ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false]
                 ) ?>
                 <?php endif; ?>
                 <?= $this->Html->link(
                     '<i class="bi bi-arrow-left me-1"></i>' . __('All Events'),
                     ['controller' => 'ClubEvents', 'action' => 'index'],
-                    ['class' => 'btn btn-sm btn-outline-secondary', 'escape' => false]
+                    ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]
                 ) ?>
             </div>
         </div>
@@ -45,11 +48,7 @@ $this->assign('title', $event->name ?? __('Event'));
                     <?php if (!empty($event->date)): ?>
                     <dt class="col-sm-4 text-muted fw-normal small"><?= __('Date') ?></dt>
                     <dd class="col-sm-8">
-                        <?php if ($lang === 'fr'): ?>
-                            <?= h(ucfirst($event->date->i18nFormat('EEEE d MMMM y'))) ?>
-                        <?php else: ?>
-                            <?= h($event->date->i18nFormat('EEEE, MMMM d, y')) ?>
-                        <?php endif; ?>
+                        <?= h(ucfirst(LocalDate::parts($event->date, 'yMMMMEEEEd'))) ?>
                     </dd>
                     <?php endif; ?>
 
@@ -66,7 +65,7 @@ $this->assign('title', $event->name ?? __('Event'));
                     <dd class="col-sm-8"><?= h($event->club_event_type->name ?? '') ?></dd>
                     <?php endif; ?>
 
-                    <?php if (!empty($event->cost)): ?>
+                    <?php if ((float)$event->cost): ?>
                     <dt class="col-sm-4 text-muted fw-normal small"><?= __('Cost') ?></dt>
                     <dd class="col-sm-8"><?= $this->Number->currency($event->cost) ?></dd>
                     <?php endif; ?>
@@ -83,7 +82,7 @@ $this->assign('title', $event->name ?? __('Event'));
         <?php if (!empty($event->url)): ?>
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <a href="<?= h($event->url) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                <a href="<?= h(\App\Lib\WebAddress::safe($event->url)) ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
                     <i class="bi bi-box-arrow-up-right me-1"></i><?= __('More Information') ?>
                 </a>
             </div>
@@ -94,7 +93,7 @@ $this->assign('title', $event->name ?? __('Event'));
         <?php if (!empty($event->description)): ?>
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body prose">
-                <?= html_entity_decode($event->description, ENT_QUOTES | ENT_HTML5, 'UTF-8') ?>
+                <?= $this->RichText->html($event->description) ?>
             </div>
         </div>
         <?php endif; ?>
@@ -132,6 +131,7 @@ $this->assign('title', $event->name ?? __('Event'));
         <?= $this->element('whos_coming', [
             'participants'     => $participants,
             'myParticipant'    => $myParticipant,
+            'mayReadNames'     => $mayReadNames,
             'identity'         => $identity,
             'participateUrl'   => "/club-events/participate/{$event->id}",
             'loginRedirectUrl' => "/club-events/view/{$event->id}",

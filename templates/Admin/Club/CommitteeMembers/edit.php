@@ -9,7 +9,7 @@
 $this->assign('title', __('Edit Committee Member'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committee-members/view/' . $committeeMember->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escape' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committee-members/view/' . $committeeMember->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($committeeMember, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
