@@ -31,7 +31,7 @@ $ageRuleLabels = [
 ?>
 <?= $this->element('meet_management/test_meet_notice', ['meet' => $meet]) ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $returnTo, ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
         <?php if (!$meet->is_externally_hosted): ?>
         <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Manage Meet'), '/admin/meet/meets/manage/' . $meet->id, ['class' => 'btn btn-info text-white', 'escapeTitle' => false]) ?>
@@ -47,9 +47,9 @@ $ageRuleLabels = [
             <i class="bi bi-eye-slash"></i> <?= __('Not published') ?>
         </button>
         <?php endif; ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/meet/meets/edit/' . $meet->id, ['class' => 'btn btn-outline-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Edit with Wizard'), '/admin/meet/meets/edit-wizard/' . $meet->id . '/1', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/meet/meets/delete/' . $meet->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this meet?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/meet/meets/edit/' . $meet->id), ['class' => 'btn btn-outline-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Edit with Wizard'), $this->Back->from('/admin/meet/meets/edit-wizard/' . $meet->id . '/1'), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/meet/meets/delete/' . $meet->id . '?redirect=' . urlencode($returnTo), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this meet?')]) ?>
     </div>
 </div>
 
@@ -59,7 +59,7 @@ $ageRuleLabels = [
 <div class="alert alert-warning d-flex align-items-center gap-3">
     <i class="bi bi-hourglass-split fs-4"></i>
     <div><?= __('This meet is still tentative: it is not published, so the home page lists it with details to follow. Its events are in now.') ?></div>
-    <?= $this->Form->postLink('<i class="bi bi-megaphone"></i> ' . __('Publish it'), '/admin/meet/meets/publish/' . $meet->id, [
+    <?= $this->Form->postLink('<i class="bi bi-megaphone"></i> ' . __('Publish it'), $this->Back->along('/admin/meet/meets/publish/' . $meet->id), [
         'class'   => 'btn btn-warning ms-auto text-nowrap',
         'escapeTitle'  => false,
         'confirm' => __('Publish this meet? It gets its public page, and members can see it and register.'),
@@ -89,7 +89,7 @@ $ageRuleLabels = [
                     <dt class="col-sm-5"><?= __('Course') ?></dt>
                     <dd class="col-sm-7">
                         <?= $meet->has('swim_course') && $meet->swim_course
-                            ? $this->Html->link(hd($meet->swim_course->name), '/admin/swim/courses/view/' . $meet->swim_course->id, ['escapeTitle' => false])
+                            ? $this->Html->link(hd($meet->swim_course->name), $this->Back->from('/admin/swim/courses/view/' . $meet->swim_course->id), ['escapeTitle' => false])
                             : '—' ?>
                     </dd>
                     <dt class="col-sm-5"><?= __('Start Date/Time') ?></dt>
@@ -121,7 +121,7 @@ $ageRuleLabels = [
                     </dd>
                     <?php if (!empty($meet->place) && empty($meet->place->location)): ?>
                     <dt class="col-sm-5"><?= __('Place') ?></dt>
-                    <dd class="col-sm-7"><?= $this->Html->link(hd($meet->place->name ?? ''), '/admin/places/view/' . $meet->place->id, ['escapeTitle' => false]) ?></dd>
+                    <dd class="col-sm-7"><?= $this->Html->link(hd($meet->place->name ?? ''), $this->Back->from('/admin/places/view/' . $meet->place->id), ['escapeTitle' => false]) ?></dd>
                     <?php endif; ?>
                     <dt class="col-sm-5"><?= __('Age Calculation') ?></dt>
                     <dd class="col-sm-7">
@@ -184,7 +184,7 @@ $ageRuleLabels = [
             <div class="card-header fw-semibold">
                 <i class="bi bi-geo-alt me-1 text-primary"></i>
                 <?php if (!empty($meet->place)): ?>
-                    <?= $this->Html->link(hd($meet->place->name ?? ''), '/admin/places/view/' . $meet->place->id, ['escapeTitle' => false]) ?>
+                    <?= $this->Html->link(hd($meet->place->name ?? ''), $this->Back->from('/admin/places/view/' . $meet->place->id), ['escapeTitle' => false]) ?>
                 <?php else: ?>
                     <?= __('Location') ?>
                 <?php endif; ?>
@@ -295,7 +295,7 @@ $ageRuleLabels = [
                     <tbody>
                         <?php foreach ($going as $p): ?>
                         <tr>
-                            <td><?= $p->user ? $this->Html->link(h(trim($p->user->first_name . ' ' . $p->user->last_name)), '/admin/users/view/' . $p->user_id, ['escapeTitle' => false]) : '—' ?></td>
+                            <td><?= $p->user ? $this->Html->link(h(trim($p->user->first_name . ' ' . $p->user->last_name)), $this->Back->from('/admin/users/view/' . $p->user_id), ['escapeTitle' => false]) : '—' ?></td>
                             <td><?= $p->is_needing_transportation ? '<i class="bi bi-check-lg text-success"></i>' : '' ?></td>
                             <td><?= $p->is_providing_transportation ? '<i class="bi bi-check-lg text-success"></i>' : '' ?></td>
                         </tr>
@@ -327,13 +327,14 @@ $ageRuleLabels = [
 
     <div class="col-12">
         <?= $this->List->relatedPanel('Meet Sessions', [
-            'name'       => ['label' => __('Name'), 'hd' => true, 'link' => true],
+            'name'       => ['label' => __('Name'), 'hd' => true],
             'date'       => ['label' => __('Date')],
             'start_time' => ['label' => __('Start Time')],
             'end_time'   => ['label' => __('End Time')],
         ], $meet->meet_sessions, [
+            // Sessions have no screens of their own: the wizard keeps them.
             'adminPrefix' => true,
-            'addNew'      => true,
+            'actions'     => [],
         ]) ?>
     </div>
 
@@ -440,7 +441,7 @@ $ageRuleLabels = [
                         <?= h($e['team_name'] ?: __('Team')) ?>
                         <?php endif; ?>
                         <?php foreach ($e['swimmers'] as $userId => $name): ?>
-                        <?= $this->Html->link($name, '/admin/users/view/' . $userId, ['class' => $event['is_relay'] ? 'small ms-1' : '']) ?>
+                        <?= $this->Html->link($name, $this->Back->from('/admin/users/view/' . $userId), ['class' => $event['is_relay'] ? 'small ms-1' : '']) ?>
                         <?php endforeach; ?>
                         <?php // Shown only when they swam for somebody else — the club's
                               // own code on every row would be noise. ?>

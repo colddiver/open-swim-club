@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Service\BrowserPuzzle;
 use App\Service\FormTimer;
 use App\Test\TestCase\AppTestCase;
 use Cake\Cache\Cache;
@@ -95,18 +96,59 @@ class RegistrationFormTimerTest extends AppTestCase
         $this->assertSame(1, $this->accounts());
     }
 
+    /** What a script that only reads the form posts: the puzzle, and no answer. */
+    #[WithoutErrorHandler]
+    public function testAFormWhosePuzzleIsNotSolvedMakesNoAccount(): void
+    {
+        $form = $this->form((new FormTimer('registration'))->issue(true));
+        $answer = $form[BrowserPuzzle::ANSWER_FIELD];
+        $other = (new BrowserPuzzle('something-else'))->issue();
+        $wrong = [
+            'no answer' => [BrowserPuzzle::ANSWER_FIELD => ''],
+            'a wrong one' => [BrowserPuzzle::ANSWER_FIELD => (string)((int)$answer + 1)],
+            'not a number' => [BrowserPuzzle::ANSWER_FIELD => [$answer]],
+            'no puzzle' => [BrowserPuzzle::PUZZLE_FIELD => ''],
+            'one it wrote itself' => [BrowserPuzzle::PUZZLE_FIELD => time() . '-00.00'],
+            'the puzzle of another form' => [
+                BrowserPuzzle::PUZZLE_FIELD => $other, BrowserPuzzle::ANSWER_FIELD => BrowserPuzzle::solve($other),
+            ],
+        ];
+        foreach ($wrong as $what => $change) {
+            $this->post('/register', $change + $form);
+            $this->assertResponseOk($what);
+            $this->assertFlashMessageContains('did not finish the short check');
+            $this->assertSame(0, $this->accounts(), $what);
+        }
+    }
+
+    #[WithoutErrorHandler]
+    public function testAnAnswerIsGoodForOneAccount(): void
+    {
+        $form = $this->form((new FormTimer('registration'))->issue(true));
+        $this->post('/register', $form);
+        $this->assertSame(1, $this->accounts());
+
+        $this->post('/register', ['username' => 'another-one', 'email' => 'another@example.test'] + $form);
+
+        $this->assertFlashMessageContains('did not finish the short check');
+        $this->assertFalse($this->getTableLocator()->get('Users')->exists(['username' => 'another-one']));
+    }
+
     /**
      * @param array{issued: int, signature: string}|null $timer
      * @return array<string, mixed>
      */
     private function form(?array $timer): array
     {
+        $puzzle = (new BrowserPuzzle('registration'))->issue();
         $data = [
             'username' => self::USERNAME,
             'email' => self::USERNAME . '@example.test',
             'password' => 'Timer-Probe-Password-71',
             'password_confirm' => 'Timer-Probe-Password-71',
             'providedPrivacyConsent' => 1,
+            BrowserPuzzle::PUZZLE_FIELD => $puzzle,
+            BrowserPuzzle::ANSWER_FIELD => BrowserPuzzle::solve($puzzle),
         ];
         if ($timer !== null) {
             $data[FormTimer::TIMESTAMP_FIELD] = (string)$timer['issued'];

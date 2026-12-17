@@ -8,7 +8,7 @@
 $this->assign('title', __('Edit Swimmer Registration') . ' #' . $meetSwimmer->id);
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/swimmers/view/' . $meetSwimmer->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/meet/swimmers/view/' . $meetSwimmer->id), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($meetSwimmer, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
@@ -52,7 +52,7 @@ $this->assign('title', __('Edit Swimmer Registration') . ' #' . $meetSwimmer->id
     </div>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Changes') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/meet/swimmers/view/' . $meetSwimmer->id, ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/meet/swimmers/view/' . $meetSwimmer->id), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

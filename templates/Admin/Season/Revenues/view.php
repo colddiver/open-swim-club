@@ -9,10 +9,10 @@ use App\Lib\LocalDate;
 $this->assign('title', __('Revenue') . ' #' . $clubRevenue->id);
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/revenues', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/revenues'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/revenues/edit/' . $clubRevenue->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/revenues/delete/' . $clubRevenue->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this revenue?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/season/revenues/edit/' . $clubRevenue->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/season/revenues/delete/' . $clubRevenue->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this revenue?')]) ?>
     </div>
 </div>
 <div class="row g-3">

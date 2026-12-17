@@ -43,7 +43,7 @@ $this->assign('title', $title ?? '');
                 <?php foreach ($members as $m): ?>
                 <?= $this->Html->link(
                     h($m['name']) . ($m['birth'] ? ' <span class="text-muted small">' . h($m['birth']->format('Y')) . '</span>' : ''),
-                    ['action' => 'swimmer', $meet->id, $m['userId']],
+                    $this->Back->from('/admin/meet/entry-files/swimmer/' . $meet->id . '/' . $m['userId']),
                     ['class' => 'list-group-item list-group-item-action', 'escapeTitle' => false],
                 ) ?>
                 <?php endforeach; ?>

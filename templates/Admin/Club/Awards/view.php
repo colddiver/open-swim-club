@@ -8,16 +8,14 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubAward $award
  * @var \Cake\Collection\CollectionInterface $recipients
- * @var string|null $backUrl
  */
 $this->assign('title', hd($award->name ?? ''));
-$self = '/admin/club/awards/view/' . $award->id;
 ?>
 <div class="d-flex align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/awards', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/club/awards'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2 ms-auto">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/awards/edit/' . $award->id . '?' . http_build_query(['back' => $self]), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/awards/delete/' . $award->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this award?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/club/awards/edit/' . $award->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/club/awards/delete/' . $award->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this award?')]) ?>
     </div>
 </div>
 
@@ -55,7 +53,7 @@ $self = '/admin/club/awards/view/' . $award->id;
                             '/admin/season/season-manager/awards/' . $recipient->season_id,
                         ) ?>
                     </td>
-                    <td><?= $this->Html->link(h($recipient->user->full_name ?? '—'), '/admin/users/view/' . $recipient->user_id) ?></td>
+                    <td><?= $this->Html->link(h($recipient->user->full_name ?? '—'), $this->Back->from('/admin/users/view/' . $recipient->user_id)) ?></td>
                     <td class="small"><?= $this->RichText->html($recipient->message) ?></td>
                 </tr>
                 <?php endforeach; ?>

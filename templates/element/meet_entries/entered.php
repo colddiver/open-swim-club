@@ -58,7 +58,7 @@ use App\Service\MeetEntries\ClubEntryPayments;
                             <div class="mt-1">
                                 <?= $this->Form->postLink(
                                     $emailIsOn ? __('Email the link again') : __('Try emailing the link'),
-                                    ['prefix' => 'Admin/Meet', 'controller' => 'EntryFiles', 'action' => 'requestPayment', $meet->id, $r->get('id')],
+                                    $this->Back->from('/admin/meet/entry-files/request-payment/' . $meet->id . '/' . $r->get('id')),
                                     ['class' => 'btn btn-sm btn-outline-secondary py-0'],
                                 ) ?>
                                 <code class="user-select-all small ms-1"><?= h($payments->payUrl($r)) ?></code>
@@ -69,7 +69,7 @@ use App\Service\MeetEntries\ClubEntryPayments;
                     </td>
                     <td class="text-end">
                         <?php if ($s->get('user_id') !== null): ?>
-                        <?= $this->Html->link(__('Entries'), ['prefix' => 'Admin/Meet', 'controller' => 'EntryFiles', 'action' => 'swimmer', $meet->id, $s->get('user_id')], ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+                        <?= $this->Html->link(__('Entries'), $this->Back->from('/admin/meet/entry-files/swimmer/' . $meet->id . '/' . $s->get('user_id')), ['class' => 'btn btn-sm btn-outline-secondary']) ?>
                         <?php endif; ?>
                     </td>
                 </tr>

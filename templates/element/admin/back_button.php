@@ -19,6 +19,6 @@
  */
 echo $this->Html->link(
     '<i class="bi bi-arrow-left"></i> ' . ($label ?? __('Back')),
-    \App\Lib\LocalPath::from($this->getRequest()->getQuery('redirect')) ?? $default,
+    $this->Back->to($default),
     ['class' => $class ?? 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
 );

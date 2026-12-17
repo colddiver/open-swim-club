@@ -519,6 +519,7 @@ so the script works out the file list here and runs the other checks in the cont
 | Step | Command | What it catches |
 |---|---|---|
 | PHP parity | `bin/check-php-parity.sh` | The Dockerfile's PHP and Composer's platform PHP disagreeing |
+| Secrets | `bin/check-secrets` | Anything shaped like a key, a token or a password in the last commit (gitleaks, fetched on first use) |
 | Coding standard | `composer cs-changed` | Style problems **on the lines you changed** |
 | Static analysis | `composer stan` | Undefined methods, impossible types, dead branches |
 | Tests | `composer test` | Regressions in the behaviour under test |
@@ -655,7 +656,9 @@ docker compose exec -u www-data app bin/cake cache clear_all
 
 `.github/workflows/ci.yml` runs on pushes and pull requests against `master`, in two jobs: coding
 standard plus static analysis, and PHPUnit against a MariaDB service container. The checkout uses
-`fetch-depth: 0` because `bin/cs-changed` needs history to diff against.
+`fetch-depth: 0` because `bin/cs-changed` needs history to diff against. A push is compared with what
+was there before it, which on the public copy is the previous release; `bin/check` makes the same
+comparison (`bin/cs-changed --since-release`) before anything is pushed.
 
 The previous version of this workflow triggered on branches `4.x`, `4.next` and `5.x`, pinned
 `ubuntu-18.04`, and tested PHP 7.4–8.1 against an application requiring 8.5. It had never run once.

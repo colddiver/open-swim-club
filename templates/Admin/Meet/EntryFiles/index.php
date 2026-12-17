@@ -244,7 +244,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
                             <?php if (array_diff($drop['reasons'], [ClubEntryExport::NO_ID])): ?>
                             <?= $this->Html->link(
                                 __('Edit swimmer'),
-                                ['controller' => 'Swimmers', 'action' => 'edit', $swimmer->id],
+                                $this->Back->from('/admin/meet/swimmers/edit/' . $swimmer->id),
                                 ['class' => 'btn btn-sm btn-outline-secondary'],
                             ) ?>
                             <?php endif; ?>
@@ -295,7 +295,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
                 <?php if ($started->user_id !== null): ?>
                 <?= $this->Html->link(
                     trim($started->first_name . ' ' . $started->last_name),
-                    ['action' => 'swimmer', $meet->id, $started->user_id],
+                    $this->Back->from('/admin/meet/entry-files/swimmer/' . $meet->id . '/' . $started->user_id),
                 ) ?>
                 <?php else: ?>
                 <?= h(trim($started->first_name . ' ' . $started->last_name)) ?>
@@ -371,7 +371,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
                             <?php if ($swimmer->user_id !== null): ?>
                             <?= $this->Html->link(
                                 __('Collect'),
-                                ['action' => 'swimmer', $meet->id, $swimmer->user_id],
+                                $this->Back->from('/admin/meet/entry-files/swimmer/' . $meet->id . '/' . $swimmer->user_id),
                                 ['class' => 'small ms-1'],
                             ) ?>
                             <?php endif; ?>

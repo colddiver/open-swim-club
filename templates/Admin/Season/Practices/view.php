@@ -9,10 +9,10 @@ use App\Lib\LocalDate;
 $this->assign('title', __('Practice') . ' ' . (LocalDate::day($practice->date) ?: '#' . $practice->id));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/practices', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/practices'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/practices/edit/' . $practice->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/practices/delete/' . $practice->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this practice?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/season/practices/edit/' . $practice->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/season/practices/delete/' . $practice->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this practice?')]) ?>
     </div>
 </div>
 <div class="row g-3">

@@ -6,10 +6,10 @@
 $this->assign('title', __('Committee Member'));
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/committee-members', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/club/committee-members'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/committee-members/edit/' . $committeeMember->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/committee-members/delete/' . $committeeMember->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this committee member?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/club/committee-members/edit/' . $committeeMember->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/club/committee-members/delete/' . $committeeMember->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this committee member?')]) ?>
     </div>
 </div>
 <div class="col-md-5">

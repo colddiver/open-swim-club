@@ -18,7 +18,7 @@
             if ($this->{{ currentModelName }}->save(${{ singularName }})) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect($this->adminUrl('index'));
+                return $this->redirect($this->_safeRedirect($this->adminUrl('index')));
             }
             $this->Flash->error(__('The form could not be saved because error(s) were found.'));
         }

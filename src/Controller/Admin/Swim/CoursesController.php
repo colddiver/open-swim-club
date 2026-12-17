@@ -49,7 +49,8 @@ class CoursesController extends AppController
             $course = $this->SwimCourses->patchEntity($course, $this->request->getData());
             if ($this->SwimCourses->save($course)) {
                 $this->Flash->success(__('The course has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The course could not be saved because errors were found.'));
         }
@@ -63,7 +64,8 @@ class CoursesController extends AppController
             $course = $this->SwimCourses->patchEntity($course, $this->request->getData());
             if ($this->SwimCourses->save($course)) {
                 $this->Flash->success(__('The course has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The course could not be saved because errors were found.'));
         }
@@ -79,6 +81,7 @@ class CoursesController extends AppController
         } else {
             $this->Flash->error(__('The course could not be deleted. Please, try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

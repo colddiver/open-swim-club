@@ -94,7 +94,7 @@ $this->assign('title', __('{0}: {1}', __('Edit Package'), hd($membershipPackage-
     </div>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Changes') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/season/membership-packages/view/' . $membershipPackage->id, ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/season/membership-packages/view/' . $membershipPackage->id), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

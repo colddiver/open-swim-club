@@ -100,7 +100,7 @@ $decides = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity')
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Executive Roles') ?></span>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), '/admin/club/executive-roles/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), $this->Back->from('/admin/club/executive-roles/add', '#executives'), ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
@@ -108,7 +108,7 @@ $decides = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity')
                     <tr>
                         <td><?= h($rname) ?></td>
                         <td class="text-end">
-                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/executive-roles/edit/' . $rid, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', $this->Back->from('/admin/club/executive-roles/edit/' . $rid, '#executives'), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

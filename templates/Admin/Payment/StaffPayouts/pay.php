@@ -18,7 +18,7 @@ use App\Lib\LocalDate;
 $this->assign('title', __('Pay {0}', $coach->user->full_name));
 
 $payee     = $coach->user;
-$backUrl   = '/admin/season/season-manager/roles/' . $seasonId . '#coaches';
+$backUrl   = $this->Back->to('/admin/season/season-manager/roles/' . $seasonId . '#coaches');
 $hasWork   = !empty($months);
 $canStripe = $connectState === 'ready' && $stripeConfigured;
 
@@ -45,7 +45,7 @@ $methodLabels = [
 </div>
 <?php return; endif; ?>
 
-<?= $this->Form->create(null, ['url' => '/admin/payment/staff-payouts/pay/' . $coach->id, 'id' => 'payout-form']) ?>
+<?= $this->Form->create(null, ['url' => $this->request->getRequestTarget(), 'id' => 'payout-form']) ?>
 <div class="row g-3">
 
     <div class="col-lg-7">

@@ -150,6 +150,6 @@ class RevenuesController extends AppController
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

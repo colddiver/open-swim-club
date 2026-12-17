@@ -21,8 +21,7 @@ $suggested = $context['suggested'];
 $recoverable = max(0, round($money['refundable'] - $fees['non_refundable'], 2));
 $unusedPct   = round($practices['unused_fraction'] * 100);
 
-$returnTo = (string)$this->getRequest()->getQuery('redirect');
-$returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//') ? $returnTo : '';
+$returnTo = $this->Back->to('');
 ?>
 <div class="mb-3">
     <?= $this->element('admin/back_button', ['default' => '/admin/season/memberships/view/' . $membership->id]) ?>
@@ -229,7 +228,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
                 data-refundable="<?= $money['refundable'] > 0 ? '1' : '0' ?>">
             <i class="bi bi-x-octagon me-1" aria-hidden="true"></i><?= __('Cancel this membership') ?>
         </button>
-        <?= $this->Html->link(__('Never mind'), '/admin/season/memberships/view/' . $membership->id, ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Never mind'), $this->Back->to('/admin/season/memberships/view/' . $membership->id), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

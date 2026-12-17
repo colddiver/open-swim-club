@@ -19,7 +19,7 @@
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-BASE="${1:-origin/master}"
+BASE="${1:-}"
 FAILED=()
 
 if docker compose ps --status running --services 2>/dev/null | grep -qx app; then
@@ -36,7 +36,7 @@ else
     exit 1
 fi
 
-printf 'bin/check: running in \033[1m%s\033[0m, against %s.\n' "$WHERE" "$BASE"
+printf 'bin/check: running in \033[1m%s\033[0m, against %s.\n' "$WHERE" "${BASE:-the main branch}"
 
 step() {
     local label="$1"; shift
@@ -102,7 +102,9 @@ baseline_is_portable() {
 
 # Cheapest first, so a broken push fails in seconds rather than after the whole suite.
 step 'PHP version parity' bin/check-php-parity.sh
-step 'Coding standard (changed lines)' bin/cs-changed "$BASE"
+step 'Secrets'           bin/check-secrets
+step 'Coding standard (changed lines)' bin/cs-changed ${BASE:+"$BASE"}
+step 'Coding standard (since the last release)' bin/cs-changed --since-release
 step 'Portable baseline'  baseline_is_portable
 step 'Static analysis'   in_app composer stan
 step 'Tests'             in_app php vendor/bin/phpunit --colors=always

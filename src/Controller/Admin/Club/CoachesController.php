@@ -51,6 +51,7 @@ class CoachesController extends AppController
     public function add()
     {
         $coach = $this->ClubCoaches->newEmptyEntity();
+        $coach->set('season_id', $this->_seasonAsked());
         if ($this->request->is('post')) {
             $data = $this->request->getData();
             $coach = $this->ClubCoaches->patchEntity($coach, $data, ['associated' => []]);
@@ -58,7 +59,8 @@ class CoachesController extends AppController
             if ($this->ClubCoaches->save($coach)) {
                 $this->applyUserPhoto($data);
                 $this->Flash->success(__('The coach has been saved.'));
-                return $this->redirect(['action' => 'view', $coach->id]);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'view', $coach->id]));
             }
             $this->Flash->error($this->_formatEntityErrors($coach->getErrors()));
         }
@@ -90,7 +92,8 @@ class CoachesController extends AppController
             if ($this->ClubCoaches->save($coach)) {
                 $this->applyUserPhoto($data);
                 $this->Flash->success(__('The coach has been saved.'));
-                return $this->redirect(['action' => 'view', $coach->id]);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'view', $coach->id]));
             }
             $this->Flash->error($this->_formatEntityErrors($coach->getErrors()));
         }
@@ -156,6 +159,7 @@ class CoachesController extends AppController
         } else {
             $this->Flash->error(__('The coach could not be deleted. Please try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

@@ -216,6 +216,7 @@ class MembershipsController extends AppController
     public function add()
     {
         $membership = $this->SeasonMemberships->newEmptyEntity();
+        $membership->set('season_id', $this->_seasonAsked());
 
         if ($this->request->is('post')) {
             $data    = $this->request->getData();
@@ -248,11 +249,15 @@ class MembershipsController extends AppController
                             $this->Flash->success(__('The registration draft has been created.'));
                             $this->_flashInvitation($result);
                         }
+                        if ($result['status'] === 'sent') {
+                            return $this->redirect($this->_safeRedirect(['action' => 'view', $membership->id]));
+                        }
                     } else {
                         $this->Flash->success(__('The registration draft has been created. Send the invitation from this page when you are ready.'));
                     }
 
-                    return $this->redirect(['action' => 'view', $membership->id]);
+                    // There is something left to do on its page, whose Back goes where this was opened from.
+                    return $this->redirect($this->_keepingReturn(['action' => 'view', $membership->id]));
                 } catch (Throwable $e) {
                     Log::error('[MembershipAdd] failed: ' . $e->getMessage(), ['exception' => $e]);
                     $this->Flash->error(__('The registration could not be created. Please check the details and try again.'));
@@ -501,7 +506,7 @@ class MembershipsController extends AppController
         $this->request->allowMethod(['post']);
         $this->_flashInvitation($this->_dispatchMembershipInvitation($id));
 
-        return $this->redirect(['action' => 'view', $id]);
+        return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
     }
 
     /**
@@ -637,7 +642,7 @@ class MembershipsController extends AppController
             if ($refused !== null) {
                 $this->Flash->error($refused);
 
-                return $this->redirect(['action' => 'edit', $id]);
+                return $this->redirect($this->_keepingReturn(['action' => 'edit', $id]));
             }
 
             // The price can also be typed straight in here, and changing it changes what is owed.
@@ -651,7 +656,8 @@ class MembershipsController extends AppController
             $membership->modified_by = $this->request->getAttribute('identity')?->id ?? 0;
             if ($this->SeasonMemberships->save($membership)) {
                 $this->Flash->success(__('The membership has been saved.'));
-                return $this->redirect(['action' => 'view', $id]);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'view', $id]));
             }
             $this->Flash->error($this->_formatEntityErrors($membership->getErrors()));
         }
@@ -686,7 +692,7 @@ class MembershipsController extends AppController
         // and a cash payment looked exactly like a card one. Its forms come back here.
         assert($membership instanceof SeasonMembership);
         $this->set($this->_paymentsCardVars($membership));
-        $this->set('returnTo', '/admin/season/memberships/edit/' . $membership->id);
+        $this->set('returnTo', $this->request->getRequestTarget());
 
         $this->set(compact(
             'membership',
@@ -1037,7 +1043,7 @@ class MembershipsController extends AppController
         if ($this->SeasonMemberships->amountDue($membership) <= 0) {
             $this->Flash->error(__('This registration owes nothing, so there is nothing to pay.'));
 
-            return $this->redirect(['action' => 'view', $id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
         }
 
         $membership->is_paid = false;
@@ -1053,7 +1059,7 @@ class MembershipsController extends AppController
         if (!$this->SeasonMemberships->save($membership)) {
             $this->Flash->error(__('That registration could not be reopened.'));
 
-            return $this->redirect(['action' => 'view', $id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
         }
 
         $this->Flash->success(__(
@@ -1063,7 +1069,7 @@ class MembershipsController extends AppController
             $membership->user->full_name ?? __('The member'),
         ));
 
-        return $this->redirect(['action' => 'view', $id]);
+        return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
     }
 
     /**
@@ -1089,7 +1095,7 @@ class MembershipsController extends AppController
         if ($membership->is_cancelled) {
             $this->Flash->error(__('This membership is already cancelled.'));
 
-            return $this->redirect(['action' => 'view', $id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
         }
 
         // Cancelling settles money, so it is governed by the same lock.
@@ -1133,7 +1139,7 @@ class MembershipsController extends AppController
                 \Cake\I18n\Number::currency($maximum)
             ));
 
-            return $this->redirect(['action' => 'cancel', $id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'cancel', $id]));
         }
 
         // Once: the second press of a double click finds it cancelled, and refunds nothing.
@@ -1159,7 +1165,7 @@ class MembershipsController extends AppController
         if (!$first) {
             $this->Flash->error(__('This membership is already cancelled.'));
 
-            return $this->redirect(['action' => 'view', $id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
         }
 
         $refunded = 0.0;
@@ -1405,7 +1411,7 @@ class MembershipsController extends AppController
         if ($membership->season_membership_package === null) {
             $this->Flash->error(__('This membership has no package, so there is no fee to apply a rebate against. Record an adjustment on the membership instead.'));
 
-            return $this->redirect(['action' => $back, $id]);
+            return $this->redirect($this->_keepingReturn(['action' => $back, $id]));
         }
 
         $fee    = (float)($membership->season_membership_package->fee ?? 0);
@@ -1421,7 +1427,7 @@ class MembershipsController extends AppController
             if ($value <= 0 || $value > 100) {
                 $this->Flash->error(__('Enter a percentage between 0 and 100.'));
 
-                return $this->redirect(['action' => $back, $id]);
+                return $this->redirect($this->_keepingReturn(['action' => $back, $id]));
             }
             $amount = round($fee * $value / 100, 2);
             $pctNote = __('{0}% of {1}', rtrim(rtrim(number_format($value, 2), '0'), '.'), $this->_money($fee));
@@ -1433,7 +1439,7 @@ class MembershipsController extends AppController
         if (!$typeId || $amount <= 0) {
             $this->Flash->error(__('Please select a rebate type and enter a valid amount.'));
 
-            return $this->redirect(['action' => $back, $id]);
+            return $this->redirect($this->_keepingReturn(['action' => $back, $id]));
         }
 
         // A rebate may not exceed what is still owed on the membership: a
@@ -1447,7 +1453,7 @@ class MembershipsController extends AppController
                 $this->_money((float)$alreadyRebated)
             ));
 
-            return $this->redirect(['action' => $back, $id]);
+            return $this->redirect($this->_keepingReturn(['action' => $back, $id]));
         }
 
         $rebate = $SeasonMembershipRebates->newEntity([
@@ -1462,7 +1468,7 @@ class MembershipsController extends AppController
         if (!$SeasonMembershipRebates->save($rebate)) {
             $this->Flash->error($this->_formatEntityErrors($rebate->getErrors()));
 
-            return $this->redirect(['action' => $back, $id]);
+            return $this->redirect($this->_keepingReturn(['action' => $back, $id]));
         }
 
         // Re-read before recalculating. $membership was contained *before* the
@@ -1475,7 +1481,7 @@ class MembershipsController extends AppController
 
         $this->Flash->success(__('Rebate applied. The member has been emailed the new total.'));
 
-        return $this->redirect(['action' => $back, $id]);
+        return $this->redirect($this->_keepingReturn(['action' => $back, $id]));
     }
 
     /**
@@ -1619,7 +1625,8 @@ class MembershipsController extends AppController
         );
 
         $this->Flash->success(__('Rebate removed.'));
-        return $this->redirect(['action' => 'edit', $membershipId]);
+
+        return $this->redirect($this->_keepingReturn(['action' => 'edit', $membershipId]));
     }
 
     /**
@@ -1656,7 +1663,8 @@ class MembershipsController extends AppController
         $user = $membership->user;
         if (!$user || empty($user->email)) {
             $this->Flash->error(__('This member has no email address on file.'));
-            return $this->redirect(['action' => 'view', $id]);
+
+            return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
         }
 
         try {
@@ -1671,7 +1679,7 @@ class MembershipsController extends AppController
             $this->Flash->error(__('The email could not be sent. Please try again later.'));
         }
 
-        return $this->redirect(['action' => 'view', $id]);
+        return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
     }
 
     public function delete($id = null)
@@ -1683,6 +1691,7 @@ class MembershipsController extends AppController
         } else {
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

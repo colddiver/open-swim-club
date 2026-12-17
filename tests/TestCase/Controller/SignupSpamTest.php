@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Model\Table\UsersTable;
+use App\Service\BrowserPuzzle;
 use App\Service\FormTimer;
 use App\Test\TestCase\AppTestCase;
 use Cake\Cache\Cache;
@@ -129,6 +130,7 @@ class SignupSpamTest extends AppTestCase
     private function form(string $username): array
     {
         $timer = (new FormTimer('registration'))->issue(true);
+        $puzzle = (new BrowserPuzzle('registration'))->issue();
 
         return [
             'username' => $username,
@@ -138,6 +140,8 @@ class SignupSpamTest extends AppTestCase
             'providedPrivacyConsent' => 1,
             FormTimer::TIMESTAMP_FIELD => (string)$timer['issued'],
             FormTimer::SIGNATURE_FIELD => $timer['signature'],
+            BrowserPuzzle::PUZZLE_FIELD => $puzzle,
+            BrowserPuzzle::ANSWER_FIELD => BrowserPuzzle::solve($puzzle),
         ];
     }
 

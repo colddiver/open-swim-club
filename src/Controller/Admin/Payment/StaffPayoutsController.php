@@ -288,12 +288,14 @@ class StaffPayoutsController extends AppController
 
         if (empty($selectedIds)) {
             $this->Flash->error(__('Please select at least one practice.'));
-            return $this->redirect(['action' => 'pay', $coach->id]);
+
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         }
 
         if (!array_key_exists($expenseTypeId, $expenseTypes)) {
             $this->Flash->error(__('Please select an expense type.'));
-            return $this->redirect(['action' => 'pay', $coach->id]);
+
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         }
 
         // Resolve assignments by ID and validate fees.
@@ -309,19 +311,21 @@ class StaffPayoutsController extends AppController
             $cents[$aId] = (int)round((float)($fees[$aId] ?? 0) * 100);
             if ($cents[$aId] < 0) {
                 $this->Flash->error(__('Fees cannot be negative.'));
-                return $this->redirect(['action' => 'pay', $coach->id]);
+
+                return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
             }
         }
 
         if (array_diff(array_filter($selectedIds, 'is_string'), array_keys($cents)) !== []) {
             $this->Flash->error((new AlreadyPaidException())->getMessage());
 
-            return $this->redirect(['action' => 'pay', $coach->id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         }
 
         if (array_sum($cents) <= 0) {
             $this->Flash->error(__('Total payout amount must be greater than zero.'));
-            return $this->redirect(['action' => 'pay', $coach->id]);
+
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         }
 
         $payee  = $coach->user;
@@ -339,20 +343,20 @@ class StaffPayoutsController extends AppController
         if (!$isConnect && !in_array($method, RefundService::MANUAL_METHODS, true)) {
             $this->Flash->error(__('Choose how this payment is being made.'));
 
-            return $this->redirect(['action' => 'pay', $coach->id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         }
 
         if ($isConnect) {
             if (empty($payee->provider_payout_account_id) || !$payee->provider_payout_onboarding_complete) {
                 $this->Flash->error(__('This coach has not finished setting up card payouts.'));
 
-                return $this->redirect(['action' => 'pay', $coach->id]);
+                return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
             }
 
             if (!(new StripeService())->isConfigured()) {
                 $this->Flash->error(__('The payment provider is not configured.'));
 
-                return $this->redirect(['action' => 'pay', $coach->id]);
+                return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
             }
         }
 
@@ -365,17 +369,17 @@ class StaffPayoutsController extends AppController
         } catch (AlreadyPaidException $e) {
             $this->Flash->error($e->getMessage());
 
-            return $this->redirect(['action' => 'pay', $coach->id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         } catch (ApiErrorException $e) {
             Log::error('[StaffPayouts] Transfer refused for coach ' . $coach->id, ['exception' => $e]);
             $this->Flash->error(__('The transfer failed: {0}', $e->getMessage()));
 
-            return $this->redirect(['action' => 'pay', $coach->id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         } catch (Throwable $e) {
             Log::error('[StaffPayouts] Could not record a payment to coach ' . $coach->id, ['exception' => $e]);
             $this->Flash->error(__('The payment could not be recorded. Nothing has been marked as paid.'));
 
-            return $this->redirect(['action' => 'pay', $coach->id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'pay', $coach->id]));
         }
 
         if ($isConnect) {
@@ -388,7 +392,7 @@ class StaffPayoutsController extends AppController
             ));
         }
 
-        return $this->redirect(['action' => 'view', $payment->id]);
+        return $this->redirect($this->_safeRedirect(['action' => 'view', $payment->id]));
     }
 
     /**

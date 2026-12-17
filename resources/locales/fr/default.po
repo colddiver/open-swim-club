@@ -35680,3 +35680,12 @@ msgstr "La modification n'a pas pu être lue ; rien n'a donc été changé. Rée
 
 msgid "Discard"
 msgstr "Abandonner"
+
+msgid "An email written from this template will be refused when it is sent: {0} cannot be filled in for each person in a group email. Greet everyone instead."
+msgstr "Un courriel écrit à partir de ce modèle sera refusé à l'envoi : {0} ne peut pas être rempli pour chaque personne dans un courriel de groupe. Saluez plutôt tout le monde."
+
+msgid "Your browser did not finish the short check this form needs. Turn JavaScript on if it is off, then fill in the form again."
+msgstr "Votre navigateur n'a pas terminé la courte vérification que ce formulaire demande. Activez JavaScript s'il est désactivé, puis remplissez le formulaire de nouveau."
+
+msgid "Creating an account needs JavaScript. Turn it on in your browser, then load this page again."
+msgstr "La création d'un compte demande JavaScript. Activez-le dans votre navigateur, puis rechargez cette page."

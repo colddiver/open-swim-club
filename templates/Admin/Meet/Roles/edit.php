@@ -7,7 +7,7 @@ $this->assign('title', __('{0}: {1}', __('Edit Meet Role'), hd($meetRole->name ?
 $perPoolLane = (bool)($meetRole->per_pool_lane ?? false);
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/roles/view/' . $meetRole->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/meet/roles/view/' . $meetRole->id), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($meetRole, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
@@ -60,7 +60,7 @@ $perPoolLane = (bool)($meetRole->per_pool_lane ?? false);
     </div>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Changes') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/meet/roles/view/' . $meetRole->id, ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/meet/roles/view/' . $meetRole->id), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

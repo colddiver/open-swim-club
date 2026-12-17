@@ -5,6 +5,7 @@
  * @var array $wizardData
  * @var string $wizardBase
  * @var int $step
+ * @var array<string|int, mixed>|string $exit Where Cancel goes.
  * @var array<int, string> $places
  * @var array<int, array<int, string>> $placesByType
  * @var array<int, int> $placeLanes
@@ -24,7 +25,7 @@ $dayNames = [
     <h1 class="mb-0"><?= __('Add Practices to {0}', hd($season->name ?? '')) ?></h1>
     <?= $this->Html->link(
         '<i class="bi bi-x-lg" aria-hidden="true"></i> ' . __('Cancel'),
-        '/admin/season/seasons/view/' . $season->id,
+        $exit,
         ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
 </div>

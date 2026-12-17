@@ -9,16 +9,14 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\ClubCommittee $committee
  * @var array<int, array{season: \App\Model\Entity\Season|null, members?: list<\App\Model\Entity\ClubCommitteeMember>, objectives?: list<\App\Model\Entity\ClubCommitteeObjective>}> $history
- * @var string|null $backUrl
  */
 $this->assign('title', hd($committee->name ?? ''));
-$self = '/admin/club/committees/view/' . $committee->id;
 ?>
 <div class="d-flex align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $backUrl ?? '/admin/club/committees', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/club/committees'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2 ms-auto">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/club/committees/edit/' . $committee->id . '?' . http_build_query(['back' => $self]), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/club/committees/delete/' . $committee->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this committee?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/club/committees/edit/' . $committee->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/club/committees/delete/' . $committee->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this committee?')]) ?>
     </div>
 </div>
 
@@ -67,7 +65,7 @@ $self = '/admin/club/committees/view/' . $committee->id;
                 <ul class="list-unstyled mb-0">
                     <?php foreach ($members as $member): ?>
                     <li>
-                        <?= $this->Html->link(h($member->user->full_name ?? '—'), '/admin/users/view/' . $member->user_id) ?>
+                        <?= $this->Html->link(h($member->user->full_name ?? '—'), $this->Back->from('/admin/users/view/' . $member->user_id)) ?>
                         <?php if ($member->is_chair): ?>
                         <span class="badge text-bg-primary ms-1"><?= __('Chair') ?></span>
                         <?php endif; ?>
@@ -84,7 +82,7 @@ $self = '/admin/club/committees/view/' . $committee->id;
                 <ul class="list-unstyled mb-0">
                     <?php foreach ($objectives as $objective): ?>
                     <li>
-                        <?= $this->Html->link(h($objective->title ?? '—'), '/admin/club/committee-objectives/view/' . $objective->id . '?' . http_build_query(['back' => $self])) ?>
+                        <?= $this->Html->link(h($objective->title ?? '—'), $this->Back->from('/admin/club/committee-objectives/view/' . $objective->id)) ?>
                     </li>
                     <?php endforeach; ?>
                 </ul>

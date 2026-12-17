@@ -10,7 +10,12 @@ work in review.
 So the gate is per line. The backlog blocks nothing; a line you wrote has to be clean. Same
 ratchet as phpstan-baseline.neon, one level finer.
 
-Usage:  bin/cs-changed [base-ref]      (default origin/master)
+Usage:  bin/cs-changed [base-ref]      (default: the remote's main branch)
+        bin/cs-changed --since-release (everything since the last version tag)
+
+--since-release is what GitHub sees: a release arrives there as one commit. Two branches can each be
+clean and leave a finding between them, as when one removes the last use of a class the other
+imported, and the public check was the first to notice (1.18.1).
 """
 import json
 import re
@@ -24,6 +29,11 @@ EXCLUDED = re.compile(r'^config/Migrations/')
 
 def git(*args: str) -> str:
     return subprocess.run(['git', *args], capture_output=True, text=True).stdout
+
+
+def exists(ref: str) -> bool:
+    return subprocess.run(['git', 'rev-parse', '--verify', '--quiet', f'{ref}^{{commit}}'],
+                          capture_output=True).returncode == 0
 
 
 def changed_lines(base: str) -> dict[str, set[int]]:
@@ -83,10 +93,22 @@ def phpcs(files: list[str]) -> dict:
 
 
 def main() -> int:
-    base = sys.argv[1] if len(sys.argv) > 1 else 'origin/master'
-    if subprocess.run(['git', 'rev-parse', '--verify', '--quiet', base],
-                      capture_output=True).returncode != 0:
-        base = git('rev-list', '--max-parents=0', 'HEAD').split()[-1]
+    asked = sys.argv[1] if len(sys.argv) > 1 else ''
+    if asked == '--since-release':
+        base = git('describe', '--tags', '--abbrev=0', 'HEAD').strip()
+        if not base:
+            print('cs-changed: no release to compare with in this clone.')
+            return 0
+    elif asked:
+        base = asked
+    else:
+        # `master` where it is developed, `main` in the public copy.
+        base = next((b for b in ('origin/master', 'origin/main') if exists(b)), '')
+    if not base or not exists(base):
+        # Never some other commit in its place: the public check compared with the first release ever
+        # published for months, because the branch it named is not there.
+        print(f'cs-changed: there is no "{base or "origin/master"}" here to compare with.', file=sys.stderr)
+        return 1
 
     touched = changed_lines(base)
     if not touched:

@@ -3,8 +3,10 @@
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\User $user
  * @var array{issued: int, signature: string} $formTimer Checked by App\Service\FormTimer.
+ * @var string $puzzle Checked by App\Service\BrowserPuzzle.
  */
 
+use App\Service\BrowserPuzzle;
 use App\Service\FormTimer;
 use Cake\Core\Configure;
 
@@ -21,7 +23,16 @@ $formData = isset($user) ? $user->toArray() : [];
             </div>
             <div class="card-body">
                 <?= $this->Flash->render() ?>
-                <?= $this->Form->create($user, ['enctype' => 'multipart/form-data']) ?>
+                <?= $this->Form->create($user, [
+                    'enctype' => 'multipart/form-data',
+                    'data-puzzle' => $puzzle,
+                    'data-zeros' => BrowserPuzzle::ZEROS,
+                ]) ?>
+                <noscript>
+                    <div class="alert alert-warning">
+                        <?= __('Creating an account needs JavaScript. Turn it on in your browser, then load this page again.') ?>
+                    </div>
+                </noscript>
 
                 <p class="text-muted small">
                     <?= __('Step 1 of 2. Choose how you will sign in, and we will email you a link to confirm your address. That link brings you back to finish your profile.') ?>
@@ -48,6 +59,9 @@ $formData = isset($user) ? $user->toArray() : [];
                 <?= $this->Form->hidden(FormTimer::TIMESTAMP_FIELD, ['value' => (string)$formTimer['issued']]) ?>
                 <?= $this->Form->hidden(FormTimer::SIGNATURE_FIELD, ['value' => $formTimer['signature']]) ?>
 
+                <?= $this->Form->hidden(BrowserPuzzle::PUZZLE_FIELD, ['value' => $puzzle]) ?>
+                <?= $this->Form->hidden(BrowserPuzzle::ANSWER_FIELD, ['value' => '', 'autocomplete' => 'off']) ?>
+
                 <?php if (Configure::read('Users.reCaptcha.registration')): ?>
                     <div class="mb-3">
                         <?= $this->User->addReCaptcha() ?>
@@ -68,3 +82,4 @@ $formData = isset($user) ? $user->toArray() : [];
         </div>
     </div>
 </div>
+<?= $this->Html->script('browser-puzzle') ?>

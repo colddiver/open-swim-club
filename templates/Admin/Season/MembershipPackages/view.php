@@ -11,8 +11,8 @@ $this->assign('title', hd($membershipPackage->name ?? ''));
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->element('admin/back_button', ['default' => '/admin/season/membership-packages', 'class' => 'btn btn-outline-secondary']) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/membership-packages/edit/' . $membershipPackage->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/membership-packages/delete/' . $membershipPackage->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this package?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/season/membership-packages/edit/' . $membershipPackage->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/season/membership-packages/delete/' . $membershipPackage->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this package?')]) ?>
     </div>
 </div>
 <div class="row g-3">

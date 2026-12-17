@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Controller;
 
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\FakeStripeTrait;
+use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\EmailTrait;
@@ -125,10 +126,16 @@ class PaymentsFoundByEitherIdTest extends AppTestCase
         $this->payment(self::INTENT, self::INTENT);
         $this->_session = [];
 
-        $this->get('/payments/return?payment_intent=' . self::INTENT);
+        // The page a visitor gets: the developer's prints the code of this test, figures included.
+        Configure::write('debug', false);
+        try {
+            $this->get('/payments/return?payment_intent=' . self::INTENT);
+        } finally {
+            Configure::write('debug', true);
+        }
 
+        $this->assertResponseCode(404);
         $this->assertStringNotContainsString('20.00', (string)$this->_response->getBody());
-        $this->assertStringNotContainsString(self::INTENT, (string)$this->_response->getBody());
     }
 
     private function payment(string $reference, ?string $intent): void

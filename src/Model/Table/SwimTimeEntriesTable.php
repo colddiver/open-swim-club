@@ -358,6 +358,10 @@ class SwimTimeEntriesTable extends Table
      */
     public function strokeOrder(SelectQuery $query, array $strokeCodes): ExpressionInterface
     {
+        if ($strokeCodes === []) {
+            // No stroke is set up: nothing to put in order, and a case with no branch is an error.
+            return $query->identifier('SwimEventDefinitions.swim_stroke_id');
+        }
         $case = $query->expr()->case();
         foreach (self::STROKE_ORDER as $position => $code) {
             $ids = array_keys($strokeCodes, $code, true);

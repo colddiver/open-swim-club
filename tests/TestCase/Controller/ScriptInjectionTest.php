@@ -62,30 +62,30 @@ class ScriptInjectionTest extends AppTestCase
     }
 
     /**
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string}>
      */
     public static function backLinks(): array
     {
         return [
-            'redirect, the shared back button' => ['/admin/season/membership-packages/add', 'redirect'],
-            'redirect, purchase orders' => ['/admin/store/purchase-orders/add', 'redirect'],
-            'back, committees' => ['/admin/club/committees/add', 'back'],
-            'back, committee members' => ['/admin/club/committee-members/add', 'back'],
-            'back, objectives' => ['/admin/club/committee-objectives/add', 'back'],
-            'back, awards' => ['/admin/club/awards/add', 'back'],
-            'back, award recipients' => ['/admin/club/award-recipients/add', 'back'],
+            'the shared back button' => ['/admin/season/membership-packages/add'],
+            'purchase orders' => ['/admin/store/purchase-orders/add'],
+            'committees' => ['/admin/club/committees/add'],
+            'committee members' => ['/admin/club/committee-members/add'],
+            'objectives' => ['/admin/club/committee-objectives/add'],
+            'awards' => ['/admin/club/awards/add'],
+            'award recipients' => ['/admin/club/award-recipients/add'],
         ];
     }
 
     /** SEC-09 and SEC-10: the link is sent by anybody, opened by staff. */
     #[WithoutErrorHandler]
     #[DataProvider('backLinks')]
-    public function testABackLinkCannotCarryMarkup(string $url, string $parameter): void
+    public function testABackLinkCannotCarryMarkup(string $url): void
     {
         // An ordinary name: these screens list the members in a script, where a tag is only text.
         ConnectionManager::get('test')->update('users', ['first_name' => 'Ada'], ['id' => self::MEMBER]);
 
-        $this->get($url . '?' . http_build_query([$parameter => '/' . self::MARK]));
+        $this->get($url . '?' . http_build_query(['redirect' => '/' . self::MARK]));
 
         $this->assertResponseOk();
         $this->assertResponseNotContains(self::TAG);
@@ -93,9 +93,9 @@ class ScriptInjectionTest extends AppTestCase
 
     #[WithoutErrorHandler]
     #[DataProvider('backLinks')]
-    public function testABackLinkStillLeadsBack(string $url, string $parameter): void
+    public function testABackLinkStillLeadsBack(string $url): void
     {
-        $this->get($url . '?' . http_build_query([$parameter => '/admin/season/season-manager/roles/1?a=1&b=2#coaches']));
+        $this->get($url . '?' . http_build_query(['redirect' => '/admin/season/season-manager/roles/1?a=1&b=2#coaches']));
 
         $this->assertResponseContains('href="/admin/season/season-manager/roles/1?a=1&amp;b=2#coaches"');
     }

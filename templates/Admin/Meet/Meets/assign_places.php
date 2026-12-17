@@ -57,7 +57,7 @@ $rows = $capped ? array_slice($meets, 0, $limit) : $meets;
                 'autocomplete' => 'off',
             ]) ?>
         </div>
-        <div>
+        <div class="mb-3">
             <label class="form-label" for="meet-scope"><?= __('Show') ?></label>
             <select class="form-select" id="meet-scope" name="scope">
                 <option value="missing"<?= $scope === 'missing' ? ' selected' : '' ?>><?= __('Only meets with no pool') ?></option>
@@ -65,7 +65,7 @@ $rows = $capped ? array_slice($meets, 0, $limit) : $meets;
             </select>
         </div>
         <div>
-            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i><?= __('Search') ?></button>
+            <button type="submit" class="btn btn-primary mb-3"><i class="bi bi-search me-1"></i><?= __('Search') ?></button>
         </div>
     </div>
 </form>

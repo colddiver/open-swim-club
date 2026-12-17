@@ -5,6 +5,7 @@ namespace App\Test\TestCase\Controller\Admin\Email;
 
 use App\Service\Ai\Task\CampaignEventExtraction;
 use App\Service\Email\CampaignCheck;
+use App\Service\Email\EmailTokens;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Service\Email\EmailFixtureTrait;
 use Cake\Datasource\ConnectionManager;
@@ -12,6 +13,7 @@ use Cake\I18n\Date;
 use Cake\TestSuite\EmailTrait;
 use Cake\TestSuite\IntegrationTestTrait;
 use Cake\TestSuite\TestEmailTransport;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 
 /**
@@ -180,6 +182,46 @@ class EmailScreensTest extends AppTestCase
                 'locale' => $locale, 'model' => 'ClubNewsArticles', 'foreign_key' => $id,
                 'field' => 'title', 'content' => $title,
             ]);
+        }
+    }
+
+    /** The composer refuses a group email with a token for one person, so no template may come with one. */
+    public function testTheGroupTemplatesOfTheSiteCanBeSent(): void
+    {
+        $group = array_filter(
+            require CONFIG . 'Seeds/data/email_templates_seed.php',
+            fn(array $row): bool => in_array($row['category'], ['group', 'newsletter'], true),
+        );
+        $this->assertCount(2, $group);
+        foreach ($group as $row) {
+            $this->assertSame([], EmailTokens::recipientTokensIn(
+                $row['body_html'],
+                $row['en_subject'],
+                $row['fr_subject'],
+                $row['en_default_body'],
+                $row['fr_default_body'],
+            ), $row['slug']);
+        }
+    }
+
+    /** An email to one person may have the token. */
+    #[WithoutErrorHandler]
+    #[TestWith(['newsletter', ['flash/success', 'flash/warning']])]
+    #[TestWith(['system', ['flash/success']])]
+    public function testSavingAGroupTemplateSaysWhichTokenItCannotSend(string $category, array $said): void
+    {
+        $this->template(99590, ['en' => '<p>Hello</p>'], 'Hello', $category);
+
+        $this->enableRetainFlashMessages();
+        $this->post('/admin/email/templates/edit/99590', [
+            '_translations' => ['en' => ['subject' => 'News', 'default_body' => '<p>Hi {{user.first_name}}</p>']],
+        ]);
+
+        $this->assertRedirectContains('/admin/email/templates/edit/99590');
+        $flash = $this->_requestSession->read('Flash.flash');
+        $this->assertSame($said, array_column($flash, 'element'));
+        if ($category === 'newsletter') {
+            $this->assertStringContainsString('{{user.first_name}}', $flash[1]['message']);
         }
     }
 }

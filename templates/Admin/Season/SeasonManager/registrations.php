@@ -16,11 +16,6 @@
 use App\Lib\LocalDate;
 
 $this->assign('title', __('Registrations') . ' — ' . hd($season->name));
-
-// Where the screens this page links out to should send Back: those screens
-// belong to their own index, which is not where somebody working on a season
-// wants to land.
-$backToManager = '/admin/season/season-manager/registrations/' . $season->id;
 ?>
 <?= $this->element('season_manager_nav', ['season' => $season, 'activeSection' => 'registrations']) ?>
 
@@ -120,7 +115,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
             ['action' => 'governingBody', $season->id],
             ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false],
         ) ?>
-        <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Registration'), '/admin/season/memberships/add', ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Registration'), $this->Back->from('/admin/season/memberships/add?season_id=' . $season->id), ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]) ?>
     </div>
 </div>
 
@@ -163,7 +158,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                         ]) ?>
                     </td>
                     <td>
-                        <div><?= $this->Html->link(h($m->user->full_name ?? '—'), '/admin/season/memberships/view/' . $m->id . '?redirect=' . urlencode($backToManager), ['escapeTitle' => false]) ?></div>
+                        <div><?= $this->Html->link(h($m->user->full_name ?? '—'), $this->Back->from('/admin/season/memberships/view/' . $m->id), ['escapeTitle' => false]) ?></div>
                         <?php // Under the name, always. Beside it, badges of three colours and four
                               // lengths wrapped on some rows and not others, and the column of
                               // names stopped being a column. ?>
@@ -219,7 +214,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                         // and on which card. These jump straight to the right panel
                         // and come back here, so the registrar never loses the season
                         // they were working through.
-                        $memberUrl = '/admin/season/memberships/view/' . $m->id . '?redirect=' . urlencode($backToManager);
+                        $memberUrl = $this->Back->from('/admin/season/memberships/view/' . $m->id);
                         $paid      = (float)($paidAmounts[$m->id] ?? 0);
                         $owing     = round((float)$m->total_cost - $paid, 2);
                         ?>
@@ -243,7 +238,7 @@ $backToManager = '/admin/season/season-manager/registrations/' . $season->id;
                             <?php if (!$booksClosed && !$m->is_cancelled): ?>
                             <?= $this->Html->link(
                                 '<i class="bi bi-x-octagon"></i>',
-                                '/admin/season/memberships/cancel/' . $m->id . '?redirect=' . urlencode($backToManager),
+                                $this->Back->from('/admin/season/memberships/cancel/' . $m->id),
                                 ['class' => 'btn btn-outline-warning', 'escapeTitle' => false,
                                  'title' => __('Cancel this membership, settling any refund')]
                             ) ?>

@@ -5,6 +5,7 @@
  * @var array $wizardData
  * @var string $wizardBase
  * @var int $step
+ * @var array<string|int, mixed>|string $exit Where Cancel goes.
  * @var \Cake\Collection\CollectionInterface $eventTypes
  * @var array $configuredLocales
  */
@@ -20,7 +21,7 @@ $locale   = $configuredLocales[0] ?? 'en';
     <h1 class="mb-0"><?= __('Add Recurring Events to {0}', hd($season->name ?? '')) ?></h1>
     <?= $this->Html->link(
         '<i class="bi bi-x-lg" aria-hidden="true"></i> ' . __('Cancel'),
-        '/admin/season/seasons/view/' . $season->id,
+        $exit,
         ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
     ) ?>
 </div>

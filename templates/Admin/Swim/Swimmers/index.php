@@ -64,7 +64,7 @@ $filters = [
             'value'   => $season,
             'class'   => 'form-select form-select-sm',
         ]) ?>
-        <button type="submit" class="btn btn-sm btn-outline-secondary"><?= __('Show') ?></button>
+        <button type="submit" class="btn btn-sm btn-outline-secondary mb-3"><?= __('Show') ?></button>
     <?= $this->Form->end() ?>
 </div>
 

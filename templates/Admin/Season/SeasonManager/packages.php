@@ -11,8 +11,6 @@
 use App\Lib\LocalDate;
 
 $this->assign('title', __('Packages') . ' — ' . hd($season->name));
-$base      = '/admin/season/season-manager';
-$returnUrl = $base . '/packages/' . $season->id;
 
 $d = fn($v) => LocalDate::day($v);
 
@@ -42,7 +40,7 @@ $span = function ($from, $to) use ($d) {
     </p>
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg"></i> ' . __('New Package'),
-        '/admin/season/membership-packages/add?season_id=' . $season->id . '&redirect=' . urlencode($returnUrl),
+        $this->Back->from('/admin/season/membership-packages/add?season_id=' . $season->id),
         ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
@@ -107,10 +105,10 @@ $span = function ($from, $to) use ($d) {
                 </td>
                 <td class="text-end text-nowrap">
                     <?= $this->Html->link('<i class="bi bi-eye"></i>',
-                        '/admin/season/membership-packages/view/' . $pkg->id . '?redirect=' . urlencode($returnUrl),
+                        $this->Back->from('/admin/season/membership-packages/view/' . $pkg->id),
                         ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
                     <?= $this->Html->link('<i class="bi bi-pencil"></i>',
-                        '/admin/season/membership-packages/edit/' . $pkg->id . '?redirect=' . urlencode($returnUrl),
+                        $this->Back->from('/admin/season/membership-packages/edit/' . $pkg->id),
                         ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                 </td>
             </tr>

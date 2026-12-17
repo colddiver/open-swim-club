@@ -138,6 +138,7 @@ class PracticesController extends AppController
             $this->viewBuilder()->setLayout('embedded');
         }
         $fromEmail = $suggestionId > 0 ? (new CampaignCheck())->prefillPractice($suggestionId) : null;
+        $practice->set('season_id', $this->_seasonAsked());
         if ($fromEmail !== null && !$this->request->is('post')) {
             $practice = $this->SeasonPractices->patchEntity($practice, $fromEmail['values'], ['validate' => false]);
         }

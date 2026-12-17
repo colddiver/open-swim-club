@@ -93,7 +93,7 @@ $pageUrl = fn(int $p): string => $this->Url->build('/admin/audit-logs?' . http_b
                 ]) ?>
             </div>
             <div class="col-4 col-md-1">
-                <?= $this->Form->button(__('Show'), ['class' => 'btn btn-primary w-100']) ?>
+                <?= $this->Form->button(__('Show'), ['class' => 'btn btn-primary w-100 mb-3']) ?>
             </div>
         <?= $this->Form->end() ?>
     </div>

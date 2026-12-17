@@ -33,11 +33,11 @@ $row = function (string $label, ?string $value, ?string $muted = null): string {
 };
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/users', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/users'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
         <?= $this->Html->link('<i class="bi bi-people"></i> ' . __('Merge Duplicate'), '/admin/users/merge?a=' . $user->id, ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/users/edit/' . $user->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/users/delete/' . $user->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/users/edit/' . $user->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/users/delete/' . $user->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]) ?>
     </div>
 </div>
 

@@ -28,13 +28,13 @@ foreach ($seasons as $s) {
 <div class="mb-3">
     <?= $this->Html->link(
         '<i class="bi bi-arrow-left me-1"></i>' . __('Back'),
-        ['prefix' => 'Admin/Email', 'controller' => 'Logs', 'action' => 'index'],
+        $this->Back->to('/admin/email/logs'),
         ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 
 <form method="post"
-      action="<?= $this->Url->build(['action' => 'add']) ?>"
+      action="<?= h($this->request->getRequestTarget()) ?>"
       id="campaign-form">
     <?= $this->Form->hidden('_csrfToken', ['value' => $csrfToken]) ?>
     <?php if (!empty($prefill['club_event_id'])): ?>

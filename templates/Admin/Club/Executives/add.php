@@ -9,7 +9,7 @@
 $this->assign('title', __('New Club Executive'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/executives', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/club/executives'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($clubExecutive, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
@@ -25,7 +25,7 @@ $this->assign('title', __('New Club Executive'));
     </div>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Executive') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/club/executives', ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/club/executives'), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->element('user_autocomplete_script', ['users' => $users]) ?>

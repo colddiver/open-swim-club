@@ -128,7 +128,7 @@ return [
         'en_subject' => 'Announcement from {{site.name}}',
         'fr_subject' => 'Annonce de {{site.name}}',
 
-        'en_default_body' => '<p>Hello {{user.first_name}},</p>
+        'en_default_body' => '<p>Hello everyone,</p>
 <p>We have an update to share with you from <strong>{{site.name}}</strong>.</p>
 <p>[Write your message here. For meet-specific broadcasts you can use tokens such as
 <strong>{{meet.name}}</strong>, <strong>{{meet.start_date}}</strong>,
@@ -136,7 +136,7 @@ and <strong>{{meet.register_url}}</strong>.]</p>
 <p>If you have questions, feel free to reply to this message.</p>
 <p>Best regards,<br>The {{site.name}} Team</p>',
 
-        'fr_default_body' => '<p>Bonjour {{user.first_name}},</p>
+        'fr_default_body' => '<p>Bonjour à tous,</p>
 <p>Nous avons une mise à jour à partager avec vous de la part de <strong>{{site.name}}</strong>.</p>
 <p>[Écrivez votre message ici. Pour les envois liés à une compétition, vous pouvez utiliser les jetons
 <strong>{{meet.name}}</strong>, <strong>{{meet.start_date}}</strong>
@@ -159,7 +159,7 @@ et <strong>{{meet.register_url}}</strong>.]</p>
         'en_subject' => '{{site.name}} Newsletter',
         'fr_subject' => 'Bulletin de {{site.name}}',
 
-        'en_default_body' => '<p>Hello {{user.first_name}},</p>
+        'en_default_body' => '<p>Hello everyone,</p>
 <p>Here is what\'s happening at <strong>{{site.name}}</strong>.</p>
 
 <h2 style="font-size:17px;font-weight:700;color:{{color.primary}};
@@ -185,7 +185,7 @@ et <strong>{{meet.register_url}}</strong>.]</p>
 
 <p style="margin-top:24px;">See you in the pool!<br>The {{site.name}} Team</p>',
 
-        'fr_default_body' => '<p>Bonjour {{user.first_name}},</p>
+        'fr_default_body' => '<p>Bonjour à tous,</p>
 <p>Voici ce qui se passe à <strong>{{site.name}}</strong>.</p>
 
 <h2 style="font-size:17px;font-weight:700;color:{{color.primary}};

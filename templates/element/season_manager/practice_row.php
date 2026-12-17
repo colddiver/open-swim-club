@@ -162,7 +162,7 @@ $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
 
                 <td class="text-end text-nowrap" style="width:170px">
                     <?= $this->Html->link('<i class="bi bi-eye"></i>', '/season-practices/view/' . $practice->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
-                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/season/practices/edit/' . $practice->id . '?redirect=' . urlencode($returnUrl), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                    <?= $this->Html->link('<i class="bi bi-pencil"></i>', $this->Back->from('/admin/season/practices/edit/' . $practice->id), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                     <?php
                     // Removing a date the recurring schedule should not have made
                     // -- a holiday, a pool closure. Mirrors what
@@ -199,7 +199,7 @@ $returnUrl = $returnUrl ?? ($base . '/practices/' . $season->id);
                     <?php if ($mayDelete): ?>
                     <?= $this->Form->postLink(
                         '<i class="bi bi-trash"></i>',
-                        '/admin/season/practices/delete/' . $practice->id . '?redirect=' . urlencode($returnUrl),
+                        $this->Back->from('/admin/season/practices/delete/' . $practice->id),
                         ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false,
                          'title' => __('Delete'), 'confirm' => $delConfirm]
                     ) ?>

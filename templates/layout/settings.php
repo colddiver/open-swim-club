@@ -25,6 +25,12 @@
     <?php // escHtml(), shared: see webroot/js/osc-html.js for why it is here and not in each page. ?>
     <?= $this->Html->script('osc-html') ?>
     <?= $this->Html->script('osc-busy') ?>
+    <style>
+        /* Closed, the menu waits just outside a small screen, and its shadow fell on the page. */
+        @media (max-width: 991.98px) {
+            body:not(.sidebar-open) .app-sidebar { box-shadow: none !important; }
+        }
+    </style>
 </head>
 <?php
 $roleOverride = $this->request->getSession()->read(\App\Middleware\RoleImpersonationMiddleware::SESSION_KEY);
@@ -95,7 +101,8 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                 <li class="nav-item">
                     <?= $this->element('language_switch', ['class' => 'nav-link small pe-0']) ?>
                 </li>
-                <li class="nav-item">
+                <?php // Says nothing a phone's narrow header has room for: the page has its own title. ?>
+                <li class="nav-item d-none d-md-block">
                     <span class="nav-link"><?= __('Site Administration') ?></span>
                 </li>
             </ul>

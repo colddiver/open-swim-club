@@ -501,9 +501,9 @@ class ListHelper extends Helper
         }
 
         if (in_array('view', $actions, true)) {
-            $url = $urlBase
-                ? "{$urlBase}/view/{$id}"
-                : ['controller' => $controller, 'action' => 'view', $id];
+            $url = isset($actionUrls['view'])
+                ? str_replace('{id}', (string)$id, $actionUrls['view'])
+                : ($urlBase ? "{$urlBase}/view/{$id}" : ['controller' => $controller, 'action' => 'view', $id]);
 
             $parts[] = $perms['view']
                 ? $this->Html->link(
@@ -529,9 +529,9 @@ class ListHelper extends Helper
         }
 
         if (in_array('delete', $actions, true)) {
-            $url = $urlBase
-                ? "{$urlBase}/delete/{$id}"
-                : ['controller' => $controller, 'action' => 'delete', $id];
+            $url = isset($actionUrls['delete'])
+                ? str_replace('{id}', (string)$id, $actionUrls['delete'])
+                : ($urlBase ? "{$urlBase}/delete/{$id}" : ['controller' => $controller, 'action' => 'delete', $id]);
 
             // Left out, not greyed, when the rules refuse it: for most people it never works.
             $parts[] = !$this->Access->can($url) ? '' : ($perms['delete']

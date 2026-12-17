@@ -16,7 +16,7 @@
  * @var string $returnTo 'view' or 'edit' -- which screen addRebate() sends the registrar back to
  */
 ?>
-<?= $this->Form->create(null, ['url' => '/admin/season/memberships/add-rebate/' . $membership->id]) ?>
+<?= $this->Form->create(null, ['url' => $this->Back->along('/admin/season/memberships/add-rebate/' . $membership->id)]) ?>
 <input type="hidden" name="return_to" value="<?= h($returnTo) ?>">
 
 <div class="mb-2">

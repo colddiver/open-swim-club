@@ -30,7 +30,7 @@ $payBadge = [
 <?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'registrations']) ?>
 
 <div class="d-flex justify-content-end mb-3">
-    <a href="/admin/email/campaigns/add?meet_id=<?= $meet->id ?>&amp;recipient_type=swimmers"
+    <a href="<?= h($this->Back->from('/admin/email/campaigns/add?recipient_type=swimmers&meet_id=' . $meet->id)) ?>"
        class="btn btn-sm btn-outline-info">
         <i class="bi bi-envelope me-1"></i><?= __('Email Swimmers') ?>
     </a>

@@ -49,9 +49,8 @@ class PracticeGroupsController extends AppController
             $practiceGroup = $this->ClubPracticeGroups->patchEntity($practiceGroup, $this->request->getData());
             if ($this->ClubPracticeGroups->save($practiceGroup)) {
                 $this->Flash->success(__('Practice group added.'));
-                $redirectTo = $this->_localPath($this->request->getData('redirect_to'));
 
-                return $this->redirect($redirectTo ?? ['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -65,7 +64,8 @@ class PracticeGroupsController extends AppController
             $practiceGroup = $this->ClubPracticeGroups->patchEntity($practiceGroup, $this->request->getData());
             if ($this->ClubPracticeGroups->save($practiceGroup)) {
                 $this->Flash->success(__('The form has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -81,6 +81,7 @@ class PracticeGroupsController extends AppController
         } else {
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

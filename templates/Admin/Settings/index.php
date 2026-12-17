@@ -15,7 +15,7 @@
 <?php if ($cleanup && ($cleanup['signups'] > 0 || $cleanup['records'] > 0)): ?>
 <div class="row">
     <div class="col-12">
-        <div class="card mb-4 border-secondary">
+        <div class="card mb-4 border-secondary overflow-hidden">
             <div class="card-header d-flex align-items-center">
                 <span class="card-title">
                     <i class="bi bi-eraser me-2" aria-hidden="true"></i><?= __('Clean up accounts') ?>
@@ -24,7 +24,7 @@
             <div class="card-body p-0">
                 <ul class="list-group list-group-flush">
                     <?php if ($cleanup['signups'] > 0): ?>
-                    <li class="list-group-item d-flex align-items-center">
+                    <li class="list-group-item d-flex align-items-center gap-3">
                         <span><?= __n(
                             'One sign-up older than a month never became a member.',
                             '{0} sign-ups older than a month never became members.',
@@ -35,7 +35,7 @@
                     </li>
                     <?php endif; ?>
                     <?php if ($cleanup['records'] > 0): ?>
-                    <li class="list-group-item d-flex align-items-center">
+                    <li class="list-group-item d-flex align-items-center gap-3">
                         <span><?= __n(
                             'One record still names a deleted account.',
                             '{0} records still name deleted accounts.',

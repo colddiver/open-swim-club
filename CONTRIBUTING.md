@@ -53,10 +53,15 @@ app image, and the rest needs PHP 8.5 and the test database, absent from the hos
 
 ## Before you push
 
-`bin/check` runs, in order: changed-line coding standard → PHPStan → PHPUnit → a deprecation
-filter → the five audits → `smoke_test --debug`. Cheapest first, so a broken push fails fast.
+`bin/check` runs, in order: a scan for secrets → changed-line coding standard (against the main branch, and
+against the last release, which is what GitHub compares) → PHPStan → PHPUnit → a
+deprecation filter → the five audits → `smoke_test --debug`. Cheapest first, so a broken push fails fast.
 
-**Test baseline: 2,203 tests, ~10,430 assertions, no failures, no errors and no risky tests.** A
+**A made-up token or password in a test must not look like a real one.** `bin/check-secrets` (gitleaks)
+reads the last commit, and the publish job refuses a release over the same finding: write
+`'the-link-in-the-email'`, not 32 hex characters.
+
+**Test baseline: 2,263 tests, ~10,770 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -98,6 +103,12 @@ codebase.
 - **A card is typed in one form,** `templates/element/stripe_form.php` with `webroot/js/osc-stripe-pay.js`.
   A page gives it the amount and its addresses; what answers the payment address returns
   `complete_url` when nothing is owed.
+- **A screen comes back to where it was opened from.** A link to it is `$this->Back->from($url)`, which says
+  where in `?redirect=`; its own Back and Cancel are `$this->Back->to($default)`, its delete `->along($url)`,
+  and the controller ends with `_safeRedirect($default)`, or `_keepingReturn()` when it stays on the record.
+  A wizard remembers it with `_wizardExit()`. An add form opened for a season reads `_seasonAsked()`.
+  `BackToTheSeasonManagerTest` follows every link out of the season manager, `BackToTheMeetManagerTest`
+  those of a meet's.
 - **A screen that adds a thing and one that changes it share their fields,** in an element under
   `templates/element/admin/`. Written twice, one of them ends up short of a field. The index and forms
   `osc_bake` writes are left as it writes them.
@@ -273,6 +284,11 @@ codebase.
   `webroot/lib/<name>-<version>/`, only the files that pages load. A new outside address also goes in the
   Content-Security-Policy in `docker/nginx.conf`, which is reported, not enforced, for now.
 - **A visitor's address is `RequestThrottle::resolveClientIp()`,** which believes the proxy and nobody else.
+- **The registration form carries a calculation for the browser** (`BrowserPuzzle`, `webroot/js/browser-puzzle.js`),
+  which stops the bots that post a form without running its scripts. A test that registers sends
+  `BrowserPuzzle::solve()`.
+- **An address that leads nowhere is a 404 before the permissions are asked** (`UnknownPageMiddleware`). It
+  goes by the controller's public methods, so a page that exists still sends a visitor to sign in.
 - **A picture somebody uploads loses its metadata or is refused** (`ServableImage::withoutMetadata()`, or
   `ImageTransform::cleanOrRemove()` in Proffer): a phone writes where it was taken. `bin/cake
   clean_pictures` finds those stored before this, and `--fix` cleans them.

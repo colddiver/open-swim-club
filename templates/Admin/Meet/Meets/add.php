@@ -11,8 +11,8 @@
 $this->assign('title', __('New Meet'));
 ?>
 <div class="d-flex align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Use the wizard instead'), '/admin/meet/meets/wizard/1', ['class' => 'btn btn-outline-primary btn-sm ms-auto', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/meet/meets'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-list-check"></i> ' . __('Use the wizard instead'), $this->Back->along('/admin/meet/meets/wizard/1'), ['class' => 'btn btn-outline-primary btn-sm ms-auto', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($meet, ['url' => $this->request->getRequestTarget()]) ?>
@@ -21,7 +21,7 @@ $this->assign('title', __('New Meet'));
 
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Meet') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/meet/meets', ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/meet/meets'), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

@@ -23,6 +23,7 @@ use App\Middleware\JsonUnauthenticatedMiddleware;
 use App\Middleware\PostOnlyRedirectMiddleware;
 use App\Middleware\RoleImpersonationMiddleware;
 use App\Middleware\SignInLockoutMiddleware;
+use App\Middleware\UnknownPageMiddleware;
 use App\Service\AuditTrail;
 use App\Service\Swim\SwimServiceRegistry;
 use Authentication\Middleware\AuthenticationMiddleware;
@@ -188,6 +189,8 @@ class Application extends BaseApplication
         $middleware = parent::pluginMiddleware($middleware);
         // Before the password is checked: see SignInLockoutMiddleware.
         $middleware->insertBefore(AuthenticationMiddleware::class, new SignInLockoutMiddleware());
+        // Goes by who is asking, and comes before the permissions. The last of these four to run.
+        $middleware->insertAfter(AuthenticationMiddleware::class, new UnknownPageMiddleware());
         $middleware->insertAfter(AuthenticationMiddleware::class, new RoleImpersonationMiddleware());
         // Needs the identity, so after authentication too. See ActivityStampMiddleware.
         $middleware->insertAfter(AuthenticationMiddleware::class, new ActivityStampMiddleware());

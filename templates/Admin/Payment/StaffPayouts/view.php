@@ -9,7 +9,7 @@ use App\Lib\LocalDate;
 $this->assign('title', __('{0}: {1}', __('Staff Payout'), h($payment->user->full_name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/payment/staff-payouts', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/payment/staff-payouts'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?php if ($payment->status === 'pending'): ?>
 <div class="alert alert-warning">

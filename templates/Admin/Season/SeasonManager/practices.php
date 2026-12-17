@@ -134,8 +134,7 @@ ksort($activeTimeSlots);
 
                     <hr class="my-3">
                     <h6 class="fw-semibold text-muted mb-2 text-uppercase small"><?= __('Quick-Add Practice Group') ?></h6>
-                    <?= $this->Form->create(null, ['url' => '/admin/club/practice-groups/add', 'id' => 'quick-add-group-form']) ?>
-                    <input type="hidden" name="redirect_to" value="<?= h($this->request->getRequestTarget()) ?>">
+                    <?= $this->Form->create(null, ['url' => $this->Back->from('/admin/club/practice-groups/add'), 'id' => 'quick-add-group-form']) ?>
                     <div class="row g-2 align-items-end">
                         <div class="col">
                             <?= $this->Form->control('name', ['label' => __('Group Name'), 'placeholder' => __('e.g. Competitive')]) ?>
@@ -149,7 +148,7 @@ ksort($activeTimeSlots);
                 </div>
                 <?php endif; ?>
                         <div class="col-auto">
-                            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-plus-lg"></i> <?= __('Add') ?></button>
+                            <button type="submit" class="btn btn-outline-primary mb-3"><i class="bi bi-plus-lg"></i> <?= __('Add') ?></button>
                         </div>
                     </div>
                     <?= $this->Form->end() ?>
@@ -166,12 +165,12 @@ ksort($activeTimeSlots);
 <div class="d-flex justify-content-end gap-2 mb-2">
     <?= $this->Html->link(
         '<i class="bi bi-arrow-repeat"></i> ' . __('Add Recurring Practices'),
-        '/admin/season/seasons/add-practices/' . $season->id . '/1?redirect=' . urlencode($returnUrl),
+        $this->Back->from('/admin/season/seasons/add-practices/' . $season->id . '/1'),
         ['class' => 'btn btn-outline-primary btn-sm', 'escapeTitle' => false]
     ) ?>
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg"></i> ' . __('Add Practice'),
-        '/admin/season/practices/add?redirect=' . urlencode($returnUrl),
+        $this->Back->from('/admin/season/practices/add?season_id=' . $season->id),
         ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>

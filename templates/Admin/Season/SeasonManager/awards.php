@@ -12,8 +12,6 @@
  * @var \Cake\Collection\CollectionInterface $awards
  */
 $this->assign('title', __('Awards') . ' — ' . hd($season->name));
-$back = '/admin/season/season-manager/awards/' . $season->id;
-$query = fn(array $params): string => '?' . http_build_query($params + ['back' => $back]);
 ?>
 <?= $this->element('season_manager_nav', ['season' => $season, 'activeSection' => 'awards']) ?>
 
@@ -25,7 +23,7 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                 <?php if (!$awards->isEmpty()): ?>
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg"></i> ' . __('Add Recipient'),
-                    '/admin/club/award-recipients/add' . $query(['season_id' => $season->id]),
+                    $this->Back->from('/admin/club/award-recipients/add?season_id=' . $season->id),
                     ['class' => 'btn btn-sm btn-primary ms-auto', 'escapeTitle' => false],
                 ) ?>
                 <?php endif; ?>
@@ -49,7 +47,7 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                             <td class="fw-semibold">
                                 <?= $this->Html->link(
                                     h($recipient->club_award->name ?? '—'),
-                                    '/admin/club/awards/view/' . $recipient->club_award_id . $query([]),
+                                    $this->Back->from('/admin/club/awards/view/' . $recipient->club_award_id),
                                     ['escapeTitle' => false, 'title' => __('Everyone who has received it')],
                                 ) ?>
                             </td>
@@ -58,12 +56,12 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                             <td class="text-end text-nowrap">
                                 <?= $this->Html->link(
                                     '<i class="bi bi-pencil"></i>',
-                                    '/admin/club/award-recipients/edit/' . $recipient->id . $query([]),
+                                    $this->Back->from('/admin/club/award-recipients/edit/' . $recipient->id),
                                     ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false],
                                 ) ?>
                                 <?= $this->Form->postLink(
                                     '<i class="bi bi-trash"></i>',
-                                    '/admin/club/award-recipients/delete/' . $recipient->id . $query([]),
+                                    $this->Back->from('/admin/club/award-recipients/delete/' . $recipient->id),
                                     ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this award from the season?')],
                                 ) ?>
                             </td>
@@ -81,7 +79,7 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                 <span class="fw-semibold"><?= __('Awards') ?></span>
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg"></i> ' . __('Add Award'),
-                    '/admin/club/awards/add' . $query([]),
+                    $this->Back->from('/admin/club/awards/add'),
                     ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
                 ) ?>
             </div>
@@ -92,14 +90,14 @@ $query = fn(array $params): string => '?' . http_build_query($params + ['back' =
                         <td>
                             <?= $this->Html->link(
                                 h($award->name),
-                                '/admin/club/awards/view/' . $award->id . $query([]),
+                                $this->Back->from('/admin/club/awards/view/' . $award->id),
                                 ['escapeTitle' => false, 'title' => __('Everyone who has received it')],
                             ) ?>
                         </td>
                         <td class="text-end">
                             <?= $this->Html->link(
                                 '<i class="bi bi-pencil"></i>',
-                                '/admin/club/awards/edit/' . $award->id . $query([]),
+                                $this->Back->from('/admin/club/awards/edit/' . $award->id),
                                 ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false],
                             ) ?>
                         </td>

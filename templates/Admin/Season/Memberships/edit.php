@@ -30,7 +30,7 @@ $totalCost     = $membership->total_cost !== null ? (float)$membership->total_co
 $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0;
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/memberships/view/' . $membership->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/memberships/view/' . $membership->id), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?php if ($refundAmount > 0): ?>
@@ -43,7 +43,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
         <?php if (!empty($stripeChargeId)): ?>
         <?= $this->Form->postLink(
             '<i class="bi bi-cash-coin me-1"></i>' . __('Issue Stripe refund of {0}', $this->Number->currency($refundAmount)),
-            '/admin/season/memberships/refund/' . $membership->id,
+            $this->Back->from('/admin/season/memberships/refund/' . $membership->id),
             [
                 'class'   => 'btn btn-danger btn-sm',
                 'escapeTitle'  => false,
@@ -55,7 +55,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
         <p class="mb-1 small"><?= __('No online (Stripe) charge is on record, so this refund must be issued manually (e.g. eTransfer or cheque).') ?></p>
         <?= $this->Form->postLink(
             '<i class="bi bi-journal-check me-1"></i>' . __('Record manual refund of {0}', $this->Number->currency($refundAmount)),
-            '/admin/season/memberships/refund/' . $membership->id,
+            $this->Back->from('/admin/season/memberships/refund/' . $membership->id),
             [
                 'class'   => 'btn btn-outline-danger btn-sm',
                 'escapeTitle'  => false,
@@ -98,7 +98,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
                             <?php else: ?>
                             <?= $this->Html->link(
                                 '<i class="bi bi-x-octagon me-1" aria-hidden="true"></i>' . __('Cancel this membership'),
-                                '/admin/season/memberships/cancel/' . $membership->id,
+                                $this->Back->along('/admin/season/memberships/cancel/' . $membership->id),
                                 ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false]
                             ) ?>
                             <small class="text-muted d-block mt-1"><?= __('Handles the refund at the same time.') ?></small>
@@ -147,7 +147,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
                             <td class="text-end" style="width:1%">
                                 <?= $this->Form->postLink(
                                     '<i class="bi bi-trash"></i>',
-                                    '/admin/season/memberships/delete-rebate/' . $membership->id . '/' . $rebate->id,
+                                    $this->Back->along('/admin/season/memberships/delete-rebate/' . $membership->id . '/' . $rebate->id),
                                     ['class' => 'btn btn-outline-danger btn-sm', 'escapeTitle' => false,
                                      'confirm' => __('Remove this rebate?')]
                                 ) ?>
@@ -176,7 +176,7 @@ $refundAmount  = $totalPaid > $totalCost ? round($totalPaid - $totalCost, 2) : 0
 
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Changes') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/season/memberships/view/' . $membership->id, ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/season/memberships/view/' . $membership->id), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

@@ -92,7 +92,8 @@ class SwimmersController extends AppController
 
             if ($this->MeetSwimmers->save($meetSwimmer)) {
                 $this->Flash->success(__('The swimmer registration has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The swimmer registration could not be saved because errors were found.'));
         }
@@ -118,7 +119,8 @@ class SwimmersController extends AppController
 
             if ($this->MeetSwimmers->save($meetSwimmer)) {
                 $this->Flash->success(__('The swimmer registration has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The swimmer registration could not be saved because errors were found.'));
         }
@@ -146,6 +148,6 @@ class SwimmersController extends AppController
             $this->Flash->error(__('The swimmer registration could not be deleted. Please, try again.'));
         }
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

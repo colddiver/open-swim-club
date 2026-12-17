@@ -9,7 +9,7 @@
 $this->assign('title', __('New Season Revenue'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/revenues', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/revenues'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?= $this->Form->create($clubRevenue, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">
@@ -36,7 +36,7 @@ $this->assign('title', __('New Season Revenue'));
                     'empty'    => __('-- Select Season --'),
                     'label'    => __('Season'),
                     'required' => true,
-                    'value'    => $owner['foreign_key'] ?? null,
+                    'value'    => $this->request->getData('season_id') ?? $owner['foreign_key'] ?? null,
                 ]) ?>
                 <?php endif; ?>
                 <?= $this->Form->control('club_revenue_type_id', ['options' => $revenueTypes, 'empty' => __('-- Select Type --'), 'label' => __('Revenue Type'), 'required' => true]) ?>
@@ -67,7 +67,7 @@ $this->assign('title', __('New Season Revenue'));
     </div>
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Revenue') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/season/revenues', ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/season/revenues'), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

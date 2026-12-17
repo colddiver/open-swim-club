@@ -39,6 +39,6 @@ foreach ($locales as $locale) {
     );
 }
 ?>
-<div class="<?= h($class ?? 'small') ?>">
+<div class="text-nowrap <?= h($class ?? 'small') ?>">
     <?= implode('&nbsp;|&nbsp;', $links) ?>
 </div>

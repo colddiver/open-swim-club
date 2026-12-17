@@ -49,7 +49,7 @@ trait LedgerOwnerTrait
      * The owner a caller named in the query string, if any.
      *
      * The meet manager links here with ?model=Meets&foreign_key=93 because it already knows what the
-     * row belongs to. The season screens name nothing and fall back to asking for a season.
+     * row belongs to, and the season manager with ?season_id=17, which the form can still change.
      *
      * @return array{model: string, foreign_key: string}|null
      */
@@ -57,6 +57,9 @@ trait LedgerOwnerTrait
     {
         $model = (string)$this->request->getQuery('model');
         $key = (string)$this->request->getQuery('foreign_key');
+        if ($model === '' && $this->_seasonAsked() !== null) {
+            [$model, $key] = ['Seasons', (string)$this->_seasonAsked()];
+        }
 
         return $this->_isOwner($model, $key) ? ['model' => $model, 'foreign_key' => $key] : null;
     }

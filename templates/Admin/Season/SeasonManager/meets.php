@@ -36,12 +36,9 @@ $d = fn($v) => LocalDate::day($v) ?: '—';
             <?= __('This season has neither a governing body year nor dates, so there is no window to list meets in. They can still be managed under Meets in the admin menu.') ?>
         <?php endif; ?>
     </p>
-    <?php // No ?redirect on the wizard links: both meet wizards finish on the
-          // meet's own view, which is where you want to be after building one.
-          // A parameter they do not read would only look like it did something. ?>
     <?= $this->Html->link(
         '<i class="bi bi-plus-lg"></i> ' . __('New Meet'),
-        '/admin/meet/meets/wizard/1',
+        $this->Back->from('/admin/meet/meets/wizard/1'),
         ['class' => 'btn btn-primary btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
@@ -93,10 +90,10 @@ $d = fn($v) => LocalDate::day($v) ?: '—';
                     <?php endif; ?>
                 </td>
                 <td class="text-end text-nowrap">
-                    <?= $this->Html->link('<i class="bi bi-eye"></i>', '/admin/meet/meets/view/' . $meet->id,
+                    <?= $this->Html->link('<i class="bi bi-eye"></i>', $this->Back->from('/admin/meet/meets/view/' . $meet->id),
                         ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
                     <?= $this->Html->link('<i class="bi bi-pencil"></i>',
-                        '/admin/meet/meets/edit-wizard/' . $meet->id . '/1',
+                        $this->Back->from('/admin/meet/meets/edit-wizard/' . $meet->id . '/1'),
                         ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]) ?>
                 </td>
             </tr>

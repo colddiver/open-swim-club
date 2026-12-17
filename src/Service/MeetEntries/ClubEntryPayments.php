@@ -9,7 +9,6 @@ use App\Service\Email\EmailDispatcher;
 use App\Service\MeetSignUp;
 use App\Service\PaymentLedgerService;
 use App\Service\PaymentReturn;
-use App\Service\StripeService;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\Log\Log;

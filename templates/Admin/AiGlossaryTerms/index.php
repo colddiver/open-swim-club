@@ -4,12 +4,17 @@
  * @var list<\App\Model\Entity\AiGlossaryTerm> $terms
  * @var list<string> $configuredLocales
  */
+
+use App\Service\Help\HelpTopics;
+
 $this->assign('title', __('Translation glossary'));
 ?>
 <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
     <p class="text-body-secondary mb-0">
         <?= __('The club\'s own words in each language. When a text being translated contains one of these terms, the translation uses the wording given here.') ?>
+        <?php if (HelpTopics::applies('ai:translation')): // The topic is there once a model is connected. ?>
         <?= $this->Html->link(__('How this works'), '/help/translating-with-ai') ?>
+        <?php endif; ?>
     </p>
     <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('New term'), ['action' => 'add'], ['class' => 'btn btn-primary ms-auto', 'escapeTitle' => false]) ?>
 </div>

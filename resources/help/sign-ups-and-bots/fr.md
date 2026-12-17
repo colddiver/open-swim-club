@@ -18,7 +18,9 @@ les arrête sans arrêter aussi de vrais membres.
 
 Le site en écarte la plupart sans le leur dire : un champ caché que seul un logiciel remplit, un
 formulaire envoyé plus vite que quiconque ne pourrait le taper, trop de tentatives depuis une même
-connexion. Ceux qui passent sont pilotés par quelque chose qui se comporte comme un vrai navigateur,
+connexion, et un court calcul que le navigateur du visiteur fait tout seul pendant que le formulaire
+se remplit. Une personne n'en voit rien, mais JavaScript doit être activé pour créer un compte. Ceux
+qui passent sont pilotés par quelque chose qui se comporte comme un vrai navigateur,
 et ils aboutissent sur les deux cartes — *inscrits qui ne peuvent pas se connecter*, et *ont
 commencé à s'inscrire sans terminer*.
 

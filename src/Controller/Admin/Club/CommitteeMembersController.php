@@ -28,9 +28,6 @@ class CommitteeMembersController extends AppController
     {
         parent::initialize();
         $this->ClubCommitteeMembers = $this->fetchTable('ClubCommitteeMembers');
-
-        // Where Back and Cancel go when the form was opened from the season manager.
-        $this->set('backUrl', $this->_localPath((string)$this->request->getQuery('back')));
     }
 
     /**
@@ -79,7 +76,7 @@ class CommitteeMembersController extends AppController
             if ($this->ClubCommitteeMembers->save($committeeMember)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->_redirectBack(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
                 $this->Flash->error($this->_formatEntityErrors($committeeMember->getErrors()));
         }
@@ -108,7 +105,7 @@ class CommitteeMembersController extends AppController
             if ($this->ClubCommitteeMembers->save($committeeMember)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->_redirectBack(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error($this->_formatEntityErrors($committeeMember->getErrors()));
         }
@@ -139,7 +136,7 @@ class CommitteeMembersController extends AppController
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
 
-        return $this->_redirectBack(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
 }

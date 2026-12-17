@@ -15,7 +15,7 @@
 $this->assign('title', __('New Registration'));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/memberships', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/memberships'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($membership, ['url' => $this->request->getRequestTarget()]) ?>
@@ -100,7 +100,7 @@ $this->assign('title', __('New Registration'));
             <?php /* Draft is first so pressing Enter never fires an email by accident. */ ?>
             <button type="submit" name="submit_action" value="draft" class="btn btn-outline-primary"><i class="bi bi-save me-1"></i><?= __('Create Registration Draft') ?></button>
             <button type="submit" name="submit_action" value="invite" class="btn btn-primary"><i class="bi bi-send me-1"></i><?= __('Save & Invite User') ?></button>
-            <?= $this->Html->link(__('Cancel'), '/admin/season/memberships', ['class' => 'btn btn-outline-secondary ms-auto']) ?>
+            <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/season/memberships'), ['class' => 'btn btn-outline-secondary ms-auto']) ?>
         </div>
         <p class="form-text mb-0 mt-2"><?= __('“Create Registration Draft” saves without notifying the member. “Save & Invite User” also emails them the invitation to complete their registration right away.') ?></p>
     </div>

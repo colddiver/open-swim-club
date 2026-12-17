@@ -28,8 +28,7 @@ $incomplete     = !($membership->is_complete ?? false) && !($membership->is_canc
 $booksClosed = (bool)($lockState['locked'] ?? false);
 
 // Where the season manager wants to be sent back to, when it linked us here.
-$returnTo = (string)$this->getRequest()->getQuery('redirect');
-$returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//') ? $returnTo : '';
+$returnTo = $this->Back->to('');
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->element('admin/back_button', ['default' => '/admin/season/memberships', 'class' => 'btn btn-outline-secondary']) ?>
@@ -37,14 +36,14 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
         <?php if ($isAdminCreated && $incomplete): ?>
         <?= $this->Form->postLink(
             '<i class="bi bi-send me-1" aria-hidden="true"></i>' . ($membership->invitation_sent_at ? __('Resend Invitation') : __('Send Invitation')),
-            '/admin/season/memberships/send-invitation/' . $membership->id,
+            $this->Back->along('/admin/season/memberships/send-invitation/' . $membership->id),
             ['class' => 'btn ' . ($membership->invitation_sent_at ? 'btn-outline-primary' : 'btn-success'), 'escapeTitle' => false,
              'confirm' => __('Email {0} the invitation to complete their registration?', $membership->user->email ?? __('this member'))]
         ) ?>
         <?php elseif (!($membership->is_complete ?? false) && !($membership->is_cancelled ?? false)): ?>
         <?= $this->Form->postLink(
             '<i class="bi bi-envelope me-1" aria-hidden="true"></i>' . __('Resend Notification'),
-            '/admin/season/memberships/resend-notification/' . $membership->id,
+            $this->Back->along('/admin/season/memberships/resend-notification/' . $membership->id),
             ['class' => 'btn btn-outline-warning', 'escapeTitle' => false,
              'confirm' => __('Resend the incomplete-membership notification to {0}?', $membership->user->email ?? __('this member'))]
         ) ?>
@@ -52,12 +51,12 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
         <?php if (!($membership->is_cancelled ?? false) && !$booksClosed): ?>
         <?= $this->Html->link(
             '<i class="bi bi-x-octagon me-1" aria-hidden="true"></i>' . __('Cancel Membership'),
-            '/admin/season/memberships/cancel/' . $membership->id . ($returnTo !== '' ? '?redirect=' . urlencode($returnTo) : ''),
+            $this->Back->along('/admin/season/memberships/cancel/' . $membership->id),
             ['class' => 'btn btn-outline-danger', 'escapeTitle' => false]
         ) ?>
         <?php endif; ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/season/memberships/edit/' . $membership->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/memberships/delete/' . $membership->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this membership?')]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/season/memberships/edit/' . $membership->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/season/memberships/delete/' . $membership->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this membership?')]) ?>
     </div>
 </div>
 
@@ -212,7 +211,7 @@ $returnTo = str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')
                 <?php if ($govYear): ?>
                 <hr>
                 <?= $this->Form->create(null, [
-                    'url' => '/admin/season/memberships/mark-governing-body/' . $membership->id,
+                    'url' => $this->Back->from('/admin/season/memberships/mark-governing-body/' . $membership->id),
                     'class' => 'row g-2 align-items-end',
                 ]) ?>
                     <?php if (!$govRegistration): ?>

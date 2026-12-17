@@ -92,13 +92,13 @@ $canDelete = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identity
                         <td class="text-end">
                             <?= $this->Html->link(
                                 __x('verb', 'Open'),
-                                ['prefix' => 'Admin', 'controller' => 'Users', 'action' => 'view', $member->id],
+                                $this->Back->from('/admin/users/view/' . $member->id),
                                 ['class' => 'btn btn-sm btn-outline-secondary me-1'],
                             ) ?>
                             <?php if ($canDelete): ?>
                                 <?= $this->Html->link(
                                     __('Delete'),
-                                    ['prefix' => 'Admin', 'controller' => 'Users', 'action' => 'delete', $member->id],
+                                    $this->Back->from('/admin/users/delete/' . $member->id),
                                     ['class' => 'btn btn-sm btn-outline-danger me-1'],
                                 ) ?>
                             <?php endif; ?>

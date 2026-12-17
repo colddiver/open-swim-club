@@ -33,7 +33,6 @@ use Cake\Database\Exception\QueryException;
 use Cake\Database\Expression\IdentifierExpression;
 use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
-use Cake\I18n\DateTime as CakeDateTime;
 use Cake\Log\Log;
 use Cake\ORM\Exception\PersistenceFailedException;
 use DateTime;
@@ -158,7 +157,7 @@ class SeasonsController extends AppController
         if ($this->_seasonWidget($id)) {
             $this->Flash->info(__('This season already has a widget.'));
 
-            return $this->redirect(['action' => 'view', $id]);
+            return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
         }
 
         // Provide a step-1-style name source so the shared creator can name the widget.
@@ -171,7 +170,7 @@ class SeasonsController extends AppController
         $this->_createSeasonJumbotronWidget($season, ['widget_is_active' => true], $s1);
         $this->Flash->success(__('Season jumbotron widget created and published.'));
 
-        return $this->redirect(['action' => 'view', $id]);
+        return $this->redirect($this->_keepingReturn(['action' => 'view', $id]));
     }
 
     /**
@@ -239,12 +238,12 @@ class SeasonsController extends AppController
             $season = $this->Seasons->patchEntity($season, $this->request->getData());
 
             if ($this->_reopensAccounts($season)) {
-                return $this->redirect(['action' => 'edit', $id]);
+                return $this->redirect($this->_keepingReturn(['action' => 'edit', $id]));
             }
             if ($this->Seasons->save($season)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -284,7 +283,7 @@ class SeasonsController extends AppController
             $this->Flash->error(trim(__('This season was not deleted.') . ' ' . $why));
         }
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
     /**
@@ -906,8 +905,9 @@ class SeasonsController extends AppController
      * Save the edit wizard's answers over the season, unless it changed since the wizard was opened.
      *
      * @param array<string, mixed> $data The wizard's data, from the session.
+     * @param array<string|int, mixed>|string $exit Where to go once it is saved.
      */
-    private function _updateSeason(array $data, int $id): Response
+    private function _updateSeason(array $data, int $id, array|string $exit): Response
     {
         $season = $this->_saveWizard(
             $this->Seasons->get($id, finder: 'translations'),
@@ -927,7 +927,7 @@ class SeasonsController extends AppController
         $this->request->getSession()->delete("SeasonWizardEdit_{$id}");
         $this->Flash->success(__('The season has been updated successfully.'));
 
-        return $this->redirect(['action' => 'view', $id]);
+        return $this->redirect($exit);
     }
 
     /**
@@ -1204,6 +1204,7 @@ class SeasonsController extends AppController
         $totalSteps = 8;
 
         $wizardBase = '/admin/season/seasons/edit-wizard/' . $id;
+        $exit = $this->_wizardExit($wizardBase, ['action' => 'view', $id]);
 
         // Bump this version whenever SeasonWizardLoader changes structure so old
         // cached sessions are automatically discarded and reloaded from the DB.
@@ -1262,7 +1263,7 @@ class SeasonsController extends AppController
             if ($action === 'cancel' || $action === 'reload') {
                 $session->delete($sessionKey);
 
-                return $this->redirect($action === 'reload' ? $wizardBase . '/1' : ['action' => 'view', $id]);
+                return $this->redirect($action === 'reload' ? $wizardBase . '/1' : $exit);
             }
             $wizardData['_typed'] = true;
             $wizardData["step{$step}"] = $postData;
@@ -1271,7 +1272,7 @@ class SeasonsController extends AppController
             if ($action === 'back' && $step > 1) {
                 return $this->redirect($wizardBase . '/' . ($step - 1));
             } elseif ($action === 'update') {
-                return $this->_updateSeason($wizardData, $id);
+                return $this->_updateSeason($wizardData, $id, $exit);
             } else {
                 return $this->redirect($wizardBase . '/' . min($step + 1, $totalSteps));
             }
@@ -1507,34 +1508,6 @@ class SeasonsController extends AppController
 
     /**
      * Two-step mini-wizard to add a practice schedule to an existing season.
-     * Step 1: configure schedule (reuses step3 element).
-     * Step 2: review and confirm.
-     */
-    /**
-     * Where a multi-step wizard should exit to, remembered across its steps.
-     *
-     * A wizard is several requests, each redirecting to the next step, so a
-     * ?redirect on the launching link would be lost after the first one. It is
-     * recorded in the wizard's own session data on the way in and read again on
-     * cancel and on completion. Local paths only -- it arrives in a query string.
-     *
-     * @param array<string, mixed> $savedData Wizard session data, updated in place.
-     * @param array<string, mixed>|string $default
-     * @return array<string, mixed>|string
-     */
-    private function _rememberWizardExit(array &$savedData, string $sessionKey, array|string $default): array|string
-    {
-        $asked = $this->_localPath($this->request->getQuery('redirect'));
-        if ($asked !== null) {
-            $savedData['exit_url'] = $asked;
-            $this->request->getSession()->write($sessionKey, $savedData);
-        }
-
-        return $savedData['exit_url'] ?? $default;
-    }
-
-    /**
-     * Two-step mini-wizard to add a practice schedule to an existing season.
      * Step 1: configure the schedule (reuses the step3 element).
      * Step 2: review and confirm.
      *
@@ -1548,7 +1521,7 @@ class SeasonsController extends AppController
         $session = $this->request->getSession();
         $savedData = $session->read($sessionKey) ?? [];
         $wizardBase = '/admin/season/seasons/add-practices/' . $id;
-        $exit = $this->_rememberWizardExit($savedData, $sessionKey, ['action' => 'view', $id]);
+        $exit = $this->_wizardExit($wizardBase, ['action' => 'view', $id]);
         $from = PracticeSchedule::startingFrom('today', null, $season->start_date->format('Y-m-d'));
         $to = $season->end_date->format('Y-m-d');
 
@@ -1598,7 +1571,7 @@ class SeasonsController extends AppController
                 ->all()
                 ->toArray(),
             'practiceCosts' => $this->_calculatePracticeCosts($wizardData, $taken),
-        ] + compact('season', 'step', 'wizardData', 'wizardBase'));
+        ] + compact('season', 'step', 'wizardData', 'wizardBase', 'exit'));
 
         return null;
     }
@@ -1640,7 +1613,7 @@ class SeasonsController extends AppController
         // the caller should not have to thread ?redirect through all of them. The
         // season manager launches this and wants the finished wizard to come back
         // to the season, not to the seasons index.
-        $exit = $this->_rememberWizardExit($savedData, $sessionKey, ['action' => 'view', $id]);
+        $exit = $this->_wizardExit($wizardBase, ['action' => 'view', $id]);
 
         if ($this->request->is(['post', 'put'])) {
             $postData = $this->request->getData();
@@ -1734,7 +1707,7 @@ class SeasonsController extends AppController
         }
 
         $this->set($this->_newPlaceChoices()
-            + compact('season', 'step', 'wizardData', 'wizardBase', 'eventTypes', 'clubEventPlaces'));
+            + compact('season', 'step', 'wizardData', 'wizardBase', 'exit', 'eventTypes', 'clubEventPlaces'));
 
         return null;
     }

@@ -121,7 +121,7 @@ class IndexesAndUniqueKeys extends BaseMigration
             $query->where([$column . ' IS NOT' => null]);
         }
 
-        return count($query->having($query->newExpr()->gt($query->func()->count('*'), 1))->execute()->fetchAll());
+        return count($query->having($query->expr()->gt($query->func()->count('*'), 1))->execute()->fetchAll());
     }
 
     /** Somebody marked present twice at one practice was there once. The row with a lane is kept. */

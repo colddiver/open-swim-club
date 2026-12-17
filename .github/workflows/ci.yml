@@ -45,10 +45,13 @@ jobs:
           # rather than merely shorter.
           extensions: intl, mbstring, pdo_mysql, zip
           coverage: none
+      - name: Secrets
+        run: bin/check-secrets
       - run: composer install --no-interaction --no-progress
       # Line-level: the project carries ~5,500 pre-existing findings, and a gate nobody can pass
       # is a gate nobody keeps. bin/cs-changed explains the reasoning.
-      - run: composer cs-changed -- "origin/${{ github.base_ref || 'master' }}"
+      # A pull request is compared with the branch it is for, a push with what was there before it.
+      - run: bin/cs-changed "${{ github.base_ref && format('origin/{0}', github.base_ref) || github.event.before }}"
       # Level 5 with a baseline: new and edited code is checked, the pre-existing findings are not.
       - run: composer stan
 

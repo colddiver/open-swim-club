@@ -41,7 +41,7 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
 <?php if (!$sessions): ?>
 <div class="alert alert-info"><?= __('This meet has no event this swimmer can enter. Read the host’s events file on Entry Files first.') ?></div>
 <?php else: ?>
-<?= $this->Form->create(null, ['url' => ['action' => 'swimmer', $meet->id, $user->get('id')]]) ?>
+<?= $this->Form->create(null, ['url' => $this->request->getRequestTarget()]) ?>
 <?php foreach ($sessions as $session): ?>
 <div class="card mb-3">
     <div class="card-header fw-semibold">
@@ -157,7 +157,7 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
 </div>
 
 <?= $this->Form->button(__('Save the entries'), ['class' => 'btn btn-primary']) ?>
-<?= $this->Html->link(__('Cancel'), ['action' => 'entries', $meet->id], ['class' => 'btn btn-link']) ?>
+<?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/meet/entry-files/entries/' . $meet->id), ['class' => 'btn btn-link']) ?>
 <?= $this->Form->end() ?>
 <script>
 // Keeps the amount in step with the events ticked, until somebody types an amount of their own.

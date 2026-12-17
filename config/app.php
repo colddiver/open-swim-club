@@ -1,5 +1,6 @@
 <?php
 
+use App\Error\UnknownPageException;
 use Cake\Cache\Engine\FileEngine;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Mysql;
@@ -313,6 +314,8 @@ return [
          */
         'skipLog' => [
             \Cake\Http\Exception\InvalidCsrfTokenException::class,
+            // An address that leads nowhere, asked for by nobody in particular: crawlers, by the thousand.
+            UnknownPageException::class,
         ],
         'log' => true,
         'trace' => true,

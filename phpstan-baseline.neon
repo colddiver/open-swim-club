@@ -607,12 +607,6 @@ parameters:
 			path: src/Controller/Admin/Season/MembershipsController.php
 
 		-
-			message: '#^Parameter \#1 \$default of method App\\Controller\\AppController\:\:_safeRedirect\(\) expects array\<string, mixed\>\|string, array\<int\|string, string\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/Admin/Season/MembershipsController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>club_liability_waiver_id" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -715,12 +709,6 @@ parameters:
 			path: src/Controller/Admin/Season/SeasonManagerController.php
 
 		-
-			message: '#^Parameter \#1 \$default of method App\\Controller\\AppController\:\:_safeRedirect\(\) expects array\<string, mixed\>\|string, array\<int\|string, int\|string\> given\.$#'
-			identifier: argument.type
-			count: 5
-			path: src/Controller/Admin/Season/SeasonManagerController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>end_date" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -796,12 +784,6 @@ parameters:
 			message: '#^Parameter \#1 \$season of method App\\Controller\\Admin\\Season\\SeasonsController\:\:_createSeasonJumbotronWidget\(\) expects App\\Model\\Entity\\Season, Cake\\Datasource\\EntityInterface given\.$#'
 			identifier: argument.type
 			count: 1
-			path: src/Controller/Admin/Season/SeasonsController.php
-
-		-
-			message: '#^Parameter \#3 \$default of method App\\Controller\\Admin\\Season\\SeasonsController\:\:_rememberWizardExit\(\) expects array\<string, mixed\>\|string, array\<int\|string, int\|string\> given\.$#'
-			identifier: argument.type
-			count: 2
 			path: src/Controller/Admin/Season/SeasonsController.php
 
 		-

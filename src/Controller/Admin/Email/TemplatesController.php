@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Email;
 
 use App\Controller\AppController;
+use App\Model\Entity\EmailTemplate;
+use App\Service\Email\EmailTokens;
+use Cake\Core\Configure;
+use Cake\Datasource\EntityInterface;
 use Cake\Http\Response;
 
 class TemplatesController extends AppController
@@ -27,6 +31,7 @@ class TemplatesController extends AppController
             $template = $this->fetchTable('EmailTemplates')->patchEntity($template, $data);
             if ($this->fetchTable('EmailTemplates')->save($template)) {
                 $this->Flash->success(__('Template saved.'));
+                $this->_warnOfRecipientTokens($template);
 
                 return $this->redirect(['action' => 'edit', $template->id]);
             } else {
@@ -53,6 +58,7 @@ class TemplatesController extends AppController
             $template = $this->fetchTable('EmailTemplates')->patchEntity($template, $data);
             if ($this->fetchTable('EmailTemplates')->save($template)) {
                 $this->Flash->success(__('Template saved.'));
+                $this->_warnOfRecipientTokens($template);
 
                 return $this->redirect(['action' => 'edit', $id]);
             } else {
@@ -65,6 +71,25 @@ class TemplatesController extends AppController
         $this->set('cmsTokens', $this->_getCmsTokenKeys());
 
         return null;
+    }
+
+    /** A group email with a token for one person is refused when it is sent: better said here. */
+    private function _warnOfRecipientTokens(EntityInterface $template): void
+    {
+        if (!$template instanceof EmailTemplate || !in_array($template->category, ['group', 'newsletter'], true)) {
+            return;
+        }
+        $texts = [(string)$template->body_html];
+        foreach ((array)Configure::read('App.configuredLocales', ['en']) as $locale) {
+            $texts[] = $template->subjectForLocale((string)$locale);
+            $texts[] = $template->defaultBodyForLocale((string)$locale);
+        }
+        $tokens = EmailTokens::recipientTokensIn(...$texts);
+        if ($tokens !== []) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong
+            $message = __('An email written from this template will be refused when it is sent: {0} cannot be filled in for each person in a group email. Greet everyone instead.', implode(', ', $tokens));
+            $this->Flash->warning($message);
+        }
     }
 
     public function delete(int $id): ?Response

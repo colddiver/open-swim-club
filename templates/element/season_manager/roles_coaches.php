@@ -109,7 +109,7 @@ $base = '/admin/season/season-manager';
                                 <?php if ($payable > 0): ?>
                                 <?= $this->Html->link(
                                     __('Pay'),
-                                    '/admin/payment/staff-payouts/pay/' . $coach->id,
+                                    $this->Back->from('/admin/payment/staff-payouts/pay/' . $coach->id, '#coaches'),
                                     ['class' => 'btn btn-xs btn-outline-success ms-1'],
                                 ) ?>
                                 <?php else: ?>
@@ -171,7 +171,7 @@ $base = '/admin/season/season-manager';
                                 <?php endif; ?>
                             </td>
                             <td class="text-end text-nowrap">
-                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/coaches/edit/' . $coach->id, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                                <?= $this->Html->link('<i class="bi bi-pencil"></i>', $this->Back->from('/admin/club/coaches/edit/' . $coach->id, '#coaches'), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                                 <?= $this->Form->postLink('<i class="bi bi-trash"></i>', $base . '/delete-coach/' . $season->id . '/' . $coach->id, ['class' => 'btn btn-sm btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Remove this coach from the season?')]) ?>
                             </td>
                         </tr>
@@ -193,7 +193,7 @@ $base = '/admin/season/season-manager';
         <div class="card mb-3">
             <div class="card-header fw-semibold"><?= __('Add Coach') ?></div>
             <div class="card-body">
-                <?= $this->Form->create(null, ['url' => '/admin/club/coaches/add']) ?>
+                <?= $this->Form->create(null, ['url' => $this->Back->from('/admin/club/coaches/add', '#coaches')]) ?>
                 <input type="hidden" name="season_id" value="<?= $season->id ?>">
                 <?= $this->element('user_autocomplete', ['name' => 'user_id', 'users' => $users, 'label' => __('User'), 'required' => true]) ?>
                 <?= $this->Form->control('club_coach_role_id', ['options' => $coachRoles, 'empty' => __('-- Role --'), 'label' => __('Role')]) ?>
@@ -216,7 +216,7 @@ $base = '/admin/season/season-manager';
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <span class="fw-semibold"><?= __('Coach Roles') ?></span>
-                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), '/admin/club/coach-roles/add', ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
+                <?= $this->Html->link('<i class="bi bi-plus-lg"></i> ' . __('Add Role'), $this->Back->from('/admin/club/coach-roles/add', '#coaches'), ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false]) ?>
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm mb-0">
@@ -224,7 +224,7 @@ $base = '/admin/season/season-manager';
                     <tr>
                         <td><?= h($rname) ?></td>
                         <td class="text-end">
-                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', '/admin/club/coach-roles/edit/' . $rid, ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
+                            <?= $this->Html->link('<i class="bi bi-pencil"></i>', $this->Back->from('/admin/club/coach-roles/edit/' . $rid, '#coaches'), ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false]) ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>

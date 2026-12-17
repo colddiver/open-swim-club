@@ -17,7 +17,7 @@ $this->assign('title', hd($season->name ?? ''));
     </span>
     <?= $this->Html->link(
         '<i class="bi bi-calendar-plus me-1" aria-hidden="true"></i>' . __('Add Practices'),
-        '/admin/season/seasons/add-practices/' . $season->id . '/1',
+        $this->Back->from('/admin/season/seasons/add-practices/' . $season->id . '/1'),
         ['class' => 'btn btn-warning btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
@@ -30,23 +30,23 @@ $this->assign('title', hd($season->name ?? ''));
     </span>
     <?= $this->Html->link(
         '<i class="bi bi-calendar2-plus me-1" aria-hidden="true"></i>' . __('Add Events'),
-        '/admin/season/seasons/add-events/' . $season->id . '/1',
+        $this->Back->from('/admin/season/seasons/add-events/' . $season->id . '/1'),
         ['class' => 'btn btn-info btn-sm', 'escapeTitle' => false]
     ) ?>
 </div>
 <?php endif; ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/seasons', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/seasons'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?= $this->Html->link('<i class="bi bi-magic"></i> ' . __('Edit with Wizard'), '/admin/season/seasons/edit-wizard/' . $season->id . '/1', ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Quick Edit'), '/admin/season/seasons/edit/' . $season->id, ['class' => 'btn btn-outline-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-magic"></i> ' . __('Edit with Wizard'), $this->Back->from('/admin/season/seasons/edit-wizard/' . $season->id . '/1'), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Quick Edit'), $this->Back->from('/admin/season/seasons/edit/' . $season->id), ['class' => 'btn btn-outline-primary', 'escapeTitle' => false]) ?>
         <?php if (!empty($seasonWidget)): ?>
         <?= $this->Html->link('<i class="bi bi-layout-text-window-reverse"></i> ' . __('Manage Jumbotron'), '/admin/widgets/edit/' . $seasonWidget->id, ['class' => 'btn btn-outline-info', 'escapeTitle' => false]) ?>
         <?php else: ?>
-        <?= $this->Form->postLink('<i class="bi bi-layout-text-window-reverse"></i> ' . __('Create Jumbotron'), '/admin/season/seasons/create-widget/' . $season->id, ['class' => 'btn btn-outline-info', 'escapeTitle' => false, 'confirm' => __('Create and publish a jumbotron hero widget for this season?')]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-layout-text-window-reverse"></i> ' . __('Create Jumbotron'), $this->Back->along('/admin/season/seasons/create-widget/' . $season->id), ['class' => 'btn btn-outline-info', 'escapeTitle' => false, 'confirm' => __('Create and publish a jumbotron hero widget for this season?')]) ?>
         <?php endif; ?>
-        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/season/seasons/delete/' . $season->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this season?')]) ?>
+        <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/season/seasons/delete/' . $season->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this season?')]) ?>
     </div>
 </div>
 
@@ -81,9 +81,10 @@ $this->assign('title', hd($season->name ?? ''));
         <div class="card h-100">
             <div class="card-header fw-semibold d-flex align-items-center">
                 <span><?= __('Fee Schedules') ?></span>
+                <?php // Fees are kept by the wizard, on its second step. ?>
                 <?= $this->Html->link(
-                    '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' . __('Add Fee Schedule'),
-                    '/admin/club/fee-schedules/add?season_id=' . $season->id,
+                    '<i class="bi bi-pencil me-1" aria-hidden="true"></i>' . __('Edit'),
+                    $this->Back->from('/admin/season/seasons/edit-wizard/' . $season->id . '/2'),
                     ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false]
                 ) ?>
             </div>
@@ -168,13 +169,13 @@ $this->assign('title', hd($season->name ?? ''));
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <a class="dropdown-item" href="/admin/season/practices/add?season_id=<?= $season->id ?>">
+                            <a class="dropdown-item" href="<?= h($this->Back->from('/admin/season/practices/add?season_id=' . $season->id)) ?>">
                                 <i class="bi bi-calendar2-check me-1" aria-hidden="true"></i>
                                 <?= __('Add Single Practice') ?>
                             </a>
                         </li>
                         <li>
-                            <a class="dropdown-item" href="/admin/season/seasons/add-practices/<?= $season->id ?>/1">
+                            <a class="dropdown-item" href="<?= h($this->Back->from('/admin/season/seasons/add-practices/' . $season->id . '/1')) ?>">
                                 <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>
                                 <?= __('Add Recurring Practices') ?>
                             </a>
@@ -282,13 +283,13 @@ $this->assign('title', hd($season->name ?? ''));
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <a class="dropdown-item" href="/admin/club/events/add?season_id=<?= $season->id ?>">
+                            <a class="dropdown-item" href="<?= h($this->Back->from('/admin/club/events/add?season_id=' . $season->id)) ?>">
                                 <i class="bi bi-calendar2-check me-1" aria-hidden="true"></i>
                                 <?= __('Add Single Event') ?>
                             </a>
                         </li>
                         <li>
-                            <a class="dropdown-item" href="/admin/season/seasons/add-events/<?= $season->id ?>/1">
+                            <a class="dropdown-item" href="<?= h($this->Back->from('/admin/season/seasons/add-events/' . $season->id . '/1')) ?>">
                                 <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>
                                 <?= __('Add Recurring Events') ?>
                             </a>
@@ -373,7 +374,7 @@ $this->assign('title', hd($season->name ?? ''));
                 </span>
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' . __('Add Executive'),
-                    '/admin/club/executives/add?season_id=' . $season->id,
+                    $this->Back->from('/admin/club/executives/add?season_id=' . $season->id),
                     ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false]
                 ) ?>
             </div>
@@ -400,12 +401,12 @@ $this->assign('title', hd($season->name ?? ''));
                         <td class="text-end text-nowrap">
                             <?= $this->Html->link(
                                 '<i class="bi bi-pencil" aria-hidden="true"></i>',
-                                '/admin/club/executives/edit/' . $exec->id,
+                                $this->Back->from('/admin/club/executives/edit/' . $exec->id),
                                 ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]
                             ) ?>
                             <?= $this->Form->postLink(
                                 '<i class="bi bi-trash" aria-hidden="true"></i>',
-                                '/admin/club/executives/delete/' . $exec->id,
+                                $this->Back->from('/admin/club/executives/delete/' . $exec->id),
                                 ['class' => 'btn btn-sm btn-outline-danger ms-1', 'escapeTitle' => false,
                                  'confirm' => __('Remove this executive?'), 'title' => __('Delete')]
                             ) ?>
@@ -422,12 +423,17 @@ $this->assign('title', hd($season->name ?? ''));
     <!-- Related: Coaches -->
     <div class="col-md-6">
         <?= $this->List->relatedPanel('Coaches', [
-            'user.full_name' => ['label' => __('Coach'), 'hd' => true, 'link' => true, 'sortable' => false],
+            'user.full_name' => ['label' => __('Coach'), 'hd' => true, 'sortable' => false],
             'fee'             => ['label' => __('Fee'), 'format' => 'currency'],
         ], $season->coaches, [
             'adminPrefix' => true,
-            'addNew'      => true,
+            'addNew'      => $this->Back->from('/admin/club/coaches/add?season_id=' . $season->id),
             'controller'  => 'ClubCoaches',
+            'actionUrls'  => [
+                'view' => $this->Back->from('/admin/club/coaches/view/{id}'),
+                'edit' => $this->Back->from('/admin/club/coaches/edit/{id}'),
+                'delete' => $this->Back->from('/admin/club/coaches/delete/{id}'),
+            ],
         ]) ?>
     </div>
 
@@ -452,7 +458,7 @@ $this->assign('title', hd($season->name ?? ''));
                 </span>
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' . __('Add Package'),
-                    '/admin/season/membership-packages/add?season_id=' . $season->id,
+                    $this->Back->from('/admin/season/membership-packages/add?season_id=' . $season->id),
                     ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false]
                 ) ?>
             </div>
@@ -473,7 +479,7 @@ $this->assign('title', hd($season->name ?? ''));
                     <tbody>
                     <?php foreach ($season->membership_packages as $pkg): ?>
                     <tr>
-                        <td><?= $this->Html->link(hd($pkg->name ?? '—'), '/admin/season/membership-packages/view/' . $pkg->id, ['escapeTitle' => false]) ?></td>
+                        <td><?= $this->Html->link(hd($pkg->name ?? '—'), $this->Back->from('/admin/season/membership-packages/view/' . $pkg->id), ['escapeTitle' => false]) ?></td>
                         <td>
                             <?php if ($pkg->is_coach_package): ?>
                                 <span class="badge text-bg-info"><?= __('Coach') ?></span>
@@ -497,12 +503,12 @@ $this->assign('title', hd($season->name ?? ''));
                         <td class="text-end text-nowrap">
                             <?= $this->Html->link(
                                 '<i class="bi bi-pencil" aria-hidden="true"></i>',
-                                '/admin/season/membership-packages/edit/' . $pkg->id,
+                                $this->Back->from('/admin/season/membership-packages/edit/' . $pkg->id),
                                 ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('Edit')]
                             ) ?>
                             <?= $this->Form->postLink(
                                 '<i class="bi bi-trash" aria-hidden="true"></i>',
-                                '/admin/season/membership-packages/delete/' . $pkg->id,
+                                $this->Back->from('/admin/season/membership-packages/delete/' . $pkg->id),
                                 ['class' => 'btn btn-sm btn-outline-danger ms-1', 'escapeTitle' => false,
                                  'confirm' => __('Delete this package?'), 'title' => __('Delete')]
                             ) ?>
@@ -530,7 +536,7 @@ $this->assign('title', hd($season->name ?? ''));
                 </span>
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg me-1" aria-hidden="true"></i>' . __('Add Membership'),
-                    '/admin/season/memberships/add?season_id=' . $season->id,
+                    $this->Back->from('/admin/season/memberships/add?season_id=' . $season->id),
                     ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false]
                 ) ?>
             </div>
@@ -610,17 +616,17 @@ $this->assign('title', hd($season->name ?? ''));
                         <td class="text-end text-nowrap">
                             <?= $this->Html->link(
                                 '<i class="bi bi-eye" aria-hidden="true"></i>',
-                                '/admin/season/memberships/view/' . $m->id,
+                                $this->Back->from('/admin/season/memberships/view/' . $m->id),
                                 ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false, 'title' => __('View')]
                             ) ?>
                             <?= $this->Html->link(
                                 '<i class="bi bi-pencil" aria-hidden="true"></i>',
-                                '/admin/season/memberships/edit/' . $m->id,
+                                $this->Back->from('/admin/season/memberships/edit/' . $m->id),
                                 ['class' => 'btn btn-sm btn-outline-secondary ms-1', 'escapeTitle' => false, 'title' => __('Edit')]
                             ) ?>
                             <?= $this->Form->postLink(
                                 '<i class="bi bi-trash" aria-hidden="true"></i>',
-                                '/admin/season/memberships/delete/' . $m->id,
+                                $this->Back->from('/admin/season/memberships/delete/' . $m->id),
                                 ['class' => 'btn btn-sm btn-outline-danger ms-1', 'escapeTitle' => false,
                                  'confirm' => __('Delete this membership?'), 'title' => __('Delete')]
                             ) ?>

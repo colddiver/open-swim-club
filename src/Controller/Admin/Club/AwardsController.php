@@ -28,9 +28,6 @@ class AwardsController extends AppController
     {
         parent::initialize();
         $this->ClubAwards = $this->fetchTable('ClubAwards');
-
-        // Where Back and Cancel go when the form was opened from the season manager.
-        $this->set('backUrl', $this->_localPath((string)$this->request->getQuery('back')));
     }
 
     /**
@@ -83,7 +80,7 @@ class AwardsController extends AppController
             if ($this->ClubAwards->save($award)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->_redirectBack(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
                 $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -106,7 +103,7 @@ class AwardsController extends AppController
             if ($this->ClubAwards->save($award)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->_redirectBack(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -131,7 +128,7 @@ class AwardsController extends AppController
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
 
-        return $this->_redirectBack(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
 }

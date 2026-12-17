@@ -74,12 +74,12 @@ $cascades = ['social_accounts', 'meet_participants'];
                 <div class="d-flex justify-content-between">
                     <?= $this->Html->link(
                         '<i class="bi bi-arrow-left me-1"></i>' . __('Cancel'),
-                        '/admin/users/view/' . $user->id,
+                        $this->Back->to('/admin/users/view/' . $user->id),
                         ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]
                     ) ?>
                     <?= $this->Form->postLink(
                         '<i class="bi bi-trash me-1"></i>' . __('Yes, delete this account'),
-                        '/admin/users/delete/' . $user->id,
+                        $this->Back->along('/admin/users/delete/' . $user->id),
                         [
                             'class'   => 'btn btn-danger',
                             'escapeTitle' => false,

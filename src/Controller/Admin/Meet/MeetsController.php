@@ -5,7 +5,6 @@ namespace App\Controller\Admin\Meet;
 
 use App\Auth\Staff;
 use App\Controller\AppController;
-use App\Lib\ClockTime;
 use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
 use App\Model\Table\MeetFilesTable;
@@ -42,7 +41,8 @@ use Cake\I18n\DateTime;
 use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\ORM\Query\SelectQuery;
-use IntlDateFormatter;
+use Cake\Utility\Text;
+use Exception;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 use Throwable;
@@ -232,6 +232,12 @@ class MeetsController extends AppController
             ->orderBy(['service_identifier' => 'ASC', 'external_id' => 'ASC'])
             ->all()->toList();
 
+        // Remembered while somebody is on the meet's other pages, whose arrow leads here.
+        $this->set('returnTo', $this->_wizardExit(
+            '/admin/meet/meets/view/' . (int)$id,
+            '/admin/meet/meets',
+            '~/admin/(?:meet/[\w/-]+|swim/meet-import)/' . (int)$id . '(?![\w-])~',
+        ));
         $this->set(compact('meet', 'externalIds'));
         $this->set($this->_meetResults((int)$meet->id));
         $this->set($this->hostedElsewhere($meet));
@@ -386,7 +392,7 @@ class MeetsController extends AppController
                 (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect(['action' => 'view', $meet->get('id')]);
+                return $this->redirect($this->_safeRedirect(['action' => 'view', $meet->get('id')]));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -414,7 +420,7 @@ class MeetsController extends AppController
                 (new MeetFinanceService())->syncSanctionFeeExpense($meet, $userId);
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect(['action' => 'view', $meet->get('id')]);
+                return $this->redirect($this->_safeRedirect(['action' => 'view', $meet->get('id')]));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -444,7 +450,7 @@ class MeetsController extends AppController
             $this->Flash->error(__('The meet could not be published. Please try again.'));
         }
 
-        return $this->redirect(['action' => 'view', $meet->get('id')]);
+        return $this->redirect($this->_keepingReturn(['action' => 'view', $meet->get('id')]));
     }
 
     /** The lists the meet record's form chooses from. */
@@ -473,7 +479,7 @@ class MeetsController extends AppController
             if ($guard->isPast($meet->start_datetime)) {
                 $this->Flash->error(__('That meet has already started, so it can no longer be deleted.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $attached = array_sum($guard->dependents([
                 'meet_swimmers'     => 'meet_id',
@@ -489,7 +495,7 @@ class MeetsController extends AppController
                     $attached
                 ));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
         }
 
@@ -498,7 +504,8 @@ class MeetsController extends AppController
         } else {
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
     /**
@@ -540,6 +547,7 @@ class MeetsController extends AppController
         $session    = $this->request->getSession();
         $wizardData = $session->read('MeetWizard') ?? [];
         $wizardBase = '/admin/meet/meets/wizard';
+        $exit = $this->_wizardExit($wizardBase, '');
 
         if ($this->request->is(['post', 'put'])) {
             $postData = $this->request->getData();
@@ -578,7 +586,7 @@ class MeetsController extends AppController
             if ($action === 'back' && $stepPos > 0) {
                 return $this->redirect($wizardBase . '/' . $activeSteps[$stepPos - 1]);
             } elseif ($action === 'create' || $isLastStep) {
-                return $this->_finalizeMeetWizard($wizardData);
+                return $this->_finalizeMeetWizard($wizardData, $exit);
             } else {
                 $nextStep = $activeSteps[($stepPos !== false ? $stepPos + 1 : 0)] ?? $step;
                 return $this->redirect($wizardBase . '/' . $nextStep);
@@ -653,6 +661,7 @@ class MeetsController extends AppController
         $documentProposals = $this->documentProposals($wizardData, $step);
 
         $this->set(compact(
+            'exit',
             'step',
             'totalSteps',
             'activeSteps',
@@ -793,7 +802,7 @@ class MeetsController extends AppController
      * Finalize wizard: persist meet, sessions, session events, combos,
      * role requirements, store products, fees, and optionally a jumbotron widget.
      */
-    private function _finalizeMeetWizard(array $data): \Cake\Http\Response
+    private function _finalizeMeetWizard(array $data, array|string $exit): Response
     {
         $s1 = $data['step1'] ?? [];
         $s2 = $data['step2'] ?? [];
@@ -832,7 +841,8 @@ class MeetsController extends AppController
 
         $this->filesFromWizard((int)$meetId, $data);
 
-        return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
+        return $this->eventsFromWizardFile($meet, $data)
+            ?? $this->redirect($exit === '' ? ['action' => 'view', $meetId] : $exit);
     }
 
     /**
@@ -912,12 +922,13 @@ class MeetsController extends AppController
      * MeetWizardLoader::fingerprint() -- is replaced on the next page, and refused if it is posted.
      * Submitting step 8 with _wizard_action='save' calls _updateMeetWizard.
      */
-    public function editWizard(int $meetId, int $step = 1): ?\Cake\Http\Response
+    public function editWizard(int $meetId, int $step = 1): ?Response
     {
         $sessionKey = 'MeetWizardEdit.' . $meetId;
         $cakeSession = $this->request->getSession();
         $wizardData  = $cakeSession->read($sessionKey) ?? [];
         $wizardBase  = '/admin/meet/meets/edit-wizard/' . $meetId;
+        $exit        = $this->_wizardExit($wizardBase, ['action' => 'view', $meetId]);
 
         // Reload from DB when the session is missing or was created by an older
         // version of this wizard. Bump this string to force all existing
@@ -1001,7 +1012,7 @@ class MeetsController extends AppController
             $isLastStep  = $stepPos !== false && $stepPos === count($activeSteps) - 1;
 
             if ($action === 'save' || $isLastStep) {
-                return $this->_updateMeetWizard($meetId, $wizardData, $sessionKey);
+                return $this->_updateMeetWizard($meetId, $wizardData, $sessionKey, $exit);
             } else {
                 $nextStep = $activeSteps[($stepPos !== false ? $stepPos + 1 : 0)] ?? $step;
                 return $this->redirect($wizardBase . '/' . $nextStep);
@@ -1087,6 +1098,7 @@ class MeetsController extends AppController
         $meetFiles = $step === 1 ? (new MeetFiles())->current($meetId) : [];
 
         $this->set(compact(
+            'exit',
             'step',
             'totalSteps',
             'activeSteps',
@@ -1487,7 +1499,7 @@ class MeetsController extends AppController
      * Returns JSON: {dir, file} on success, {error} on failure.
      * POST /admin/meet/meets/wizard-upload-package
      */
-    public function wizardUploadPackage(): \Cake\Http\Response
+    public function wizardUploadPackage(): Response
     {
         $this->request->allowMethod('post');
         $this->autoRender = false;
@@ -1512,7 +1524,7 @@ class MeetsController extends AppController
         $safeName = mb_substr($stem, 0, 120) . '.' . $extension;
 
         // Proffer path: {root}/meets/meet_package_file/{uuid}/{filename}
-        $uuid    = \Cake\Utility\Text::uuid();
+        $uuid    = Text::uuid();
         $destDir = WWW_ROOT . 'files' . DS . 'meets' . DS . 'meet_package_file' . DS . $uuid;
 
         if (!is_dir($destDir)) {
@@ -1521,7 +1533,7 @@ class MeetsController extends AppController
 
         try {
             $uploadedFile->moveTo($destDir . DS . $safeName);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return $this->_json(['error' => __('Could not save the uploaded file.')]);
         }
 
@@ -1688,8 +1700,12 @@ class MeetsController extends AppController
      * volunteers sign up to the one and relay teams are entered in the other, and
      * the database deletes both with the row they are on.
      */
-    private function _updateMeetWizard(int $meetId, array $data, string $sessionKey): \Cake\Http\Response
-    {
+    private function _updateMeetWizard(
+        int $meetId,
+        array $data,
+        string $sessionKey,
+        array|string $exit,
+    ): Response {
         $s1 = $data['step1'] ?? [];
         $userId = $this->request->getAttribute('identity')?->id ?? null;
 
@@ -1726,7 +1742,7 @@ class MeetsController extends AppController
 
         $this->filesFromWizard((int)$meetId, $data);
 
-        return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect(['action' => 'view', $meetId]);
+        return $this->eventsFromWizardFile($meet, $data) ?? $this->redirect($exit);
     }
 
     // =========================================================================
@@ -3731,7 +3747,9 @@ class MeetsController extends AppController
                 }
             }
             $swimmer = $team ?? $swimmers[(string)$swimmerId] ?? null;
-            if (!$swimmer) continue;
+            if (!$swimmer) {
+                continue;
+            }
 
             // By the meet's rule. A relay has no age group, and neither has somebody whose age is not known.
             $ageGroup = $team === null
@@ -3892,6 +3910,7 @@ class MeetsController extends AppController
             $hun = (int)str_pad($m[3], 2, '0');
             return ($min * 60 + $sec) * 1000 + $hun * 10;
         }
+
         return null;
     }
 }

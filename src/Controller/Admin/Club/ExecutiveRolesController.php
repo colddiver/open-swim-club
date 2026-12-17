@@ -71,7 +71,7 @@ class ExecutiveRolesController extends AppController
             if ($this->ClubExecutiveRoles->save($clubRole)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
                 $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -94,7 +94,7 @@ class ExecutiveRolesController extends AppController
             if ($this->ClubExecutiveRoles->save($clubRole)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -129,7 +129,7 @@ class ExecutiveRolesController extends AppController
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
 
-        return $this->redirect(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
 }

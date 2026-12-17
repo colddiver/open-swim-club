@@ -51,6 +51,7 @@ class ExecutivesController extends AppController
     public function add(): ?\Cake\Http\Response
     {
         $clubExecutive = $this->ClubExecutives->newEmptyEntity();
+        $clubExecutive->set('season_id', $this->_seasonAsked());
         if ($this->request->is('post')) {
             $changes = new ExecutiveChanges($this->request->getAttribute('identity'));
             $made = $changes->add(
@@ -63,7 +64,7 @@ class ExecutivesController extends AppController
                     ? __('A superuser has been asked, and will decide. Nothing has changed yet.')
                     : __('The executive has been saved.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error($this->_formatEntityErrors($made->getErrors()));
             $clubExecutive = $this->ClubExecutives->patchEntity($clubExecutive, $this->request->getData());
@@ -86,7 +87,8 @@ class ExecutivesController extends AppController
             ]);
             if ($this->ClubExecutives->save($clubExecutive)) {
                 $this->Flash->success(__('The executive has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error($this->_formatEntityErrors($clubExecutive->getErrors()));
         }
@@ -106,6 +108,7 @@ class ExecutivesController extends AppController
         } else {
             $this->Flash->error(__('The executive could not be deleted. Please try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 }

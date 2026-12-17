@@ -758,8 +758,8 @@ class AppController extends Controller
      * the value arrives in the query string, so it must not be able to point at
      * another site.
      *
-     * @param array<string, mixed>|string $default Used when nothing was supplied.
-     * @return array<string, mixed>|string
+     * @param array<string|int, mixed>|string $default Used when nothing was supplied.
+     * @return array<string|int, mixed>|string
      */
     protected function _safeRedirect(array|string $default): array|string
     {
@@ -779,18 +779,52 @@ class AppController extends Controller
     }
 
     /**
-     * Redirect to the `back` query parameter when it is a local path, otherwise to `$default`.
+     * A screen to stay on, or go to next, that still knows where it should return to.
      *
-     * For a form that can be opened from somewhere other than its own index -- the season
-     * manager's Roles and Awards tabs open the committee and award forms -- so saving returns the
-     * person to the screen they came from. The form posts to its own request target, so the
-     * parameter survives the POST.
-     *
-     * @param array<string, mixed>|string $default
+     * @param array<string|int, mixed> $url
+     * @return array<string|int, mixed>
      */
-    protected function _redirectBack(array|string $default): Response
+    protected function _keepingReturn(array $url): array
     {
-        return $this->redirect($this->_localPath((string)$this->request->getQuery('back')) ?? $default);
+        $asked = $this->_localPath($this->request->getQuery('redirect'));
+
+        return $asked === null ? $url : $url + ['?' => ['redirect' => $asked]];
+    }
+
+    /** The season a link to an add form names, for the form to open on. */
+    protected function _seasonAsked(): ?int
+    {
+        $id = (int)$this->request->getQuery('season_id');
+
+        return $id > 0 ? $id : null;
+    }
+
+    /**
+     * Where a wizard goes when it is saved or left, remembered across its steps.
+     *
+     * Each step redirects to the next, which would lose the parameter. One that was abandoned is
+     * forgotten when the wizard is next opened from another page that does not ask.
+     *
+     * @param string $base The wizard's address, without its step.
+     * @param array<string|int, mixed>|string $default
+     * @param string|null $within A pattern for the pages it is kept on, where they are not all under $base.
+     * @return array<string|int, mixed>|string
+     */
+    protected function _wizardExit(string $base, array|string $default, ?string $within = null): array|string
+    {
+        $session = $this->request->getSession();
+        $key = 'WizardExit.' . md5($base);
+        $asked = $this->_localPath($this->request->getQuery('redirect'));
+        // Decoded: a page opened from one of them names it in its own return address.
+        $cameFrom = urldecode($this->request->getHeaderLine('Referer'));
+        $within ??= '~' . preg_quote($base, '~') . '/~';
+        if ($asked !== null) {
+            $session->write($key, $asked);
+        } elseif ($this->request->is('get') && $cameFrom !== '' && preg_match($within, $cameFrom) !== 1) {
+            $session->delete($key);
+        }
+
+        return $session->read($key) ?? $default;
     }
 
     /**

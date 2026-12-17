@@ -38,6 +38,7 @@ class AppView extends View
     public function initialize(): void
     {
         parent::initialize();
+        $this->loadHelper('Back');
         $this->loadHelper('BootstrapDocs');
         $this->loadHelper('Finance');
         $this->loadHelper('List');

@@ -115,7 +115,7 @@ $skipExternalIndivual = [2, 3, 4, 6, 8];
 <div class="mt-3 d-flex gap-2">
     <?= $this->Html->link(
         '<i class="bi bi-x-circle"></i> ' . __('Cancel'),
-        ['action' => 'view', $meetId],
+        $exit,
         ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]
     ) ?>
     <?php if (count($activeSteps) > 1): ?>

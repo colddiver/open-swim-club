@@ -17,7 +17,7 @@ $this->assign('title', $title ?? '');
 
 <div class="d-flex align-items-center justify-content-between mb-3">
     <span class="badge text-bg-secondary"><?= __('{0} registered', count($volunteers)) ?></span>
-    <a href="/admin/email/campaigns/add?meet_id=<?= $meet->id ?>&amp;recipient_type=volunteers"
+    <a href="<?= h($this->Back->from('/admin/email/campaigns/add?recipient_type=volunteers&meet_id=' . $meet->id)) ?>"
        class="btn btn-sm btn-outline-info">
         <i class="bi bi-envelope me-1"></i><?= __('Email Volunteers') ?>
     </a>

@@ -43,7 +43,7 @@ $nav += [
         <small class="text-muted ms-2"><?= h(LocalDate::day($season->start_date)) ?> – <?= h(LocalDate::day($season->end_date)) ?></small>
     </div>
     <div>
-        <?= $this->Html->link('<i class="bi bi-magic me-1"></i>' . __('Edit Wizard'), '/admin/season/seasons/edit-wizard/' . $season->id . '/1', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-magic me-1"></i>' . __('Edit Wizard'), $this->Back->from('/admin/season/seasons/edit-wizard/' . $season->id . '/1'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
     </div>
 </div>
 <ul class="nav nav-tabs mb-3">

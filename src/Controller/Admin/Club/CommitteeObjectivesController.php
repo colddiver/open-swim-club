@@ -28,9 +28,6 @@ class CommitteeObjectivesController extends AppController
     {
         parent::initialize();
         $this->ClubCommitteeObjectives = $this->fetchTable('ClubCommitteeObjectives');
-
-        // Where Back and Cancel go when the form was opened from the season manager.
-        $this->set('backUrl', $this->_localPath((string)$this->request->getQuery('back')));
     }
 
     /**
@@ -79,7 +76,7 @@ class CommitteeObjectivesController extends AppController
             if ($this->ClubCommitteeObjectives->save($committeeObjective)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->_redirectBack(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
                 $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -106,7 +103,7 @@ class CommitteeObjectivesController extends AppController
             if ($this->ClubCommitteeObjectives->save($committeeObjective)) {
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->_redirectBack(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -135,7 +132,7 @@ class CommitteeObjectivesController extends AppController
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
 
-        return $this->_redirectBack(['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
 }

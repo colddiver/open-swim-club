@@ -215,7 +215,7 @@ class SeasonRolesTabTest extends AppTestCase
         $back = self::ROLES . self::SEASON . '#committees';
 
         $this->enableCsrfToken();
-        $this->post('/admin/club/committee-members/add?' . http_build_query(['back' => $back]), [
+        $this->post('/admin/club/committee-members/add?' . http_build_query(['redirect' => $back]), [
             'club_committee_id' => self::COMMITTEE,
             'season_id' => self::SEASON,
             'user_id' => self::SOCIAL,
@@ -246,7 +246,7 @@ class SeasonRolesTabTest extends AppTestCase
     public function testABackThatLeavesTheSiteIsIgnored(): void
     {
         $this->enableCsrfToken();
-        $this->post('/admin/club/committee-members/add?' . http_build_query(['back' => 'https://elsewhere.example/']), [
+        $this->post('/admin/club/committee-members/add?' . http_build_query(['redirect' => 'https://elsewhere.example/']), [
             'club_committee_id' => self::COMMITTEE,
             'season_id' => self::SEASON,
             'user_id' => self::SOCIAL,
@@ -262,7 +262,7 @@ class SeasonRolesTabTest extends AppTestCase
         $this->get('/admin/club/committee-objectives/add?' . http_build_query([
             'club_committee_id' => self::COMMITTEE,
             'season_id' => self::SEASON,
-            'back' => self::ROLES . self::SEASON . '#committees',
+            'redirect' => self::ROLES . self::SEASON . '#committees',
         ]));
 
         $this->assertResponseOk();

@@ -18,7 +18,6 @@
  * @var array $users
  */
 $base = '/admin/season/season-manager';
-$back = $base . '/roles/' . $season->id . '#committees';
 $committeeOptions = [];
 foreach ($committees as $committee) {
     $committeeOptions[$committee->id] = $committee->name;
@@ -43,12 +42,12 @@ foreach ($committees as $committee) {
                 <?php // The name opens the committee's history across every season. ?>
                 <?= $this->Html->link(
                     h($committee->name),
-                    '/admin/club/committees/view/' . $committee->id . '?' . http_build_query(['back' => $back]),
+                    $this->Back->from('/admin/club/committees/view/' . $committee->id, '#committees'),
                     ['class' => 'fw-semibold', 'escapeTitle' => false, 'title' => __('History across all seasons')],
                 ) ?>
                 <?= $this->Html->link(
                     '<i class="bi bi-pencil"></i>',
-                    '/admin/club/committees/edit/' . $committee->id . '?' . http_build_query(['back' => $back]),
+                    $this->Back->from('/admin/club/committees/edit/' . $committee->id, '#committees'),
                     ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false, 'title' => __('Edit committee')],
                 ) ?>
             </div>
@@ -77,7 +76,7 @@ foreach ($committees as $committee) {
                             <td class="text-end text-nowrap">
                                 <?= $this->Html->link(
                                     '<i class="bi bi-pencil"></i>',
-                                    '/admin/club/committee-members/edit/' . $member->id . '?' . http_build_query(['back' => $back]),
+                                    $this->Back->from('/admin/club/committee-members/edit/' . $member->id, '#committees'),
                                     ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false],
                                 ) ?>
                                 <?= $this->Form->postLink(
@@ -96,11 +95,10 @@ foreach ($committees as $committee) {
                     <span class="small fw-semibold text-muted"><?= __('Objectives this season') ?></span>
                     <?= $this->Html->link(
                         '<i class="bi bi-plus-lg"></i> ' . __('Add Objective'),
-                        '/admin/club/committee-objectives/add?' . http_build_query([
+                        $this->Back->from('/admin/club/committee-objectives/add?' . http_build_query([
                             'club_committee_id' => $committee->id,
                             'season_id' => $season->id,
-                            'back' => $back,
-                        ]),
+                        ]), '#committees'),
                         ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
                     ) ?>
                 </div>
@@ -113,7 +111,7 @@ foreach ($committees as $committee) {
                         <span><?= h($objective->title) ?></span>
                         <?= $this->Html->link(
                             '<i class="bi bi-pencil"></i>',
-                            '/admin/club/committee-objectives/edit/' . $objective->id . '?' . http_build_query(['back' => $back]),
+                            $this->Back->from('/admin/club/committee-objectives/edit/' . $objective->id, '#committees'),
                             ['class' => 'btn btn-sm btn-outline-secondary ms-auto', 'escapeTitle' => false],
                         ) ?>
                     </li>
@@ -145,7 +143,7 @@ foreach ($committees as $committee) {
                 <span class="fw-semibold"><?= __('Committees') ?></span>
                 <?= $this->Html->link(
                     '<i class="bi bi-plus-lg"></i> ' . __('Add Committee'),
-                    '/admin/club/committees/add?' . http_build_query(['back' => $back]),
+                    $this->Back->from('/admin/club/committees/add', '#committees'),
                     ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
                 ) ?>
             </div>

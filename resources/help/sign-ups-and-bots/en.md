@@ -14,7 +14,9 @@ everything is what they were written to do. A small club's site gets a few a wee
 that off without turning away real members too.
 
 The site turns most of them away without telling them: a hidden field that only software fills in,
-a form posted faster than anybody could type it, too many attempts from one connection. The ones
+a form posted faster than anybody could type it, too many attempts from one connection, and a short
+calculation that the visitor's browser does by itself while the form is filled in. A person sees
+nothing of it, but JavaScript has to be on to create an account. The ones
 that get through are driven by something that behaves like a real browser, and they end up on the
 two cards — *registered and cannot sign in*, and *started signing up and never finished*.
 

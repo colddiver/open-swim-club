@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Auth\Staff;
+use App\Service\BrowserPuzzle;
 use App\Service\RoleDirectory;
 use App\Lib\SwimmerStats;
 use App\Service\ProfileSectionLoader;
@@ -1863,6 +1864,7 @@ class UsersController extends AppController
         // Set before the post is read, so every way back to the form carries a fresh one. A form
         // redrawn after a refusal is backdated: its fill time was paid on the first attempt.
         $this->set('formTimer', self::registrationTimer()->issue($this->request->is('post')));
+        $this->set('puzzle', self::registrationPuzzle()->issue());
         if ($this->request->is('post')) {
             $data  = $this->request->getData();
             $email = trim((string)($data['email'] ?? ''));
@@ -1889,6 +1891,15 @@ class UsersController extends AppController
             }
             if ($timing !== null) {
                 $this->Flash->error(__('This form had expired. Please fill it in again.'));
+                $this->set('user', $user);
+
+                return null;
+            }
+            // Said plainly too: a person whose browser runs no scripts, or who came back with Back, gets here.
+            if (!self::registrationPuzzle()->isSolved($this->request)) {
+                RequestThrottle::logRefusal($this->request, 'registration without the browser check', $email);
+                // phpcs:ignore Generic.Files.LineLength.TooLong
+                $this->Flash->error(__('Your browser did not finish the short check this form needs. Turn JavaScript on if it is off, then fill in the form again.'));
                 $this->set('user', $user);
 
                 return null;
@@ -1981,6 +1992,12 @@ class UsersController extends AppController
     private static function registrationTimer(): FormTimer
     {
         return new FormTimer('registration');
+    }
+
+    /** The calculation the browser does for the registration form. */
+    private static function registrationPuzzle(): BrowserPuzzle
+    {
+        return new BrowserPuzzle('registration');
     }
 
     private function _registeredMessage(string $email): string
@@ -2176,7 +2193,7 @@ class UsersController extends AppController
     {
         $user = $this->Users->get($id, contain: ['Locations']);
         if ($this->refusesSuperuserTarget($user)) {
-            return $this->redirect($this->adminUrl('index'));
+            return $this->redirect($this->_safeRedirect($this->adminUrl('index')));
         }
         if ($this->request->is(['patch', 'post', 'put'])) {
             $data = $this->request->getData();
@@ -2198,7 +2215,7 @@ class UsersController extends AppController
                 $grantingSuperuser = !empty($data['is_superuser']) && !$user->get('is_superuser');
                 if ($grantingSuperuser && !$this->_hasRecentStepUp()) {
                     // Granting superuser is one of the actions that needs a fresh re-auth (F12).
-                    $this->request->getSession()->write('stepUpReturn', '/admin/users/edit/' . $user->get('id'));
+                    $this->request->getSession()->write('stepUpReturn', $this->request->getRequestTarget());
 
                     return $this->redirect([
                         'prefix' => false, 'plugin' => false, 'controller' => 'Users', 'action' => 'stepUp',
@@ -2216,7 +2233,7 @@ class UsersController extends AppController
                 }
                 $this->Flash->success(__('The form has been saved.'));
 
-                return $this->redirect($this->adminUrl('index'));
+                return $this->redirect($this->_safeRedirect($this->adminUrl('index')));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -2254,7 +2271,7 @@ class UsersController extends AppController
                 $this->Flash->error(__('The record could not be deleted. Please, try again.'));
             }
 
-            return $this->redirect($this->adminUrl('index'));
+            return $this->redirect($this->_safeRedirect($this->adminUrl('index')));
         }
 
         $summary = (new UserMergeService(ConnectionManager::get('default')))->contentSummary((string)$user->id);

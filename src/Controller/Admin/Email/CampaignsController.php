@@ -455,7 +455,7 @@ class CampaignsController extends AppController
         if (!$template instanceof EmailTemplate) {
             $this->Flash->error(__('Please select a valid email template.'));
 
-            return $this->redirect(['action' => 'add']);
+            return $this->redirect($this->request->getRequestTarget());
         }
 
         // The check before sending refuses these; this is for a send that skipped it.
@@ -463,14 +463,14 @@ class CampaignsController extends AppController
         if ($recipientTokens !== []) {
             $this->Flash->error(EmailTokens::recipientTokensMessage($recipientTokens));
 
-            return $this->redirect(['action' => 'add']);
+            return $this->redirect($this->request->getRequestTarget());
         }
 
         $embedded = $this->_embeddedImageError($template, $bodyContent);
         if ($embedded !== null) {
             $this->Flash->error($embedded);
 
-            return $this->redirect(['action' => 'add']);
+            return $this->redirect($this->request->getRequestTarget());
         }
 
         $recipients = (new RecipientGroups())->resolve($recipientGroups, $recipientFilter);
@@ -478,7 +478,7 @@ class CampaignsController extends AppController
         if (empty($recipients)) {
             $this->Flash->error(__('No recipients found for the selected groups and filters.'));
 
-            return $this->redirect(['action' => 'add']);
+            return $this->redirect($this->request->getRequestTarget());
         }
 
         // Resolve newsletter period tokens if applicable
@@ -554,7 +554,7 @@ class CampaignsController extends AppController
             $this->Flash->error(__('Failed to send email. Check the email log for details.'));
         }
 
-        return $this->redirect(['prefix' => 'Admin/Email', 'controller' => 'Logs', 'action' => 'index']);
+        return $this->redirect($this->_safeRedirect('/admin/email/logs'));
     }
 
     /**

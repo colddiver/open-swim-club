@@ -6,7 +6,7 @@
 $this->assign('title', __('{0}: {1}', __('Edit Event Type'), hd($eventType->name ?? '')));
 ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/club/event-types/view/' . $eventType->id, ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/club/event-types/view/' . $eventType->id), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 
 <?= $this->Form->create($eventType, ['url' => $this->request->getRequestTarget()]) ?>
@@ -52,7 +52,7 @@ $this->assign('title', __('{0}: {1}', __('Edit Event Type'), hd($eventType->name
 
     <div class="col-12 d-flex gap-2">
         <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> <?= __('Save Changes') ?></button>
-        <?= $this->Html->link(__('Cancel'), '/admin/club/event-types/view/' . $eventType->id, ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/club/event-types/view/' . $eventType->id), ['class' => 'btn btn-outline-secondary']) ?>
     </div>
 </div>
 <?= $this->Form->end() ?>

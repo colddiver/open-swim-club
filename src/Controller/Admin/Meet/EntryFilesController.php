@@ -291,13 +291,13 @@ class EntryFilesController extends AppController
                     implode(', ', $unreadable),
                 ));
 
-                return $this->redirect(['action' => 'swimmer', $meetId, $userId]);
+                return $this->redirect($this->_keepingReturn(['action' => 'swimmer', $meetId, $userId]));
             }
             $amountText = trim(str_replace(',', '.', (string)$this->request->getData('amount')));
             if ($amountText !== '' && !is_numeric($amountText)) {
                 $this->Flash->error(__('Nothing was saved: {0} is not an amount.', $amountText));
 
-                return $this->redirect(['action' => 'swimmer', $meetId, $userId]);
+                return $this->redirect($this->_keepingReturn(['action' => 'swimmer', $meetId, $userId]));
             }
             $result = $entries->save($userId, $wanted);
             $this->Flash->success(__n(
@@ -322,7 +322,7 @@ class EntryFilesController extends AppController
                 $this->flashPayment($paid, $result['registration'], $payments);
             }
 
-            return $this->redirect(['action' => 'entries', $meetId]);
+            return $this->redirect($this->_safeRedirect(['action' => 'entries', $meetId]));
         }
 
         $payments = new ClubEntryPayments();
@@ -397,7 +397,7 @@ class EntryFilesController extends AppController
             ));
         }
 
-        return $this->redirect(['action' => 'entries', $meetId]);
+        return $this->redirect($this->_safeRedirect(['action' => 'entries', $meetId]));
     }
 
     /**
@@ -702,7 +702,7 @@ class EntryFilesController extends AppController
     {
         $referer = $this->referer(['action' => 'index', $meetId], true);
 
-        return str_starts_with($referer, '/admin/') ? $referer : '/admin/meet/entry-files/' . $meetId;
+        return str_starts_with($referer, '/admin/') ? $referer : '/admin/meet/entry-files/index/' . $meetId;
     }
 
     /** Where the meet's document is read by a model, in a sentence, when one is connected. */

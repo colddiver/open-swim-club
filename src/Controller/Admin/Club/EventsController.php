@@ -172,6 +172,7 @@ class EventsController extends AppController
         }
         $fromEmail = $suggestionId > 0 ? (new CampaignCheck())->prefill($suggestionId) : null;
         if (!$this->request->is('post')) {
+            $event->season_id = $this->_seasonAsked();
             $this->_prefillDate($event, (string)$this->request->getQuery('date'));
             if ($fromEmail !== null) {
                 $event = $this->ClubEvents->patchEntity($event, $fromEmail['values'], ['validate' => false]);
@@ -303,7 +304,7 @@ class EventsController extends AppController
             if ($guard->isPast($event->date)) {
                 $this->Flash->error(__('That event has already taken place, so it can no longer be deleted.'));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $signedUp = array_sum($guard->dependents(
                 ['club_event_participants' => 'club_event_id'],
@@ -317,7 +318,7 @@ class EventsController extends AppController
                     $signedUp
                 ));
 
-                return $this->redirect(['action' => 'index']);
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
         }
 
@@ -327,8 +328,7 @@ class EventsController extends AppController
             $this->Flash->error(__('The event could not be deleted. Please, try again.'));
         }
 
-        // Only a local path is followed. Everywhere else validates `redirect`; this one did not.
-        return $this->redirect($this->_localPath($this->request->getQuery('redirect')) ?? ['action' => 'index']);
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
 }

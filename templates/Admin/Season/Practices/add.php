@@ -15,7 +15,7 @@ $embedded = $this->request->getQuery('embed') === '1';
 ?>
 <?php if (!$embedded): ?>
 <div class="mb-3">
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/season/practices', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/season/practices'), ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
 <?php endif; ?>
 <?php if ($fromEmail !== null): ?>
@@ -63,7 +63,7 @@ $embedded = $this->request->getQuery('embed') === '1';
         <?php if ($embedded): ?>
         <button type="button" class="btn btn-outline-secondary" onclick="window.parent.postMessage({type: 'practice-cancelled'}, window.location.origin)"><?= __('Cancel') ?></button>
         <?php else: ?>
-        <?= $this->Html->link(__('Cancel'), '/admin/season/practices', ['class' => 'btn btn-outline-secondary']) ?>
+        <?= $this->Html->link(__('Cancel'), $this->Back->to('/admin/season/practices'), ['class' => 'btn btn-outline-secondary']) ?>
         <?php endif; ?>
     </div>
 </div>

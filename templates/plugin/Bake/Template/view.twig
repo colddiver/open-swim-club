@@ -21,9 +21,9 @@
 $this->assign('title', hd(${{ singularVar }}->{{ displayField }} ?? ''));
 ?>
 <div class="d-flex justify-content-end gap-2 mb-3">
-    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), '/admin/{{ urlSlug }}/edit/' . ${{ singularVar }}->id, ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
-    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/{{ urlSlug }}', ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
-    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), '/admin/{{ urlSlug }}/delete/' . ${{ singularVar }}->id, ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this {{ singularHumanName|lower }}?')]) ?>
+    <?= $this->Html->link('<i class="bi bi-pencil"></i> ' . __('Edit'), $this->Back->from('/admin/{{ urlSlug }}/edit/' . ${{ singularVar }}->id), ['class' => 'btn btn-primary', 'escapeTitle' => false]) ?>
+    <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $this->Back->to('/admin/{{ urlSlug }}'), ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
+    <?= $this->Form->postLink('<i class="bi bi-trash"></i> ' . __('Delete'), $this->Back->along('/admin/{{ urlSlug }}/delete/' . ${{ singularVar }}->id), ['class' => 'btn btn-outline-danger', 'escapeTitle' => false, 'confirm' => __('Delete this {{ singularHumanName|lower }}?')]) ?>
 </div>
 <div class="row g-3">
     <div class="col-md-6">

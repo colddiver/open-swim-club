@@ -258,8 +258,7 @@ $clubRegisteredOn = $govYear->get('club_registered_on');
                                   // something about it -- the same link the registrations tab uses. ?>
                             <?= $this->Html->link(
                                 h($row['membership']->user->full_name ?? '—'),
-                                '/admin/season/memberships/view/' . $row['membership']->id
-                                    . '?redirect=' . urlencode($backTo),
+                                $this->Back->from('/admin/season/memberships/view/' . $row['membership']->id),
                                 ['escapeTitle' => false],
                             ) ?>
                         </td>

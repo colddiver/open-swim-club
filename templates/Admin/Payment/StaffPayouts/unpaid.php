@@ -20,7 +20,7 @@ $this->assign('title', __('Unpaid Practices'));
         <?= $this->Form->control('season_id', ['options' => $seasons, 'empty' => __('-- Select Season --'), 'label' => __('Season'), 'value' => $seasonId]) ?>
     </div>
     <div class="col-auto">
-        <button type="submit" class="btn btn-primary"><?= __('View') ?></button>
+        <button type="submit" class="btn btn-primary mb-3"><?= __('View') ?></button>
     </div>
 </div>
 <?= $this->Form->end() ?>

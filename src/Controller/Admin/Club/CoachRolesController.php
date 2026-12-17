@@ -43,7 +43,8 @@ class CoachRolesController extends AppController
             $coachRole = $this->ClubCoachRoles->patchEntity($coachRole, $this->request->getData());
             if ($this->ClubCoachRoles->save($coachRole)) {
                 $this->Flash->success(__('The form has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -57,7 +58,8 @@ class CoachRolesController extends AppController
             $coachRole = $this->ClubCoachRoles->patchEntity($coachRole, $this->request->getData());
             if ($this->ClubCoachRoles->save($coachRole)) {
                 $this->Flash->success(__('The form has been saved.'));
-                return $this->redirect(['action' => 'index']);
+
+                return $this->redirect($this->_safeRedirect(['action' => 'index']));
             }
             $this->Flash->error(__('The form could not be saved because errors were found.'));
         }
@@ -73,7 +75,8 @@ class CoachRolesController extends AppController
         } else {
             $this->Flash->error(__('The record could not be deleted. Please, try again.'));
         }
-        return $this->redirect(['action' => 'index']);
+
+        return $this->redirect($this->_safeRedirect(['action' => 'index']));
     }
 
     public function quickAdd(): \Cake\Http\Response
