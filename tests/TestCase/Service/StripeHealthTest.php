@@ -114,7 +114,10 @@ class StripeHealthTest extends AppTestCase
 
     public function testTheDeliveryRecordCountsRefusalsUntilOneGetsThrough(): void
     {
-        $this->assertSame(['lastVerifiedAt' => null, 'lastRejectedAt' => null, 'rejectedCount' => 0], StripeHealth::delivery());
+        $this->assertSame([
+            'lastVerifiedAt' => null, 'lastRejectedAt' => null, 'rejectedCount' => 0,
+            'sandboxLastVerifiedAt' => null, 'sandboxLastRejectedAt' => null,
+        ], StripeHealth::delivery());
 
         StripeHealth::recordDelivery(false);
         StripeHealth::recordDelivery(false);
@@ -128,6 +131,20 @@ class StripeHealthTest extends AppTestCase
         $after = StripeHealth::delivery();
         $this->assertSame(0, $after['rejectedCount']);
         $this->assertNotNull($after['lastVerifiedAt']);
+        $this->assertNull($after['sandboxLastVerifiedAt'], 'the live address proves nothing about the sandbox');
+    }
+
+    public function testTheSandboxAddressKeepsItsOwnRecord(): void
+    {
+        StripeHealth::recordDelivery(false, true);
+        StripeHealth::recordDelivery(true, true);
+        $after = StripeHealth::delivery();
+        $this->assertNotNull($after['sandboxLastVerifiedAt']);
+        $this->assertNotNull($after['sandboxLastRejectedAt']);
+        // A rehearsal's events say nothing about whether real payments are heard.
+        $this->assertNull($after['lastVerifiedAt']);
+        $this->assertNull($after['lastRejectedAt']);
+        $this->assertSame(0, $after['rejectedCount']);
     }
 
     #[WithoutErrorHandler]

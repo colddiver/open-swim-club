@@ -213,6 +213,7 @@ class SettingsController extends AppController
         'stripe_secret_key',
         'stripe_webhook_secret',
         StripeProbe::SETTING_KEY,
+        SandboxStripe::WEBHOOK_SECRET_SETTING,
         'smtp_username',
         'smtp_password',
         // The geocoding key was stored in clear (audit finding F15); it is a metered third-party
@@ -246,7 +247,7 @@ class SettingsController extends AppController
         'age_group_policy',
         'swim.member_fetch_enabled',
         'stripe_publishable_key', 'stripe_secret_key', 'stripe_webhook_secret',
-        StripeProbe::SETTING_KEY, SandboxStripe::PUBLISHABLE_SETTING,
+        StripeProbe::SETTING_KEY, SandboxStripe::PUBLISHABLE_SETTING, SandboxStripe::WEBHOOK_SECRET_SETTING,
         'smtp_host', 'smtp_port', 'smtp_tls', 'smtp_username', 'smtp_password', 'smtp_from_email',
         'smtp_from_name',
     ];
@@ -399,7 +400,11 @@ class SettingsController extends AppController
                 foreach ($warnings as $message) {
                     $this->Flash->warning($message);
                 }
-                if (array_intersect(array_keys($data), ['stripe_secret_key', 'stripe_publishable_key'])) {
+                $stripeKeys = [
+                    'stripe_secret_key', 'stripe_publishable_key', StripeProbe::SETTING_KEY,
+                    SandboxStripe::PUBLISHABLE_SETTING, SandboxStripe::WEBHOOK_SECRET_SETTING,
+                ];
+                if (array_intersect(array_keys($data), $stripeKeys)) {
                     StripeHealth::forget();
                 }
 
@@ -490,6 +495,71 @@ class SettingsController extends AppController
         StripeHealth::forget();
 
         return $this->redirect(['action' => 'siteSettings']);
+    }
+
+    /**
+     * Register the sandbox's webhook, for test meets on a site whose own keys are live, and keep its
+     * signing secret.
+     *
+     * Always a new endpoint, then its secret stored and read back, then the endpoints it replaces at
+     * the same address removed: the secret can only be read when an endpoint is made, and a sandbox
+     * has nothing in flight that a moment with two endpoints could hurt.
+     */
+    public function registerSandboxWebhook(): Response
+    {
+        $this->request->allowMethod(['post']);
+        $back = ['action' => 'siteSettings', '#' => 'stripe-sandbox'];
+
+        $sandbox = SandboxStripe::own();
+        if (!$sandbox->isConfigured()) {
+            $this->Flash->error(__('Save the test-payment key and the test-payment publishable key first.'));
+
+            return $this->redirect($back);
+        }
+        if ((new StripeService())->secretKeyMode() === 'test') {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $this->Flash->info(__('This site runs on test keys, so test meets are told of at its ordinary webhook. Nothing more is needed.'));
+
+            return $this->redirect($back);
+        }
+
+        $url = Router::url(SandboxStripe::WEBHOOK_PATH, true);
+        $earlier = array_filter(
+            $sandbox->webhookEndpoints() ?? [],
+            fn(array $endpoint): bool => rtrim($endpoint['url'], '/') === rtrim($url, '/'),
+        );
+        try {
+            $created = $sandbox->createWebhookEndpoint($url, StripeService::REQUIRED_WEBHOOK_EVENTS);
+        } catch (Throwable $e) {
+            Log::error('[Stripe] Could not register the sandbox webhook: ' . $e->getMessage());
+            $this->Flash->error(__('The provider refused the change: {0}', $e->getMessage()));
+
+            return $this->redirect($back);
+        }
+        if (!$this->_storeEncryptedSettingVerified(SandboxStripe::WEBHOOK_SECRET_SETTING, $created['secret'])) {
+            try {
+                $sandbox->deleteWebhookEndpoint($created['id']);
+            } catch (Throwable $e) {
+                Log::error('[Stripe] Could not remove the sandbox webhook after a failed save: ' . $e->getMessage());
+            }
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            $this->Flash->error(__('The sandbox webhook’s signing secret could not be saved, so it was not registered.'));
+
+            return $this->redirect($back);
+        }
+        foreach ($earlier as $endpoint) {
+            try {
+                $sandbox->deleteWebhookEndpoint($endpoint['id']);
+            } catch (Throwable $e) {
+                // It only fails to verify from now on, and only in the sandbox.
+                Log::warning('[Stripe] Could not remove an earlier sandbox webhook: ' . $e->getMessage());
+            }
+        }
+        StripeHealth::forget();
+        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+        $this->Flash->success(__('Registered the sandbox webhook and saved its signing secret. Test meets’ card payments are now told of by the provider too.'));
+
+        return $this->redirect($back);
     }
 
     /**

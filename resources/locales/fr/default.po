@@ -13970,13 +13970,8 @@ msgstr ""
 "Webhook ci-dessous."
 
 #: templates/Admin/Settings/site_settings.php:73
-msgid ""
-"Use <strong>test mode keys</strong> (pk_test_… / sk_test_…) while "
-"developing, then switch to live keys when going to production."
-msgstr ""
-"Utilisez des <strong>clés en mode test</strong> (pk_test_… / sk_test_…) "
-"pendant le développement, puis passez aux clés réelles lors du passage en "
-"production."
+msgid "<strong>Test mode keys</strong> (pk_test_… / sk_test_…) in these fields make the whole site a sandbox: every payment, membership and store order is make-believe and no money moves. Use them to try the site before it goes live, then switch to live keys. To rehearse a meet while members pay for real, use the test-payment keys instead."
+msgstr "Des <strong>clés en mode test</strong> (pk_test_… / sk_test_…) dans ces champs font du site entier un bac à sable : chaque paiement, adhésion et commande de la boutique est fictif et aucun argent ne bouge. Servez-vous-en pour essayer le site avant sa mise en service, puis passez aux clés réelles. Pour répéter une compétition pendant que les membres paient pour de vrai, utilisez plutôt les clés de paiement test."
 
 #: templates/Admin/Settings/site_settings.php:76
 msgid "Stripe Publishable Key"
@@ -35689,3 +35684,75 @@ msgstr "Votre navigateur n'a pas terminé la courte vérification que ce formula
 
 msgid "Creating an account needs JavaScript. Turn it on in your browser, then load this page again."
 msgstr "La création d'un compte demande JavaScript. Activez-le dans votre navigateur, puis rechargez cette page."
+
+msgid "Make this the real meet"
+msgstr "En faire la vraie compétition"
+
+msgid "Make this the real meet? Its test swimmers, entries, payments, volunteers and results are deleted; its sessions, events, fees and files stay. It is unpublished, and its name loses \"TEST – \"."
+msgstr "En faire la vraie compétition ? Ses nageurs, inscriptions, paiements, bénévoles et résultats de test sont supprimés ; ses sessions, épreuves, frais et fichiers restent. Elle est dépubliée, et son nom perd « TEST – »."
+
+msgid "Optional. Starts with whsec_. The Sandbox webhook card below registers the endpoint and fills this in for you; paste one only if you registered the sandbox address yourself."
+msgstr "Facultatif. Commence par whsec_. La carte Webhook du bac à sable ci-dessous enregistre le point de terminaison et remplit ce champ pour vous ; n'en collez une que si vous avez enregistré l'adresse du bac à sable vous-même."
+
+msgid "Registered the sandbox webhook and saved its signing secret. Test meets’ card payments are now told of by the provider too."
+msgstr "Le webhook du bac à sable est enregistré et sa clé de signature conservée. Le fournisseur informe maintenant aussi le site des paiements par carte des compétitions test."
+
+msgid "Sandbox webhook signing secret (test mode)"
+msgstr "Clé de signature du webhook du bac à sable (mode test)"
+
+msgid "Sandbox: no money moves"
+msgstr "Bac à sable : aucun argent ne bouge"
+
+msgid "Save the test-payment key and the test-payment publishable key first."
+msgstr "Enregistrez d'abord la clé de paiement test et la clé publiable de paiement test."
+
+msgid "That meet is not a test meet, so it is already real."
+msgstr "Cette compétition n'est pas une compétition test : elle est déjà réelle."
+
+msgid "The sandbox webhook signing secret was not saved: it must start with whsec_."
+msgstr "La clé de signature du webhook du bac à sable n'a pas été enregistrée : elle doit commencer par whsec_."
+
+msgid "The sandbox webhook’s signing secret could not be saved, so it was not registered."
+msgstr "La clé de signature du webhook du bac à sable n'a pas pu être enregistrée, il n'a donc pas été enregistré."
+
+msgid "This is now the real meet. Its test swimmers, entries and payments are gone, and it is not published yet: check it over, then publish it when members may register."
+msgstr "C'est maintenant la vraie compétition. Ses nageurs, inscriptions et paiements de test ont disparu, et elle n'est pas encore publiée : relisez-la, puis publiez-la quand les membres peuvent s'inscrire."
+
+msgid "This site runs on test keys, so test meets are told of at its ordinary webhook. Nothing more is needed."
+msgstr "Ce site fonctionne avec des clés de test : les compétitions test sont annoncées à son webhook habituel. Il n'y a rien d'autre à faire."
+
+msgid "This site takes card payments on the provider's test keys"
+msgstr "Ce site encaisse les paiements par carte avec les clés de test du fournisseur"
+
+msgid "Not needed"
+msgstr "Pas nécessaire"
+
+msgid "It listens at"
+msgstr "Il écoute à"
+
+msgid "Makes a new endpoint in the provider's test mode, saves its signing secret, and removes any earlier one at this address. Real payments are not affected."
+msgstr "Crée un nouveau point de terminaison dans le mode test du fournisseur, enregistre sa clé de signature et retire tout point précédent à cette adresse. Les vrais paiements ne sont pas touchés."
+
+msgid "One was refused on {0}: the signing secret does not match. Register the webhook again."
+msgstr "Un événement a été refusé le {0} : la clé de signature ne correspond pas. Enregistrez le webhook de nouveau."
+
+msgid "Register it again"
+msgstr "L'enregistrer de nouveau"
+
+msgid "Register the sandbox webhook"
+msgstr "Enregistrer le webhook du bac à sable"
+
+msgid "Register this site's sandbox webhook with the provider and save its signing secret?"
+msgstr "Enregistrer le webhook du bac à sable de ce site auprès du fournisseur et conserver sa clé de signature ?"
+
+msgid "Sandbox webhook"
+msgstr "Webhook du bac à sable"
+
+msgid "Save the test-payment key and the test-payment publishable key above to turn this on."
+msgstr "Enregistrez la clé de paiement test et la clé publiable de paiement test ci-dessus pour l'activer."
+
+msgid "Test meets take card payments on the provider's sandbox. This webhook lets the provider tell the site about them, as it does for real payments: a payment whose tab was closed is still recorded, and refunds are followed."
+msgstr "Les compétitions test encaissent les paiements par carte dans le bac à sable du fournisseur. Ce webhook permet au fournisseur d'en informer le site, comme pour les vrais paiements : un paiement dont l'onglet a été fermé est quand même enregistré, et les remboursements sont suivis."
+
+msgid "This site runs on test keys, so everything on it is a sandbox and test meets are told of at the webhook above. There is nothing more to set up."
+msgstr "Ce site fonctionne avec des clés de test : tout y est un bac à sable, et les compétitions test sont annoncées au webhook ci-dessus. Il n'y a rien d'autre à configurer."

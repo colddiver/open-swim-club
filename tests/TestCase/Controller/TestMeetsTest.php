@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Lib\EncryptedSetting;
 use App\Lib\Hytek\MeetEventsFile;
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\ClubEntryPayments;
@@ -35,6 +36,11 @@ class TestMeetsTest extends AppTestCase
     private const TEMPLATE = 97901;
     private const TRIGGER = 97901;
     private const CASH_TYPE = 97901;
+
+    private const KEY_SETTINGS = [
+        'stripe_secret_key', 'stripe_publishable_key', 'stripe_webhook_secret',
+        'stripe_test_secret_key', 'stripe_test_publishable_key', 'stripe_test_webhook_secret',
+    ];
 
     private const EXEC = '9c790000-0000-4000-8000-000000000001';
     private const ADMIN = '9c790000-0000-4000-8000-000000000002';
@@ -262,6 +268,12 @@ class TestMeetsTest extends AppTestCase
         ]);
         $this->payments[] = $real->id;
 
+        ConnectionManager::get('test')->insert('card_checkouts', [
+            'payment_intent_id' => 'pi_tm_unfinished', 'kind' => 'meet', 'is_test' => 1,
+            'foreign_key' => self::SWIMMER, 'payload' => '{"meet_id":' . self::TEST_MEET . '}',
+            'created' => gmdate('Y-m-d H:i:s'),
+        ]);
+
         $this->signIn(self::ADMIN);
         $this->post('/admin/meet/entry-files/end-test/' . self::REAL_MEET);
         $this->assertFlashMessage('That meet is not a test meet, so it is not ended this way.');
@@ -275,6 +287,100 @@ class TestMeetsTest extends AppTestCase
         $this->assertFalse($locator->get('PaymentItems')->exists(['foreign_key' => self::SWIMMER]));
         $this->assertSame(0, $locator->get('Payments')->find()->where(['user_id' => self::EXEC])->count());
         $this->assertTrue($locator->get('Payments')->exists(['id' => $real->id]), 'a real payment stays');
+        $this->assertFalse(
+            $locator->get('CardCheckouts')->exists(['payment_intent_id' => 'pi_tm_unfinished']),
+            'a late word from the processor finds nothing to deliver',
+        );
+    }
+
+    /**
+     * The sandbox's own test keys on a site taking real payments; the site's, when the site itself
+     * runs on test keys; never one key of each, and never a live one.
+     */
+    public function testTheSandboxUsesItsOwnTestKeysOrASandboxSitesKeys(): void
+    {
+        $c = ConnectionManager::get('test');
+        $set = function (array $settings) use ($c): void {
+            $c->deleteQuery('site_settings')->where(['setting_key IN' => self::KEY_SETTINGS])->execute();
+            foreach ($settings as $key => $value) {
+                $c->insert('site_settings', ['setting_key' => $key, 'setting_value' => $value]);
+            }
+            TableRegistry::getTableLocator()->get('SiteSettings')->remember();
+        };
+        $secret = fn(string $value): string => EncryptedSetting::encrypt($value);
+        try {
+            $set([
+                'stripe_secret_key' => $secret('sk_live_x'), 'stripe_publishable_key' => 'pk_live_x',
+                'stripe_test_secret_key' => $secret('sk_test_own'), 'stripe_test_publishable_key' => 'pk_test_own',
+                'stripe_test_webhook_secret' => $secret('whsec_own'),
+            ]);
+            $sandbox = new SandboxStripe();
+            $this->assertTrue($sandbox->isConfigured());
+            $this->assertSame('pk_test_own', $sandbox->publishableKey());
+            $this->assertFalse($sandbox->isTheSitesKeys());
+            $this->assertTrue($sandbox->hasWebhookSecret());
+
+            // A sandbox site: its own keys are the sandbox, and its events reach the ordinary address.
+            $set([
+                'stripe_secret_key' => $secret('sk_test_site'), 'stripe_publishable_key' => 'pk_test_site',
+                'stripe_webhook_secret' => $secret('whsec_site'),
+            ]);
+            $sandbox = new SandboxStripe();
+            $this->assertSame('pk_test_site', $sandbox->publishableKey());
+            $this->assertTrue($sandbox->isTheSitesKeys());
+            $this->assertFalse(SandboxStripe::own()->isConfigured(), 'the sandbox address has keys of its own or none');
+
+            // Half a pair of its own, on a live site: no sandbox, rather than a key from each account.
+            $set([
+                'stripe_secret_key' => $secret('sk_live_x'), 'stripe_publishable_key' => 'pk_live_x',
+                'stripe_test_secret_key' => $secret('sk_test_own'),
+            ]);
+            $this->assertFalse((new SandboxStripe())->isConfigured());
+        } finally {
+            $set([]);
+        }
+    }
+
+    public function testMakingItTheRealMeetKeepsTheSetupAndDropsTheRehearsal(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->insert('content_translations', [
+            'model' => 'Meets', 'foreign_key' => self::TEST_MEET, 'field' => 'name', 'locale' => 'fr',
+            'content' => 'TEST – Omnium d’automne',
+        ]);
+        $c->insert('meet_fees', ['meet_id' => self::TEST_MEET, 'fee_type' => 'base', 'amount' => 30]);
+        $c->insert('meet_volunteers', [
+            'meet_id' => self::TEST_MEET, 'user_id' => self::EXEC, 'first_name' => 'Tm', 'last_name' => 'Tester',
+            'email' => 'tm-exec@example.test', 'city' => 'Riverbend',
+        ]);
+        $c->insert('card_checkouts', [
+            'payment_intent_id' => 'pi_tm_unfinished', 'kind' => 'meet', 'is_test' => 1,
+            'foreign_key' => self::SWIMMER, 'payload' => '{"meet_id":' . self::TEST_MEET . '}',
+            'created' => gmdate('Y-m-d H:i:s'),
+        ]);
+        $ledger = new PaymentLedgerService();
+        $ledger->record(['userId' => self::EXEC, 'amount' => 30, 'method' => 'cash', 'items' => [
+            ['model' => 'MeetSwimmerRegistrations', 'foreign_key' => self::SWIMMER, 'amount' => 30],
+        ]]);
+
+        $this->signIn(self::EXEC);
+        $this->post('/admin/meet/entry-files/go-live/' . self::REAL_MEET);
+        $this->assertFlashMessage('That meet is not a test meet, so it is already real.');
+        $this->post('/admin/meet/entry-files/go-live/' . self::TEST_MEET);
+        $this->assertRedirectContains('/admin/meet/entry-files/index/' . self::TEST_MEET);
+
+        $locator = TableRegistry::getTableLocator();
+        $meet = $locator->get('Meets')->find('translations')->where(['Meets.id' => self::TEST_MEET])->firstOrFail();
+        $this->assertFalse($meet->get('is_test'));
+        $this->assertFalse($meet->get('is_published'), 'opened to members when the club is ready');
+        $names = array_map(fn($t) => $t->get('name'), $meet->get('_translations'));
+        $this->assertSame(['en' => 'Riverbend Fall Open', 'fr' => 'Omnium d’automne'], $names);
+        $this->assertTrue($locator->get('MeetFees')->exists(['meet_id' => self::TEST_MEET]), 'its setup stays');
+        $this->assertFalse($locator->get('MeetSwimmers')->exists(['meet_id' => self::TEST_MEET]));
+        $this->assertFalse($locator->get('MeetSwimmerRegistrations')->exists(['id' => self::SWIMMER]));
+        $this->assertFalse($locator->get('MeetVolunteers')->exists(['meet_id' => self::TEST_MEET]));
+        $this->assertFalse($locator->get('CardCheckouts')->exists(['payment_intent_id' => 'pi_tm_unfinished']));
+        $this->assertSame(0, $locator->get('Payments')->find()->where(['user_id' => self::EXEC])->count());
     }
 
     private function signIn(?string $userId): void
@@ -296,6 +402,9 @@ class TestMeetsTest extends AppTestCase
             $c->deleteQuery('payment_items')->where(['payment_id IN' => $paymentIds])->execute();
             $c->deleteQuery('payments')->where(['id IN' => $paymentIds])->execute();
         }
+        $c->deleteQuery('card_checkouts')->where(['payment_intent_id' => 'pi_tm_unfinished'])->execute();
+        $c->deleteQuery('meet_fees')->where(['meet_id IN' => [self::TEST_MEET, self::REAL_MEET]])->execute();
+        $c->deleteQuery('meet_volunteers')->where(['meet_id IN' => [self::TEST_MEET, self::REAL_MEET]])->execute();
         $c->deleteQuery('meet_swimmer_registrations')->where(['id' => self::SWIMMER])->execute();
         $c->deleteQuery('meet_swimmers')->where(['id' => self::SWIMMER])->execute();
         $c->deleteQuery('meets')->where(['id IN' => [self::TEST_MEET, self::REAL_MEET]])->execute();

@@ -190,11 +190,11 @@ docker exec open-swim-club php -r 'echo strlen((string)getenv("APP_ENCRYPTION_KE
 docker exec open-swim-club grep -r clear_env /usr/local/etc/php-fpm.d/   # expect: clear_env = no
 #    Then load an admin page: no decryption warning should appear.
 
-# 5. Back up the six encrypted rows. This is the rollback, and it stops being
+# 5. Back up the seven encrypted rows. This is the rollback, and it stops being
 #    obtainable the moment step 6 runs.
 docker exec open-swim-club-db mysqldump -u<DB_USER> -p<DB_PASS> <DB_NAME> site_settings \
   --where="setting_key IN ('stripe_secret_key','stripe_webhook_secret','stripe_test_secret_key',
-                           'smtp_username','smtp_password','here_api_key')" \
+                           'stripe_test_webhook_secret','smtp_username','smtp_password','here_api_key')" \
   > site_settings_secrets_pre_rekey.sql
 
 # 6. Re-encrypt the stored secrets under the new key (one time). Dry-run first.
@@ -1354,9 +1354,27 @@ shows on **Site Settings → Payments → Test payment**, where it can also be r
 - **It leaves nothing behind.** The result is kept in the cache (`tmp/cache/stripe/`), not the
   database. Its intent and refund carry `metadata.osc_probe`, and the webhook acknowledges and
   ignores events about them, as it does any event from the other mode. Do not register a test-mode
-  webhook endpoint at the production URL: it would be signed with a secret the site does not hold.
+  webhook endpoint at the production URL `/payments/webhook`: it would be signed with a secret the
+  site does not hold. Test mode has an address of its own, below.
 - The same run checks whether Stripe payments have been recorded over the last day with no webhook
   event verified since, the signature of a signing secret that no longer matches, and reports it.
+
+### Test meets, and a site on test keys
+
+A **test meet** rehearses a meet's whole entry workflow on a site taking real payments: its card
+payments go to Stripe's test mode and are kept out of every money figure, and when the rehearsal is
+done *Make this the real meet* keeps its setup and drops what the rehearsal made. Its payments use
+the test-payment key above with a **test-payment publishable key** (`pk_test_…`), and Stripe tells
+the site about them at a second address, **`/payments/webhook/sandbox`**, signed with a secret of
+its own (`stripe_test_webhook_secret`). *Site Settings → Payments → Sandbox webhook* registers that
+endpoint in test mode and stores its secret. The address acts only on test meets' checkouts and
+payments: Stripe sends every test-mode event of the account to every test-mode endpoint, so it also
+hears the probe and any copy of the site on the same account, and acknowledges those without
+acting.
+
+A site whose own keys are test keys is a sandbox altogether: every payment on it is make-believe
+and shows in the finances as a real one would, and the admin header says so. Test meets there use
+those keys and the ordinary webhook, and the sandbox address is not needed.
 
 ---
 

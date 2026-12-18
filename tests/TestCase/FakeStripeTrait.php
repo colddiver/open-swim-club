@@ -23,7 +23,7 @@ use Stripe\Util\CaseInsensitiveArray;
 trait FakeStripeTrait
 {
     /**
-     * @var \Stripe\HttpClient\ClientInterface&object{intents: array, refunds: array, created: array, onFeeRead: ?\Closure, refuseRefunds: bool, onRefund: ?\Closure, disputes: array, transfers: array, onTransfer: ?\Closure, onboarding: list<string>, accountTransfers: string}
+     * @var \Stripe\HttpClient\ClientInterface&object{intents: array, refunds: array, created: array, onFeeRead: ?\Closure, refuseRefunds: bool, onRefund: ?\Closure, disputes: array, transfers: array, onTransfer: ?\Closure, onboarding: list<string>, accountTransfers: string, asked: list<array{0: string, 1: string, 2: string}>, endpoints: array<string, array<string, mixed>>}
      */
     protected ClientInterface $processor;
 
@@ -97,9 +97,20 @@ trait FakeStripeTrait
              */
             public array $disputes = [];
 
+            /**
+             * @var list<array{0: string, 1: string, 2: string}> method, path and the secret key each request was made with
+             */
+            public array $asked = [];
+
+            /**
+             * @var array<string, array<string, mixed>> webhook endpoints, by id
+             */
+            public array $endpoints = [];
+
             public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
             {
                 $path = (string)parse_url($absUrl, PHP_URL_PATH);
+                $this->asked[] = [$method, $path, $this->secretKeyIn($headers)];
                 if ($this->refuseRefunds && $path === '/v1/refunds') {
                     $error = ['type' => 'invalid_request_error', 'message' => 'Not this time.'];
 
@@ -120,6 +131,10 @@ trait FakeStripeTrait
                     str_starts_with($path, '/v1/payment_intents/') => $this->intents[basename($path)]
                         ?? throw new RuntimeException('No such intent: ' . $path),
                     $path === '/v1/disputes' => $this->listOf($path, $this->disputes),
+                    $method === 'post' && $path === '/v1/webhook_endpoints' => $this->endpoint($params),
+                    $path === '/v1/webhook_endpoints' => $this->listOf($path, $this->endpoints),
+                    $method === 'delete' && str_starts_with($path, '/v1/webhook_endpoints/')
+                        => $this->deleteEndpoint(basename($path)),
                     $method === 'post' && $path === '/v2/core/accounts' => ['id' => 'acct_new', 'object' => 'v2.core.account'],
                     str_starts_with($path, '/v2/core/accounts/') => [
                         'id' => basename($path), 'object' => 'v2.core.account',
@@ -205,6 +220,36 @@ trait FakeStripeTrait
                 return ['object' => 'v2.core.account_link', 'url' => 'https://connect.example.test/start'];
             }
 
+            private function endpoint(array $params): array
+            {
+                $id = 'we_fake' . (count($this->endpoints) + 1);
+                $this->endpoints[$id] = [
+                    'id' => $id, 'object' => 'webhook_endpoint', 'url' => $params['url'], 'status' => 'enabled',
+                    'enabled_events' => $params['enabled_events'], 'api_version' => $params['api_version'] ?? null,
+                ];
+
+                return $this->endpoints[$id] + ['secret' => 'whsec_made_for_' . $id];
+            }
+
+            private function deleteEndpoint(string $id): array
+            {
+                unset($this->endpoints[$id]);
+
+                return ['id' => $id, 'object' => 'webhook_endpoint', 'deleted' => true];
+            }
+
+            /** Which account a request was made on: the secret key it carries. */
+            private function secretKeyIn(array $headers): string
+            {
+                foreach ($headers as $header) {
+                    if (stripos((string)$header, 'Authorization: Bearer ') === 0) {
+                        return trim(substr((string)$header, 22));
+                    }
+                }
+
+                return '';
+            }
+
             /** Its idempotency key: the same key twice is the same thing asked twice, done once. */
             private function keyIn(array $headers): ?string
             {
@@ -235,6 +280,8 @@ trait FakeStripeTrait
         ConnectionManager::get('test')->delete('site_settings', ['setting_key' => 'stripe_secret_key']);
         ConnectionManager::get('test')->delete('site_settings', ['setting_key' => 'stripe_webhook_secret']);
         ConnectionManager::get('test')->delete('card_checkouts');
+        $sandbox = ['stripe_test_secret_key', 'stripe_test_publishable_key', 'stripe_test_webhook_secret'];
+        ConnectionManager::get('test')->deleteQuery('site_settings')->where(['setting_key IN' => $sandbox])->execute();
         if ($this->stripeConfigBefore === null) {
             Configure::delete('Stripe');
         } else {
@@ -261,29 +308,72 @@ trait FakeStripeTrait
      *
      * @param array<string, mixed> $object
      */
-    protected function stripeSays(string $type, array $object): void
-    {
+    protected function stripeSays(
+        string $type,
+        array $object,
+        string $address = '/payments/webhook',
+        string $secret = 'whsec_not_a_real_secret',
+        bool $livemode = false,
+    ): void {
         $payload = (string)json_encode([
             'id' => 'evt_' . md5($type . json_encode($object)), 'object' => 'event', 'type' => $type,
-            'livemode' => false, 'data' => ['object' => $object],
+            'livemode' => $livemode, 'data' => ['object' => $object],
         ]);
         $now = time();
-        $signature = hash_hmac('sha256', $now . '.' . $payload, 'whsec_not_a_real_secret');
+        $signature = hash_hmac('sha256', $now . '.' . $payload, $secret);
         [$session, $request, $live] = [$this->_session, $this->_request, $_SESSION ?? []];
         $this->_session = [];
         $this->configRequest(['headers' => [
             'Content-Type' => 'application/json', 'Stripe-Signature' => "t={$now},v1={$signature}",
         ]]);
-        $this->post('/payments/webhook', $payload);
+        $this->post($address, $payload);
         [$this->_session, $this->_request, $_SESSION] = [$session, $request, $live];
     }
 
     /** What the processor sends when a card payment succeeds: the charge by its id alone. */
-    protected function stripeSaysPaid(string $intentId): void
-    {
+    protected function stripeSaysPaid(
+        string $intentId,
+        string $address = '/payments/webhook',
+        string $secret = 'whsec_not_a_real_secret',
+    ): void {
         $intent = $this->processor->intents[$intentId];
         $intent['latest_charge'] = $intent['latest_charge']['id'];
-        $this->stripeSays('payment_intent.succeeded', $intent);
+        $this->stripeSays('payment_intent.succeeded', $intent, $address, $secret);
+    }
+
+    /**
+     * The site takes real payments on live keys, and rehearses test meets on test keys of its own,
+     * with the sandbox webhook registered.
+     */
+    protected function liveSiteWithASandbox(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->updateQuery('site_settings')
+            ->set(['setting_value' => EncryptedSetting::encrypt('sk_live_not_a_real_key')])
+            ->where(['setting_key' => 'stripe_secret_key'])
+            ->execute();
+        $c->insert('site_settings', [
+            'setting_key' => 'stripe_test_secret_key',
+            'setting_value' => EncryptedSetting::encrypt('sk_test_rehearsal_not_real'),
+        ]);
+        $c->insert('site_settings', [
+            'setting_key' => 'stripe_test_publishable_key',
+            'setting_value' => 'pk_test_rehearsal_not_real',
+        ]);
+        $c->insert('site_settings', [
+            'setting_key' => 'stripe_test_webhook_secret',
+            'setting_value' => EncryptedSetting::encrypt('whsec_sandbox_not_real'),
+        ]);
+        Configure::write('Stripe.secretKey', '');
+    }
+
+    /** The secret keys the site's requests to this path were made with, in order. */
+    protected function keysAskedFor(string $path): array
+    {
+        return array_values(array_map(
+            fn(array $asked): string => $asked[2],
+            array_filter($this->processor->asked, fn(array $asked): bool => $asked[1] === $path),
+        ));
     }
 
     /** The member confirms the card: the intent has a charge, and the money when it succeeded. */

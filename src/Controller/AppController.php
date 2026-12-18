@@ -14,6 +14,7 @@ use App\Service\AuditTrail;
 use App\Service\Cms\MenuTree;
 use App\Service\Cms\SiteLayout;
 use App\Service\Help\HelpTopics;
+use App\Service\MeetEntries\TestMeets;
 use App\Service\RefundService;
 use App\Service\RequestThrottle;
 use App\Service\SetupAccess;
@@ -438,8 +439,10 @@ class AppController extends Controller
          *
          * When the club is handing the money back itself, there is nothing to ask and nothing can
          * fail. The refund is recorded against the chosen method and the cancellation proceeds.
+         *
+         * A test meet's entry was paid on the sandbox, and only the sandbox can return it.
          */
-        $stripe = new StripeService();
+        $stripe = TestMeets::stripe(TestMeets::registrationIsTest($registrationId));
 
         $reg = $this->fetchTable('MeetSwimmerRegistrations')
             ->find()

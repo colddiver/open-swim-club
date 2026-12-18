@@ -176,6 +176,8 @@ return function (RouteBuilder $routes): void {
         // Stripe payments
         $builder->connect('/csp-report', ['controller' => 'CspReports', 'action' => 'add']);
         $builder->connect('/payments/webhook', ['controller' => 'Payments', 'action' => 'webhook']);
+        // The sandbox's events, for test meets on a site whose own keys are live (SandboxStripe).
+        $builder->connect('/payments/webhook/sandbox', ['controller' => 'Payments', 'action' => 'webhookSandbox']);
 
         // Meet pages where action name differs from URL path
         $builder->connect('/meets/complete/*',    ['controller' => 'Meets', 'action' => 'registerComplete']);

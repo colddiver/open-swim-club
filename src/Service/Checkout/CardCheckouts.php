@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Service\Checkout;
 
+use App\Lib\PaymentRefusedException;
 use App\Lib\SoldOutException;
 use App\Model\Entity\CardCheckout;
 use App\Service\PaymentReturn;
@@ -10,6 +11,7 @@ use App\Service\StripeService;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\DateTime;
 use Cake\I18n\I18n;
+use Cake\Log\Log;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use InvalidArgumentException;
 
@@ -58,6 +60,8 @@ final class CardCheckouts
             'locale' => I18n::getLocale(),
         ], ['guard' => false]);
         $purchase = self::purchase($row);
+        // Which side of the processor it is paid on, decided once: the card form is given its key now.
+        $row->set('is_test', $purchase->isTest(), ['guard' => false]);
         // Asked for first: it takes a second, and the shelf is locked below.
         $intent = $purchase->stripe()->createPaymentIntent(
             $cents,
@@ -100,6 +104,12 @@ final class CardCheckouts
             : $checkout;
     }
 
+    /** The checkout a payment was started by, of whatever kind; null when it was not started by one. */
+    public function startedBy(string $intentId): ?CardCheckout
+    {
+        return $this->byIntent($intentId);
+    }
+
     /**
      * Deliver what a payment is for, once, if it paid for it.
      *
@@ -113,6 +123,19 @@ final class CardCheckouts
         $checkout = $this->byIntent((string)$intent->id);
         if ($checkout === null || $checkout->settled_at !== null) {
             return $checkout;
+        }
+        if ($checkout->is_test && ($intent->livemode ?? false) === true) {
+            // A rehearsal paid with real money: it is asked for on the sandbox's keys, so that cannot
+            // happen by itself, and delivering it would put a real payment out of every figure. The
+            // other way round is a sandbox site, where everything is paid in test mode.
+            $line = sprintf(
+                '[Payment] Payment %s was not accepted: it was made in live mode, and checkout %d is a rehearsal.',
+                $intent->id,
+                $checkout->id,
+            );
+            Log::error($line);
+
+            throw new PaymentRefusedException(PaymentRefusedException::NOT_THIS_PURCHASE, $line);
         }
         $purchase = self::purchase($checkout);
         // Before anything is locked, because it takes seconds: the processor knows its own fee only

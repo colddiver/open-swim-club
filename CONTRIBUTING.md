@@ -61,7 +61,7 @@ deprecation filter → the five audits → `smoke_test --debug`. Cheapest first,
 reads the last commit, and the publish job refuses a release over the same finding: write
 `'the-link-in-the-email'`, not 32 hex characters.
 
-**Test baseline: 2,263 tests, ~10,770 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 2,273 tests, ~10,850 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -100,6 +100,12 @@ codebase.
   controller: it says what is due now, and throws rather than log and carry on. `settle()` calls
   `PaymentReturn::check()` first; the id in the return address is the visitor's to write. (Club
   entries paid by link have their own, `ClubEntryPayments`.)
+- **A rehearsal is paid on `SandboxStripe`, which is `StripeService` on test keys.** So every call in
+  `StripeService` goes through its own client, never the SDK's static resource calls, which use the
+  live key. Whether a checkout is a rehearsal is decided when it starts (`card_checkouts.is_test`,
+  `Purchase::isTest()`) and a payment's account follows `payments.is_test`
+  (`RefundService::stripeFor()`). Its events arrive at `/payments/webhook/sandbox`, which acts only on
+  rehearsals: Stripe sends every test event of the account there.
 - **A card is typed in one form,** `templates/element/stripe_form.php` with `webroot/js/osc-stripe-pay.js`.
   A page gives it the amount and its addresses; what answers the payment address returns
   `complete_url` when nothing is owed.

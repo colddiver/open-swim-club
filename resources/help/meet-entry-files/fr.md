@@ -137,7 +137,11 @@ la compétition ; la vraie compétition, si elle est déjà ici, n'est pas touch
   clés de test dans *Paramètres du site → Paiements (Stripe)* : la clé de paiement test (`sk_test_…`) et la
   clé publiable de paiement test (`pk_test_…`). Sans elles, une compétition test refuse les
   paiements par carte ; elle n'utilise jamais les clés réelles. Payez avec la carte de test
-  `4242 4242 4242 4242`, n'importe quelle date future et n'importe quel CVC.
+  `4242 4242 4242 4242`, n'importe quelle date future et n'importe quel CVC. Enregistrez aussi le
+  **Webhook du bac à sable** sur le même écran, et le processeur informe le site de ces paiements
+  comme des vrais : un paiement dont l'onglet a été fermé est quand même enregistré, et un
+  remboursement est suivi. (Sur un site qui fonctionne entièrement avec des clés de test, rien de
+  cela n'est nécessaire : voir *Paramètres du site*.)
 - **Les courriels** partent comme d'habitude, avec **[TEST]** devant l'objet.
 - **L'argent.** Ses paiements, par carte ou à la main, sont enregistrés comme les vrais, pour que
   l'essai soit réel, et laissés hors des finances de la saison, de la liste des paiements et des
@@ -147,8 +151,15 @@ la compétition ; la vraie compétition, si elle est déjà ici, n'est pas touch
 - **Ses dates** sont celles de la trousse. Si la date limite d'inscription est passée, modifiez-la
   dans *Modifier* de la compétition pour essayer l'inscription.
 
-Une fois l'essai fini, appuyez sur **Terminer l’essai** sur la page de la compétition : elle est
-supprimée avec ses nageurs, ses inscriptions, ses paiements et tout ce qui s'y rattache.
+Une fois l'essai fini, il y a deux façons d'en sortir, toutes deux sur la page de la compétition :
+
+- **En faire la vraie compétition** garde ce que vous avez préparé et retire ce que l'essai a
+  produit. Ses sessions, épreuves, frais, règles, fichiers, liens et bannières restent ; ses
+  nageurs, inscriptions, paiements, commandes, équipes de relais, bénévoles et résultats
+  disparaissent, et son nom perd **TEST –**. Elle reste non publiée : relisez-la, puis publiez-la
+  quand les membres peuvent s'inscrire.
+- **Terminer l’essai** supprime la compétition avec ses nageurs, ses inscriptions, ses paiements et
+  tout ce qui s'y rattache.
 
 ## Percevoir auprès des nageurs inscrits par le club
 

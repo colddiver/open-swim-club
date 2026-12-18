@@ -153,12 +153,19 @@ class PaymentRefundReasonsTable extends Table
         return $id > 0 && $this->exists(['PaymentRefundReasons.id' => $id]) ? $id : null;
     }
 
-    /** Resolve a reason's id from its stable code. Cached per request. */
+    /**
+     * Ids found by idForCode(), on the table and not in a function's `static`: a static outlived the
+     * request in a test run, and a reason one test lacked stayed missing for every test after it.
+     *
+     * @var array<string, int|null>
+     */
+    private array $idsByCode = [];
+
+    /** Resolve a reason's id from its stable code. Cached for as long as the table is, which is a request. */
     public function idForCode(string $code): ?int
     {
-        static $cache = [];
-        if (array_key_exists($code, $cache)) {
-            return $cache[$code];
+        if (array_key_exists($code, $this->idsByCode)) {
+            return $this->idsByCode[$code];
         }
         // Qualified throughout: the Translate behaviour joins content_translations,
         // which carries its own `id`, and an unqualified one is ambiguous in SQL.
@@ -167,6 +174,6 @@ class PaymentRefundReasonsTable extends Table
             ->where(['PaymentRefundReasons.code' => $code])
             ->first();
 
-        return $cache[$code] = $row?->id;
+        return $this->idsByCode[$code] = $row?->id;
     }
 }

@@ -187,7 +187,8 @@ class PermissionRulesTest extends AppTestCase
             ],
             'App/Pages' => ['display', 'clubRecords', 'coaches', 'submitContact'],
             // Stripe calls the webhook.
-            'App/Payments' => ['webhook'],
+            // The processor's, signed: the sandbox's for test meets is a second address.
+            'App/Payments' => ['webhook', 'webhookSandbox'],
             // Public so a newcomer can start; the controller asks for the sign-in itself.
             'App/SeasonRegistrations' => ['*'],
             'App/Setup' => ['*'],

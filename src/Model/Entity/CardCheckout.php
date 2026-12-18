@@ -9,6 +9,7 @@ namespace App\Model\Entity;
  * @property int $id
  * @property string $payment_intent_id
  * @property string $kind
+ * @property bool $is_test
  * @property string|null $user_id
  * @property string|null $foreign_key
  * @property array $payload

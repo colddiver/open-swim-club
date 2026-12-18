@@ -7,6 +7,7 @@ use App\Service\StripeService;
 use App\Test\TestCase\AppTestCase;
 use Cake\Core\Configure;
 use Stripe\ApiRequestor;
+use Stripe\Exception\AuthenticationException;
 use Stripe\HttpClient\ClientInterface;
 use Stripe\Stripe;
 use Stripe\Util\ApiVersion;
@@ -73,6 +74,7 @@ class StripeServiceRequestsTest extends AppTestCase
                     ]),
                     str_contains($absUrl, '/v2/core/account_links') => '{"object":"v2.core.account_link","url":"https://connect.stripe.com/setup/test"}',
                     str_contains($absUrl, '/v1/webhook_endpoints') => '{"id":"we_test","object":"webhook_endpoint","secret":"whsec_test"}',
+                    str_contains($absUrl, '/v1/refunds') => '{"id":"re_test","object":"refund"}',
                     default => '{"id":"pi_test","object":"payment_intent"}',
                 };
 
@@ -107,6 +109,38 @@ class StripeServiceRequestsTest extends AppTestCase
         $this->assertSame('cad', $params['currency']);
         $this->assertSame(['card'], $params['allowed_payment_method_types'], 'cards and wallets, not Klarna or Affirm');
         $this->assertArrayNotHasKey('payment_method_types', $params, 'refused by the API since 2026-09-30');
+    }
+
+    /**
+     * The key goes with each request from the object's own client, as the SDK's static calls sent the
+     * global one: a refund carries its idempotency key, and a key pasted with a trailing space or
+     * newline, which the settings form stores as it is, still works. A client refuses one with
+     * whitespace outright, which would have failed every card payment.
+     */
+    public function testEveryRequestCarriesTheKeyAsStoredAndARefundItsIdempotencyKey(): void
+    {
+        Configure::write('Stripe.secretKey', "sk_live_pasted_with_a_newline\n");
+
+        $stripe = new StripeService();
+        $stripe->createPaymentIntent(1000, 'cad');
+        $stripe->createRefund('ch_test', 500, null, 'refund_the-form-token');
+
+        $this->assertCount(2, $this->sent);
+        foreach ($this->sent as $sent) {
+            $this->assertContains('Authorization: Bearer sk_live_pasted_with_a_newline', $sent['headers']);
+        }
+        $this->assertContains('Idempotency-Key: refund_the-form-token', $this->sent[1]['headers']);
+    }
+
+    /** No key is the SDK's own refusal at request time, as it always was: never an error on the way in. */
+    public function testNoKeyIsRefusedWhenAsked(): void
+    {
+        Configure::write('Stripe.secretKey', '');
+        Configure::write('Stripe.webhookSecret', '');
+        $stripe = new StripeService();
+
+        $this->expectException(AuthenticationException::class);
+        $stripe->retrievePaymentIntent('pi_test');
     }
 
     /**

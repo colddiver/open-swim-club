@@ -50,9 +50,19 @@ abstract class Purchase
     /** Tell the buyer, once it is all written down. Never throws: it is delivered, told or not. */
     abstract public function announce(): void;
 
+    /**
+     * Whether it is paid on the processor's sandbox: a rehearsal, whose payment is recorded as a test.
+     * Asked once, when the payment is started, and kept on the checkout from then on.
+     */
+    public function isTest(): bool
+    {
+        return false;
+    }
+
+    /** Where it is paid: the sandbox for a rehearsal, the club's account otherwise. */
     public function stripe(): StripeService|SandboxStripe
     {
-        return new StripeService();
+        return $this->isTest() ? new SandboxStripe() : new StripeService();
     }
 
     /**

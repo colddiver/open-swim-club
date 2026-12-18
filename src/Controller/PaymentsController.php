@@ -8,9 +8,11 @@ use App\Lib\PaymentRowNotReadyException;
 use App\Model\Entity\Payment;
 use App\Service\Checkout\CardCheckouts;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\TestMeets;
 use App\Service\PaymentProblems;
 use App\Service\PaymentReturn;
 use App\Service\RefundService;
+use App\Service\SandboxStripe;
 use App\Service\StripeHealth;
 use App\Service\StripeService;
 use App\Service\StripeWebhookSources;
@@ -20,7 +22,8 @@ use RuntimeException;
 /**
  * Public PaymentsController — Stripe payment flow.
  *
- * webhook() POST /payments/webhook  Receive Stripe events (no CSRF, no auth).
+ * webhook()        POST /payments/webhook          Receive Stripe events (no CSRF, no auth).
+ * webhookSandbox() POST /payments/webhook/sandbox  The sandbox's, for test meets on a live site.
  *
  * @property \Authentication\Controller\Component\AuthenticationComponent $Authentication
  */
@@ -43,7 +46,7 @@ class PaymentsController extends AppController
     public function beforeFilter(\Cake\Event\EventInterface $event): void
     {
         parent::beforeFilter($event);
-        $this->Authentication->allowUnauthenticated(['webhook']);
+        $this->Authentication->allowUnauthenticated(['webhook', 'webhookSandbox']);
     }
 
     /**
@@ -62,19 +65,53 @@ class PaymentsController extends AppController
      */
     public function webhook(): void
     {
+        $this->_receive(new StripeService(), false);
+    }
+
+    // ── POST /payments/webhook/sandbox ────────────────────────────────────────
+
+    /**
+     * Receive the sandbox's events: the test meets' payments, on a site whose own keys are live.
+     *
+     * Its own address, with its own signing secret, because the provider keeps the two modes apart:
+     * an endpoint registered with test keys hears only test events, and signs them with a secret of
+     * its own. The handling is the ordinary webhook's, on SandboxStripe, so a rehearsal is settled,
+     * refunded and charged back the way a member's payment is.
+     *
+     * Only for what is a rehearsal here. The provider sends every test event of the account to every
+     * test endpoint, so this also hears the probe, a developer's copy of the site and anything else
+     * made in test mode: those are acknowledged and left alone, never reported or asked for again.
+     * And a test event never touches a real checkout or payment, whatever it names.
+     */
+    public function webhookSandbox(): void
+    {
+        $this->_receive(SandboxStripe::own(), true);
+    }
+
+    /** Verify an event at either address, and act on it. */
+    private function _receive(StripeService $stripe, bool $sandbox): void
+    {
         $this->request->allowMethod(['post']);
         $this->disableAutoRender();
         $this->Authorization->skipAuthorization();
 
-        $stripe    = new StripeService();
         $payload   = (string)$this->request->getBody();
         $sigHeader = $this->request->getHeaderLine('Stripe-Signature');
 
         try {
             $event = $stripe->constructWebhookEvent($payload, $sigHeader);
-            StripeHealth::recordDelivery(true);
+            StripeHealth::recordDelivery(true, $sandbox);
         } catch (\Stripe\Exception\SignatureVerificationException $e) {
             $this->response = $this->response->withStatus(400)->withStringBody('Invalid signature.');
+            if ($sandbox) {
+                // A rehearsal's events, refused: the settings page says when, and nobody else needs to.
+                if (StripeWebhookSources::sent($this->request)) {
+                    StripeHealth::recordDelivery(false, true);
+                    Log::warning('[Stripe] Sandbox webhook signature failure: ' . $e->getMessage());
+                }
+
+                return;
+            }
             if (!StripeWebhookSources::sent($this->request)) {
                 // Not Stripe: somebody posting at a public URL. Refused, and nothing more -- a mark
                 // against the secret on the settings page, or a report, would be a stranger's
@@ -96,7 +133,9 @@ class PaymentsController extends AppController
             return;
         }
 
-        $ignored = StripeService::ignoredEventReason($event, $stripe->secretKeyMode());
+        // The sandbox address is test mode whatever keys it has, and acts only on rehearsals.
+        $ignored = StripeService::ignoredEventReason($event, $sandbox ? 'test' : $stripe->secretKeyMode())
+            ?? ($sandbox ? $this->_notARehearsal($event) : null);
         if ($ignored !== null) {
             // Acknowledged, so the provider stops sending it, and otherwise left alone.
             Log::info(sprintf('[Stripe] Webhook %s %s ignored: %s.', $event->type, $event->id, $ignored));
@@ -107,7 +146,8 @@ class PaymentsController extends AppController
 
         try {
             match ($event->type) {
-                'payment_intent.succeeded' => $this->_handlePaymentIntentSucceeded($event->data->object, $stripe),
+                'payment_intent.succeeded'
+                    => $this->_handlePaymentIntentSucceeded($event->data->object, $stripe, $sandbox),
                 'charge.refunded' => $this->_handleChargeRefunded($event->data->object),
                 // A refund's own state changing, under whichever name this API version sends it.
                 'charge.refund.updated', 'refund.updated', 'refund.failed'
@@ -156,18 +196,26 @@ class PaymentsController extends AppController
      * all that is left is the processor's fee, when it was not known yet. Or that browser never came
      * back, and this is the only word of it there will be: then it is delivered from here.
      */
-    private function _handlePaymentIntentSucceeded(object $intent, StripeService $stripe): void
+    private function _handlePaymentIntentSucceeded(object $intent, StripeService $stripe, bool $sandbox = false): void
     {
         $chargeId = StripeService::chargeIdOf($intent);
         $payment = $this->_paymentHolding((string)$intent->id, $chargeId);
         if ($payment !== null) {
-            if ($payment->fee === null) {
+            // A rehearsal's fee is the sandbox's, and is not asked for (SandboxStripe::feeForCharge()).
+            if ($payment->fee === null && !$payment->is_test) {
                 $this->_fillInFee($payment, (string)$intent->id, $chargeId, $stripe);
             }
 
             return;
         }
         if ($this->_settle($intent)) {
+            return;
+        }
+        if ($sandbox) {
+            // A rehearsal that no longer pays for what it was for: its test meet changed, or ended.
+            // Nobody is owed anything, so it is not asked for again, nor reported.
+            Log::info(sprintf('[Stripe] Sandbox payment %s settled nothing.', $intent->id));
+
             return;
         }
 
@@ -219,6 +267,73 @@ class PaymentsController extends AppController
 
         // A club entry, paid through its link.
         return (new ClubEntryPayments())->settleFromWebhook($intent);
+    }
+
+    /**
+     * Why a verified sandbox event is none of this site's business, or null when it is a rehearsal's.
+     *
+     * A rehearsal is a checkout started for a test meet, a club entry of one paid through its link,
+     * or a payment marked as a test. A real checkout or payment named by a test event is refused and
+     * logged: the ids are the provider's and never cross modes, so somebody made that happen.
+     */
+    private function _notARehearsal(object $event): ?string
+    {
+        $object = $event->data->object;
+        // A charge or an intent names itself; a refund or a dispute names the charge and its intent.
+        $own = (string)($object->id ?? '');
+        $ids = array_values(array_filter(
+            [
+                preg_match('/^(?:pi|ch)_/', $own) ? $own : null,
+                self::_idOf($object->charge ?? null),
+                self::_idOf($object->payment_intent ?? null),
+                $event->type === 'payment_intent.succeeded' ? StripeService::chargeOf($object) : null,
+            ],
+            fn(?string $id): bool => $id !== null && $id !== '',
+        ));
+        $real = 'a real payment here';
+
+        if ($event->type === 'payment_intent.succeeded') {
+            $checkout = (new CardCheckouts())->startedBy((string)$object->id);
+            if ($checkout !== null) {
+                if (!$checkout->is_test) {
+                    Log::error(sprintf(
+                        '[Stripe] Sandbox event %s names checkout %d, which is real.',
+                        $event->id,
+                        $checkout->id,
+                    ));
+                }
+
+                return $checkout->is_test ? null : $real;
+            }
+        }
+        $payment = $ids === [] ? null : $this->_paymentHolding(...$ids);
+        if ($payment !== null) {
+            if (!$payment->is_test) {
+                Log::error(sprintf(
+                    '[Stripe] Sandbox event %s names payment %s, which is real.',
+                    $event->id,
+                    $payment->id,
+                ));
+            }
+
+            return $payment->is_test ? null : $real;
+        }
+        $registrationId = (string)PaymentReturn::metadata($object, ClubEntryPayments::METADATA_KEY);
+        if (
+            $event->type === 'payment_intent.succeeded'
+            && $registrationId !== ''
+            && TestMeets::registrationIsTest($registrationId)
+        ) {
+            return null;
+        }
+
+        return 'not a rehearsal on this site';
+    }
+
+    /** An id the provider sent alone or inside the object it names. */
+    private static function _idOf(mixed $reference): ?string
+    {
+        return is_string($reference) ? $reference : (is_object($reference) ? ($reference->id ?? null) : null);
     }
 
     /** The payment received that a processor's intent or charge is in the books as. */

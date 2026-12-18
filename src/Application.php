@@ -159,6 +159,7 @@ class Application extends BaseApplication
                         // A browser's report of what the security policy would have refused carries
                         // nothing either, and only adds a line to the log.
                         return $path === '/payments/webhook'
+                            || $path === '/payments/webhook/sandbox'
                             || $path === '/csp-report'
                             || str_starts_with($path, '/feedback/api/');
                     })

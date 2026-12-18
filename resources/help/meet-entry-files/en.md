@@ -113,7 +113,10 @@ touched.
 - **Paying by card** goes to the card processor's sandbox. It needs both test keys in *Site
   Settings → Payments (Stripe)*: the test-payment key (`sk_test_…`) and the test-payment publishable key
   (`pk_test_…`). Without them a test meet refuses card payments; it never uses the live keys. Pay
-  with the test card `4242 4242 4242 4242`, any future date and any CVC.
+  with the test card `4242 4242 4242 4242`, any future date and any CVC. Register the **Sandbox
+  webhook** on the same screen as well, and the processor tells the site about these payments as it
+  does about real ones: a payment whose tab was closed is still recorded, and a refund is followed.
+  (On a site that runs on test keys altogether, none of this is needed: see *Site settings*.)
 - **Emails** go as usual, with **[TEST]** before the subject.
 - **Money.** Its payments, by card or by hand, are recorded as real ones are, so the test is real,
   and left out of the season's finances, the payments list and the processor checks.
@@ -121,8 +124,14 @@ touched.
 - **Its dates** are the package's. If the registration deadline has passed, change it in the meet's
   *Edit* to try registering.
 
-When you are done, press **End the test** on the meet's page: the meet is deleted with its swimmers,
-entries, payments and everything else attached to it.
+When you are done, there are two ways out, both on the meet's page:
+
+- **Make this the real meet** keeps what you set up and removes what the rehearsal made. Its
+  sessions, events, fees, rules, files, links and banners stay; its swimmers, entries, payments,
+  orders, relay teams, volunteers and results go, and its name loses **TEST –**. It is left
+  unpublished: look it over, then publish it when members may register.
+- **End the test** deletes the meet with its swimmers, entries, payments and everything else
+  attached to it.
 
 ## Collecting from swimmers the club entered
 

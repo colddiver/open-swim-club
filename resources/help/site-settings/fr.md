@@ -30,7 +30,8 @@ apparaissent quand vous modifiez du contenu.
 un mot de passe. Seul un superutilisateur voit cet onglet : les réinitialisations de mot de passe y
 passent, et qui le modifierait pourrait s'emparer de n'importe quel compte.
 
-**Paiements (Stripe)** — la clé publiable, la clé secrète et la clé de signature du webhook.
+**Paiements (Stripe)** — la clé publiable, la clé secrète et la clé de signature du webhook, ainsi
+que les clés de test facultatives décrites sous *Faire des essais sans que l'argent bouge*.
 
 **Temps de natation** — un simple interrupteur déterminant si les membres peuvent relier leur compte
 à un service de natation et importer leurs propres temps. Voyez *Importer des temps depuis un
@@ -93,6 +94,35 @@ avant de le tester.
 
 Chaque avertissement mène ici, et chacun disparaît quand la chose est réellement réglée, non quand
 elle est écartée.
+
+## Faire des essais sans que l'argent bouge
+
+Le processeur de paiement a un **mode test**, avec ses propres clés (`pk_test_…`, `sk_test_…`) et
+une carte de test, `4242 4242 4242 4242`, qui paie n'importe quoi sans rien débiter à personne. Le
+site s'en sert de deux façons.
+
+**Le site entier comme bac à sable.** Mettez les clés de test dans les champs de clés habituels, et
+chaque paiement par carte du site est fictif : les inscriptions à la saison, les commandes de la
+boutique et les inscriptions aux compétitions passent, sont enregistrées et figurent dans les
+finances exactement comme de vraies, sans que l'argent bouge. C'est la façon d'essayer le site
+avant sa mise en service, ou de montrer à un club comment il fonctionne. L'en-tête de
+l'administration affiche **Bac à sable : aucun argent ne bouge** tant que cela dure, et la
+vérification du webhook ci-dessus fonctionne avec les clés de test comme avec les vraies. Passez aux
+clés réelles avant que les membres paient quoi que ce soit de réel : sur un site qui encaisse de
+vrais paiements, des clés de test déclenchent un avertissement à l'enregistrement, car chaque
+paiement d'un membre semblerait alors réussir sans rien derrière.
+
+**Une compétition répétée sur un site réel.** Une compétition test (voir *Fichiers
+d'inscriptions*) est payée dans le bac à sable pendant que tout le reste du site demeure réel.
+Elle a besoin de la **clé de paiement test** et de la **clé publiable de paiement test**, dont se
+sert aussi le paiement test ci-dessus, et ses paiements sont tenus à l'écart de tous les montants.
+La carte **Webhook du bac à sable** enregistre une seconde adresse auprès du mode test du
+processeur, pour que le site soit informé de ces paiements comme des vrais ; appuyez sur
+**Enregistrer le webhook du bac à sable** une fois les deux clés de test enregistrées. Sur un site
+qui est déjà un bac à sable, la carte indique qu'il n'est pas nécessaire.
+
+Seules les compétitions peuvent être répétées ainsi. Une inscription à la saison ou une commande de
+la boutique faite sur un site réel est réelle, quelle que soit la carte qui la paie.
 
 ## Les versions de la politique de confidentialité
 

@@ -1395,7 +1395,8 @@ class MeetsController extends AppController
 
         if ($redirectStatus === 'succeeded' || $checkout->settled_at !== null) {
             try {
-                $stripe = TestMeets::stripe(TestMeets::meetIsTest($meetId));
+                // Where it was started, which the meet no longer says once a rehearsal has gone live.
+                $stripe = TestMeets::stripe($checkout->is_test);
                 $checkouts->settle($stripe->retrievePaymentIntent($intentId));
             } catch (PaymentRefusedException $e) {
                 $this->Flash->error($e->forTheMember());

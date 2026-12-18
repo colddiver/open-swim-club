@@ -843,6 +843,27 @@ class EntryFilesController extends AppController
         return $this->redirect(['action' => 'start']);
     }
 
+    /**
+     * Make a test meet the real one: its rehearsal's swimmers, entries and payments go, its setup stays
+     * (TestMeets::goLive()). A real meet is refused, whatever is posted.
+     */
+    public function goLive(int $meetId): ?Response
+    {
+        $this->request->allowMethod(['post']);
+        $meet = $this->fetchTable('Meets')->get($meetId);
+        assert($meet instanceof Meet);
+        if (!$meet->is_test) {
+            $this->Flash->error(__('That meet is not a test meet, so it is already real.'));
+
+            return $this->redirect(['action' => 'index', $meetId]);
+        }
+        (new TestMeets())->goLive($meet);
+        // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+        $this->Flash->success(__('This is now the real meet. Its test swimmers, entries and payments are gone, and it is not published yet: check it over, then publish it when members may register.'));
+
+        return $this->redirect(['action' => 'index', $meetId]);
+    }
+
     /** The entry file, for the club to send to whoever collects the meet's entries. */
     public function download(int $meetId): ?Response
     {

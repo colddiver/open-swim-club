@@ -90,6 +90,16 @@ $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="
                 </li>
             </ul>
             <ul class="navbar-nav ms-auto align-items-center">
+                <?php // A site on the provider's test keys takes no money: whoever runs it should not forget. ?>
+                <?php if (\App\Service\StripeService::keyMode((string)\Cake\Core\Configure::read('Stripe.secretKey', '')) === 'test'): ?>
+                <li class="nav-item">
+                    <?= $this->Html->link(
+                        '<i class="bi bi-cone-striped" aria-hidden="true"></i><span class="d-none d-md-inline ms-1">' . __('Sandbox: no money moves') . '</span>',
+                        ['prefix' => false, 'plugin' => null, 'controller' => 'Help', 'action' => 'view', 'site-settings'],
+                        ['class' => 'nav-link text-warning-emphasis', 'escapeTitle' => false, 'title' => __('This site takes card payments on the provider\'s test keys')],
+                    ) ?>
+                </li>
+                <?php endif; ?>
                 <?php if (!empty($assistantPanel)): ?>
                 <li class="nav-item">
                     <button type="button" class="nav-link btn btn-link" data-bs-toggle="offcanvas" data-bs-target="#ai-assistant-panel"

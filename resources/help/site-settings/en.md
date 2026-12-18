@@ -29,7 +29,8 @@ fields appear when you edit content.
 superuser sees this tab: a password reset travels through it, so whoever changes it could take over
 any account.
 
-**Payments (Stripe)** — the publishable key, the secret key, and the webhook signing secret.
+**Payments (Stripe)** — the publishable key, the secret key, and the webhook signing secret, and the
+optional test keys described under *Trying things out without moving money*.
 
 **Swim Times** — a single switch for whether members may link their account to a swim service and
 import their own times. See *Importing times from a swim service*.
@@ -88,6 +89,32 @@ Both use the settings as last saved, so save a change before testing it.
 
 Each warning links here, and each disappears when the thing is actually fixed rather than when it
 is dismissed.
+
+## Trying things out without moving money
+
+The card processor has a **test mode**, with its own keys (`pk_test_…`, `sk_test_…`) and a test
+card, `4242 4242 4242 4242`, that pays for anything and charges nobody. The site uses it in two
+ways.
+
+**The whole site as a sandbox.** Put the test keys in the ordinary key fields, and every card
+payment on the site is make-believe: season registrations, store orders and meet entries all go
+through, are recorded, and show in the finances exactly as real ones would, and no money moves.
+This is the way to try the site before it goes live, or to show a club how it works. The admin
+header says **Sandbox: no money moves** for as long as it lasts, and the webhook check above works
+with the test keys as it does with live ones. Switch to the live keys before members pay for
+anything real: on a site that does, test keys are warned about when they are saved, because every
+member's payment would then appear to succeed with nothing behind it.
+
+**One meet rehearsed on a live site.** A test meet (see *Entry files*) is paid on the sandbox
+while everything else on the site stays real. It needs the **test-payment key** and the
+**test-payment publishable key**, which the test payment above uses too, and its payments are kept
+out of every money figure. The **Sandbox webhook** card registers a second address with the
+processor's test mode, so the site hears about those payments as it does about real ones; press
+**Register the sandbox webhook** once the two test keys are saved. On a site that is already a
+sandbox, the card says it is not needed.
+
+Only meets can be rehearsed this way. A season registration or a store order made on a live site is
+real, whatever card pays for it.
 
 ## Privacy releases
 

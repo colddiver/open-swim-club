@@ -271,7 +271,7 @@ class RefundService
     {
         $out = ['recorded' => 0.0, 'alreadyKnown' => 0.0, 'atProvider' => 0.0, 'error' => null];
 
-        $stripe = new StripeService();
+        $stripe = self::stripeFor($payment);
         if (!$this->refundableByApi($payment)) {
             $out['error'] = (string)__('This payment was not taken through a provider we can ask.');
 
@@ -468,7 +468,7 @@ class RefundService
     {
         $out = ['recorded' => 0.0, 'alreadyKnown' => 0.0, 'atProvider' => 0.0, 'error' => null];
 
-        $stripe = new StripeService();
+        $stripe = self::stripeFor($payment);
         if (!$this->refundableByApi($payment)) {
             $out['error'] = (string)__('This payment was not taken through a provider we can ask.');
 
@@ -560,6 +560,15 @@ class RefundService
     }
 
     /**
+     * The account a payment was taken on: the sandbox for a rehearsal's, the club's otherwise. A test
+     * payment asked about with the live keys is "no such charge", and a refund of one fails.
+     */
+    public static function stripeFor(Payment $payment): StripeService
+    {
+        return $payment->is_test ? new SandboxStripe() : new StripeService();
+    }
+
+    /**
      * Whether the provider can send this money back by itself. A payment typed
      * in by an administrator carries a placeholder reference rather than a charge
      * id, and a PayPal charge from 2016 predates any integration we hold, so both
@@ -591,7 +600,7 @@ class RefundService
         ?string $reason,
         ?string $idempotencyKey = null,
     ): ?array {
-        $stripe = new StripeService();
+        $stripe = self::stripeFor($payment);
         if (!$stripe->isConfigured()) {
             Log::error('[Refund] The payment provider is not configured; refund not issued.');
 

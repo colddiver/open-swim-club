@@ -238,7 +238,7 @@ return [
             'prefix'     => false,
             'plugin'     => false,
             'controller' => 'Payments',
-            'action'     => ['webhook'],
+            'action'     => ['webhook', 'webhookSandbox'],
             'bypassAuth' => true,
         ],
 

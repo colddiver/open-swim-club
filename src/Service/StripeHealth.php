@@ -53,7 +53,13 @@ class StripeHealth
     public const KEY_LAST_VERIFIED = 'stripe_webhook_last_verified_at';
     public const KEY_LAST_REJECTED = 'stripe_webhook_last_rejected_at';
     public const KEY_REJECTED_COUNT = 'stripe_webhook_rejected_count';
-    public const DELIVERY_KEYS = [self::KEY_LAST_VERIFIED, self::KEY_LAST_REJECTED, self::KEY_REJECTED_COUNT];
+    /** The same for the sandbox address (SandboxStripe::WEBHOOK_PATH), kept apart so a rehearsal proves nothing about the live one. */
+    public const KEY_SANDBOX_LAST_VERIFIED = 'stripe_sandbox_webhook_last_verified_at';
+    public const KEY_SANDBOX_LAST_REJECTED = 'stripe_sandbox_webhook_last_rejected_at';
+    public const DELIVERY_KEYS = [
+        self::KEY_LAST_VERIFIED, self::KEY_LAST_REJECTED, self::KEY_REJECTED_COUNT,
+        self::KEY_SANDBOX_LAST_VERIFIED, self::KEY_SANDBOX_LAST_REJECTED,
+    ];
 
     /**
      * @var callable(): array
@@ -65,20 +71,37 @@ class StripeHealth
      */
     private $webhookFetcher;
 
+    /**
+     * @var callable(): ?array
+     */
+    private $sandboxWebhookFetcher;
+
     private StripeService $stripe;
 
+    private ?SandboxStripe $sandbox = null;
+
     /**
-     * Both fetchers exist for the tests, which must not reach the provider: they stand in for the
-     * two calls that do, and everything else is the classification of what those calls return.
+     * The fetchers exist for the tests, which must not reach the provider: they stand in for the
+     * calls that do, and everything else is the classification of what those calls return.
      *
      * @param callable(): array|null $accountFetcher Returns what {@see StripeService::account()} returns, or throws.
      * @param callable(): ?array|null $webhookFetcher Returns what {@see StripeService::webhookEndpoints()} returns.
+     * @param callable(): ?array|null $sandboxWebhookFetcher The same, asked of the sandbox.
      */
-    public function __construct(?callable $accountFetcher = null, ?callable $webhookFetcher = null)
-    {
+    public function __construct(
+        ?callable $accountFetcher = null,
+        ?callable $webhookFetcher = null,
+        ?callable $sandboxWebhookFetcher = null,
+    ) {
         $this->stripe = new StripeService();
         $this->accountFetcher = $accountFetcher ?? fn(): array => $this->stripe->account();
         $this->webhookFetcher = $webhookFetcher ?? fn(): ?array => $this->stripe->webhookEndpoints();
+        $this->sandboxWebhookFetcher = $sandboxWebhookFetcher ?? fn(): ?array => $this->sandbox()->webhookEndpoints();
+    }
+
+    private function sandbox(): SandboxStripe
+    {
+        return $this->sandbox ??= SandboxStripe::own();
     }
 
     /**
@@ -90,7 +113,9 @@ class StripeHealth
      *         chargesEnabled: bool, payoutsEnabled: bool},
      *     currency: array{site: string, ok: ?bool},
      *     publishable: array{present: bool, mode: ?string, ok: ?bool},
-     *     webhook: array, delivery: array{lastVerifiedAt: ?int, lastRejectedAt: ?int, rejectedCount: int},
+     *     webhook: array, delivery: array{lastVerifiedAt: ?int, lastRejectedAt: ?int, rejectedCount: int,
+     *         sandboxLastVerifiedAt: ?int, sandboxLastRejectedAt: ?int},
+     *     sandbox: array,
      *     expectedMode: ?string, silence: ?array{payments: int}}
      */
     public function check(bool $fresh = false): array
@@ -134,6 +159,7 @@ class StripeHealth
             ],
             'webhook' => $this->webhookStatus(),
             'delivery' => $this->delivery(),
+            'sandbox' => $this->sandboxStatusOrNothing(),
             // Production takes real money; a test key there saves without complaint and every
             // member's "payment" succeeds with nothing behind it.
             'expectedMode' => self::expectedMode(),
@@ -289,6 +315,61 @@ class StripeHealth
         return $out;
     }
 
+    /** The sandbox's webhook, or null if even asking failed: nothing about a rehearsal may break this check. */
+    private function sandboxStatusOrNothing(): ?array
+    {
+        try {
+            return $this->sandboxStatus();
+        } catch (Throwable $e) {
+            Log::warning('[Stripe] Could not check the sandbox webhook: ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * The sandbox's webhook, for test meets on a site whose own keys are live.
+     *
+     * `needed` is false on a sandbox site, whose own keys are test keys: its rehearsals' events reach
+     * the ordinary address, and this one would only hear them twice.
+     *
+     * @return array{needed: bool, configured: bool, reachable: bool, url: string, endpoint: ?array,
+     *     missing: list<string>, hasSecret: bool, lastVerifiedAt: ?int, lastRejectedAt: ?int}
+     */
+    public function sandboxStatus(): array
+    {
+        $delivery = self::delivery();
+        $out = [
+            'needed' => $this->stripe->secretKeyMode() !== 'test',
+            'configured' => $this->sandbox()->isConfigured(),
+            'reachable' => false,
+            'url' => Router::url(SandboxStripe::WEBHOOK_PATH, true),
+            'endpoint' => null,
+            'missing' => StripeService::REQUIRED_WEBHOOK_EVENTS,
+            'hasSecret' => $this->sandbox()->hasWebhookSecret(),
+            'lastVerifiedAt' => $delivery['sandboxLastVerifiedAt'],
+            'lastRejectedAt' => $delivery['sandboxLastRejectedAt'],
+        ];
+        if (!$out['needed'] || !$out['configured']) {
+            return $out;
+        }
+        $endpoints = ($this->sandboxWebhookFetcher)();
+        if ($endpoints === null) {
+            return $out;
+        }
+        $out['reachable'] = true;
+        foreach ($endpoints as $endpoint) {
+            if (rtrim($endpoint['url'], '/') === rtrim($out['url'], '/')) {
+                $out['endpoint'] = $endpoint;
+                $out['missing'] = in_array('*', $endpoint['events'], true)
+                    ? []
+                    : array_values(array_diff(StripeService::REQUIRED_WEBHOOK_EVENTS, $endpoint['events']));
+            }
+        }
+
+        return $out;
+    }
+
     /**
      * Note that a webhook event arrived and whether its signature checked out.
      *
@@ -298,11 +379,13 @@ class StripeHealth
      * never throws -- the handler has to answer the provider whatever happens to the bookkeeping.
      * A verified event resets the rejection count: the secret is evidently right again.
      */
-    public static function recordDelivery(bool $verified): void
+    public static function recordDelivery(bool $verified, bool $sandbox = false): void
     {
         try {
             $now = (string)time();
-            if ($verified) {
+            if ($sandbox) {
+                self::store($verified ? self::KEY_SANDBOX_LAST_VERIFIED : self::KEY_SANDBOX_LAST_REJECTED, $now);
+            } elseif ($verified) {
                 self::store(self::KEY_LAST_VERIFIED, $now);
                 self::store(self::KEY_REJECTED_COUNT, '0');
             } else {
@@ -318,7 +401,8 @@ class StripeHealth
     /**
      * What the handler has recorded so far.
      *
-     * @return array{lastVerifiedAt: ?int, lastRejectedAt: ?int, rejectedCount: int}
+     * @return array{lastVerifiedAt: ?int, lastRejectedAt: ?int, rejectedCount: int,
+     *     sandboxLastVerifiedAt: ?int, sandboxLastRejectedAt: ?int}
      */
     public static function delivery(): array
     {
@@ -341,6 +425,8 @@ class StripeHealth
             'lastVerifiedAt' => $at(self::KEY_LAST_VERIFIED),
             'lastRejectedAt' => $at(self::KEY_LAST_REJECTED),
             'rejectedCount' => (int)($rows[self::KEY_REJECTED_COUNT] ?? 0),
+            'sandboxLastVerifiedAt' => $at(self::KEY_SANDBOX_LAST_VERIFIED),
+            'sandboxLastRejectedAt' => $at(self::KEY_SANDBOX_LAST_REJECTED),
         ];
     }
 

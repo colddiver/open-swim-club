@@ -6,8 +6,6 @@ namespace App\Service\Checkout;
 use App\Service\MeetEntries\TestMeets;
 use App\Service\MeetSignUp;
 use App\Service\PaymentLedgerService;
-use App\Service\SandboxStripe;
-use App\Service\StripeService;
 use App\Service\WizardStore;
 use Cake\Datasource\EntityInterface;
 use DateTime;
@@ -31,12 +29,6 @@ final class MeetPurchase extends Purchase
             'meet_id' => (string)$this->checkout->payload['meet_id'],
             'registration_id' => (string)$this->checkout->foreign_key,
         ];
-    }
-
-    /** A test meet is paid on the processor's sandbox, and refuses rather than use the live keys. */
-    public function stripe(): StripeService|SandboxStripe
-    {
-        return TestMeets::stripe($this->isTest());
     }
 
     /**
@@ -94,6 +86,7 @@ final class MeetPurchase extends Purchase
             'userId' => $this->registration->get('meet_swimmer')?->user_id,
             'items' => array_values(array_filter($items, fn(array $item): bool => $item['amount'] > 0)),
             'notes' => 'meet_registration:' . $id,
+            // As the payment was started, whatever the meet is now.
             'isTest' => $this->isTest(),
         ] + $payment);
 
@@ -117,8 +110,14 @@ final class MeetPurchase extends Purchase
         )->withOwnOrder(parent::available($variantIds));
     }
 
-    private function isTest(): bool
+    /**
+     * A test meet is paid on the processor's sandbox, and refuses rather than use the live keys. Once
+     * started, the checkout says: the meet may have gone live while its last rehearsal was being paid.
+     */
+    public function isTest(): bool
     {
-        return TestMeets::meetIsTest((int)$this->checkout->payload['meet_id']);
+        return $this->checkout->isNew()
+            ? TestMeets::meetIsTest((int)$this->checkout->payload['meet_id'])
+            : $this->checkout->is_test;
     }
 }

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Lib\PaymentRefusedException;
+use App\Service\Checkout\CardCheckouts;
 use App\Service\MeetSignUp;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\FakeStripeTrait;
@@ -344,6 +346,100 @@ class MeetPaymentReturnTest extends AppTestCase
 
         $this->assertStringNotContainsString(self::REGISTRATION, $this->_response->getHeaderLine('Location'));
         $this->assertRedirect('/meets');
+    }
+
+    /**
+     * A test meet on a site taking real payments: paid on the sandbox's own keys, never heard of at
+     * the live address, settled by the sandbox's, and its refunds asked of the sandbox too.
+     */
+    #[WithoutErrorHandler]
+    public function testARehearsalIsPaidOnTheSandboxAndSettledByItsOwnWebhook(): void
+    {
+        $this->liveSiteWithASandbox();
+        $this->rehearse();
+        $intent = $this->askToPay();
+        $this->assertSame(['sk_test_rehearsal_not_real'], $this->keysAskedFor('/v1/payment_intents'));
+        $checkout = TableRegistry::getTableLocator()->get('CardCheckouts')->find()
+            ->where(['payment_intent_id' => $intent])->firstOrFail();
+        $this->assertTrue($checkout->get('is_test'), 'decided when the payment is started');
+        $this->payIntent($intent);
+
+        // The live address checks the live secret and has live keys: a test event there is none of its business.
+        $this->stripeSaysPaid($intent);
+        $this->assertResponseOk();
+        $this->assertResponseContains('test event, live keys');
+        $this->assertSame([], $this->booked());
+
+        $this->stripeSaysPaid($intent, '/payments/webhook/sandbox', 'whsec_sandbox_not_real');
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('ignored');
+        $this->assertState('confirmed', 'paid', [self::EVENTS[0]]);
+        $payment = TableRegistry::getTableLocator()->get('Payments')->find()
+            ->where(['user_id' => self::MEMBER])->firstOrFail();
+        $this->assertTrue($payment->get('is_test'));
+        $this->assertNull($payment->get('fee'), 'the sandbox\'s fee is not the club\'s, and is not asked for');
+        $this->assertSame([], $this->keysAskedFor('/v1/charges/ch_' . substr($intent, 3)));
+
+        // Refunded in the processor's dashboard: the books ask the sandbox, which is where it is.
+        $this->stripeSays(
+            'charge.refunded',
+            ['id' => 'ch_' . substr($intent, 3), 'object' => 'charge', 'payment_intent' => $intent],
+            '/payments/webhook/sandbox',
+            'whsec_sandbox_not_real',
+        );
+        $this->assertResponseOk();
+        $this->assertSame(['sk_test_rehearsal_not_real'], $this->keysAskedFor('/v1/refunds'));
+    }
+
+    /**
+     * The provider sends every test event of the account to every test endpoint: the probe's, a
+     * developer's copy's, a real checkout's name in a forged one. Acknowledged and left alone.
+     */
+    #[WithoutErrorHandler]
+    public function testTheSandboxAddressLeavesAloneWhatIsNotARehearsalHere(): void
+    {
+        $this->liveSiteWithASandbox();
+        $intent = $this->askToPay();
+        $this->assertSame(['sk_live_not_a_real_key'], $this->keysAskedFor('/v1/payment_intents'));
+        $this->payIntent($intent);
+
+        $this->stripeSaysPaid($intent, '/payments/webhook/sandbox', 'whsec_sandbox_not_real');
+        $this->assertResponseOk();
+        $this->assertResponseContains('a real payment here');
+        $this->assertSame([], $this->booked());
+
+        $this->intentOf('pi_elsewhere', 500, ['meet_id' => '1']);
+        $this->stripeSaysPaid('pi_elsewhere', '/payments/webhook/sandbox', 'whsec_sandbox_not_real');
+        $this->assertResponseOk('never asked for again');
+        $this->assertResponseContains('not a rehearsal on this site');
+
+        // Signed for the live address: not the sandbox's.
+        $this->stripeSaysPaid($intent, '/payments/webhook/sandbox');
+        $this->assertResponseCode(400);
+        $this->assertSame([], $this->booked());
+    }
+
+    /** A rehearsal paid with real money is not delivered, whichever way it comes back. */
+    public function testARehearsalPaidInLiveModeIsRefused(): void
+    {
+        $this->liveSiteWithASandbox();
+        $this->rehearse();
+        $intent = $this->askToPay();
+        $this->payIntent($intent);
+        $paid = json_decode((string)json_encode($this->processor->intents[$intent] + ['livemode' => true]));
+
+        try {
+            (new CardCheckouts())->settle($paid);
+            $this->fail('a live payment settled a rehearsal');
+        } catch (PaymentRefusedException $e) {
+            $this->assertSame(PaymentRefusedException::NOT_THIS_PURCHASE, $e->reason);
+        }
+        $this->assertSame([], $this->booked());
+    }
+
+    private function rehearse(): void
+    {
+        ConnectionManager::get('test')->update('meets', ['is_test' => 1], ['id' => self::MEET]);
     }
 
     private function enter(int $event): void

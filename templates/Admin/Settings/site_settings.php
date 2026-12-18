@@ -84,7 +84,7 @@ $groups = [
                 <li>' . __('Sign in at <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener">dashboard.stripe.com</a> and go to <strong>Developers → API keys</strong>.') . '</li>
                 <li>' . __('Copy the <strong>Publishable key</strong> (pk_live_…) and <strong>Secret key</strong> (sk_live_…) into the fields below.') . '</li>
                 <li>' . __('Save the keys, then use the webhook check below — it can register the endpoint and store its signing secret for you, so there is nothing to copy by hand.') . '</li>
-                <li>' . __('Use <strong>test mode keys</strong> (pk_test_… / sk_test_…) while developing, then switch to live keys when going to production.') . '</li>
+                <li>' . __('<strong>Test mode keys</strong> (pk_test_… / sk_test_…) in these fields make the whole site a sandbox: every payment, membership and store order is make-believe and no money moves. Use them to try the site before it goes live, then switch to live keys. To rehearse a meet while members pay for real, use the test-payment keys instead.') . '</li>
             </ol>
         </div>',
         'stripe_publishable_key' => ['label' => __('Stripe Publishable Key'),  'help' => __('Starts with pk_live_ or pk_test_. Embedded in the payment form JavaScript — safe to expose publicly.'), 'type' => 'api-key'],
@@ -92,6 +92,7 @@ $groups = [
         'stripe_webhook_secret'  => ['label' => __('Stripe Webhook Secret'),   'help' => __('Starts with whsec_. Found in your Stripe Dashboard under Developers → Webhooks → your endpoint.'), 'type' => 'encrypted'],
         'stripe_test_secret_key' => ['label' => __('Test-payment key (test mode)'), 'help' => __('Optional. A test-mode secret key (sk_test_…) from the same Stripe account. The site uses it to make a test payment at every restart and when asked, and refunds it at once, and test meets take their payments with it; no money moves. It is never used for a real meet or any other member payment.'), 'type' => 'encrypted'],
         \App\Service\SandboxStripe::PUBLISHABLE_SETTING => ['label' => __('Test-payment publishable key (test mode)'), 'help' => __('Optional. The test-mode publishable key (pk_test_…) that goes with the test-payment key. With both, a test meet takes payment by the provider\'s test card, so the whole entry workflow can be tried and no money moves. Safe to expose publicly, like the live publishable key.'), 'type' => 'api-key'],
+        \App\Service\SandboxStripe::WEBHOOK_SECRET_SETTING => ['label' => __('Sandbox webhook signing secret (test mode)'), 'help' => __('Optional. Starts with whsec_. The Sandbox webhook card below registers the endpoint and fills this in for you; paste one only if you registered the sandbox address yourself.'), 'type' => 'encrypted'],
     ],
     __('Email (SMTP)') => [
         '_note' => '<div class="alert alert-info small mb-3">
@@ -445,6 +446,7 @@ $isSuperuser = \App\Auth\Staff::isSuperuser($this->request->getAttribute('identi
                 <?= $this->element('admin/stripe_provider_card', ['health' => $stripeHealth]) ?>
                 <?= $this->element('admin/stripe_webhook_card', ['status' => $stripeWebhook]) ?>
                 <?= $this->element('admin/stripe_probe_card', ['probe' => $stripeProbe, 'hasKey' => ($settingMap[\App\Service\StripeProbe::SETTING_KEY] ?? '') !== '']) ?>
+                <?= $this->element('admin/stripe_sandbox_card', ['status' => $stripeHealth['sandbox'] ?? null]) ?>
                 <?php elseif ($groupLabel === __('Geocoding (HERE API)')): ?>
                 <?= $this->element('admin/geocoding_check_card') ?>
                 <?php elseif ($groupLabel === __('Email (SMTP)')): ?>

@@ -7,10 +7,6 @@ use App\Lib\EncryptedSetting;
 use Cake\Core\Configure;
 use Cake\Log\Log;
 use Cake\ORM\TableRegistry;
-use Stripe\Account;
-use Stripe\BalanceTransaction;
-use Stripe\Charge;
-use Stripe\Dispute;
 use Stripe\Event;
 use Stripe\PaymentIntent;
 use Stripe\Refund;
@@ -18,7 +14,6 @@ use Stripe\Stripe;
 use Stripe\StripeClient;
 use Stripe\Transfer;
 use Stripe\Webhook;
-use Stripe\WebhookEndpoint;
 use Throwable;
 
 /**
@@ -47,9 +42,9 @@ class StripeService
      */
     public const API_VERSION = '2026-10-28.endive';
 
-    private string $webhookSecret;
+    protected string $webhookSecret = '';
 
-    private string $secretKey;
+    protected string $secretKey = '';
 
     private ?StripeClient $client = null;
 
@@ -70,16 +65,25 @@ class StripeService
     }
 
     /**
-     * A client object, for the parts of the API that have no static form.
+     * The client every request goes through, on this object's own key.
      *
-     * Most of this class talks to Stripe through static calls on the resource classes, which is
-     * the older style and still the only one the v1 resources offer. The v2 resources exist only
-     * as methods on a client, so Connect needs one.
+     * Never the SDK's static resource calls, which use the global key the constructor sets: a
+     * SandboxStripe is this class on the test keys, and one static call left in here would send a
+     * rehearsal's request to the club's live account.
      */
     private function client(): StripeClient
     {
+        /*
+         * The key as the static calls used it. They sent what was stored and failed only when a
+         * request was refused; a client refuses an empty key, or one with whitespace, the moment it is
+         * made. The settings form stores a key as pasted, so a live key with a trailing space or newline
+         * may be working today, and must go on working: trimmed, and null rather than empty, which the
+         * SDK answers with the same AuthenticationException at request time as before.
+         */
+        $key = trim($this->secretKey);
+
         return $this->client ??= new StripeClient([
-            'api_key' => $this->secretKey,
+            'api_key' => $key === '' ? null : $key,
             'stripe_version' => self::API_VERSION,
         ]);
     }
@@ -166,7 +170,9 @@ class StripeService
      */
     public function createPaymentIntent(int $amountCents, string $currency, array $metadata = []): PaymentIntent
     {
-        return $this->sdk(fn() => PaymentIntent::create(self::paymentIntentParams($amountCents, $currency, $metadata)));
+        return $this->sdk(fn() => $this->client()->paymentIntents->create(
+            self::paymentIntentParams($amountCents, $currency, $metadata),
+        ));
     }
 
     /**
@@ -223,8 +229,7 @@ class StripeService
      */
     public function retrievePaymentIntent(string $intentId): PaymentIntent
     {
-        return $this->sdk(fn() => PaymentIntent::retrieve([
-            'id'     => $intentId,
+        return $this->sdk(fn() => $this->client()->paymentIntents->retrieve($intentId, [
             'expand' => ['latest_charge'],
         ]));
     }
@@ -256,7 +261,7 @@ class StripeService
          */
         $options = $idempotencyKey === null ? [] : ['idempotency_key' => $idempotencyKey];
 
-        return $this->sdk(fn() => Refund::create($params, $options));
+        return $this->sdk(fn() => $this->client()->refunds->create($params, $options));
     }
 
     /**
@@ -319,7 +324,7 @@ class StripeService
         }
 
         try {
-            $refunds = $this->sdk(fn() => Refund::all([
+            $refunds = $this->sdk(fn() => $this->client()->refunds->all([
                 'charge' => $chargeId,
                 'limit' => 100,
                 'expand' => ['data.balance_transaction'],
@@ -373,7 +378,7 @@ class StripeService
         }
 
         try {
-            $disputes = $this->sdk(fn() => Dispute::all(['charge' => $chargeId, 'limit' => 100]));
+            $disputes = $this->sdk(fn() => $this->client()->disputes->all(['charge' => $chargeId, 'limit' => 100]));
         } catch (Throwable $e) {
             Log::warning('[Stripe] Could not list disputes for ' . $chargeId . ': ' . $e->getMessage());
 
@@ -442,7 +447,7 @@ class StripeService
         }
 
         try {
-            $endpoints = $this->sdk(fn() => WebhookEndpoint::all(['limit' => 100]));
+            $endpoints = $this->sdk(fn() => $this->client()->webhookEndpoints->all(['limit' => 100]));
         } catch (Throwable $e) {
             Log::warning('[Stripe] Could not list webhook endpoints: ' . $e->getMessage());
 
@@ -476,7 +481,7 @@ class StripeService
      */
     public function createWebhookEndpoint(string $url, array $events): array
     {
-        $endpoint = $this->sdk(fn() => WebhookEndpoint::create([
+        $endpoint = $this->sdk(fn() => $this->client()->webhookEndpoints->create([
             'url' => $url,
             // Events arrive in the endpoint's version, not the one requests ask for; one created
             // without this takes the account's default, whatever that was on the day.
@@ -491,7 +496,10 @@ class StripeService
     /** Change which events an endpoint receives. Its signing secret is untouched. */
     public function updateWebhookEndpointEvents(string $endpointId, array $events): void
     {
-        $this->sdk(fn() => WebhookEndpoint::update($endpointId, ['enabled_events' => array_values($events)]));
+        $this->sdk(fn() => $this->client()->webhookEndpoints->update(
+            $endpointId,
+            ['enabled_events' => array_values($events)],
+        ));
     }
 
     /**
@@ -550,7 +558,7 @@ class StripeService
      */
     public function deleteWebhookEndpoint(string $endpointId): void
     {
-        $this->sdk(fn() => WebhookEndpoint::retrieve($endpointId)->delete());
+        $this->sdk(fn() => $this->client()->webhookEndpoints->delete($endpointId));
     }
 
     /**
@@ -572,7 +580,7 @@ class StripeService
     public function extractAmountAndFee(string $balanceTransactionId): array
     {
         try {
-            $bt = $this->sdk(fn() => BalanceTransaction::retrieve($balanceTransactionId));
+            $bt = $this->sdk(fn() => $this->client()->balanceTransactions->retrieve($balanceTransactionId));
             return [
                 'amount'   => $bt->amount / 100,
                 'fee'      => $bt->fee    / 100,
@@ -645,7 +653,10 @@ class StripeService
                 return null;
             }
 
-            $charge = $this->sdk(fn() => Charge::retrieve(['id' => $chargeId, 'expand' => ['balance_transaction']]));
+            $charge = $this->sdk(fn() => $this->client()->charges->retrieve(
+                $chargeId,
+                ['expand' => ['balance_transaction']],
+            ));
             $bt     = $charge->balance_transaction ?? null;
             if ($bt === null) {
                 return null;
@@ -656,7 +667,7 @@ class StripeService
             // exact false zero this whole null-means-unknown convention exists
             // to prevent.
             if (is_string($bt)) {
-                $bt = $this->sdk(fn() => BalanceTransaction::retrieve($bt));
+                $bt = $this->sdk(fn() => $this->client()->balanceTransactions->retrieve($bt));
             }
 
             return [
@@ -725,6 +736,12 @@ class StripeService
         if ($sandboxPublishable !== '' && !str_starts_with($sandboxPublishable, 'pk_test_')) {
             $refused[] = __('The test-payment publishable key was not saved: it must start with pk_test_.');
             unset($data[SandboxStripe::PUBLISHABLE_SETTING]);
+        }
+
+        $sandboxSecret = $value(SandboxStripe::WEBHOOK_SECRET_SETTING);
+        if ($sandboxSecret !== '' && !str_starts_with($sandboxSecret, 'whsec_')) {
+            $refused[] = __('The sandbox webhook signing secret was not saved: it must start with whsec_.');
+            unset($data[SandboxStripe::WEBHOOK_SECRET_SETTING]);
         }
 
         if ($expectedMode === 'live') {
@@ -823,7 +840,7 @@ class StripeService
      */
     public function account(): array
     {
-        $account = $this->sdk(fn() => Account::retrieve());
+        $account = $this->sdk(fn() => $this->client()->accounts->retrieve());
 
         return [
             'id' => (string)$account->id,
@@ -966,7 +983,7 @@ class StripeService
         array $metadata,
         string $name,
     ): Transfer {
-        return $this->sdk(fn() => Transfer::create([
+        return $this->sdk(fn() => $this->client()->transfers->create([
             'amount' => $amountCents,
             'currency' => strtolower($currency),
             'destination' => $destination,
@@ -978,6 +995,8 @@ class StripeService
     /** The transfer sent under this name, or null when there is none. Throws when it cannot ask. */
     public function transferInGroup(string $name): ?Transfer
     {
-        return $this->sdk(fn() => Transfer::all(['transfer_group' => $name, 'limit' => 1]))->data[0] ?? null;
+        $found = $this->sdk(fn() => $this->client()->transfers->all(['transfer_group' => $name, 'limit' => 1]));
+
+        return $found->data[0] ?? null;
     }
 }
