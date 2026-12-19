@@ -9,7 +9,7 @@
 # every run, and that PHP was not this one. The lists drifted, and closing the gap by hand cost
 # two releases: 1.6.9 tested without gd or zip, and 1.6.10 deadlocked for an hour on an apt
 # prompt. Now CI runs on `--target ci` and there is nothing left to keep in step.
-FROM php:8.5.13-fpm-trixie AS base
+FROM php:8.5.14-fpm-trixie AS base
 
 # Install system dependencies for PHP extensions + NGINX + Supervisor + msmtp
 #
