@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<?php // Off: AdminLTE would follow a computer set to dark, and our own colours are for a light page. ?>
+<html lang="en" data-lte-color-mode="off">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= h($title ?? __('Setup Wizard')) ?> | <?= __('Setup Wizard') ?></title>
     <!-- AdminLTE CSS -->
-    <link rel="stylesheet" href="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/css/adminlte.min.css') ?>">
-    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="<?= $this->Url->build('/lib/adminlte-4.10.5/adminlte.min.css') ?>">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.13.2/bootstrap-icons.min.css">
     <?= $this->element('favicon') ?>
     <?= $this->fetch('css') ?>
     <style>
@@ -63,7 +64,7 @@
     </div>
 </div>
 
-<script src="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/js/adminlte.min.js') ?>"></script>
+<script src="<?= $this->Url->build('/lib/adminlte-4.10.5/adminlte.min.js') ?>"></script>
 <?= $this->fetch('script') ?>
 </body>
 </html>

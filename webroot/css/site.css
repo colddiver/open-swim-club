@@ -44,7 +44,10 @@
 .site-logo {
     max-height: 90px;
     width: auto;
+    min-width: 0;
 }
+/* The name wraps first; a wide logo shrinks only when that is not enough, on a phone. */
+.site-logo ~ * { flex-shrink: 1000; }
 
 /* ── Navigation ───────────────────────────────────────────────────────────── */
 .site-nav {
@@ -119,3 +122,6 @@ main { flex: 1 0 auto; }
     content: ' *';
     color: #dc3545;
 }
+
+/* A row to click reads as dark as one that is not. Bootstrap greys it since 5.3.4, names included. */
+.list-group-item-action { color: var(--bs-list-group-color); }

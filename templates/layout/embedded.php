@@ -16,10 +16,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= hd($this->fetch('title')) ?> | <?= __('Site Administration') ?></title>
-    <link rel="stylesheet" href="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/css/adminlte.min.css') ?>">
-    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="<?= $this->Url->build('/lib/adminlte-4.10.5/adminlte.min.css') ?>">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.13.2/bootstrap-icons.min.css">
     <?= $this->fetch('css') ?>
-    <?= $this->Html->script('bootstrap.bundle.min') ?>
+    <?= $this->Html->script('/lib/bootstrap-5.3.9/js/bootstrap.bundle.min.js') ?>
     <?= $this->Html->script('osc-html') ?>
     <?= $this->Html->script('osc-busy') ?>
 </head>

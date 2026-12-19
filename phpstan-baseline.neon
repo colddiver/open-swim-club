@@ -2539,32 +2539,8 @@ parameters:
 			path: src/Service/StripeFeeReconciliationService.php
 
 		-
-			message: '#^Method App\\Service\\Swim\\MsoService\:\:extractTimes\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: src/Service/Swim/MsoService.php
-
-		-
-			message: '#^Method App\\Service\\Swim\\MsoService\:\:parseSplits\(\) is unused\.$#'
-			identifier: method.unused
-			count: 1
-			path: src/Service/Swim/MsoService.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between '''' and '''' will always evaluate to true\.$#'
-			identifier: identical.alwaysTrue
-			count: 1
-			path: src/Service/Swim/MsoService.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
 			identifier: identical.alwaysTrue
-			count: 1
-			path: src/Service/Swim/MsoService.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
 			count: 1
 			path: src/Service/Swim/MsoService.php
 

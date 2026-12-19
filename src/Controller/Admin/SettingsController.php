@@ -16,6 +16,7 @@ use App\Service\Cms\TokenUsages;
 use App\Service\Cms\VisualBlocks;
 use App\Service\Cms\Wording;
 use App\Service\ContentTokens;
+use App\Service\FrontendLibraries;
 use App\Service\OrphanedUserReferences;
 use App\Service\PaymentProblems;
 use App\Service\SandboxStripe;
@@ -76,13 +77,6 @@ class SettingsController extends AppController
     }
 
     /**
-     * Gather version info grouped into runtime / backend / frontend. Each entry is
-     * [label => ['version' => string, 'note' => ?string]] so the template renders
-     * uniformly.
-     *
-     * @return array<string, array<string, array{version: string, note?: ?string}>>
-     */
-    /**
      * Which build this is.
      *
      * The container carries `APP_VERSION`, set at build time from the tag the image was given, so
@@ -114,6 +108,13 @@ class SettingsController extends AppController
         return substr($ref, 0, 12) ?: null;
     }
 
+    /**
+     * Gather version info grouped into runtime / backend / frontend. Each entry is
+     * [label => ['version' => string, 'note' => ?string]] so the template renders
+     * uniformly.
+     *
+     * @return array<string, array<string, array{version: string, note?: ?string}>>
+     */
     private function _collectVersions(): array
     {
         $root = ROOT . DS;
@@ -173,19 +174,7 @@ class SettingsController extends AppController
         ksort($backend);
 
         // ── Frontend assets (not managed by Composer) ────────────────────────
-        $frontend = [];
-        $monaco = $this->_readJson($root . 'webroot' . DS . 'monaco-editor' . DS . 'package.json');
-        if (!empty($monaco['version'])) {
-            $frontend['Monaco Editor'] = ['version' => (string)$monaco['version'], 'note' => __('vendored')];
-        }
-        // Quill + quill-table-better are pulled from a CDN in the editor element.
-        $editorEl = @file_get_contents($root . 'templates' . DS . 'element' . DS . 'rich-text-editor.php') ?: '';
-        if (preg_match('~quill@([\d.]+)~', $editorEl, $m)) {
-            $frontend['Quill'] = ['version' => $m[1], 'note' => __('CDN')];
-        }
-        if (preg_match('~quill-table-better@([\d.]+)~', $editorEl, $m)) {
-            $frontend['quill-table-better'] = ['version' => $m[1], 'note' => __('CDN')];
-        }
+        $frontend = array_map(fn(string $version): array => ['version' => $version], FrontendLibraries::versions());
 
         return compact('runtime', 'backend', 'frontend');
     }

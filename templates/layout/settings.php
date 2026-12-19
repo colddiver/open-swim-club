@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="<?= h($lang ?? 'en') ?>">
+<?php // Off: AdminLTE would follow a computer set to dark, and our own colours are for a light page. ?>
+<html lang="<?= h($lang ?? 'en') ?>" data-lte-color-mode="off">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,9 +9,9 @@
     <title><?= hd($title ?? $this->fetch('title')) ?> | <?= __('Site Administration') ?></title>
 
     <!-- AdminLTE CSS -->
-    <link rel="stylesheet" href="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/css/adminlte.min.css') ?>">
+    <link rel="stylesheet" href="<?= $this->Url->build('/lib/adminlte-4.10.5/adminlte.min.css') ?>">
     <!-- Bootstrap Icons (AdminLTE 4 dependency) -->
-    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.13.2/bootstrap-icons.min.css">
     <?= $this->element('favicon') ?>
 
     <?= $this->fetch('css') ?>
@@ -19,8 +20,8 @@
     <link rel="stylesheet" href="<?= $this->Url->build('/pickr/pickr.nano.min.css') ?>">
 
     <!-- Bootstrap + AdminLTE JS loaded in <head> so they run before Monaco's AMD loader -->
-    <?= $this->Html->script('bootstrap.bundle.min') ?>
-    <script src="<?= $this->Url->build('/AdminLTE-4.0.0-rc7/dist/js/adminlte.min.js') ?>"></script>
+    <?= $this->Html->script('/lib/bootstrap-5.3.9/js/bootstrap.bundle.min.js') ?>
+    <script src="<?= $this->Url->build('/lib/adminlte-4.10.5/adminlte.min.js') ?>"></script>
     <script src="<?= $this->Url->build('/pickr/pickr.min.js') ?>"></script>
     <?php // escHtml(), shared: see webroot/js/osc-html.js for why it is here and not in each page. ?>
     <?= $this->Html->script('osc-html') ?>
@@ -39,6 +40,12 @@ $showImpersonationBanner = !empty($roleOverride) && \Cake\Core\Configure::read('
 $topOffset = $showImpersonationBanner || ($isImpersonating ?? false) ? ' style="padding-top:46px"' : '';
 ?>
 <body class="layout-fixed sidebar-expand-lg bg-body-tertiary"<?= $topOffset ?><?= $this->element('session_timeout_attrs') ?>>
+
+<?php // AdminLTE adds these itself, in English, to a page that has none. ?>
+<div class="skip-links">
+    <a href="#main" class="skip-link"><?= __('Skip to main content') ?></a>
+    <a href="#navigation" class="skip-link"><?= __('Skip to navigation') ?></a>
+</div>
 
 <?= $this->element('impersonation_banner') ?>
 

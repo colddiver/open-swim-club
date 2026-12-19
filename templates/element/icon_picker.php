@@ -98,7 +98,7 @@ $uid         = 'icon-picker-' . preg_replace('/[^a-z0-9]/', '-', strtolower($fie
     // ── Load icon list from jsDelivr on first modal open ─────────────────
     modal.addEventListener('show.bs.modal', function () {
         if (loaded) return;
-        fetch('/lib/bootstrap-icons-1.11.3/bootstrap-icons.json')
+        fetch('/lib/bootstrap-icons-1.13.2/bootstrap-icons.json')
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 allIcons = Object.keys(data).sort();

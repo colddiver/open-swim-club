@@ -38,9 +38,10 @@ class StripeService
      * differs from the SDK's own pin, so moving to a new SDK means moving this, on purpose, after
      * reading the API changelog for the version it names. A minor can move it too: 22.1 went to
      * 2026-10-28.endive, a monthly release that Stripe keeps additive within a named release (its
-     * breaking items are in the .preview channel, which this class does not ask for).
+     * breaking items are in the .preview channel, which this class does not ask for). 24.0, a major for
+     * the SDK's own sake, stays within endive too: 2026-12-16 only adds to what this class sends and reads.
      */
-    public const API_VERSION = '2026-10-28.endive';
+    public const API_VERSION = '2026-12-16.endive';
 
     protected string $webhookSecret = '';
 

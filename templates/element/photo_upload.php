@@ -44,11 +44,11 @@ $modalId = $uid . 'Modal';
 
 // Load Cropper.js assets once per page via CakePHP block deduplication.
 $this->Html->css(
-    '/lib/cropperjs-1.6.2/cropper.min.css',
+    '/lib/cropperjs-1.7.0/cropper.min.css',
     ['block' => true]
 );
 $this->Html->script(
-    '/lib/cropperjs-1.6.2/cropper.min.js',
+    '/lib/cropperjs-1.7.0/cropper.min.js',
     ['block' => true]
 );
 ?>

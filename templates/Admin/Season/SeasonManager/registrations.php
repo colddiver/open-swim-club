@@ -109,7 +109,7 @@ $this->assign('title', __('Registrations') . ' — ' . hd($season->name));
           // button into the gap between them. ?>
     <div class="d-flex gap-2 flex-wrap">
         <?= $this->Html->link(
-            '<i class="bi bi-clipboard-check2 me-1"></i>' . ($govBodyName
+            '<i class="bi bi-clipboard2-check me-1"></i>' . ($govBodyName
                 ? h(__('Register with {0}', $govBodyName))
                 : __('Register with the governing body')),
             ['action' => 'governingBody', $season->id],

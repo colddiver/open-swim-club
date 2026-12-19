@@ -135,12 +135,20 @@ class User extends CakeDCUsersUser
     ];
 
     /**
-     * Fields that are excluded from JSON versions of the entity.
+     * Fields that are excluded from array and JSON versions of the entity. This list replaces the
+     * plugin's, so it names all the plugin hides: `login_token` signs somebody in.
      *
      * @var list<string>
      */
     protected array $_hidden = [
+        'additional_data',
+        'api_token',
+        'login_token',
+        'login_token_date',
         'password',
+        'secret',
+        'token',
+        'token_expires',
     ];
 
     protected function _getAgeGroup(): string

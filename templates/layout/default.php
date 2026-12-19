@@ -29,9 +29,9 @@ $pageTitle = trim($this->fetch('title'));
     <?= $this->element('favicon') ?>
 
     <!-- Bootstrap 5 -->
-    <link rel="stylesheet" href="/lib/bootstrap-5.3.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-5.3.9/css/bootstrap.min.css">
     <!-- Bootstrap Icons -->
-    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.13.2/bootstrap-icons.min.css">
 
     <!-- Base club design tokens + structural styles -->
     <?php /*
@@ -225,7 +225,7 @@ $pageTitle = trim($this->fetch('title'));
 <?= $this->element('feedback_trigger') ?>
 
 <!-- Bootstrap 5 JS (local) -->
-<?= $this->Html->script('bootstrap.bundle.min') ?>
+<?= $this->Html->script('/lib/bootstrap-5.3.9/js/bootstrap.bundle.min.js') ?>
 <!-- Custom pickers -->
 <?= $this->element('pickers') ?>
 <?= $this->element('session_timeout_script') ?>

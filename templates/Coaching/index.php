@@ -45,7 +45,7 @@ unset($mp);
 <div class="d-flex justify-content-between align-items-start mb-4">
     <div>
         <h1 class="h3 fw-bold mb-1">
-            <i class="bi bi-whistle me-2 text-primary"></i><?= __('Coaching Dashboard') ?>
+            <i class="bi bi-stopwatch me-2 text-primary"></i><?= __('Coaching Dashboard') ?>
         </h1>
         <p class="text-muted mb-0 small">
             <?= __('Season') ?>:
@@ -191,7 +191,7 @@ unset($mp);
                                     ? '<strong class="text-primary">' . h($n) . '</strong>'
                                     : h($n);
                             }
-                            echo '<div class="small text-muted"><i class="bi bi-whistle me-1"></i>' . implode(', ', $names) . '</div>';
+                            echo '<div class="small text-muted"><i class="bi bi-stopwatch me-1"></i>' . implode(', ', $names) . '</div>';
                         }
                     }
                     echo '</div>'; // flex-grow-1

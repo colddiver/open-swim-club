@@ -1807,15 +1807,6 @@ msgstr "Informations système"
 msgid "(not installed)"
 msgstr "(non installé)"
 
-#: src/Controller/Admin/SettingsController.php:82
-msgid "vendored"
-msgstr "intégré"
-
-#: src/Controller/Admin/SettingsController.php:87
-#: src/Controller/Admin/SettingsController.php:90
-msgid "CDN"
-msgstr "CDN"
-
 #: src/Controller/Admin/SettingsController.php:196
 msgid "Site settings have been saved."
 msgstr "Les paramètres du site ont été enregistrés."
@@ -35756,3 +35747,9 @@ msgstr "Les compétitions test encaissent les paiements par carte dans le bac à
 
 msgid "This site runs on test keys, so everything on it is a sandbox and test meets are told of at the webhook above. There is nothing more to set up."
 msgstr "Ce site fonctionne avec des clés de test : tout y est un bac à sable, et les compétitions test sont annoncées au webhook ci-dessus. Il n'y a rien d'autre à configurer."
+
+msgid "Skip to main content"
+msgstr "Aller au contenu principal"
+
+msgid "Skip to navigation"
+msgstr "Aller à la navigation"

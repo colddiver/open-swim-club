@@ -1802,5 +1802,5 @@ useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTA
 FOR A PARTICULAR PURPOSE. See [`LICENSE`](LICENSE) for the full text.
 
 Third-party code keeps its own license: the Composer dependencies, and the vendored copies of
-AdminLTE and the Monaco editor in `webroot/`, the libraries in `webroot/lib/`, and Proffer in
+the Monaco editor in `webroot/`, the libraries in `webroot/lib/` (AdminLTE among them), and Proffer in
 `plugins/Proffer/`.

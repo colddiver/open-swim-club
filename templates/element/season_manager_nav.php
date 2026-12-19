@@ -20,7 +20,7 @@ $nav = [
 // it draws its list from. It carries the body's own name, and is absent when the season falls
 // outside every governing-body year -- there is nothing to file against.
 if ($govBody) {
-    $nav['governing-body'] = ['icon' => 'bi-clipboard-check2', 'label' => h($govBody)];
+    $nav['governing-body'] = ['icon' => 'bi-clipboard2-check', 'label' => h($govBody)];
 }
 $nav += [
     'news'          => ['icon' => 'bi-newspaper',      'label' => __('News')],

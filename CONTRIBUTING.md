@@ -61,7 +61,7 @@ deprecation filter → the five audits → `smoke_test --debug`. Cheapest first,
 reads the last commit, and the publish job refuses a release over the same finding: write
 `'the-link-in-the-email'`, not 32 hex characters.
 
-**Test baseline: 2,273 tests, ~10,850 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 2,279 tests, ~10,850 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.

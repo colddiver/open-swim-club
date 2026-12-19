@@ -16,13 +16,13 @@
         "endroid/qr-code": "^6.1",
         "enshrined/svg-sanitize": "^1.0",
         "friendsofcake/cakepdf": "^5.2",
-        "guzzlehttp/guzzle": "^7",
+        "guzzlehttp/guzzle": "^8.8",
         "intervention/image": "^3.11 || ^4.3",
         "league/commonmark": "^2.10.3",
         "mobiledetect/mobiledetectlib": "^4.8.03",
         "mpdf/mpdf": "^8.3",
         "robthree/twofactorauth": "^3.0",
-        "stripe/stripe-php": "^23.0",
+        "stripe/stripe-php": "^24.0",
         "symfony/html-sanitizer": "^8.1"
     },
     "require-dev": {

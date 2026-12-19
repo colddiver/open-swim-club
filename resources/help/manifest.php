@@ -48,7 +48,7 @@ return [
     ],
     'coaching-dashboard' => [
         'audience' => 'coach',
-        'icon' => 'bi-whistle',
+        'icon' => 'bi-stopwatch',
         'section' => 'Running practices',
         'position' => 8,
     ],

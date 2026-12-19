@@ -42,8 +42,8 @@ $pageTitle = trim((string)$this->fetch('title'));
     <?php // Falls back to the shipped icons when the club's branding is not loaded — see above. ?>
     <?= $this->element('favicon') ?>
 
-    <link rel="stylesheet" href="/lib/bootstrap-5.3.3/css/bootstrap.min.css">
-    <link rel="stylesheet" href="/lib/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-5.3.9/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/lib/bootstrap-icons-1.13.2/bootstrap-icons.min.css">
 
     <?= $this->Html->css('site') ?>
     <?php // onerror: custom.css is generated from the theme settings and is absent on a fresh install. ?>
