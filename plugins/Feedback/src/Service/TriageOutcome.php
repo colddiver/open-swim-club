@@ -22,6 +22,9 @@ class TriageOutcome
     /** A status this tool does not know. */
     public const UNKNOWN_STATUS = 'unknown_status';
 
+    /** A decline reason that is not one of `FeedbackReportsTable::DECLINE_REASONS`. */
+    public const UNKNOWN_DECLINE_REASON = 'unknown_decline_reason';
+
     /** A closing status with no sentence to go with it. */
     public const NEEDS_REASON = 'needs_reason';
 

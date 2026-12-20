@@ -84,7 +84,7 @@ Les trois autres appels suivent la même forme :
 | Appel | Ce qu'il fait |
 |---|---|
 | `GET /feedback/api/reports/{ref}` | En lire un |
-| `POST /feedback/api/reports/{ref}/status` | Le faire changer d'état — prend `status`, et `note` lorsqu'un motif est exigé |
+| `POST /feedback/api/reports/{ref}/status` | Le faire changer d'état — prend `status`, `note` lorsqu'un motif est exigé, et `decline_reason` pour un refus |
 | `POST /feedback/api/reports/{ref}/released` | Le précédent, pour le cas courant — prend `version` |
 | `POST /feedback/api/reports/{ref}/note` | Ajouter une note — `internal: true` la soustrait à l'auteur |
 
@@ -97,6 +97,11 @@ livré obtient une réussite, et non une erreur, et n'ajoute pas de seconde note
 **Une fermeture doit toujours dire pourquoi.** *Refusé*, *Doublon* et *Impossible à reproduire*
 exigent une `note`, d'un script exactement comme d'une personne, car cette phrase est la réponse que
 lira l'auteur du signalement. Un appel qui en est dépourvu est refusé et rien ne bouge.
+
+**Un refus peut aussi préciser sa nature.** `decline_reason` est facultatif et prend l'une de ces
+valeurs : `needs_detail`, `already_exists`, `works_as_intended`, `out_of_scope`, `not_feasible` ou
+`superseded`. Toute autre valeur est rejetée avec cette liste, et rien ne bouge. La phrase, elle, va
+dans `note`.
 
 **L'historique indique quelle machine est intervenue.** Les changements effectués de cette façon
 sont consignés au nom du jeton : l'historique d'un signalement distingue donc ce qu'une personne a

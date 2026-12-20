@@ -117,8 +117,9 @@ class ApiController extends Controller
     /**
      * POST /feedback/api/reports/{ref}/status
      *
-     * The general move. `decline_reason` is accepted alongside it because the statuses that need a
-     * reason are exactly the ones a caller would otherwise be refused for.
+     * The general move. `note` is the sentence a closing status is refused without. `decline_reason`
+     * says which kind of no a decline is: optional, one of `FeedbackReportsTable::DECLINE_REASONS`,
+     * and kept for `declined` only.
      */
     public function status(string $ref): Response
     {
@@ -280,6 +281,9 @@ class ApiController extends Controller
 
         if ($outcome->code === TriageOutcome::UNKNOWN_STATUS) {
             return $this->fail(400, 'unknown_status', (string)$outcome->message);
+        }
+        if ($outcome->code === TriageOutcome::UNKNOWN_DECLINE_REASON) {
+            return $this->fail(422, 'unknown_decline_reason', (string)$outcome->message);
         }
         if ($outcome->code === TriageOutcome::NEEDS_REASON) {
             return $this->fail(422, 'needs_reason', (string)$outcome->message);

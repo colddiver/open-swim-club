@@ -9,6 +9,7 @@ use Cake\ORM\Table;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use Feedback\Model\Table\FeedbackApiTokensTable;
+use Feedback\Model\Table\FeedbackReportsTable;
 use Feedback\Service\ApiScopes;
 use PHPUnit\Framework\Attributes\WithoutErrorHandler;
 
@@ -210,6 +211,96 @@ class FeedbackApiTest extends AppTestCase
         $this->call('/status', ['status' => 'declined', 'note' => 'Superseded by FB-0002.']);
         $this->assertResponseOk();
         $this->assertSame('declined', $this->statusNow());
+    }
+
+    /**
+     * FB-0052: a sentence where one of the six reasons belongs reached the database, which refused it,
+     * and the caller got a 500 that was not JSON. It is told what it may send instead.
+     */
+    #[WithoutErrorHandler]
+    public function testADeclineReasonThatIsNotOneOfOursIsRefusedWithTheList(): void
+    {
+        // Too long for the column, short enough to have been stored, and beside a status that takes none.
+        $wrong = [
+            ['status' => 'declined', 'decline_reason' => 'Not a defect: stale page across a deploy'],
+            ['status' => 'declined', 'decline_reason' => 'not_a_defect'],
+            ['status' => 'duplicate', 'decline_reason' => 'not_a_defect'],
+        ];
+        foreach ($wrong as $data) {
+            $this->call('/status', $data + ['note' => 'The page was open across a deploy.']);
+
+            $this->assertResponseCode(422);
+            $this->assertContentType('application/json');
+            $body = $this->body();
+            $this->assertFalse($body['ok']);
+            $this->assertSame('unknown_decline_reason', $body['error']);
+            foreach (FeedbackReportsTable::DECLINE_REASONS as $allowed) {
+                $this->assertStringContainsString($allowed, $body['message']);
+            }
+            $this->assertSame('new', $this->statusNow());
+        }
+        $this->assertSame(0, TableRegistry::getTableLocator()->get('Feedback.FeedbackReportEvents')->find()
+            ->where(['report_id' => self::REPORT])
+            ->count(), 'a refusal leaves no trail');
+    }
+
+    /** One of the six is kept, and answered back. */
+    #[WithoutErrorHandler]
+    public function testADeclineReasonFromTheListIsKept(): void
+    {
+        $this->call('/status', [
+            'status' => 'declined',
+            'decline_reason' => 'works_as_intended',
+            'note' => 'The page was open across a deploy.',
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertSame('declined', $this->statusNow());
+        $this->assertSame('works_as_intended', $this->body()['report']['decline_reason']);
+        $this->assertSame('works_as_intended', $this->reports()->get(self::REPORT)->get('decline_reason'));
+    }
+
+    /** The reason goes with the note and does not stand in for it: the note is what the reporter reads. */
+    #[WithoutErrorHandler]
+    public function testADeclineReasonDoesNotReplaceTheNote(): void
+    {
+        $this->call('/status', ['status' => 'declined', 'decline_reason' => 'works_as_intended']);
+
+        $this->assertResponseCode(422);
+        $this->assertSame('needs_reason', $this->body()['error']);
+        $this->assertSame('new', $this->statusNow());
+    }
+
+    /** Only a decline has a decline reason: a good one sent with another status is left out. */
+    #[WithoutErrorHandler]
+    public function testADeclineReasonIsNotKeptForAnotherStatus(): void
+    {
+        $this->call('/status', [
+            'status' => 'duplicate', 'decline_reason' => 'superseded', 'note' => 'Same as FB-0002.',
+        ]);
+
+        $this->assertResponseOk();
+        $this->assertSame('duplicate', $this->statusNow());
+        $this->assertNull($this->body()['report']['decline_reason']);
+    }
+
+    /** The triage screen goes through the same rule, and says so rather than failing. */
+    #[WithoutErrorHandler]
+    public function testTheTriageScreenRefusesTheSameDeclineReason(): void
+    {
+        $this->session(['Auth' => TableRegistry::getTableLocator()->get('Users')->get(self::ADMIN)]);
+        $this->enableCsrfToken();
+        $this->enableRetainFlashMessages();
+
+        $this->post('/feedback/triage/answer/' . self::REPORT, [
+            'status' => 'declined',
+            'decline_reason' => 'Not a defect: stale page across a deploy',
+            'note' => 'The page was open across a deploy.',
+        ]);
+
+        $this->assertRedirectContains('/feedback/triage/view/' . self::REPORT);
+        $this->assertFlashMessageContains('works_as_intended');
+        $this->assertSame('new', $this->statusNow());
     }
 
     /**

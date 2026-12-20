@@ -41,7 +41,7 @@ thing that actually shipped it.
 |---|---|
 | `GET /feedback/api/reports/{ref}` | Read one — the fields a pipeline routes on |
 | `GET /feedback/api/reports/{ref}/brief` | The agent brief — the context somebody needs to fix it |
-| `POST /feedback/api/reports/{ref}/status` | `status`, plus `note` where a reason is required |
+| `POST /feedback/api/reports/{ref}/status` | `status`, plus `note` where a reason is required, and `decline_reason` for a decline |
 | `POST /feedback/api/reports/{ref}/released` | The common case — takes `version` |
 | `POST /feedback/api/reports/{ref}/note` | `note`, and `internal` to keep it from the reporter |
 | `GET /feedback/api/activity` | How many signed-in people were active recently — takes `minutes` |
@@ -59,6 +59,23 @@ stored as a SHA-256 and shown once, at creation; `revoked_at` is permanent by de
 
 Scopes are `reports:read`, `reports:status`, `reports:note`, `reports:resolution` and
 `activity:read`. Publishing, deletion and screenshot reads have no scope at all.
+
+### What closing a report takes
+
+`declined`, `duplicate` and `cannot_reproduce` need a `note`: it is the answer the reporter reads.
+Without one the call answers 422 `needs_reason`.
+
+`decline_reason` says which kind of no a decline is. It is a code, not a sentence, and is one of
+`needs_detail`, `already_exists`, `works_as_intended`, `out_of_scope`, `not_feasible` or `superseded`.
+
+```json
+{"status": "declined", "decline_reason": "works_as_intended", "note": "The page was open across a deploy."}
+```
+
+Anything else answers 422 `unknown_decline_reason`, with the list in `message`, whatever the status.
+It is optional, and does not stand in for the `note`. Only a decline keeps it: sent with any other
+status, a good one is left out, and the `report` in the answer shows `decline_reason` as `null`.
+A refused call changes nothing. The triage screen follows the same rules (`Feedback\Service\Triage`).
 
 ### What activity answers with
 

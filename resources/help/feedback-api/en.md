@@ -80,7 +80,7 @@ The other three calls follow the same shape:
 | Call | What it does |
 |---|---|
 | `GET /feedback/api/reports/{ref}` | Read one |
-| `POST /feedback/api/reports/{ref}/status` | Move it — takes `status`, and `note` where a reason is required |
+| `POST /feedback/api/reports/{ref}/status` | Move it — takes `status`, `note` where a reason is required, and `decline_reason` for a decline |
 | `POST /feedback/api/reports/{ref}/released` | The one above, for the common case — takes `version` |
 | `POST /feedback/api/reports/{ref}/note` | Add a note — `internal: true` keeps it from the reporter |
 
@@ -93,6 +93,10 @@ succeeded twice is a build people learn to ignore.
 **Closing still has to say why.** *Declined*, *Duplicate* and *Cannot reproduce* need a `note`, from
 a script exactly as from a person, because that sentence is the answer the reporter reads. A call
 without one is refused and nothing moves.
+
+**A decline can also say which kind of no it is.** `decline_reason` is optional, and is one of
+`needs_detail`, `already_exists`, `works_as_intended`, `out_of_scope`, `not_feasible` or `superseded`.
+Anything else is refused with that list, and nothing moves. The sentence goes in `note`.
 
 **The history says which machine did it.** Changes made this way are recorded against the token's
 name, so a report's history distinguishes what a person decided from what a pipeline did.

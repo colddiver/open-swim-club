@@ -26,8 +26,8 @@ use Feedback\Model\Table\FeedbackReportsTable;
  *
  * ## What it refuses, and why those are not exceptions
  *
- * Three of the five outcomes are refusals a person can act on — an unknown status, a close with no
- * reason, a change that was not a change. The caller renders them; see TriageOutcome.
+ * Four of the six outcomes are refusals a person can act on — an unknown status, an unknown decline
+ * reason, a close with no reason, a change that was not a change. The caller renders them; see TriageOutcome.
  */
 class Triage
 {
@@ -65,6 +65,17 @@ class Triage
         $note = trim($note);
         $events = [];
 
+        // Asked before anything is changed, and whatever the status: a reason that is not on the list
+        // is the caller's mistake, and the database would refuse a long one with a 500 (FB-0052).
+        $reason = (string)($changes['decline_reason'] ?? '');
+        if ($reason !== '' && !in_array($reason, FeedbackReportsTable::DECLINE_REASONS, true)) {
+            return new TriageOutcome(TriageOutcome::UNKNOWN_DECLINE_REASON, __d(
+                'feedback',
+                'That is not a decline reason this tool knows. Use one of: {0}.',
+                implode(', ', FeedbackReportsTable::DECLINE_REASONS),
+            ));
+        }
+
         if (array_key_exists('status', $changes)) {
             $status = (string)$changes['status'];
 
@@ -92,7 +103,8 @@ class Triage
                 // A report that is no longer declined has no decline reason. Left behind it would
                 // show on the report's own page as a justification for a status it no longer holds,
                 // which reads as the application contradicting itself.
-                $reason = (string)($changes['decline_reason'] ?? '');
+                // A good one sent with another status is left out, not refused: the triage form posts
+                // the field with every save.
                 $report->decline_reason = $status === 'declined' && $reason !== '' ? $reason : null;
             }
         }

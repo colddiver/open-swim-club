@@ -360,6 +360,9 @@ msgstr "Signalements et rapports de bogue"
 msgid "That is not a status this tool knows."
 msgstr "Cet état est inconnu de cet outil."
 
+msgid "That is not a decline reason this tool knows. Use one of: {0}."
+msgstr "Ce motif de refus est inconnu de cet outil. Utilisez l'un de ceux-ci : {0}."
+
 msgid "Say why. This is the answer the person who reported it will read."
 msgstr "Expliquez pourquoi. C'est la réponse que lira la personne qui a soumis le signalement."
 
