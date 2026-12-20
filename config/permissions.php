@@ -220,7 +220,7 @@ return [
             'prefix'     => false,
             'plugin'     => false,
             'controller' => 'MeetPayments',
-            'action'     => ['pay', 'intent', 'done'],
+            'action'     => ['pay', 'entries', 'intent', 'done'],
             'bypassAuth' => true,
         ],
 

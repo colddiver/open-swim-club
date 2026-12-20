@@ -5,6 +5,7 @@
  * @var \App\View\AppView $this
  * @var object $meet
  * @var object|null $reg   MeetSwimmerRegistration entity (with MeetSwimmers)
+ * @var list<array{session: string, when: string, entries: list<array{code: string, label: string, time: string}>}> $entered
  */
 
 $meetName = hd($meet->name ?? '');
@@ -36,11 +37,20 @@ $this->assign('title', __('Registration Confirmed — {0}', $meetName));
                 <dd class="col-sm-7"><?= h($meet->start_datetime->i18nFormat([\IntlDateFormatter::FULL, \IntlDateFormatter::SHORT])) ?></dd>
                 <?php endif; ?>
 
-                <?php if (!empty($reg->total_amount)): ?>
+                <?php if ((float)$reg->total_amount > 0): ?>
                 <dt class="col-sm-5"><?= __('Amount Paid') ?></dt>
                 <dd class="col-sm-7"><?= $this->Number->currency($reg->total_amount) ?></dd>
                 <?php endif; ?>
             </dl>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($entered): ?>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header"><h2 class="h6 mb-0"><?= __('Your events') ?></h2></div>
+        <div class="card-body pb-0">
+            <?= $this->element('meet_entries/events_list', ['sessions' => $entered]) ?>
         </div>
     </div>
     <?php endif; ?>

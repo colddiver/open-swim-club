@@ -128,6 +128,7 @@ trait FakeStripeTrait
                         $this->transfers,
                         fn(array $transfer): bool => $transfer['transfer_group'] === $params['transfer_group'],
                     )),
+                    $method === 'post' && str_ends_with($path, '/cancel') => $this->cancelIntent(basename(dirname($path))),
                     str_starts_with($path, '/v1/payment_intents/') => $this->intents[basename($path)]
                         ?? throw new RuntimeException('No such intent: ' . $path),
                     $path === '/v1/disputes' => $this->listOf($path, $this->disputes),
@@ -149,6 +150,13 @@ trait FakeStripeTrait
                 };
 
                 return [json_encode($body), 200, new CaseInsensitiveArray([])];
+            }
+
+            private function cancelIntent(string $id): array
+            {
+                $this->intents[$id]['status'] = 'canceled';
+
+                return $this->intents[$id];
             }
 
             private function createIntent(array $params): array

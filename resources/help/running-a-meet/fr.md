@@ -20,6 +20,16 @@ et indispensables pendant.
 **Inscriptions** montre qui s'est inscrit, à quoi, et si le paiement est fait. Les inscriptions
 arrivent depuis la page publique de la compétition ; vous pouvez les consulter et les corriger ici.
 
+- **Quelles épreuves?** Appuyez sur le nombre d'épreuves d'un nageur pour les voir, par session, avec les
+  numéros d'épreuve de l'hôte et les temps d'inscription. **Afficher les épreuves de chacun** les ouvre toutes,
+  et le champ de recherche trouve une épreuve aussi bien qu'un nom : tapez *Dos* pour voir qui en nage une.
+- **Inscrire un nageur vous-même**, en haut, sert pour un membre qui ne s'inscrit pas sur le site : un enfant dont
+  l'entraîneur décide, ou quelqu'un qui a téléphoné. Commencez à taper son nom et choisissez-le, cochez ses
+  épreuves et donnez les temps. Indiquez ensuite s'il a payé ou s'il doit recevoir un lien de paiement par
+  courriel. Seuls les membres dont l'inscription est complète pour la saison de la compétition sont proposés.
+- **Inscriptions**, au bout d'une ligne, ouvre les épreuves de ce nageur. Celles qu'il a choisies lui-même sont
+  montrées et laissées telles quelles; vous pouvez en ajouter d'autres pour le club.
+
 Une inscription qui ne respecte pas les règles d'inscription, parce qu'elle a été faite avant la
 règle ou importée, porte le nom de la règle en rouge sous son nombre d'épreuves. Rien n'est changé à
 votre place : demandez au nageur de la corriger, ou laissez-la.
@@ -44,10 +54,14 @@ une (`1A`, `101U`). C'est
 le premier vrai portrait de la compétition, et la dernière occasion de remarquer qu'une épreuve
 compte deux inscrits, ou soixante.
 
-**Gestion des relais** sert à composer les équipes — une équipe par club et par épreuve, avec les
+**Gestion des relais** sert à inscrire et à composer les équipes — une équipe par club et par épreuve, avec les
 nageurs affectés aux relais. Il faut une inscription confirmée à cette compétition, et on ne peut être
 qu'une fois dans une équipe. Les relais ne se composent pas tout seuls : quelqu'un doit décider qui
-nage.
+nage. Les membres ne s'inscrivent jamais à un relais, puisqu'ils ne peuvent pas savoir qui d'autre
+participe. Pour une compétition organisée par un autre club, la page indique ce que l'hôte facture pour
+les équipes : ces frais ne sont pas facturés aux nageurs; décidez s'il faut les leur demander ou les
+inscrire comme dépense du club. Elle nomme aussi les nageurs à qui ces équipes font dépasser les limites
+de la compétition.
 
 **Programme de séries** transforme les inscriptions en séries et en couloirs. Vous choisissez le
 mode de répartition :

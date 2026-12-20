@@ -179,8 +179,9 @@ class PermissionRulesTest extends AppTestCase
             // opens to a signed-out visitor. See MediaController and audit finding F3.
             'App/Media' => ['member', 'coach', 'content', 'clubAsset'],
             // Paying for an entry the club made, by the emailed link: the secret in it is the
-            // permission, and all it permits is paying that registration's own amount.
-            'App/MeetPayments' => ['pay', 'intent', 'done'],
+            // permission, to pay that registration's own amount and, where the club lets swimmers,
+            // correct its events until it is paid.
+            'App/MeetPayments' => ['pay', 'entries', 'intent', 'done'],
             'App/Meets' => [
                 'index', 'view', 'results', 'register', 'requestAccess',
                 'paymentIntent', 'paymentReturn', 'registerComplete', 'volunteer', 'volunteerRequestAccess', 'participate',

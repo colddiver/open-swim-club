@@ -5,6 +5,7 @@ namespace App\Controller\Admin\Meet;
 
 use App\Controller\AppController;
 use App\Model\Table\MeetSwimmersTable;
+use App\Service\MeetEntries\EnteredEvents;
 
 /**
  * MeetSwimmers Controller
@@ -53,27 +54,15 @@ class SwimmersController extends AppController
      */
     public function view($id = null)
     {
-        // Event entries hang off the swimmer's registrations, not off the swimmer
-        // directly — containing them directly threw "association is not defined".
         // SwimGenders is contained because the view renders the gender name.
         $meetSwimmer = $this->MeetSwimmers->get($id, contain: [
             'Meets',
             'SwimGenders',
-            'MeetSwimmerRegistrations' => [
-                'MeetRegistrationEvents',
-                'MeetRegistrationEventCombos',
-            ],
+            'MeetSwimmerRegistrations',
         ]);
-
-        // Flatten across registrations so the view can list entries in one table.
-        $eventEntries = [];
-        foreach ($meetSwimmer->meet_swimmer_registrations ?? [] as $registration) {
-            foreach ($registration->meet_registration_events ?? [] as $entry) {
-                $eventEntries[] = $entry;
-            }
-        }
-
-        $this->set(compact('meetSwimmer', 'eventEntries'));
+        $ids = array_map(fn($r): string => (string)$r->id, $meetSwimmer->meet_swimmer_registrations ?? []);
+        $entered = (new EnteredEvents())->ofMany($ids);
+        $this->set(compact('meetSwimmer', 'entered'));
     }
 
     /**

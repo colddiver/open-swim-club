@@ -2,10 +2,11 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\MeetSwimmer $meetSwimmer
+ * @var array<string, list<array{session: string, when: string, entries: list<array{code: string, label: string, time: string}>}>> $entered By registration id
  */
 
 use App\Lib\LocalDate;
-use App\Lib\SwimTime;
+use App\Service\MeetEntries\EnteredEvents;
 
 $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_name));
 ?>
@@ -49,31 +50,14 @@ $this->assign('title', hd($meetSwimmer->first_name . ' ' . $meetSwimmer->last_na
         </div>
     </div>
 
-    <?php if (!empty($eventEntries)): ?>
+    <?php foreach ($entered as $sessions): ?>
     <div class="col-12">
         <div class="card">
-            <div class="card-header fw-semibold"><?= __('Event Entries ({0})', count($eventEntries)) ?></div>
-            <div class="card-body p-0">
-                <table class="table table-sm mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th><?= __('Session Event') ?></th>
-                            <th><?= __('Seed Time') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($eventEntries as $entry): ?>
-                        <tr>
-                            <td>#<?= h($entry->meet_session_event_id) ?></td>
-                            <td>
-                                <?= $entry->seed_time > 0 ? h(SwimTime::format((int)$entry->seed_time)) : 'NT' ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+            <div class="card-header fw-semibold"><?= __('Event Entries ({0})', EnteredEvents::count($sessions)) ?></div>
+            <div class="card-body pb-0">
+                <?= $this->element('meet_entries/events_list', compact('sessions')) ?>
             </div>
         </div>
     </div>
-    <?php endif; ?>
+    <?php endforeach; ?>
 </div>

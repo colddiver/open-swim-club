@@ -12,6 +12,7 @@
  * @var array  $wizardData
  * @var string $wizardBase
  * @var int    $meetId
+ * @var bool   $hasRelays     Whether the meet has relays, which are the club's to enter
  * @var string $csrfToken
  */
 
@@ -34,6 +35,9 @@ $rules = [];
 foreach ($ruleGroups as $grp) {
     $session = $grp->scope === 'session' ? $grp->session_id : null;
     $isLimit = in_array($grp->rule_type, ['max_events', 'max_combos'], true) && $grp->max_allowed !== null;
+    if ($grp->event_category === 'relay') {
+        continue; // Relays are not chosen here.
+    }
     if (($grp->scope === 'session' && $session === null) || (!$isLimit && $grp->rule_type !== 'exclusive')) {
         continue;
     }
@@ -98,6 +102,13 @@ $limits = function (?int $sessionId) use ($rules, $eventLabels): string {
     <?php if (empty($sessions)): ?>
     <div class="alert alert-warning"><?= __('No sessions have been configured for this meet yet.') ?></div>
     <?php else: ?>
+
+    <?php if ($hasRelays ?? false): ?>
+    <p class="small text-muted mb-2">
+        <i class="bi bi-people me-1" aria-hidden="true"></i>
+        <?= __('This meet has relays. You do not enter them here: the teams are made up from the swimmers registered.') ?>
+    </p>
+    <?php endif; ?>
 
     <?= $limits(null) ?>
 

@@ -7,6 +7,7 @@ use App\Auth\Staff;
 use App\Lib\PaymentRefusedException;
 use App\Lib\SoldOutException;
 use App\Lib\SwimTime;
+use App\Model\Entity\Meet;
 use App\Model\Entity\MeetEventCombo;
 use App\Model\Entity\MeetSessionEvent;
 use App\Model\Table\MeetsTable;
@@ -14,6 +15,8 @@ use App\Service\Checkout\CardCheckouts;
 use App\Service\Checkout\MeetPurchase;
 use App\Service\Checkout\StoreLines;
 use App\Service\Email\EmailDispatcher;
+use App\Service\MeetEntries\EnteredEvents;
+use App\Service\MeetEntries\MemberDetails;
 use App\Service\MeetEntries\TestMeets;
 use App\Service\MeetRuleEngineService;
 use App\Service\MeetSignUp;
@@ -421,6 +424,7 @@ class MeetsController extends AppController
                     $saved['email']           = $email;
                     $saved['registration_id'] = $pendingReg->id;
                     $saved['swimmer_id']      = $pendingReg->meet_swimmer_id;
+                    $this->_dropEntriesNoLongerOpen($meetId, $saved);
                     $session->write($sKey, $saved);
                     $resumeStep = max(2, (int)($pendingReg->wizard_step ?? 2));
                     return $this->redirect("/meets/register/{$meetId}/{$resumeStep}");
@@ -687,6 +691,12 @@ class MeetsController extends AppController
 
     private function _createSwimmerRecord(int $meetId, array &$wizardData): bool
     {
+        // A member is not asked what the club knows, and what is posted for it is not read.
+        $member = $this->_memberDetails($meetId);
+        if ($member !== null) {
+            $wizardData['step1'] = $member + ($wizardData['step1'] ?? []);
+        }
+
         // Skip if already created
         if (!empty($wizardData['registration_id'])) {
             // Update swimmer info
@@ -701,7 +711,9 @@ class MeetsController extends AppController
                     'swim_gender_id' => $d1['swim_gender_id'] ?? '' ?: null,
                     'club_name'     => $d1['club_name'] ?? '' ?: null,
                     'club_code'     => $d1['club_code'] ?? '' ?: null,
-                    'registration_number' => self::_remsId($d1['registration_number'] ?? null),
+                    // A number typed in by the club since (Entry Files) is not lost.
+                    'registration_number' => self::_remsId($d1['registration_number'] ?? null)
+                        ?? ($member !== null ? $swimmer->get('registration_number') : null),
                     'is_registered_with_governing_body' => !empty($d1['is_registered_with_governing_body']),
                 ]);
                 return (bool)$swimmersTable->save($swimmer);
@@ -727,6 +739,10 @@ class MeetsController extends AppController
 
         if ($existing) {
             $swimmer = $existing;
+            if ($member !== null) {
+                $known = array_filter($member, fn(mixed $value): bool => $value !== null && $value !== false);
+                $swimmersTable->save($swimmersTable->patchEntity($swimmer, $known));
+            }
         } else {
             $swimmer = $swimmersTable->newEntity([
                 'meet_id'        => $meetId,
@@ -906,6 +922,9 @@ class MeetsController extends AppController
      * Which events and combos of the program the swimmer may enter: those of their gender, or for
      * everybody. A combo needs one event for them. A swimmer whose gender is not known is refused none.
      *
+     * Never a relay: a swimmer cannot know who else is entered, so the club makes up the teams, on the
+     * meet's relay page.
+     *
      * @param list<\App\Model\Entity\MeetSession> $sessions From _program().
      * @return array{events: list<int>, combos: list<int>}
      */
@@ -919,7 +938,7 @@ class MeetsController extends AppController
         $isOpen = function (?MeetSessionEvent $event) use ($gender): bool {
             $swimEvent = $event?->swim_event;
 
-            return $swimEvent !== null && ($gender === null
+            return $swimEvent !== null && !$swimEvent->swim_event_definition?->is_relay && ($gender === null
                 || (int)$swimEvent->swim_gender_id === (int)$gender
                 || ($swimEvent->swim_gender?->isForEverybody() ?? true));
         };
@@ -943,9 +962,23 @@ class MeetsController extends AppController
         return $open;
     }
 
+    /** @param list<\App\Model\Entity\MeetSession> $sessions From _program(). */
+    private function _hasRelays(array $sessions): bool
+    {
+        foreach ($sessions as $session) {
+            foreach ($session->meet_session_events as $event) {
+                if ($event->swim_event?->swim_event_definition?->is_relay) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Takes out of the registration the events and combos chosen before step 1 was changed which are
-     * not open to the swimmer it now describes, and says so.
+     * not open to the swimmer it now describes, and the relays chosen when members could, and says so.
      *
      * @param array<string, mixed> $wizardData
      */
@@ -1049,8 +1082,14 @@ class MeetsController extends AppController
     // ── View vars ─────────────────────────────────────────────────────────────
 
     private function _setWizardViewVars(
-        int $meetId, int $step, object $meet, array $wizardData,
-        int $totalSteps, ?int $storeStep, int $reviewStep, int $payStep
+        int $meetId,
+        int $step,
+        object $meet,
+        array $wizardData,
+        int $totalSteps,
+        ?int $storeStep,
+        int $reviewStep,
+        int $payStep,
     ): void {
         $stepTitles = $this->_buildStepTitles($storeStep, $reviewStep, $payStep);
 
@@ -1063,6 +1102,7 @@ class MeetsController extends AppController
         if ($step === 3 || $step === $reviewStep) {
             $sessions = $this->_program($meetId);
             if ($step === 3) {
+                $this->set('hasRelays', $this->_hasRelays($sessions));
                 $open = $this->_openTo($sessions, $wizardData['registration_id'] ?? null);
                 foreach ($sessions as $session) {
                     $session->meet_session_events = array_values(array_filter(
@@ -1096,6 +1136,7 @@ class MeetsController extends AppController
         }
 
         if ($step === 1) {
+            $this->set('memberDetails', $this->_memberDetails($meetId));
             $swimGenders = $this->fetchTable('SwimGenders')
                 ->find('translations')
                 ->find('list', keyField: 'id', valueField: 'name')
@@ -1449,7 +1490,8 @@ class MeetsController extends AppController
         }
 
         $meet = $this->_loadPublishedMeet($meetId);
-        $this->set(compact('meet', 'reg', 'meetId'));
+        $entered = $reg !== null ? (new EnteredEvents())->of((string)$reg->get('id')) : [];
+        $this->set(compact('meet', 'reg', 'meetId', 'entered'));
 
         // Clear wizard session
         $this->request->getSession()->delete("MeetReg_{$meetId}");
@@ -1704,6 +1746,23 @@ class MeetsController extends AppController
         $wizardData['step_store'] = ['store_regular' => $checked['regular'], 'store_group' => $checked['group']];
 
         return $checked['problems'];
+    }
+
+    /**
+     * What the club knows of the member signed in; null for a swimmer from elsewhere.
+     *
+     * @return array{club_name: string|null, club_code: string|null, registration_number: string|null, is_registered_with_governing_body: bool}|null
+     */
+    private function _memberDetails(int $meetId): ?array
+    {
+        $userId = (string)$this->request->getAttribute('identity')?->get('id');
+        if ($userId === '') {
+            return null;
+        }
+        $meet = $this->Meets->get($meetId);
+        assert($meet instanceof Meet);
+
+        return (new MemberDetails($meet))->of($userId);
     }
 
     /**

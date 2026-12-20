@@ -169,6 +169,10 @@ class MeetRuleEngineService
         }
         $countEvents = count($applicableEvents);
 
+        if ($ruleType === 'min_events' && $category === 'relay') {
+            return []; // A swimmer does not enter relays, so could never do what it asks.
+        }
+
         $applicableCombos = !empty($itemComboIds)
             ? array_intersect(array_keys($combos), $itemComboIds)
             : [];
@@ -291,6 +295,64 @@ class MeetRuleEngineService
         }
 
         return $broken;
+    }
+
+    /**
+     * The swimmers the relay teams put past one of the meet's limits: too many relays, or too many
+     * events with their own entries counted. Whoever makes up the teams is the only one who can see it.
+     *
+     * @return array<string, list<string>> The rules' descriptions, by meet swimmer id.
+     */
+    public function relaysOverTheLimit(int $meetId): array
+    {
+        $groups = array_filter(
+            $this->_groups($meetId),
+            fn(MeetRuleGroup $group): bool => $group->rule_type === 'max_events'
+                && $group->event_category !== 'individual',
+        );
+        if ($groups === []) {
+            return [];
+        }
+        $locator = TableRegistry::getTableLocator();
+        $relays = $locator->get('MeetRelayTeamMembers')->unhydratedFind()
+            ->select(['swimmer' => 'MeetSwimmers.id', 'event' => 'MeetRelayTeams.meet_session_event_id'])
+            ->innerJoinWith('MeetSwimmers')
+            ->innerJoinWith('MeetRelayTeams')
+            ->where(['MeetSwimmers.meet_id' => $meetId])
+            ->all();
+        $chosen = [];
+        foreach ($relays as $row) {
+            $chosen[(string)$row['swimmer']][(int)$row['event']] = true;
+        }
+        if ($chosen === []) {
+            return [];
+        }
+        $own = $locator->get('MeetRegistrationEvents')->unhydratedFind()
+            ->select([
+                'swimmer' => 'MeetSwimmerRegistrations.meet_swimmer_id',
+                'event' => 'MeetRegistrationEvents.meet_session_event_id',
+            ])
+            ->innerJoinWith('MeetSwimmerRegistrations')
+            ->where([
+                'MeetSwimmerRegistrations.meet_swimmer_id IN' => array_keys($chosen),
+                'MeetSwimmerRegistrations.registration_status' => 'confirmed',
+            ])
+            ->all();
+        foreach ($own as $row) {
+            $chosen[(string)$row['swimmer']][(int)$row['event']] = true;
+        }
+        $events = $this->_selectedEvents(array_keys(array_replace(...array_values($chosen))));
+
+        $over = [];
+        foreach ($chosen as $swimmer => $theirs) {
+            foreach ($groups as $group) {
+                if ($this->_evaluateGroup($group, array_intersect_key($events, $theirs), [])) {
+                    $over[$swimmer][] = $this->_describe($group);
+                }
+            }
+        }
+
+        return $over;
     }
 
     /**

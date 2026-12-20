@@ -6,7 +6,7 @@
  * @var \App\Model\Entity\Meet $meet
  * @var \Cake\Datasource\EntityInterface $user
  * @var int|null $age
- * @var list<array{name: string, date: \Cake\I18n\Date|null, events: list<array{id: int, label: string, seed: int|null, chosen: bool, theirs: bool}>}> $sessions
+ * @var list<array{name: string, date: \Cake\I18n\Date|null, events: list<array{id: int, code: string, label: string, seed: int|null, chosen: bool, theirs: bool}>}> $sessions
  * @var int $hidden
  * @var \Cake\Datasource\EntityInterface|null $registration The club's registration, if it made one
  * @var array{host: array{0: float, 1: float}, percent: float, fixed: float} $fees
@@ -14,13 +14,14 @@
  * @var bool $emailIsOn
  * @var bool $started Events are ticked from a registration the member never finished
  */
-use App\Lib\SwimTime;
+use App\Lib\LocalDate;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\EntryCorrections;
 
 $this->assign('title', $title ?? '');
 $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
 ?>
-<?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'entry_files']) ?>
+<?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'registrations']) ?>
 
 <h2 class="h4"><?= h($name) ?>
     <?php if ($age !== null): ?><span class="text-muted fs-6"><?= __('{0} years old for this meet', $age) ?></span><?php endif; ?>
@@ -32,6 +33,13 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
     <?php endif; ?>
 </p>
 
+<?php $corrected = $registration !== null ? EntryCorrections::correctedAt($registration) : null; ?>
+<?php if ($corrected !== null): ?>
+<div class="alert alert-info small">
+    <?= h(__('The swimmer corrected these entries on {0}.', LocalDate::moment($corrected))) ?>
+</div>
+<?php endif; ?>
+
 <?php if ($started): ?>
 <div class="alert alert-info small">
     <?= __('This member started registering for this meet here but never finished or paid. The events they chose are ticked: save to enter them for the club, then ask them to pay or record that they did.') ?>
@@ -42,57 +50,7 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
 <div class="alert alert-info"><?= __('This meet has no event this swimmer can enter. Read the host’s events file on Entry Files first.') ?></div>
 <?php else: ?>
 <?= $this->Form->create(null, ['url' => $this->request->getRequestTarget()]) ?>
-<?php foreach ($sessions as $session): ?>
-<div class="card mb-3">
-    <div class="card-header fw-semibold">
-        <?= h($session['name'] !== '' ? $session['name'] : __('Session')) ?>
-        <?php if ($session['date'] !== null): ?>
-            <span class="text-muted small ms-1"><?= h($session['date']->i18nFormat(\IntlDateFormatter::LONG)) ?></span>
-        <?php endif; ?>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-            <thead>
-                <tr>
-                    <th scope="col" class="text-center"><?= __('Enter') ?></th>
-                    <th scope="col"><?= __('Event') ?></th>
-                    <th scope="col"><?= __('Seed time') ?></th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($session['events'] as $e): ?>
-                <tr>
-                    <?php if ($e['theirs']): ?>
-                    <td class="text-center"><i class="bi bi-check2" aria-hidden="true"></i></td>
-                    <td><?= h($e['label']) ?> <span class="badge text-bg-light border"><?= __('registered themselves') ?></span></td>
-                    <td><?= h(SwimTime::format($e['seed']) ?? __('NT')) ?></td>
-                    <?php else: ?>
-                    <td class="text-center">
-                        <?php // A bare checkbox: the control's form-check wrapper does not sit in a table cell. ?>
-                        <?= $this->Form->checkbox("events.{$e['id']}.entered", [
-                            'checked' => $e['chosen'],
-                            'hiddenField' => false,
-                            'class' => 'form-check-input',
-                            'aria-label' => $e['label'],
-                        ]) ?>
-                    </td>
-                    <td><?= h($e['label']) ?></td>
-                    <td style="width: 9rem">
-                        <?= $this->Form->control("events.{$e['id']}.seed", [
-                            'label' => false,
-                            'value' => SwimTime::format($e['seed']) ?? '',
-                            'placeholder' => __('NT'),
-                            'aria-label' => __('Seed time for {0}', $e['label']),
-                        ]) ?>
-                    </td>
-                    <?php endif; ?>
-                </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-<?php endforeach; ?>
+<?= $this->element('meet_entries/events_form', ['sessions' => $sessions]) ?>
 
 <div class="card mb-3">
     <div class="card-header fw-semibold"><?= __('Payment') ?></div>
@@ -112,7 +70,9 @@ $name = trim($user->get('first_name') . ' ' . $user->get('last_name'));
         $amount = $status === 'pending' ? (float)$registration->get('total_amount') : null;
         ?>
         <p class="small text-muted">
-            <?= __('The club pays the host for every swimmer in its entry file, whether or not they pay the club. Has this swimmer paid?') ?>
+            <?= $meet->is_externally_hosted
+                ? __('The club pays the host for every swimmer in its entry file, whether or not they pay the club. Has this swimmer paid?')
+                : __('Has this swimmer paid?') ?>
         </p>
         <div class="row g-2">
             <div class="col-sm-4">

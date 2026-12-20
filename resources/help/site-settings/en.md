@@ -35,6 +35,9 @@ optional test keys described under *Trying things out without moving money*.
 **Swim Times** — a single switch for whether members may link their account to a swim service and
 import their own times. See *Importing times from a swim service*.
 
+**Swimming** — the age-group policy, and whether swimmers may correct the meet entries the club made for them
+before they pay. That one is off until you turn it on.
+
 ## Secrets are encrypted, and that has a consequence
 
 ![A stored secret can be replaced but never read back.](figures/secret-fields.svg)

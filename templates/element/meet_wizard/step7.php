@@ -47,6 +47,7 @@ $feeTypes = [
 </div>
 
 <p class="text-muted small"><?= __('Add additional fee rules (per-event, late registration, etc.). Leave empty to skip.') ?></p>
+<p class="text-muted small"><?= __('Relays are entered by an administrator, so a fee per relay is kept for reference and never charged to a swimmer.') ?></p>
 
 <div id="fees-container">
 <?php foreach ($fees as $idx => $fee): ?>

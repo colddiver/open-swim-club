@@ -7,6 +7,7 @@
  * @var \App\Model\Entity\Meet $meet
  * @var array<string, mixed> $plan  ClubEntryExport::plan()
  * @var array{count: int, total: float, names: list<string>} $owing  ClubEntryPayments::owing()
+ * @var array<string, list<array{byClub: bool, sessions: list<array{session: string, when: string, entries: list<array{code: string, label: string, time: string}>}>}>> $events What each swimmer is entered in, by meet swimmer id
  * @var string $teamCode
  * @var string $teamName
  * @var string $contactName
@@ -153,9 +154,9 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
 
 <div class="card mb-3">
     <div class="card-header d-flex align-items-center">
-        <span class="fw-semibold"><?= __('Swimmers the club enters') ?></span>
+        <span class="fw-semibold"><?= __('Enter a swimmer yourself') ?></span>
         <?= $this->Html->link(
-            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter swimmers')),
+            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter a swimmer yourself')),
             ['action' => 'entries', $meet->id],
             ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
         ) ?>
@@ -357,7 +358,7 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
                                    value="<?= h($id) ?>" id="include-<?= h($id) ?>" <?= $isIn ? 'checked' : '' ?>>
                         </td>
                         <td><label for="include-<?= h($id) ?>"><?= h($name) ?></label></td>
-                        <td><?= $choice['events'] ?></td>
+                        <td><?= $this->element('meet_entries/events_toggle', ['id' => $id, 'count' => $choice['events']]) ?></td>
                         <td class="small"><?= $choice['byClub'] ? __('the club') : __('themselves') ?></td>
                         <td>
                             <?php if ($choice['state'] === ClubEntryExport::PAID): ?>
@@ -378,10 +379,12 @@ $unticked = ['deadline', 'swimmer_fee', 'event_fee'];
                             <?php endif; ?>
                         </td>
                     </tr>
+                    <?= $this->element('meet_entries/events_row', ['id' => $id, 'columns' => 5, 'lists' => $events[$id] ?? []]) ?>
                 <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
+        <?= $this->element('meet_entries/events_script') ?>
         <?php if ($plan['dropped']): ?>
         <p class="small text-muted mb-3">
             <?= __('Swimmers in the list of those left out above are not here: they cannot go in until they are fixed.') ?>

@@ -67,7 +67,7 @@ no `use` line, or a method that is not there, fails the gate. **The smoke test o
 well as on a 500. It can only draw what there is a record of, so a new kind of record gets a row in the
 reference data. It never posts a form: what a form does with odd values needs a test.
 
-**Test baseline: 2,327 tests, ~11,060 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 2,339 tests, ~11,060 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -188,6 +188,17 @@ codebase.
   gender is `SwimGender::IDS[$letter]`; a course is `SwimCoursesTable::idForLength($metres)`.
 - **Names are compared folded,** by `App\Lib\PlainText::fold()` (accents, punctuation and case aside),
   and people's by `PersonName`.
+- **A relay is an administrator's to enter,** on the meet's relay page: `MeetsController::_openTo()` offers a
+  swimmer none, and a `per_relay` fee is shown there and never charged to a swimmer.
+- **What the club knows of its own swimmer is not asked:** `MemberDetails::of()` gives a member's club, code
+  and registration number for a meet, and null for a swimmer from elsewhere, who is asked.
+- **What a swimmer entered is listed by `EnteredEvents`,** on every screen and in the emails
+  (`{{registration.event_list}}`; `{{registration.events}}` is only their number). A table of registrations
+  has `meet_entries/events_toggle` in the line and `events_row` under it.
+- **Whom the club may enter in a meet is `AdminEntries::mayEnter()`,** and whether a swimmer may correct those
+  entries from their payment link is `EntryCorrections::mayCorrect()`: the club's setting, off by default.
+- **What a club entry costs changes only after `ClubEntryPayments::endIntent()`,** which closes the card
+  payment opened for the old amount, or says one is under way and nothing may change.
 - **A session of the host's file is found by its events, or its day and time, never by its number**
   (`MeetEventsImport::matchSessions()`): a host may publish a file a day, each with a session 1. The pool is
   each event's, not the header's letters. What a file asks that the meet has no field for is said

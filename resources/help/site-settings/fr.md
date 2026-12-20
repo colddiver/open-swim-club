@@ -37,6 +37,9 @@ que les clés de test facultatives décrites sous *Faire des essais sans que l'a
 à un service de natation et importer leurs propres temps. Voyez *Importer des temps depuis un
 service de natation*.
 
+**Natation** — la règle des groupes d'âge, et si les nageurs peuvent corriger, avant de payer, les
+inscriptions aux compétitions que le club a faites pour eux. Ce réglage est désactivé tant que vous ne l'activez pas.
+
 ## Les secrets sont chiffrés, et cela a une conséquence
 
 ![Un secret enregistré peut être remplacé, jamais relu.](figures/secret-fields.svg)

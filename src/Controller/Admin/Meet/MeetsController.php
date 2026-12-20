@@ -18,6 +18,7 @@ use App\Service\Email\StoreNotices;
 use App\Service\GoverningBodyName;
 use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\EnteredEvents;
 use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetDocumentProposals;
 use App\Service\MeetEntries\MeetDocumentText;
@@ -1980,23 +1981,8 @@ class MeetsController extends AppController
             ->orderBy(['MeetSwimmers.last_name' => 'ASC', 'MeetSwimmers.first_name' => 'ASC'])
             ->all()->toList();
 
-        // Count events per registration
-        $regIds = array_map(fn($r) => $r->id, $registrations);
-        $eventCounts = [];
-        if (!empty($regIds)) {
-            $counts = $this->fetchTable('MeetRegistrationEvents')
-                ->unhydratedFind()
-                ->select(fn(SelectQuery $q) => [
-                    'meet_swimmer_registration_id',
-                    'event_count' => $q->func()->count('*'),
-                ])
-                ->where(['meet_swimmer_registration_id IN' => $regIds])
-                ->groupBy('meet_swimmer_registration_id')
-                ->all()->toList();
-            foreach ($counts as $row) {
-                $eventCounts[$row['meet_swimmer_registration_id']] = $row['event_count'];
-            }
-        }
+        $regIds = array_map(fn($r) => (string)$r->id, $registrations);
+        $entered = (new EnteredEvents())->ofMany($regIds);
 
         // Stripe's cut on each registration, and on the meet as a whole. Card
         // payments never delivered their full face value and this screen was
@@ -2036,7 +2022,7 @@ class MeetsController extends AppController
         $this->set(compact(
             'meet',
             'registrations',
-            'eventCounts',
+            'entered',
             'brokenRules',
             'paymentFees',
             'feeTotal',
@@ -3379,6 +3365,11 @@ class MeetsController extends AppController
             ->orderBy(['last_name' => 'ASC', 'first_name' => 'ASC'])
             ->all()->toList();
 
+        $relayFee = $this->fetchTable('MeetFees')->find()
+            ->where(['meet_id' => $id, 'fee_type' => 'per_relay'])
+            ->first();
+        $this->set('relayFee', $relayFee !== null ? (float)$relayFee->get('amount') : 0.0);
+        $this->set('overLimit', (new MeetRuleEngineService())->relaysOverTheLimit($id));
         $this->set(compact('meet', 'sessions', 'sessionsWithRelays', 'swimmers'));
         $this->set('title', __('Relay Management: {0}', hd($meet->name ?? '')));
     }

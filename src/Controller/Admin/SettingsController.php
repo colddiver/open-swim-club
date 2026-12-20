@@ -17,6 +17,7 @@ use App\Service\Cms\VisualBlocks;
 use App\Service\Cms\Wording;
 use App\Service\ContentTokens;
 use App\Service\FrontendLibraries;
+use App\Service\MeetEntries\EntryCorrections;
 use App\Service\OrphanedUserReferences;
 use App\Service\PaymentProblems;
 use App\Service\SandboxStripe;
@@ -233,7 +234,7 @@ class SettingsController extends AppController
         'name', 'title', 'description', 'creator', 'club_email', 'full_base_url',
         'timezone', 'locales', 'currency',
         'here_api_key', 'base_location_country_code', 'base_location_state',
-        'age_group_policy',
+        'age_group_policy', EntryCorrections::SETTING,
         'swim.member_fetch_enabled',
         'stripe_publishable_key', 'stripe_secret_key', 'stripe_webhook_secret',
         StripeProbe::SETTING_KEY, SandboxStripe::PUBLISHABLE_SETTING, SandboxStripe::WEBHOOK_SECRET_SETTING,

@@ -18,7 +18,7 @@ final class EmailTokens
      */
     private const HTML = [
         'membership.order_recap', 'membership.next_practices', 'membership.link_note',
-        'order.items', 'order.notes', 'registration.cta', 'request.changes',
+        'order.items', 'order.notes', 'registration.cta', 'registration.event_list', 'request.changes',
     ];
 
     /** The newsletter's lists, HTML too, each with a variant for every language. */

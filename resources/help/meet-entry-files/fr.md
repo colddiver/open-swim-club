@@ -74,15 +74,18 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    verrouille alors les sessions, les épreuves et les règles plutôt que d'en perdre à
    l'enregistrement. Pour les modifier, relisez le fichier.
 2. **Les membres s'inscrivent** depuis la page de la compétition, comme pour toute autre :
-   épreuves et temps d'inscription. **Ou le club les inscrit** : dans Fichiers d’inscriptions,
-   **Inscrire des nageurs**, trouvez le membre par son nom, cochez ses épreuves et tapez chaque
+   épreuves et temps d'inscription. On ne demande pas à un membre son club, le code du club ni son numéro
+   d'inscription, que le club possède déjà; seuls les nageurs de l'extérieur les donnent. **Ou le club les inscrit** : dans les **Inscriptions** de la compétition,
+   appuyez sur **Inscrire un nageur vous-même**, commencez à taper le nom du membre et choisissez-le dans la
+   liste, puis cochez ses épreuves et tapez chaque
    temps d'inscription (`1:02.34`, `32.10`, ou `NT` s'il n'y en a pas). Seules les épreuves que
    permettent son genre et son âge (selon la règle d'âge de la compétition) sont affichées; les
    relais relèvent de l'écran des relais. Ces inscriptions sont celles du club, et une épreuve à
    laquelle un membre s'est inscrit lui-même reste la sienne. Les limites de la compétition sont
    vérifiées à l'enregistrement; une limite dépassée donne un avertissement, pas un refus. Décochez
    tout pour retirer un nageur que le club a inscrit. Voyez *Percevoir auprès des nageurs inscrits
-   par le club* ci-dessous pour ce qu'ils paient.
+   par le club* ci-dessous pour ce qu'ils paient. Seuls les membres dont l'inscription est complète pour la
+   saison de la compétition sont proposés.
 
    Un membre qui a commencé à s'inscrire sur le site sans terminer ni payer n'est pas inscrit.
    Fichiers d’inscriptions le nomme, et l'ouvrir coche les épreuves qu'il avait choisies : le club
@@ -122,7 +125,7 @@ est créée d'un coup, comme une compétition organisée par un autre club à la
 ses nageurs, avec les dates, la piscine, le bassin, la règle d'âge, la date limite, les frais et
 les limites du fichier, ses épreuves, et le document de la compétition si la trousse en contenait
 un. Cochez **La publier** pour que les membres s'y inscrivent depuis sa page, ou inscrivez-les
-vous-même avec **Inscrire des nageurs**. Dans les deux cas,
+vous-même avec **Inscrire un nageur vous-même**, dans les Inscriptions de la compétition. Dans les deux cas,
 vous arrivez à la page Fichiers d’inscriptions de la compétition, prête à produire le fichier
 d'inscriptions une fois les nageurs inscrits.
 
@@ -175,7 +178,9 @@ Le club paie l'hôte pour chaque nageur de son fichier d'inscriptions, que ce na
 non. Chaque fois que vous enregistrez les inscriptions d'un nageur, indiquez donc s'il a payé :
 
 - **Pas encore payé** : il reçoit par courriel un lien pour payer par carte. Le lien ne demande
-  aucune connexion, un parent peut donc s'en servir, et il ne permet que de payer ce montant. Si
+  aucune connexion, un parent peut donc s'en servir, et il montre les épreuves et les temps que vous avez inscrits avant de
+  demander l'argent. Il ne permet que de payer ce montant, et de corriger ces épreuves si le club le permet
+  (ci-dessous). Si
   les courriels de paiement sont désactivés (Courriel > Déclencheurs, *Inscription
   par le club — lien de paiement au nageur*), la page vous donne le lien à envoyer vous-même.
 - **Déjà payé au club** : en espèces, par chèque ou par virement Interac. C'est enregistré dans
@@ -184,18 +189,36 @@ non. Chaque fois que vous enregistrez les inscriptions d'un nageur, indiquez don
 
 Le montant part des frais de l'hôte pour les épreuves cochées (frais de base, par épreuve et de
 retard de la compétition), plus **les frais du club** pour la compétition, fixés dans la page
-*Inscrire des nageurs* en pourcentage des frais de l'hôte et en montant fixe par nageur. Ces frais
+*Inscrire un nageur vous-même* en pourcentage des frais de l'hôte et en montant fixe par nageur. Ces frais
 couvrent surtout ce que retient le service de paiement par carte, environ 2,9 % plus 30 cents par
 paiement. Les membres qui s'inscrivent eux-mêmes paient les mêmes frais, sur une ligne à part de
 leur total. Vous pouvez changer le montant pour n'importe qui. Un paiement ne s'annule jamais depuis
 cet écran : un remboursement se fait depuis Paiements.
 
-La liste *Inscrire des nageurs* montre qui a payé, qui doit et quand son lien est parti, avec un
-bouton pour le renvoyer. **Avant de télécharger le fichier d'inscriptions**, Fichiers d’inscriptions
+La liste de la page *Inscrire un nageur vous-même* montre tous les nageurs de la compétition, y compris
+ceux qui se sont inscrits eux-mêmes : qui a payé, qui doit et quand son lien est parti, avec un
+bouton pour le renvoyer. Appuyez sur le nombre d'épreuves d'un nageur pour voir lesquelles. **Avant de télécharger le fichier d'inscriptions**, Fichiers d’inscriptions
 vous avertit si quelqu'un que le club a inscrit doit encore, et le laisse décoché. Une fois le
 fichier soumis, le club doit à l'hôte les frais de chaque nageur qui y figure, et un hôte rembourse
 rarement une inscription après sa date limite. Quand vous en avez le temps, percevez d'abord;
 sinon, les cocher, c'est faire prendre ce risque au club.
+
+### Laisser les nageurs corriger ce que le club a inscrit
+
+*Paramètres du site → Natation → Inscriptions aux compétitions faites par le club* détermine si les nageurs
+peuvent corriger les épreuves et les temps que vous avez inscrits pour eux. C'est **désactivé** au départ : dans
+un club pour enfants, c'est l'entraîneur qui décide. Un club de maîtres l'activera d'habitude. Le réglage vaut
+pour toutes les compétitions.
+
+Quand il est activé, le lien de paiement offre **Corriger les épreuves**. Le nageur voit les mêmes épreuves que
+vous (selon son genre et son âge, sans les relais), change ses choix et ses temps, puis paie. Il le peut
+jusqu'au paiement, et au plus tard à la date limite des changements de la compétition, ou à celle des
+inscriptions s'il n'y en a pas. Les limites de la compétition s'appliquent à lui, et il ne peut pas retirer
+toutes ses épreuves : un retrait relève du club. Ce qu'il doit suit les épreuves. Les listes indiquent ensuite
+*corrigé par le nageur*, avec la date.
+
+Quand il est désactivé, le nageur voit quand même ses épreuves sur le lien, et on lui dit de s'adresser au
+club en cas d'erreur.
 
 ## Pourquoi un nageur est laissé de côté
 

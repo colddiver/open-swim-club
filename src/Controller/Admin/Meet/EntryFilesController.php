@@ -5,7 +5,6 @@ namespace App\Controller\Admin\Meet;
 
 use App\Controller\AppController;
 use App\Lib\Sdif\SdifReader;
-use App\Lib\SwimTime;
 use App\Model\Entity\Meet;
 use App\Model\Entity\MeetFile;
 use App\Model\Table\MeetFilesTable;
@@ -14,6 +13,8 @@ use App\Service\AuditTrail;
 use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\EnteredEvents;
+use App\Service\MeetEntries\EntryCorrections;
 use App\Service\MeetEntries\HostedEntriesImport;
 use App\Service\MeetEntries\MeetDetailsFromFile;
 use App\Service\MeetEntries\MeetEventsImport;
@@ -76,6 +77,7 @@ class EntryFilesController extends AppController
             'pastFiles' => $files->history($meetId),
             'differences' => $differences,
             'plan' => $export->plan(),
+            'events' => (new EnteredEvents())->ofMeet($meetId),
             'owing' => (new ClubEntryPayments())->owing($meetId),
             'teamCode' => (string)($settings[ClubEntryExport::TEAM_CODE_SETTING] ?? $this->ownClubCode()),
             'teamName' => $this->ownClubName(),
@@ -236,23 +238,26 @@ class EntryFilesController extends AppController
     }
 
     /**
-     * The swimmers the meet has, and a search for members the club enters itself.
+     * The swimmers the meet has, and the members the club may enter itself: choosing one opens their entries.
      */
     public function entries(int $meetId): ?Response
     {
         $meet = $this->meetForNav($meetId);
         $entries = new AdminEntries($meet);
-        $search = trim((string)$this->request->getQuery('q'));
+        $chosen = (string)$this->request->getQuery('user_id');
+        if ($chosen !== '') {
+            return $this->redirect($this->_keepingReturn(['action' => 'swimmer', $meetId, $chosen]));
+        }
         $payments = new ClubEntryPayments();
         $this->set([
             'meet' => $meet,
             'entered' => $entries->entered(),
-            'search' => $search,
-            'members' => $search !== '' ? $entries->members($search) : [],
+            'members' => $entries->members(),
+            'mayCorrect' => (new EntryCorrections())->areAllowed(),
             'owing' => $payments->owing($meetId),
             'payments' => $payments,
             'emailIsOn' => $payments->emailIsOn(),
-            'title' => __('Swimmers the club enters'),
+            'title' => __('Enter a swimmer yourself'),
         ]);
 
         return null;
@@ -269,22 +274,16 @@ class EntryFilesController extends AppController
         }
         $meet = $this->meetForNav($meetId);
         $entries = new AdminEntries($meet);
+        if (!$entries->mayEnter($userId)) {
+            $this->Flash->error(__(
+                'The club can only enter a member whose registration is complete for the season of the meet.',
+            ));
+
+            return $this->redirect(['action' => 'entries', $meetId]);
+        }
 
         if ($this->request->is('post')) {
-            $wanted = [];
-            $unreadable = [];
-            foreach ((array)$this->request->getData('events') as $eventId => $row) {
-                if (!is_array($row) || empty($row['entered'])) {
-                    continue;
-                }
-                $text = trim((string)($row['seed'] ?? ''));
-                $seed = SwimTime::parse($text);
-                if ($text !== '' && $seed === null && !in_array(strtoupper($text), ['NT', 'NS'], true)) {
-                    $unreadable[] = $text;
-                    continue;
-                }
-                $wanted[(int)$eventId] = $seed;
-            }
+            [$wanted, $unreadable] = AdminEntries::read($this->request->getData('events'));
             if ($unreadable) {
                 $this->Flash->error(__(
                     'Nothing was saved: {0} is not a time. Write it as 1:02.34, 32.10, or NT for none.',
@@ -339,7 +338,7 @@ class EntryFilesController extends AppController
             ],
             'payments' => $payments,
             'emailIsOn' => $payments->emailIsOn(),
-            'title' => __('Swimmers the club enters'),
+            'title' => __('Enter a swimmer yourself'),
         ]);
 
         return null;
@@ -414,6 +413,9 @@ class EntryFilesController extends AppController
                 $amount,
             )),
             'paid' => $this->Flash->success(__('Recorded as paid to the club: {0}.', $amount)),
+            'paying' => $this->Flash->warning(__(
+                'What the swimmer owes was not changed: a card payment is under way. Look again in a few minutes.',
+            )),
             'owed' => $paid['emailed']
                 ? $this->Flash->success(__('The swimmer was emailed a link to pay {0}.', $amount))
                 : $this->Flash->info(__(

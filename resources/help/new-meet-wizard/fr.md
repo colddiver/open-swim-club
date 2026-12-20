@@ -149,7 +149,8 @@ boutique comme toute autre commande.
 **7. Aspects financiers.** *Compétitions du club seulement.* Ce que coûte une inscription : des frais
 de base par nageur, par épreuve individuelle, par relais, par entrée combinée, et des frais
 d'inscription tardive. C'est ce qui est facturé au nageur qui s'inscrit, et le libellé d'un frais est
-le nom sous lequel il le voit sur sa facture.
+le nom sous lequel il le voit sur sa facture. Les frais par relais font exception : un administrateur
+inscrit les relais, et aucun nageur n'est facturé pour l'un d'eux.
 
 **8. Révision et création.** Tout au même endroit, avec un lien de modification vers chaque étape.
 

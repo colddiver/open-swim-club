@@ -8,6 +8,8 @@ use App\Model\Entity\SwimGender;
  * @var \App\Model\Entity\MeetSession[] $sessions
  * @var \App\Model\Entity\MeetSession[] $sessionsWithRelays
  * @var \App\Model\Entity\MeetSwimmer[] $swimmers
+ * @var float $relayFee What the host charges for a relay; 0 for nothing.
+ * @var array<string, list<string>> $overLimit The limits a swimmer is past, by meet swimmer id.
  */
 $this->assign('title', $title ?? '');
 
@@ -36,6 +38,38 @@ foreach ($swimmers as $s) {
     <?= __('No relay events are configured for this meet. Add relay events in the meet wizard (Step 3) to manage relay teams here.') ?>
 </div>
 <?php return; ?>
+<?php endif; ?>
+
+<?php
+$teams = 0;
+$swimmerNames = [];
+foreach ($sessionsWithRelays as $sess) {
+    foreach ($sess->meet_session_events as $evt) {
+        $teams += count($evt->meet_relay_teams ?? []);
+        foreach ($evt->meet_relay_teams ?? [] as $team) {
+            foreach ($team->meet_relay_team_members ?? [] as $member) {
+                $person = $member->meet_swimmer;
+                $swimmerNames[(string)$member->meet_swimmer_id] = trim($person?->first_name . ' ' . $person?->last_name);
+            }
+        }
+    }
+}
+?>
+<?php if ($relayFee > 0 && $meet->is_externally_hosted): ?>
+<div class="alert alert-info small">
+    <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>
+    <?= __('The host charges {0} per relay: {1} for the teams entered so far. Swimmers are not charged for it here. Decide whether to ask them for it or to record it as a club expense.', $this->Number->currency($relayFee), $this->Number->currency($relayFee * $teams)) ?>
+</div>
+<?php endif; ?>
+<?php if ($overLimit): ?>
+<div class="alert alert-warning small">
+    <?= __('With these teams, some swimmers are past the meet’s limits:') ?>
+    <ul class="mb-0">
+        <?php foreach ($overLimit as $swimmerId => $limits): ?>
+        <li><?= h(__('{0}: {1}', $swimmerNames[$swimmerId] ?? '—', implode(' ', $limits))) ?></li>
+        <?php endforeach; ?>
+    </ul>
+</div>
 <?php endif; ?>
 
 <?php $multiSession = count($sessionsWithRelays) > 1; ?>

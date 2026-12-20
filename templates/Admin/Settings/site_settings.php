@@ -63,6 +63,12 @@ $groups = [
                 'registration_date' => __('Age at the time of registration'),
             ],
         ],
+        \App\Service\MeetEntries\EntryCorrections::SETTING => [
+            'label'       => __('Meet entries made by the club'),
+            'type'        => 'switch',
+            'switchLabel' => __('Let swimmers correct the events and seed times the club entered for them'),
+            'help'        => __('Off by default: the club decides what is swum, as a children’s club usually does. On, a swimmer can change them from their payment link until they pay, or until the meet’s deadline for changes, within the meet’s rules; what they owe follows.'),
+        ],
     ],
     __('Swim Times') => [
         '_note' => '<div class="alert alert-info small mb-3">

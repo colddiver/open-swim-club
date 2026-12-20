@@ -23,7 +23,8 @@ use IntlDateFormatter;
  *
  * The limits become meet-wide "most events" rules, which is what a rule made in the wizard for
  * the whole meet is. The fees become the meet's base and per-event fees; a per-event fee is only
- * proposed when every individual event in the file costs the same.
+ * proposed when every individual event in the file costs the same. So is the fee per relay, which is
+ * kept for whoever makes up the teams and never charged to a swimmer.
  */
 final class MeetDetailsFromFile
 {
@@ -32,11 +33,14 @@ final class MeetDetailsFromFile
     /** The fields differences() can report and apply() can change, in the order they are shown. */
     public const FIELDS = [
         'name', 'start', 'end', 'deadline', 'course', 'age_rule', 'place',
-        'swimmer_fee', 'event_fee', 'max_all', 'max_individual', 'max_relay',
+        'swimmer_fee', 'event_fee', 'relay_fee', 'max_all', 'max_individual', 'max_relay',
     ];
 
     /** The place type of a pool; every host's events file is a pool meet's. */
     private const POOL = 1;
+
+    /** The kind of meet fee each of the *_fee fields is. */
+    private const FEE_TYPE = ['swimmer_fee' => 'base', 'event_fee' => 'per_event', 'relay_fee' => 'per_relay'];
 
     /** The limit each of the max_* fields is, as a rule's event category. */
     private const LIMIT_CATEGORY = ['max_all' => 'all', 'max_individual' => 'individual', 'max_relay' => 'relay'];
@@ -46,7 +50,7 @@ final class MeetDetailsFromFile
      * @return array{
      *     name: string, start: \Cake\I18n\Date|null, end: \Cake\I18n\Date|null, startTime: string|null,
      *     deadline: \Cake\I18n\Date|null, courseId: int|null, ageRule: string|null, ageRuleDate: \Cake\I18n\Date|null,
-     *     placeId: int|null, facility: string, address: string, swimmerFee: float|null, eventFee: float|null,
+     *     placeId: int|null, facility: string, address: string, swimmerFee: float|null, eventFee: float|null, relayFee: float|null,
      *     maxEvents: array{all: int|null, individual: int|null, relay: int|null},
      *     meetNumber: string|null, events: int, sessions: int,
      * }
@@ -61,18 +65,24 @@ final class MeetDetailsFromFile
         $firstTime = null;
         $sessions = [];
         $fees = [];
+        $relayFees = [];
         foreach ($file['events'] as $event) {
             $sessions[(int)$event['session']] = true;
             $time = $event['time'] ?? null;
             if ((int)$event['day'] === 1 && $time !== null && ($firstTime === null || $time < $firstTime)) {
                 $firstTime = $time;
             }
-            if (!$event['relay']) {
+            if ($event['relay']) {
+                $relayFees[] = $event['fee'] ?? null;
+            } else {
                 $fees[] = $event['fee'] ?? null;
             }
         }
-        $fees = array_unique(array_map('strval', $fees));
-        $eventFee = count($fees) === 1 && $fees[0] !== '' ? (float)$fees[0] : null;
+        $same = function (array $fees): ?float {
+            $fees = array_unique(array_map('strval', $fees));
+
+            return count($fees) === 1 && $fees[0] !== '' ? (float)$fees[0] : null;
+        };
 
         $address = implode(', ', array_filter([
             (string)($meet['street'] ?? ''),
@@ -93,7 +103,8 @@ final class MeetDetailsFromFile
             'facility' => (string)($meet['facility'] ?? ''),
             'address' => $address,
             'swimmerFee' => $meet['swimmerFee'] ?? null,
-            'eventFee' => $eventFee,
+            'eventFee' => $same($fees),
+            'relayFee' => $same($relayFees),
             'maxEvents' => $meet['maxEvents'] ?? ['all' => null, 'individual' => null, 'relay' => null],
             'meetNumber' => $meet['meetNumber'] ?? null,
             'events' => count($file['events']),
@@ -237,7 +248,8 @@ final class MeetDetailsFromFile
                     break;
                 case 'swimmer_fee':
                 case 'event_fee':
-                    $this->setFee((int)$meet->id, $field === 'swimmer_fee' ? 'base' : 'per_event', (float)$wanted);
+                case 'relay_fee':
+                    $this->setFee((int)$meet->id, self::FEE_TYPE[$field], (float)$wanted);
                     break;
                 default:
                     $this->setLimit((int)$meet->id, self::LIMIT_CATEGORY[$field], (int)$wanted);
@@ -299,6 +311,9 @@ final class MeetDetailsFromFile
         }
         if ($proposal['eventFee'] !== null) {
             $this->setFee($id, 'per_event', (float)$proposal['eventFee']);
+        }
+        if ($proposal['relayFee'] !== null) {
+            $this->setFee($id, 'per_relay', (float)$proposal['relayFee']);
         }
         foreach (self::LIMIT_CATEGORY as $category) {
             $max = $proposal['maxEvents'][$category] ?? null;
@@ -377,7 +392,7 @@ final class MeetDetailsFromFile
     private function current(Meet $meet): array
     {
         $fees = $this->fetchTable('MeetFees')->find()
-            ->where(['meet_id' => $meet->id, 'fee_type IN' => ['base', 'per_event']])
+            ->where(['meet_id' => $meet->id, 'fee_type IN' => array_values(self::FEE_TYPE)])
             ->all()
             ->combine('fee_type', fn($f) => number_format((float)$f->get('amount'), 2, '.', ''))
             ->toArray();
@@ -399,6 +414,7 @@ final class MeetDetailsFromFile
             'place' => $meet->place_id !== null ? (string)$meet->place_id : null,
             'swimmer_fee' => $fees['base'] ?? null,
             'event_fee' => $fees['per_event'] ?? null,
+            'relay_fee' => $fees['per_relay'] ?? null,
             'max_all' => $limits['all'] ?? null,
             'max_individual' => $limits['individual'] ?? null,
             'max_relay' => $limits['relay'] ?? null,
@@ -444,6 +460,7 @@ final class MeetDetailsFromFile
             'place' => $p['placeId'] !== null ? (string)$p['placeId'] : null,
             'swimmer_fee' => $money($p['swimmerFee']),
             'event_fee' => $money($p['eventFee']),
+            'relay_fee' => $money($p['relayFee']),
             'max_all' => $limit($p['maxEvents']['all'] ?? null),
             'max_individual' => $limit($p['maxEvents']['individual'] ?? null),
             'max_relay' => $limit($p['maxEvents']['relay'] ?? null),
@@ -465,7 +482,7 @@ final class MeetDetailsFromFile
             'place' => (string)($this->fetchTable('Places')->find('translations')
                 ->where(['Places.id' => (int)$value])->first()?->get('name') ?? $value),
             'age_rule' => self::ageRuleLabel($value),
-            'swimmer_fee', 'event_fee' => '$' . $value,
+            'swimmer_fee', 'event_fee', 'relay_fee' => '$' . $value,
             default => $value,
         };
     }
@@ -495,6 +512,7 @@ final class MeetDetailsFromFile
             'place' => __('Place'),
             'swimmer_fee' => __('Base Fee (per swimmer)'),
             'event_fee' => __('Fee per individual event'),
+            'relay_fee' => __('Fee per relay (not charged to swimmers)'),
             'max_all' => __('Most events per swimmer'),
             'max_individual' => __('Most individual events per swimmer'),
             'max_relay' => __('Most relays per swimmer'),

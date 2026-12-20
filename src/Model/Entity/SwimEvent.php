@@ -21,6 +21,7 @@ namespace App\Model\Entity;
  * @property \App\Model\Entity\SwimEventDefinition $swim_event_definition
  * @property \App\Model\Entity\SwimGender $swim_gender
  * @property \App\Model\Entity\MeetSessionEvent[] $meet_session_events
+ * @property-read string $label
  */
 class SwimEvent extends AppEntity
 {

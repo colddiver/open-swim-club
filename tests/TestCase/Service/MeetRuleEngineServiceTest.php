@@ -104,6 +104,44 @@ class MeetRuleEngineServiceTest extends AppTestCase
         $this->assertRefused([self::S1_25, self::S1_50], 'you entered 2');
     }
 
+    public function testAMinimumOfRelaysIsAskedOfNobody(): void
+    {
+        $this->rule('min_events', ['min_required' => 1, 'event_category' => 'relay']);
+
+        $this->assertAllowed([self::S1_25]);
+    }
+
+    /** Relays are entered for the swimmer, so it is the one making up the teams who is told. */
+    public function testTheTeamsThatPutASwimmerPastALimit(): void
+    {
+        $this->rule('max_events', ['max_allowed' => 1]);
+        $this->rule('max_events', ['id' => self::SECOND, 'max_allowed' => 1, 'event_category' => 'relay']);
+        $c = ConnectionManager::get('test');
+        $ids = ['9ce98800-0000-4000-8000-000000000001', '9ce98800-0000-4000-8000-000000000002'];
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        try {
+            $c->insert('meet_relay_teams', ['id' => self::FIRST, 'meet_session_event_id' => self::S1_RELAY]);
+            foreach ($ids as $i => $id) {
+                $c->insert('meet_swimmers', ['id' => $id, 'meet_id' => self::MEET, 'first_name' => 'Kit', 'last_name' => 'Relay']);
+                $c->insert('meet_relay_team_members', ['meet_relay_team_id' => self::FIRST, 'meet_swimmer_id' => $id, 'position' => $i + 1]);
+            }
+            $c->insert('meet_swimmer_registrations', ['id' => $ids[0], 'meet_swimmer_id' => $ids[0], 'registration_status' => 'confirmed', 'payment_status' => 'paid']);
+            $c->insert('meet_registration_events', ['meet_swimmer_registration_id' => $ids[0], 'meet_session_event_id' => self::S1_25]);
+
+            $over = (new MeetRuleEngineService())->relaysOverTheLimit(self::MEET);
+
+            $this->assertSame([$ids[0]], array_keys($over), 'one relay and an event of their own; the other has the relay alone');
+            $this->assertCount(1, $over[$ids[0]], 'the limit on all events, not the one on relays');
+        } finally {
+            $c->deleteQuery('meet_relay_team_members')->where(['meet_relay_team_id' => self::FIRST])->execute();
+            $c->deleteQuery('meet_relay_teams')->where(['id' => self::FIRST])->execute();
+            $c->deleteQuery('meet_registration_events')->where(['meet_swimmer_registration_id' => $ids[0]])->execute();
+            $c->deleteQuery('meet_swimmer_registrations')->where(['id' => $ids[0]])->execute();
+            $c->deleteQuery('meet_swimmers')->where(['id IN' => $ids])->execute();
+            $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+        }
+    }
+
     public function testAMinimumOfNamedEvents(): void
     {
         $this->rule('min_events', ['min_required' => 1], [self::SWIM_50, self::SWIM_100]);
@@ -252,7 +290,7 @@ class MeetRuleEngineServiceTest extends AppTestCase
         $c->deleteQuery('meet_swimmer_registrations')->where(['id LIKE' => '9c988000-%'])->execute();
         $c->deleteQuery('meet_swimmers')->where(['id LIKE' => '9c988000-%'])->execute();
         $c->delete('meet_rule_items', ['meet_rule_group_id' => self::MEET]);
-        $c->delete('meet_rule_groups', ['id' => self::MEET]);
+        $c->delete('meet_rule_groups', ['meet_id' => self::MEET]);
         $tables = ['meet_event_combos', 'meet_session_events', 'meet_sessions', 'meets', 'swim_events', 'swim_event_definitions'];
         foreach ($tables as $table) {
             $c->deleteQuery($table)->where(['id >=' => self::MEET, 'id <=' => self::S2_100])->execute();

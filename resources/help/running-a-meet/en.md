@@ -19,6 +19,16 @@ essential during it.
 **Registrations** shows who has entered, what they entered, and whether they have paid. Entries
 arrive from the meet's public page; you can see and correct them here.
 
+- **Which events?** Press a swimmer's number of events to see them, by session, with the host's event
+  numbers and the seed times. **Show everyone's events** opens them all, and the search box finds an event as
+  well as a name: type *Backstroke* to see who swims one.
+- **Enter a swimmer yourself**, at the top, is for a member who does not register on the site: a child whose
+  coach decides, or somebody who phoned. Start typing their name and choose them, tick their events and give
+  the seed times. Then say whether they have paid or should be emailed a link to pay. Only members whose
+  registration is complete for the season of the meet are listed. More in *Entry files: entering a meet, and hosting one*.
+- **Entries**, at the end of a line, opens that swimmer's events. Those they entered themselves are shown and
+  left alone; you can add others for the club.
+
 An entry that does not follow the registration rules, because it was made before the rule or
 imported, has the rule's name in red under its number of events. Nothing is changed for you: ask the
 swimmer to correct it, or let it stand.
@@ -40,8 +50,12 @@ cancelled individually, per swimmer or across a group order.
 the way the host does, with its age-group letter when it has one (`1A`, `101U`). It is the first look at
 what the meet actually is, and the last chance to notice that an event has two entrants or sixty.
 
-**Relay management** is where relay teams are built — a team per club and event, with swimmers
+**Relay management** is where relay teams are entered and built — a team per club and event, with swimmers
 assigned to legs. A swimmer needs a confirmed entry in this meet, and can be in a team once. Relays cannot seed themselves; somebody has to decide who swims.
+Members never enter a relay when they register, since they cannot know who else is going. For a meet
+somebody else hosts, the page shows what the host charges for the teams: swimmers are not charged for
+it, so decide whether to ask them for it or record it as a club expense. It also names any swimmer
+the teams put past the meet's limits.
 
 **Heat sheet** turns the entries into heats and lanes. You choose how to seed:
 

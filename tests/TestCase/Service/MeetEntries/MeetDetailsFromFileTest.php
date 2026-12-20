@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Service\MeetEntries;
 use App\Lib\Hytek\MeetEventsFile;
 use App\Model\Entity\Meet;
 use App\Service\MeetEntries\MeetDetailsFromFile;
+use App\Service\MeetSignUp;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
 use Cake\Datasource\ConnectionManager;
@@ -77,6 +78,21 @@ class MeetDetailsFromFileTest extends AppTestCase
         $rules = MeetDetailsFromFile::wizardRules($p);
         $this->assertSame([['all', 6], ['individual', 5], ['relay', 1]], array_map(fn($r) => [$r['event_category'], $r['max_allowed']], $rules));
         $this->assertSame(['max_events', 'meet'], [$rules[0]['rule_type'], $rules[0]['scope']]);
+    }
+
+    public function testTheRelayFeeIsKeptApartFromWhatASwimmerPays(): void
+    {
+        $file = MeetEventsFile::read(MeetEventsFileTest::EV3, 'events.ev3');
+        $file['events'][2]['fee'] = 20.0;
+        $details = new MeetDetailsFromFile();
+        $meet = TableRegistry::getTableLocator()->get('Meets')->get(self::MEET);
+        assert($meet instanceof Meet);
+
+        $this->assertSame(['relay_fee'], $details->apply($meet, $details->proposal($file), ['relay_fee'], ['en']));
+
+        $fee = TableRegistry::getTableLocator()->get('MeetFees')->find()->where(['meet_id' => self::MEET])->firstOrFail();
+        $this->assertSame(['per_relay', 20.0], [$fee->get('fee_type'), (float)$fee->get('amount')]);
+        $this->assertSame(0.0, (new MeetSignUp())->entryFee(self::MEET, 3, 0));
     }
 
     public function testAMeetThatExistsIsComparedFieldByField(): void

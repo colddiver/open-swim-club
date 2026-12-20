@@ -181,6 +181,82 @@ class MeetRegistrationChecksTest extends AppTestCase
         $this->assertResponseNotContains('id="combo-' . self::WOMENS_COMBO . '"');
     }
 
+    /** A member was asked for their club, its code and their number, which the club has. */
+    #[WithoutErrorHandler]
+    public function testAMemberIsNotAskedWhatTheClubKnows(): void
+    {
+        $this->makeMember();
+        $this->signIn();
+        $this->get('/meets/register/' . self::MEET . '/1');
+
+        $this->assertResponseOk();
+        foreach (['club_name', 'club_code', 'registration_number', 'is_registered_with_governing_body'] as $field) {
+            $this->assertResponseNotContains('name="' . $field . '"');
+        }
+        $this->assertResponseContains('Riverbend Masters');
+        $this->assertResponseContains('1234567');
+
+        $this->post('/meets/register/' . self::MEET . '/1', [
+            '_wizard_action' => 'next', 'first_name' => 'Max', 'last_name' => 'Entry',
+            'date_of_birth' => '1990-01-01', 'swim_gender_id' => '1', 'club_code' => 'ELSE', 'registration_number' => '999',
+        ]);
+
+        $swimmer = $this->table('MeetSwimmers')->get(self::SWIMMER);
+        $this->assertSame(
+            ['Riverbend Masters', 'RACTEST', '1234567', true],
+            [$swimmer->club_name, $swimmer->club_code, $swimmer->registration_number, $swimmer->is_registered_with_governing_body],
+        );
+    }
+
+    #[WithoutErrorHandler]
+    public function testASwimmerFromElsewhereIsAsked(): void
+    {
+        $this->signIn();
+        $this->get('/meets/register/' . self::MEET . '/1');
+        foreach (['club_name', 'club_code', 'registration_number'] as $field) {
+            $this->assertResponseContains('name="' . $field . '"');
+        }
+
+        $this->post('/meets/register/' . self::MEET . '/1', [
+            '_wizard_action' => 'next', 'first_name' => 'Max', 'last_name' => 'Entry',
+            'date_of_birth' => '1990-01-01', 'swim_gender_id' => '1', 'club_code' => 'ELSE', 'registration_number' => '999',
+        ]);
+        $swimmer = $this->table('MeetSwimmers')->get(self::SWIMMER);
+        $this->assertSame(['ELSE', '999'], [$swimmer->club_code, $swimmer->registration_number]);
+    }
+
+    /** A swimmer cannot know who else is entered: they were offered relays, and charged for them. */
+    #[WithoutErrorHandler]
+    public function testARelayIsTheClubsToEnter(): void
+    {
+        $this->enter([self::MEET => 'NT', self::MIXED => 'NT'], []);
+        $c = ConnectionManager::get('test');
+        $c->insert('swim_event_definitions', [
+            'id' => self::OTHER, 'swim_event_type_id' => 1, 'swim_stroke_id' => self::MEET, 'distance' => 200,
+            'is_custom_distance' => 0, 'is_relay' => 1,
+        ]);
+        $c->update('swim_events', ['swim_event_definition_id' => self::OTHER], ['id' => self::MIXED]);
+        $c->insert('meet_rule_groups', [
+            'meet_id' => self::MEET, 'rule_type' => 'max_events', 'event_category' => 'relay', 'scope' => 'meet',
+            'logic' => 'OR', 'max_allowed' => 1,
+        ]);
+
+        $this->signIn();
+        $this->get('/meets/register/' . self::MEET . '/3');
+        $this->assertResponseContains('id="se-' . self::MEET . '"');
+        $this->assertResponseNotContains('id="se-' . self::MIXED . '"');
+        $this->assertResponseContains('This meet has relays');
+        $this->assertResponseNotContains('relay events across all sessions');
+
+        $this->enter([self::MIXED => 'NT'], []);
+        $this->assertRedirectContains('/3');
+
+        // Chosen when members could, and picked up again later: taken out before it is paid for.
+        $this->session(['Auth' => $this->table('Users')->get(self::MEMBER), 'MeetReg_' . self::MEET => null]);
+        $this->get('/meets/register/' . self::MEET);
+        $this->assertSame([self::MEET], $this->entered());
+    }
+
     /** The events were chosen for one gender, and kept, and charged for, when step 1 was changed. */
     #[WithoutErrorHandler]
     public function testChangingGenderTakesOutTheEventsNoLongerOpen(): void
@@ -292,6 +368,35 @@ class MeetRegistrationChecksTest extends AppTestCase
         ]);
     }
 
+    /** A paid member for the season of the meet, filed with its governing body under a number. */
+    private function makeMember(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=0');
+        $c->insert('swim_service_clubs', [
+            'id' => self::MEET, 'service_identifier' => 'mrc', 'club_code' => 'RACTEST', 'club_name' => 'Riverbend Masters',
+            'is_own_club' => 1,
+        ]);
+        $c->insert('club_governing_bodies', ['id' => self::MEET]);
+        $c->insert('club_governing_body_years', [
+            'id' => self::MEET, 'club_governing_body_id' => self::MEET, 'year_label' => '2026-27',
+            'start_date' => '2026-09-01', 'end_date' => '2027-08-31',
+        ]);
+        $c->insert('club_governing_body_registrations', [
+            'id' => self::MEET, 'user_id' => self::MEMBER, 'club_governing_body_year_id' => self::MEET,
+            'registered_on' => '2026-09-10', 'registration_number' => '1234567',
+        ]);
+        $c->insert('seasons', [
+            'id' => self::MEET, 'start_date' => '2027-01-04', 'end_date' => '2027-03-31',
+            'club_governing_body_year_id' => self::MEET,
+        ]);
+        $c->insert('season_memberships', [
+            'id' => '9cb95200-0000-4000-8000-00000000000c', 'user_id' => self::MEMBER, 'season_id' => self::MEET,
+            'is_paid' => 1, 'is_cancelled' => 0,
+        ]);
+        $c->getDriver()->exec('SET FOREIGN_KEY_CHECKS=1');
+    }
+
     private function signIn(): void
     {
         $this->session([
@@ -357,6 +462,15 @@ class MeetRegistrationChecksTest extends AppTestCase
         }
         $c->delete('meet_swimmer_registrations', ['id' => self::REGISTRATION]);
         $c->delete('meet_swimmers', ['id' => self::SWIMMER]);
+        $c->delete('meet_rule_groups', ['meet_id' => self::MEET]);
+        $c->delete('season_memberships', ['user_id' => self::MEMBER]);
+        $mine = [
+            'seasons', 'club_governing_body_registrations', 'club_governing_body_years', 'club_governing_bodies',
+            'swim_service_clubs',
+        ];
+        foreach ($mine as $table) {
+            $c->delete($table, ['id' => self::MEET]);
+        }
         $c->deleteQuery('meet_event_combo_items')->where(['combo_id IN' => $ids])->execute();
         $tables = [
             'meet_event_combos', 'meet_session_events', 'meet_sessions', 'meets', 'swim_events',

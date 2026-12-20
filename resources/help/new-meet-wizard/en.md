@@ -129,6 +129,7 @@ Offered during registration, and fulfilled through the store like any other orde
 **7. Financials.** *Club-hosted meets only.* What entering costs: a base fee per swimmer, per
 individual event, per relay, per combo entry, and a late-registration fee. This is what a swimmer is
 charged when they enter, and a fee's label is the name they see it under on their bill.
+The fee per relay is the exception: an administrator enters the relays, and no swimmer is charged for one.
 
 **8. Review & Create.** Everything together, with Edit links back to any step.
 

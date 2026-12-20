@@ -60,13 +60,17 @@ hosts, so no other software is needed.
    of the same swim share a session, the meet wizard cannot show them, so it locks the meet's
    sessions, events and rules rather than lose some on saving; change them by reading the file again.
 2. **Members register** through the meet's page, as for any other meet: events and seed times.
-   **Or the club enters them**: on Entry Files, **Enter swimmers**, find the member by name, tick
+   A member is not asked for their club, its code or their registration number, which the club has; only
+   swimmers from elsewhere are.
+   **Or the club enters them**: on the meet's **Registrations**, press **Enter a swimmer yourself**,
+   start typing the member's name and choose them from the list, then tick
    their events and type each seed time (`1:02.34`, `32.10`, or `NT` for none). Only the events
    their gender and age (by the meet's age rule) allow are shown, and relays are left to the relay
    screen. The entries are the club's, and an event a member entered themselves stays theirs. The
    meet's limits are checked when you save; one that is broken is a warning, not a refusal. Untick
    everything to withdraw a swimmer the club entered. See *Collecting from swimmers the club
-   entered* below for what they pay.
+   entered* below for what they pay. Only members whose registration is complete for the season the meet
+   falls in are listed.
 
    A member who started registering on the site but never finished or paid is not entered. Entry
    Files names them, and opening one ticks the events they had chosen, so the club can enter them
@@ -100,7 +104,7 @@ you to tick, as above.
 If none of them is the meet, choose **A new meet, made from the file**: it is made in one go, as
 somebody else's meet the club enters, with the file's dates, pool, course, age rule, deadline, fees
 and limits, its events, and the meet's document if the package had one. Tick **Publish it** for
-members to register on its page, or enter them yourself with **Enter swimmers**. Either way you land on the meet's Entry Files page, ready to
+members to register on its page, or enter them yourself with **Enter a swimmer yourself**, on the meet's Registrations. Either way you land on the meet's Entry Files page, ready to
 download the entry file once swimmers are registered.
 
 ## Trying it all first: a test meet
@@ -145,7 +149,8 @@ The club pays the host for every swimmer in its entry file, whether or not they 
 each time you save a swimmer's entries, say whether they have paid:
 
 - **Not paid yet**: they are emailed a link to pay by card. The link needs no sign-in, so a parent
-  can use it, and all it can do is pay that amount. If payment emails are turned off (Email >
+  can use it, and it shows the events and seed times you entered before it asks for the money. All it can
+  do is pay that amount, and correct those events if the club allows it (below). If payment emails are turned off (Email >
   Triggers, *Meet entry by the club — payment link to swimmer*), the page gives you the link
   to send yourself.
 - **Already paid to the club**: cash, a cheque or an Interac e-Transfer. It is recorded in Payments
@@ -153,17 +158,32 @@ each time you save a swimmer's entries, say whether they have paid:
 - **Nothing to pay.**
 
 The amount starts as the host's fees for the events ticked (the meet's base, per-event and late
-fees) plus **the club's charge** for the meet, set on the *Enter swimmers* page as a percentage of
+fees) plus **the club's charge** for the meet, set on the *Enter a swimmer yourself* page as a percentage of
 the host's fees and a fixed amount per swimmer. The charge mostly covers what the card processor
 keeps, about 2.9% plus 30 cents a payment. Members who register themselves pay the same charge, as
 its own line in their total. You can change the amount for anyone. A payment is
 never undone from this screen: a refund is made from Payments.
 
-The *Enter swimmers* list shows who has paid, who owes and when their link went, with a button to
-email it again. **Before you download the entry file**, Entry Files warns you when anyone the club
+The list on the *Enter a swimmer yourself* page shows everybody in the meet, those who registered
+themselves included: who has paid, who owes and when their link went, with a button to
+email it again. Press a swimmer's number of events to see which ones. **Before you download the entry file**, Entry Files warns you when anyone the club
 entered still owes, and leaves them unticked. Once the file is submitted the club owes the host for
 everyone in it, and a host rarely refunds an entry after its deadline. When there is time, collect
 first. When there isn't, ticking them means the club takes that risk.
+
+### Letting swimmers correct what the club entered
+
+*Site Settings → Swimming → Meet entries made by the club* says whether swimmers may correct the events
+and seed times you entered for them. It is **off** to begin with: in a children's club the coach decides what
+is swum. A masters club will usually turn it on. It applies to every meet.
+
+When it is on, the payment link has **Correct the events**. The swimmer sees the same events you would
+(their gender and age, no relays), changes their choices and times, and then pays. They may until they pay,
+and no later than the meet's deadline for changes, or its registration deadline when it has none. The meet's
+limits apply to them, and they cannot remove every event: withdrawing is for the club to do. What they owe
+goes up or down with the events. The lists then say *corrected by the swimmer*, with the date.
+
+When it is off they still see their events on the link, and are told to speak to the club if something is wrong.
 
 ## Why a swimmer is left out
 

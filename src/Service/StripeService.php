@@ -236,6 +236,14 @@ class StripeService
     }
 
     /**
+     * Cancel a PaymentIntent nobody has paid, so that it cannot be paid any more. Stripe refuses one that was.
+     */
+    public function cancelPaymentIntent(string $intentId): PaymentIntent
+    {
+        return $this->sdk(fn() => $this->client()->paymentIntents->cancel($intentId));
+    }
+
+    /**
      * Issue a full or partial refund.
      *
      * @param string      $chargeId    Stripe charge ID (ch_xxx).

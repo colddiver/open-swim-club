@@ -5,6 +5,7 @@ namespace App\Service\Email;
 
 use App\Lib\LocalDate;
 use App\Model\Entity\ClubExecutiveRequest;
+use App\Service\MeetEntries\EnteredEvents;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\Number;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -377,6 +378,7 @@ class EmailTokenBuilder
             'user.last_name'     => (string)($swimmer?->last_name ?? ''),
             'user.email'         => (string)($swimmer?->email ?? ''),
             'registration.total' => number_format((float)($reg->get('total_amount') ?? 0), 2),
+            'registration.event_list' => (new EnteredEvents())->html((string)$reg->get('id')),
         ];
 
         $meetId = $swimmer?->meet_id;

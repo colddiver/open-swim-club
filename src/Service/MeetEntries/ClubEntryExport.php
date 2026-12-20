@@ -386,7 +386,7 @@ final class ClubEntryExport
      * @param list<string> $userIds
      * @return array<string, string>
      */
-    private function memberIds(array $userIds): array
+    public function memberIds(array $userIds): array
     {
         if (!$userIds) {
             return [];

@@ -6,6 +6,8 @@
  * @var \App\Model\Entity\Meet $meet
  * @var \Cake\Datasource\EntityInterface $swimmer
  * @var int $events
+ * @var list<array{session: string, when: string, entries: list<array{code: string, label: string, time: string}>}> $entered
+ * @var string|null $correctUrl Where the swimmer may correct the events; null when they may not
  * @var string $state     owed | paid | withdrawn | nothing
  * @var float $amount
  * @var string $intentUrl
@@ -32,6 +34,31 @@ $name = trim($swimmer->get('first_name') . ' ' . $swimmer->get('last_name'));
             </dl>
         </div>
     </div>
+
+    <?php if ($entered): ?>
+    <div class="card shadow-sm mb-4">
+        <div class="card-header d-flex align-items-center">
+            <h2 class="h6 mb-0"><?= __('Your events') ?></h2>
+            <?php if ($correctUrl !== null): ?>
+            <?= $this->Html->link(
+                '<i class="bi bi-pencil me-1" aria-hidden="true"></i>' . h(__('Correct the events')),
+                $correctUrl,
+                ['class' => 'btn btn-sm btn-outline-primary ms-auto', 'escapeTitle' => false],
+            ) ?>
+            <?php endif; ?>
+        </div>
+        <div class="card-body pb-0">
+            <?= $this->element('meet_entries/events_list', ['sessions' => $entered]) ?>
+            <?php if ($state === 'owed'): ?>
+            <p class="small text-muted">
+                <?= $correctUrl !== null
+                    ? __('Check the events and seed times before you pay. If something is wrong, correct it first: you cannot once you have paid.')
+                    : __('Check the events and seed times before you pay. If something is wrong, tell the club first.') ?>
+            </p>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <?php if ($state === 'paid'): ?>
     <div class="alert alert-success">

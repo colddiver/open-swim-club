@@ -4,7 +4,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Lib\PaymentRefusedException;
+use App\Model\Entity\Meet;
+use App\Service\MeetEntries\AdminEntries;
 use App\Service\MeetEntries\ClubEntryPayments;
+use App\Service\MeetEntries\EnteredEvents;
+use App\Service\MeetEntries\EntryCorrections;
 use App\Service\MeetEntries\TestMeets;
 use App\Service\PaymentReturn;
 use App\Service\SandboxStripe;
@@ -20,12 +24,14 @@ use Throwable;
 /**
  * Paying for the entries the club made for a member, through the link they were emailed.
  *
- *   GET  /meet-payments/pay/{token}     what is owed, and the card form
+ *   GET  /meet-payments/pay/{token}     what is owed, for which events, and the card form
+ *   GET|POST /meet-payments/entries/{token}  correcting those events, where the club allows it
  *   POST /meet-payments/intent/{token}  a payment intent for exactly that amount (JSON)
  *   GET  /meet-payments/done/{token}    where the card processor sends the payer back
  *
- * No sign-in: the link is the permission, and all it permits is paying that registration's amount,
- * which is read from the registration every time, never from the request.
+ * No sign-in: the link is the permission. It permits paying that registration's amount, which is read from
+ * the registration every time, never from the request; and, only while the club lets swimmers do it and
+ * nothing is paid, correcting that registration's events ({@see \App\Service\MeetEntries\EntryCorrections}).
  */
 class MeetPaymentsController extends AppController
 {
@@ -39,6 +45,50 @@ class MeetPaymentsController extends AppController
     {
         $registration = $this->registration($token);
         $this->show($registration);
+
+        return null;
+    }
+
+    /**
+     * The swimmer's own corrections to what the club entered.
+     */
+    public function entries(string $token): ?Response
+    {
+        $registration = $this->registration($token);
+        $swimmer = $registration->get('meet_swimmer');
+        $meet = $this->fetchTable('Meets')->get($swimmer->get('meet_id'));
+        assert($meet instanceof Meet);
+        $corrections = new EntryCorrections();
+        if (!$corrections->mayCorrect($registration, $swimmer, $meet)) {
+            $this->Flash->error(__('These entries can no longer be changed here. Ask the club.'));
+
+            return $this->redirect(['action' => 'pay', $token]);
+        }
+
+        $problems = [];
+        $typed = null;
+        if ($this->request->is('post')) {
+            $typed = (array)$this->request->getData('events');
+            [$wanted, $unreadable] = AdminEntries::read($typed);
+            $problems = $unreadable !== []
+                ? [__('{0} is not a time. Write it as 1:02.34, 32.10, or NT for none.', implode(', ', $unreadable))]
+                : $corrections->save($registration, $swimmer, $meet, $wanted);
+            if ($problems === []) {
+                $this->Flash->success(__('Your events are saved.'));
+
+                return $this->redirect(['action' => 'pay', $token]);
+            }
+        }
+        $this->set([
+            'meet' => $meet,
+            'swimmer' => $swimmer,
+            'sessions' => (new AdminEntries($meet))->form((string)$swimmer->get('user_id'))['sessions'],
+            'typed' => $typed,
+            'problems' => $problems,
+            'until' => EntryCorrections::until($meet),
+            'payUrl' => Router::url(['action' => 'pay', $token]),
+            'title' => __('Correct your events'),
+        ]);
 
         return null;
     }
@@ -66,6 +116,12 @@ class MeetPaymentsController extends AppController
         $stripe = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')));
         if (!$stripe->isConfigured()) {
             $this->refuse(__('Payment processing is not available.'));
+
+            return;
+        }
+        // One card payment at a time: a form left open in another tab could take the money twice.
+        if (!(new ClubEntryPayments())->endIntent($registration)) {
+            $this->refuse(__('A card payment for these entries is under way. Look again in a few minutes.'));
 
             return;
         }
@@ -143,7 +199,7 @@ class MeetPaymentsController extends AppController
         $swimmer = $registration->get('meet_swimmer');
         $meet = $this->fetchTable('Meets')->get($swimmer->get('meet_id'));
         $token = (string)$registration->get('payment_token');
-        $events = count((array)$registration->get('meet_registration_events'));
+        $entered = (new EnteredEvents())->of((string)$registration->get('id'));
         $state = match (true) {
             ClubEntryPayments::isPaid($registration) => 'paid',
             $registration->get('registration_status') !== 'confirmed' => 'withdrawn',
@@ -155,7 +211,12 @@ class MeetPaymentsController extends AppController
             'meet' => $meet,
             'swimmer' => $swimmer,
             'registration' => $registration,
-            'events' => $events,
+            'events' => EnteredEvents::count($entered),
+            'entered' => $entered,
+            'correctUrl' => $meet instanceof Meet
+                && (new EntryCorrections())->mayCorrect($registration, $swimmer, $meet)
+                    ? Router::url(['action' => 'entries', $token])
+                    : null,
             'state' => $state,
             'amount' => (float)$registration->get('total_amount'),
             'intentUrl' => Router::url(['action' => 'intent', $token]),

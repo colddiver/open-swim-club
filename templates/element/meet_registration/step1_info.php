@@ -10,6 +10,8 @@
  * @var string $wizardBase
  * @var int    $meetId
  * @var string $csrfToken
+ * @var array{club_name: string|null, club_code: string|null, registration_number: string|null, is_registered_with_governing_body: bool}|null $memberDetails
+ *   What the club knows of its own swimmer, who is not asked for it; null for one from elsewhere.
  */
 
 $email = $wizardData['email'] ?? '';
@@ -71,6 +73,28 @@ $d1    = $wizardData['step1'] ?? [];
         </div>
     </div>
 
+    <?php if (!empty($memberDetails)): ?>
+    <div class="border rounded bg-light p-3 mb-4 small">
+        <p class="<?= $memberDetails['club_name'] || $memberDetails['registration_number'] ? 'mb-2' : 'mb-0' ?>">
+            <?= __('You are registered as a swimmer of the club, which already has what the meet needs to know.') ?>
+        </p>
+        <dl class="row mb-0">
+            <?php if ($memberDetails['club_name']): ?>
+            <dt class="col-sm-4"><?= __('Club') ?></dt>
+            <dd class="col-sm-8 mb-1">
+                <?= h($memberDetails['club_name']) ?>
+                <?php if ($memberDetails['club_code']): ?>
+                <span class="text-muted">(<?= h($memberDetails['club_code']) ?>)</span>
+                <?php endif; ?>
+            </dd>
+            <?php endif; ?>
+            <?php if ($memberDetails['registration_number']): ?>
+            <dt class="col-sm-4"><?= h(\App\Service\GoverningBodyName::numberLabel()) ?></dt>
+            <dd class="col-sm-8 mb-0"><?= h($memberDetails['registration_number']) ?></dd>
+            <?php endif; ?>
+        </dl>
+    </div>
+    <?php else: ?>
     <div class="row g-3 mb-3">
         <div class="col-sm-6">
             <?= $this->Form->control('club_name', [
@@ -113,6 +137,7 @@ $d1    = $wizardData['step1'] ?? [];
             <?= __('I am a registered swimmer with the appropriate national/provincial swimming governing body.') ?>
         </label>
     </div>
+    <?php endif; ?>
 
     <div class="d-flex gap-2">
         <button type="submit" name="_wizard_action" value="next" class="btn btn-primary">

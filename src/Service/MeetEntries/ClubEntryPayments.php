@@ -14,6 +14,7 @@ use Cake\I18n\DateTime;
 use Cake\Log\Log;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\Routing\Router;
+use Stripe\Exception\InvalidRequestException;
 use Throwable;
 
 /**
@@ -109,7 +110,7 @@ final class ClubEntryPayments
      * - `request`: owed; the link is emailed when it is new or the amount changed, or `$resend`.
      *
      * A registration already paid is left as it is: the money is in the books, and taking it back
-     * is a refund, made from Payments.
+     * is a refund, made from Payments. So is one whose card payment is under way (`paying`).
      *
      * @return array{state: string, emailed: bool}
      */
@@ -126,6 +127,12 @@ final class ClubEntryPayments
         }
         $registrations = $this->fetchTable('MeetSwimmerRegistrations');
         $amount = round(max($amount, 0.0), 2);
+        $changed = $registration->get('payment_status') !== 'pending'
+            || abs((float)$registration->get('total_amount') - $amount) >= 0.005;
+        $isSameDebt = $mode === 'request' && !$changed && $registration->get('registration_status') !== 'cancelled';
+        if (!$isSameDebt && !$this->endIntent($registration)) {
+            return ['state' => 'paying', 'emailed' => false];
+        }
         if ($registration->get('registration_status') === 'cancelled' || $mode === 'none' || $amount <= 0) {
             $registration->patch(['payment_status' => 'not_required', 'total_amount' => 0]);
             $registrations->saveOrFail($registration);
@@ -157,8 +164,6 @@ final class ClubEntryPayments
             return ['state' => 'paid', 'emailed' => false];
         }
 
-        $changed = $registration->get('payment_status') !== 'pending'
-            || abs((float)$registration->get('total_amount') - $amount) >= 0.005;
         $registration->patch(['payment_status' => 'pending', 'total_amount' => $amount]);
         if ($registration->get('payment_token') === null) {
             $registration->set('payment_token', bin2hex(random_bytes(24)));
@@ -168,6 +173,44 @@ final class ClubEntryPayments
         $emailed = ($changed || $resend) && $this->request($registration, $actorId);
 
         return ['state' => 'owed', 'emailed' => $emailed];
+    }
+
+    /**
+     * Close the card payment opened for a registration, before another is, or before what is owed changes:
+     * a form left open in another tab could otherwise still take the old amount.
+     *
+     * @return bool False when it is paid or being paid, or the processor could not say: leave things as they are.
+     */
+    public function endIntent(EntityInterface $registration): bool
+    {
+        $id = (string)$registration->get('provider_payment_reference');
+        if (!str_starts_with($id, 'pi_')) {
+            return true;
+        }
+        $stripe = TestMeets::stripe(TestMeets::registrationIsTest((string)$registration->get('id')));
+        if (!$stripe->isConfigured()) {
+            return true;
+        }
+        try {
+            $status = $stripe->retrievePaymentIntent($id)->status;
+            if (in_array($status, ['succeeded', 'processing', 'requires_capture'], true)) {
+                return false;
+            }
+            if ($status !== 'canceled') {
+                $stripe->cancelPaymentIntent($id);
+            }
+        } catch (Throwable $e) {
+            // One this account does not have (the site's keys were changed) cannot be paid here either.
+            if (!$e instanceof InvalidRequestException || $e->getStripeCode() !== 'resource_missing') {
+                Log::error('[ClubEntryPayments] payment not closed: ' . $e->getMessage(), ['exception' => $e]);
+
+                return false;
+            }
+        }
+        $registration->set('provider_payment_reference', null);
+        $this->fetchTable('MeetSwimmerRegistrations')->saveOrFail($registration);
+
+        return true;
     }
 
     /**

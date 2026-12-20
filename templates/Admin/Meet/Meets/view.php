@@ -244,7 +244,7 @@ $ageRuleLabels = [
         }
         $entryFiles = ['prefix' => 'Admin/Meet', 'controller' => 'EntryFiles'];
         $headerActions = $this->Html->link(
-            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter swimmers')),
+            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter a swimmer yourself')),
             $entryFiles + ['action' => 'entries', $meet->id],
             ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false],
         ) . $this->Html->link(

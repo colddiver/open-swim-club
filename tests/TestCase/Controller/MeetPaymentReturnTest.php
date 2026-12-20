@@ -5,6 +5,8 @@ namespace App\Test\TestCase\Controller;
 
 use App\Lib\PaymentRefusedException;
 use App\Service\Checkout\CardCheckouts;
+use App\Service\Email\EmailTokenBuilder;
+use App\Service\Email\EmailTokens;
 use App\Service\MeetSignUp;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\FakeStripeTrait;
@@ -117,6 +119,31 @@ class MeetPaymentReturnTest extends AppTestCase
 
         $this->assertState('confirmed', 'paid', [self::EVENTS[0]]);
         $this->assertSame([15.0], $this->booked());
+    }
+
+    /** Neither said what the swimmer had entered. */
+    #[WithoutErrorHandler]
+    public function testTheConfirmationPageAndEmailListTheEvents(): void
+    {
+        $c = ConnectionManager::get('test');
+        $c->update('meet_session_events', ['event_number' => 7, 'event_letter' => 'B'], ['id' => self::EVENTS[0]]);
+        $c->update('meet_session_events', ['event_number' => 8], ['id' => self::EVENTS[1]]);
+        $c->update(
+            'meet_registration_events',
+            ['seed_time' => 6234],
+            ['meet_swimmer_registration_id' => self::REGISTRATION],
+        );
+        $this->enter(self::EVENTS[1]);
+
+        $this->get('/meets/complete/' . self::MEET . '?reg=' . self::REGISTRATION);
+        $this->assertResponseOk();
+        $email = (new EmailTokenBuilder())->build('MeetSwimmerRegistrations', $this->registration(), 'en');
+
+        $this->assertTrue(EmailTokens::isHtml('registration.event_list'));
+        foreach ([(string)$this->_response->getBody(), $email['registration.event_list']] as $said) {
+            $this->assertStringContainsString('Session 1', $said);
+            $this->assertMatchesRegularExpression('~>7B</td>.*>1:02\.34</td>.*>NT</td>~s', $said);
+        }
     }
 
     #[WithoutErrorHandler]

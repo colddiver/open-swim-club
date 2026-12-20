@@ -35752,3 +35752,147 @@ msgstr "Au plus {0} épreuves dans une même session (limite de l’hôte)."
 
 msgid "Seed times for these events were swum in a pool of another length: {0}. They are imported as they are, not converted, so check them before seeding heats."
 msgstr "Les temps d’inscription à ces épreuves ont été réalisés dans un bassin d’une autre longueur : {0}. Ils sont importés tels quels, sans conversion; vérifiez-les avant de répartir les séries."
+
+msgid "This meet has relays. You do not enter them here: the teams are made up from the swimmers registered."
+msgstr "Cette compétition comprend des relais. Vous ne vous y inscrivez pas ici : les équipes sont composées à partir des nageurs inscrits."
+
+msgid "The host charges {0} per relay: {1} for the teams entered so far. Swimmers are not charged for it here. Decide whether to ask them for it or to record it as a club expense."
+msgstr "L’hôte facture {0} par relais, soit {1} pour les équipes inscrites jusqu’ici. Ces frais ne sont pas facturés aux nageurs ici. Décidez s’il faut les leur demander ou les inscrire comme dépense du club."
+
+msgid "With these teams, some swimmers are past the meet’s limits:"
+msgstr "Avec ces équipes, des nageurs dépassent les limites de la compétition :"
+
+msgid "Relays are entered by an administrator, so a fee per relay is kept for reference and never charged to a swimmer."
+msgstr "Les relais sont inscrits par un administrateur : des frais par relais sont conservés à titre indicatif et ne sont jamais facturés à un nageur."
+
+msgid "Fee per relay (not charged to swimmers)"
+msgstr "Frais par relais (non facturés aux nageurs)"
+
+msgid "You are registered as a swimmer of the club, which already has what the meet needs to know."
+msgstr "Vous êtes inscrit comme nageur du club, qui a déjà les renseignements dont la compétition a besoin."
+
+msgid "Your events"
+msgstr "Vos épreuves"
+
+msgid "Events entered, by session, with seed times (HTML table)"
+msgstr "Épreuves choisies, par session, avec les temps d'inscription (tableau HTML)"
+
+msgid "Show everyone’s events"
+msgstr "Afficher les épreuves de chacun"
+
+msgid "Hide the events"
+msgstr "Masquer les épreuves"
+
+msgid "Entered by the club"
+msgstr "Inscrit par le club"
+
+msgid "Entered by themselves"
+msgstr "S'est inscrit par lui-même"
+
+msgid "No."
+msgstr "Nº"
+
+msgid "Swim event"
+msgstr "Épreuve"
+
+msgid "Correct the events of {0}"
+msgstr "Corriger les épreuves de {0}"
+
+msgid "Tick each event to swim and give its seed time (1:02.34, or 32.10; leave it blank or write NT for none). What you owe follows the events you keep."
+msgstr "Cochez chaque épreuve à nager et donnez son temps d'inscription (1:02.34, ou 32.10; laissez vide ou écrivez NT s'il n'y en a pas). Ce que vous devez suit les épreuves que vous gardez."
+
+msgid "You can change them until you pay, and no later than {0}."
+msgstr "Vous pouvez les modifier jusqu'au paiement, et au plus tard le {0}."
+
+msgid "You can change them until you pay."
+msgstr "Vous pouvez les modifier jusqu'au paiement."
+
+msgid "Nothing was saved."
+msgstr "Rien n'a été enregistré."
+
+msgid "Save and go to payment"
+msgstr "Enregistrer et passer au paiement"
+
+msgid "These entries can no longer be changed here. Ask the club."
+msgstr "Ces inscriptions ne peuvent plus être modifiées ici. Adressez-vous au club."
+
+msgid "Keep at least one event. To withdraw from the meet, ask the club."
+msgstr "Gardez au moins une épreuve. Pour vous retirer de la compétition, adressez-vous au club."
+
+msgid "A card payment for these entries is under way. Look again in a few minutes."
+msgstr "Un paiement par carte est en cours pour ces inscriptions. Revenez dans quelques minutes."
+
+msgid "{0} is not a time. Write it as 1:02.34, 32.10, or NT for none."
+msgstr "{0} n'est pas un temps. Écrivez-le sous la forme 1:02.34, 32.10, ou NT s'il n'y en a pas."
+
+msgid "Your events are saved."
+msgstr "Vos épreuves sont enregistrées."
+
+msgid "Correct your events"
+msgstr "Corriger vos épreuves"
+
+msgid "Correct the events"
+msgstr "Corriger les épreuves"
+
+msgid "Check the events and seed times before you pay. If something is wrong, correct it first: you cannot once you have paid."
+msgstr "Vérifiez les épreuves et les temps d'inscription avant de payer. En cas d'erreur, corrigez-la d'abord : ce ne sera plus possible une fois le paiement fait."
+
+msgid "Check the events and seed times before you pay. If something is wrong, tell the club first."
+msgstr "Vérifiez les épreuves et les temps d'inscription avant de payer. En cas d'erreur, avisez d'abord le club."
+
+msgid "The club can only enter a member whose registration is complete for the season of the meet."
+msgstr "Le club ne peut inscrire qu'un membre dont l'inscription est complète pour la saison de la compétition."
+
+msgid "What the swimmer owes was not changed: a card payment is under way. Look again in a few minutes."
+msgstr "Ce que doit le nageur n'a pas été modifié : un paiement par carte est en cours. Revenez dans quelques minutes."
+
+msgid "Enter a swimmer yourself"
+msgstr "Inscrire un nageur vous-même"
+
+msgid "The swimmer corrected these entries on {0}."
+msgstr "Le nageur a corrigé ces inscriptions le {0}."
+
+msgid "corrected by the swimmer {0}"
+msgstr "corrigé par le nageur le {0}"
+
+msgid "Has this swimmer paid?"
+msgstr "Ce nageur a-t-il payé?"
+
+msgid "For a member who does not register on the site: choose them, tick their events, give their seed times, then say whether they have paid or should get a link to pay. An event a member entered themselves stays theirs."
+msgstr "Pour un membre qui ne s'inscrit pas sur le site : choisissez-le, cochez ses épreuves, donnez ses temps d'inscription, puis indiquez s'il a payé ou s'il doit recevoir un lien de paiement. Une épreuve à laquelle un membre s'est inscrit lui-même reste la sienne."
+
+msgid "Back to Registrations"
+msgstr "Retour aux inscriptions"
+
+msgid "Choose a member"
+msgstr "Choisir un membre"
+
+msgid "Choose their events"
+msgstr "Choisir ses épreuves"
+
+msgid "Only members whose registration is complete for the season of the meet are listed."
+msgstr "Seuls les membres dont l'inscription est complète pour la saison de la compétition sont proposés."
+
+msgid "No member has a complete registration for a season that covers the date of this meet, so there is nobody to enter."
+msgstr "Aucun membre n'a une inscription complète pour une saison couvrant la date de cette compétition : il n'y a personne à inscrire."
+
+msgid "Swimmers may correct the events and seed times you enter, from their payment link, until they pay."
+msgstr "Les nageurs peuvent corriger les épreuves et les temps que vous inscrivez, depuis leur lien de paiement, jusqu'à ce qu'ils paient."
+
+msgid "Swimmers see the events you enter on their payment link, and cannot change them."
+msgstr "Les nageurs voient sur leur lien de paiement les épreuves que vous inscrivez, et ne peuvent pas les modifier."
+
+msgid "Change this in Site Settings, Swimming"
+msgstr "Modifier dans Paramètres du site, Natation"
+
+msgid "Filter by swimmer, email or event…"
+msgstr "Filtrer par nageur, courriel ou épreuve…"
+
+msgid "Meet entries made by the club"
+msgstr "Inscriptions aux compétitions faites par le club"
+
+msgid "Let swimmers correct the events and seed times the club entered for them"
+msgstr "Permettre aux nageurs de corriger les épreuves et les temps que le club a inscrits pour eux"
+
+msgid "Off by default: the club decides what is swum, as a children’s club usually does. On, a swimmer can change them from their payment link until they pay, or until the meet’s deadline for changes, within the meet’s rules; what they owe follows."
+msgstr "Désactivé par défaut : le club décide des épreuves nagées, comme le fait d'habitude un club pour enfants. Activé, un nageur peut les modifier depuis son lien de paiement jusqu'à ce qu'il paie, ou jusqu'à la date limite des changements de la compétition, dans le respect de ses règles; ce qu'il doit suit."

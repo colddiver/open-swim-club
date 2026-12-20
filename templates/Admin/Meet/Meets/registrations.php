@@ -6,11 +6,14 @@
  * @var float $feeTotal
  * @var int $feeUnknown
  * @var \App\Model\Entity\MeetSwimmerRegistration[] $registrations
- * @var array<string,int> $eventCounts   registration_id → event count
+ * @var array<string, list<array{session: string, when: string, entries: list<array{code: string, label: string, time: string}>}>> $entered What each registration is entered in, by its id
  * @var array<string, list<string>> $brokenRules registration_id → the rules it does not follow
  */
 
 use App\Lib\LocalDate;
+use App\Service\MeetEntries\AdminEntries;
+use App\Service\MeetEntries\EnteredEvents;
+use App\Service\MeetEntries\EntryCorrections;
 
 $this->assign('title', $title ?? '');
 
@@ -29,7 +32,10 @@ $payBadge = [
 
 <?= $this->element('meet_management/nav', ['meet' => $meet, 'active' => 'registrations']) ?>
 
-<div class="d-flex justify-content-end mb-3">
+<div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+    <a href="<?= h($this->Back->from('/admin/meet/entry-files/entries/' . $meet->id)) ?>" class="btn btn-sm btn-primary">
+        <i class="bi bi-person-plus me-1" aria-hidden="true"></i><?= __('Enter a swimmer yourself') ?>
+    </a>
     <a href="<?= h($this->Back->from('/admin/email/campaigns/add?recipient_type=swimmers&meet_id=' . $meet->id)) ?>"
        class="btn btn-sm btn-outline-info">
         <i class="bi bi-envelope me-1"></i><?= __('Email Swimmers') ?>
@@ -48,6 +54,7 @@ $payBadge = [
     <div class="card-header d-flex align-items-center">
         <span class="fw-semibold"><?= __('Registrations & Payments') ?></span>
         <span class="ms-auto">
+            <button type="button" class="btn btn-sm btn-outline-secondary js-events-all me-1" hidden></button>
             <?php if ($feeTotal > 0): ?>
             <span class="badge text-bg-warning me-1"
                   title="<?= __('Stripe kept this much of the registration payments for this meet.') ?>">
@@ -72,13 +79,13 @@ $payBadge = [
                 <thead class="table-light">
                     <tr>
                         <th><?= __('Swimmer') ?></th>
-                        <th><?= __('Email') ?></th>
-                        <th class="text-center"><?= __('Events') ?></th>
+                        <th><?= __('Events') ?></th>
                         <th class="text-end"><?= __('Total') ?></th>
                         <th class="text-end"><?= __('Card fee') ?></th>
                         <th><?= __('Registration') ?></th>
                         <th><?= __('Payment') ?></th>
                         <th><?= __('Registered') ?></th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -86,15 +93,23 @@ $payBadge = [
                         $swimmer = $reg->meet_swimmer;
                         $regClass = $statusBadge[$reg->registration_status ?? ''] ?? 'secondary';
                         $payClass = $payBadge[$reg->payment_status ?? ''] ?? 'secondary';
-                        $events   = $eventCounts[$reg->id] ?? 0;
+                        $events = $entered[$reg->id] ?? [];
+                        $byClub = AdminEntries::isClubs($reg);
+                        $corrected = EntryCorrections::correctedAt($reg);
                     ?>
                     <tr>
-                        <td class="fw-semibold">
-                            <?= h(($swimmer->first_name ?? '') . ' ' . ($swimmer->last_name ?? '')) ?>
+                        <td>
+                            <span class="fw-semibold"><?= h(($swimmer->first_name ?? '') . ' ' . ($swimmer->last_name ?? '')) ?></span>
+                            <div class="text-muted small"><?= h($swimmer->email ?? '') ?></div>
+                            <?php if ($byClub): ?>
+                            <div class="small"><?= __('Entered by the club') ?></div>
+                            <?php endif; ?>
+                            <?php if ($corrected !== null): ?>
+                            <div class="small"><?= h(__('corrected by the swimmer {0}', LocalDate::moment($corrected))) ?></div>
+                            <?php endif; ?>
                         </td>
-                        <td class="text-muted small"><?= h($swimmer->email ?? '') ?></td>
-                        <td class="text-center">
-                            <?= $events ?: '—' ?>
+                        <td>
+                            <?= $this->element('meet_entries/events_toggle', ['id' => (string)$reg->id, 'count' => EnteredEvents::count($events)]) ?>
                             <?php foreach ($brokenRules[$reg->id] ?? [] as $rule): ?>
                             <div class="small text-danger"><?= h($rule) ?></div>
                             <?php endforeach; ?>
@@ -120,10 +135,20 @@ $payBadge = [
                                 <?= h($reg->payment_status ?? '—') ?>
                             </span>
                         </td>
-                        <td class="text-muted small text-nowrap">
+                        <td class="text-muted small">
                             <?= h(LocalDate::moment($reg->created) ?: '—') ?>
                         </td>
+                        <td class="text-end">
+                            <?php if ($swimmer?->user_id !== null && ($byClub || $reg->registration_status !== 'cancelled')): ?>
+                            <?= $this->Html->link(__('Entries'), $this->Back->from('/admin/meet/entry-files/swimmer/' . $meet->id . '/' . $swimmer->user_id), ['class' => 'btn btn-sm btn-outline-secondary']) ?>
+                            <?php endif; ?>
+                        </td>
                     </tr>
+                    <?= $this->element('meet_entries/events_row', [
+                        'id' => (string)$reg->id,
+                        'columns' => 8,
+                        'lists' => $events === [] ? [] : [['byClub' => $byClub, 'sessions' => $events]],
+                    ]) ?>
                     <?php endforeach; ?>
                 </tbody>
             </table>
@@ -133,19 +158,27 @@ $payBadge = [
 </div>
 
 <?php if (!empty($registrations)): ?>
+<?= $this->element('meet_entries/events_script') ?>
 <script>
 // Simple client-side search
 (function () {
     var input = document.createElement('input');
     input.type = 'text';
-    input.placeholder = <?= json_encode(__('Filter by swimmer name or email…')) ?>;
+    input.placeholder = <?= json_encode(__('Filter by swimmer, email or event…')) ?>;
     input.className = 'form-control form-control-sm mb-2';
     var card = document.querySelector('.card');
     card.parentNode.insertBefore(input, card);
+    input.setAttribute('aria-label', input.placeholder);
     input.addEventListener('input', function () {
         var q = input.value.toLowerCase();
-        document.querySelectorAll('#reg-table tbody tr').forEach(function (row) {
-            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        // A swimmer and the row of their events are found, and hidden, together.
+        document.querySelectorAll('#reg-table > tbody > tr:not(.js-events-row)').forEach(function (row) {
+            var next = row.nextElementSibling;
+            var events = next && next.classList.contains('js-events-row') ? next : null;
+            var text = (row.textContent + (events ? events.textContent : '')).toLowerCase();
+            var shown = text.includes(q) ? '' : 'none';
+            row.style.display = shown;
+            if (events) { events.style.display = shown; }
         });
     });
 }());
