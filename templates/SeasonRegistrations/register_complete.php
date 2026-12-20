@@ -147,7 +147,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                 <tbody>
                     <tr>
                         <th class="col-5 fw-normal text-muted ps-3"><?= __('Package') ?></th>
-                        <td><?= hd($membership->season_membership_package->name ?? '—') ?></td>
+                        <td><?= hd($membership->season_membership_package->labelled_name ?? '—') ?></td>
                     </tr>
                     <?php
                     // Coverage dates for the membership this summary describes.
@@ -234,7 +234,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                     <?php foreach ($memberships as $row): ?>
                     <tr>
                         <td class="ps-3">
-                            <?= hd($row['package']->name ?? '—') ?>
+                            <?= hd($row['package']->labelled_name ?? '—') ?>
                             <?php if (!($row['membership']->is_complete ?? false)): ?>
                             <span class="badge text-bg-warning ms-1"><?= __('Incomplete') ?></span>
                             <?php endif; ?>
@@ -280,7 +280,7 @@ $this->assign('title', __('Registration — {0}', $seasonName));
                 <?php $w = $nextWindows[(int)$pkg->id] ?? null; ?>
                 <div class="list-group-item d-flex justify-content-between align-items-center gap-3 flex-wrap">
                     <div>
-                        <div class="fw-semibold"><?= hd($pkg->name ?? '') ?></div>
+                        <div class="fw-semibold"><?= hd($pkg->name ?? '') ?><?= $this->element('package_audience', ['package' => $pkg]) ?></div>
                         <?php if ($w !== null): ?>
                         <div class="small text-muted">
                             <i class="bi bi-calendar-range me-1" aria-hidden="true"></i>

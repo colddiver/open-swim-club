@@ -27,6 +27,7 @@ use Cake\ORM\TableRegistry;
  * @property float|string|null $total_practice_limit
  * @property string|null $name
  * @property string|null $description
+ * @property string $labelled_name
  * @property \App\Model\Entity\Season $season
  * @property \App\Model\Entity\SeasonMembership[] $season_memberships
  * @property \App\Model\Entity\SeasonMembershipPackageFee[] $season_membership_package_fees
@@ -74,6 +75,40 @@ class SeasonMembershipPackage extends AppEntity
     protected array $_virtual = [
         'season_name',
     ];
+
+    /**
+     * Who may buy it, going by whether they are registered with the governing body for the season's
+     * year. Null is a season with no such year: nobody can tell, so nothing is held back.
+     */
+    public function isOpenTo(?bool $registered): bool
+    {
+        return $registered === null
+            || $this->is_coach_package
+            || $this->is_for_new_swimmers === null
+            || $this->is_for_new_swimmers !== $registered;
+    }
+
+    /** "New swimmer" or "Returning swimmer"; null for a package that is for anybody, or for coaches. */
+    public function audienceLabel(): ?string
+    {
+        if ($this->is_coach_package || $this->is_for_new_swimmers === null) {
+            return null;
+        }
+
+        return $this->is_for_new_swimmers ? __('New swimmer') : __('Returning swimmer');
+    }
+
+    /**
+     * The name with who it is for after it. A club sells the same package to new and to returning
+     * swimmers under one name, at two prices, so the name alone does not say which one it is.
+     */
+    protected function _getLabelledName(): string
+    {
+        $name = (string)($this->name ?? '');
+        $audience = $this->audienceLabel();
+
+        return $audience === null ? $name : trim($name . ' (' . $audience . ')');
+    }
 
     protected function _getSeasonName()
     {

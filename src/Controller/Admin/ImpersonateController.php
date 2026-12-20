@@ -75,9 +75,17 @@ class ImpersonateController extends AppController
         }
 
         // Signing in as another person is irreversible in effect; require a recent
-        // re-authentication before it (audit finding F12). Viewing the list is harmless.
+        // re-authentication before it (audit finding F12). It is asked for before the picker is
+        // shown, not after somebody has been picked. Whoever leaves the picker open past the few
+        // minutes it lasts is asked again, and comes back to the person they had chosen.
+        if ($action === 'index') {
+            $this->_requireStepUp($event, $this->request->getRequestTarget());
+        }
         if ($action === 'user') {
-            $this->_requireStepUp($event, '/admin/impersonate');
+            $this->_requireStepUp($event, '/admin/impersonate?' . http_build_query([
+                'user_id' => (string)$this->request->getData('user_id'),
+                'redirect_to' => (string)$this->request->getData('redirect_to'),
+            ]));
         }
     }
 
@@ -105,7 +113,11 @@ class ImpersonateController extends AppController
         $session = $this->request->getSession();
         $current = $session->read(RoleImpersonationMiddleware::SESSION_KEY) ?? [];
 
-        $this->set(compact('current'));
+        $chosenId = (string)$this->request->getQuery('user_id');
+        $chosen = $chosenId !== '' ? $this->fetchTable('Users')->findById($chosenId)->first() : null;
+        $redirectTo = $this->_localPath($this->request->getQuery('redirect_to')) ?? '/';
+
+        $this->set(compact('current', 'chosen', 'redirectTo'));
         $this->set('impersonating', $this->_impersonatedBy());
     }
 
@@ -243,7 +255,8 @@ class ImpersonateController extends AppController
         $session->write('Auth', $real);
         $this->Flash->success(__('You are back to your own account.'));
 
-        return $this->redirect(['action' => 'index']);
+        // Not the picker: it would ask for the password again, of somebody who has just finished.
+        return $this->redirect('/admin');
     }
 
     /** The name of the superuser behind this session, when it is somebody else's. */

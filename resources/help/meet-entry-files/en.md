@@ -18,14 +18,20 @@ hosts, so no other software is needed.
    (ending in `.ev3` or `.hyv`; some browsers add `.txt`, leave it), the meet package (PDF or Word),
    or the zip they came in. Hosts often publish the events file and the package as separate
    downloads, and a meet over several days can have one of each per day. Only events files and
-   documents are used; nothing else in a zip is kept. The wizard fills
+   documents are used; nothing else in a zip is kept, and a zip inside the zip is opened too. The wizard fills
    in what the file says: the name, dates, pool and course, the age rule, the host's deadline and
    fee per swimmer, and marks the meet as one somebody else hosts, entered through the club. A field
    you had already filled in is not overwritten; the file's value is offered under it instead. The
    host's limits on how many events a swimmer may enter become rules on the next step, and the
    steps for sessions and events are skipped: when the meet is saved, they are made from the file,
    under the host's numbers, in the host's sessions. The entry file names every swim by its number,
-   which is why they have to come from the host.
+   which is why they have to come from the host. A limit the host sets for one session becomes that
+   session's rule.
+
+   When the file is read, the page also says what the host asks that the meet has no field for: fees
+   charged to the club (per team, for the facility, per relay), entries with no time refused,
+   qualifying times, the day entry times count from, and events it cannot read, such as diving.
+   Act on those yourself.
 
    The deadline is the one in the file, which is the host's and can be out of date: a host that
    extends its deadline does not always make the file again. Set the club's own, earlier deadline,
@@ -33,7 +39,7 @@ hosts, so no other software is needed.
 
    A meet that already exists takes the host's files in **The host's files** on its **Entry Files**
    page (or on the first step of its edit wizard), several at once. Reading an events file again after the host changes it adds and corrects events, and
-   never removes one. Where the file says something else about the meet itself, the page lists the
+   never removes one. A file for another day of the meet adds that day's sessions. Where the file says something else about the meet itself, the page lists the
    differences side by side, with a box to tick for each; nothing changes until you choose. The
    deadline and the fees start unticked, since the club's are often not the host's. A file whose
    dates are not the meet's (a day either side is allowed) is refused, since it is most likely
@@ -202,6 +208,7 @@ by club, before anything is imported:
 - how many swimmers, entries and relays, and how many swimmers are new to the meet;
 - **events this meet does not have**, by number and age-group letter (`1A`) — usually a file for
   another meet, or events not set up yet;
+- **seed times from a pool of another length**, which are imported as they are, not converted;
 - swimmers with **no registration number** — their results cannot go back to the governing body
   without one;
 - anybody whose events break the meet's rules (too many events, events that exclude each other).

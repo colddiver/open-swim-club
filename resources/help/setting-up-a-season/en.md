@@ -70,7 +70,9 @@ club's pools and groups are sent.
 
 **4. Membership Fees & Packages.** The packages people actually register for, each bundling fees
 from step 2. A package can be limited to certain practice groups, to a window of availability, or
-to new versus returning swimmers. This is where a coach package with a fee of zero belongs, if
+to new versus returning swimmers. A swimmer is offered only the ones that are for them: returning
+packages if the club has registered them with the governing body for this swim year, new ones if
+not. This is where a coach package with a fee of zero belongs, if
 coaches swim free.
 
 **5. Recurring Events.** Things that repeat — meetings, socials. Standard recurrence follows a

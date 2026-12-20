@@ -45,6 +45,9 @@ final class MeetPackage
     public const MAX_DOCUMENTS = 20;
     private const DOCUMENTS_BYTES = 60_000_000;
 
+    /** How many zips inside the zip are opened. */
+    private const MAX_INNER_ZIPS = 5;
+
     /**
      * @return array{
      *     events: array{name: string, bytes: string}|null,
@@ -73,6 +76,10 @@ final class MeetPackage
         if (str_starts_with($bytes, "PK\x03\x04") || $extension === 'zip') {
             return self::fromZip($bytes);
         }
+        if (preg_match('/^A0.{9}V3/', $bytes) === 1 || in_array($extension, ['sd3', 'cl2', 'hy3'], true)) {
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
+            throw new RuntimeException(__('That is a club’s entry file, not the host’s list of events (.ev3 or .hyv). Entries for a meet the club hosts are read on the meet’s Entry Files page.'));
+        }
         if (strlen($bytes) > self::EVENTS_BYTES) {
             throw new RuntimeException(__('That file is too big to be a list of a meet’s events.'));
         }
@@ -93,7 +100,8 @@ final class MeetPackage
         $documents = [];
         $ignored = [];
         $taken = 0;
-        ZipBytes::read($bytes, function (ZipArchive $zip) use (&$events, &$documents, &$ignored, &$taken): void {
+        $inner = [];
+        $take = function (ZipArchive $zip, bool $outer) use (&$events, &$documents, &$ignored, &$taken, &$inner): void {
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $entry = (string)$zip->getNameIndex($i);
                 if ($entry === '' || str_ends_with($entry, '/') || str_starts_with(basename($entry), '.')) {
@@ -124,10 +132,25 @@ final class MeetPackage
                         $documents[] = $document;
                         continue;
                     }
+                } elseif ($outer && $extension === 'zip' && count($inner) < self::MAX_INNER_ZIPS) {
+                    // The events zip inside the package's: hosts send both in one. One level, no deeper.
+                    $content = $zip->getFromIndex($i, self::DOCUMENT_BYTES + 1);
+                    if (is_string($content) && strlen($content) <= self::DOCUMENT_BYTES) {
+                        $inner[] = ['name' => basename($entry), 'bytes' => $content];
+                        continue;
+                    }
                 }
                 $ignored[] = basename($entry);
             }
-        });
+        };
+        ZipBytes::read($bytes, fn(ZipArchive $zip) => $take($zip, true));
+        foreach ($inner as $one) {
+            try {
+                ZipBytes::read($one['bytes'], fn(ZipArchive $zip) => $take($zip, false));
+            } catch (RuntimeException) {
+                $ignored[] = $one['name'];
+            }
+        }
 
         // An .ev3 and a .hyv of one name are the same events in two layouts: the .ev3 has more.
         $files = [];

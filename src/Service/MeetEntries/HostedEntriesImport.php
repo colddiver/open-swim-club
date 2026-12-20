@@ -59,6 +59,11 @@ final class HostedEntriesImport
      */
     private array $strokes = [];
 
+    /**
+     * @var array<int, string> The pool of each session, S or L, to catch times swum in the other.
+     */
+    private array $courses = [];
+
     public function __construct(private readonly Meet $meet)
     {
     }
@@ -117,6 +122,7 @@ final class HostedEntriesImport
             'removed' => 0,
             'unknownEvents' => [],
             'mismatched' => [],
+            'otherCourse' => [],
             'noId' => [],
             'websiteWins' => 0,
             'ruleProblems' => [],
@@ -132,6 +138,11 @@ final class HostedEntriesImport
             }
             if (($this->strokes[(string)$entry['number']] ?? $entry['stroke']) !== (int)$entry['stroke']) {
                 $out['mismatched'][(string)$entry['number']] = true;
+            }
+            $pool = $this->courses[(int)$event->get('meet_session_id')] ?? null;
+            $swumIn = ['1' => 'S', '3' => 'L'][$entry['course']] ?? $entry['course'];
+            if ($entry['seed'] !== null && $pool !== null && in_array($swumIn, ['S', 'L'], true) && $swumIn !== $pool) {
+                $out['otherCourse'][(string)$entry['number']] = true;
             }
             $bySwimmer[$entry['swimmer']][(int)$event->get('id')] = $entry['seed'];
         }
@@ -186,6 +197,7 @@ final class HostedEntriesImport
         }
         $out['unknownEvents'] = array_map('strval', array_keys($out['unknownEvents']));
         $out['mismatched'] = array_map('strval', array_keys($out['mismatched']));
+        $out['otherCourse'] = array_map('strval', array_keys($out['otherCourse']));
         sort($out['unknownEvents'], SORT_NATURAL);
 
         return $out;
@@ -203,6 +215,18 @@ final class HostedEntriesImport
             ->all()->extract('id')->toList();
         if (!$sessionIds) {
             return;
+        }
+        $lengths = $this->fetchTable('SwimCourses')->unhydratedFind()
+            ->select(['id', 'distance'])->all()->combine('id', 'distance')->toArray();
+        $pools = $this->fetchTable('MeetSessions')->find()
+            ->select(['MeetSessions.id', 'MeetSessions.swim_course_id'])
+            ->where(['MeetSessions.meet_id' => $this->meet->id])
+            ->all();
+        foreach ($pools as $pool) {
+            $letter = [25 => 'S', 50 => 'L'][(int)($lengths[$pool->get('swim_course_id')] ?? 0)] ?? null;
+            if ($letter !== null) {
+                $this->courses[(int)$pool->get('id')] = $letter;
+            }
         }
         $codes = $this->fetchTable('SwimStrokes')->codesById();
         $events = $this->fetchTable('MeetSessionEvents')->find()

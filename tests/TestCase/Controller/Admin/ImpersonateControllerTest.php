@@ -80,6 +80,35 @@ class ImpersonateControllerTest extends AppTestCase
         $this->assertSame(self::MEMBER, $this->_requestSession->read('Auth')?->id);
     }
 
+    /** Asked first, so that nobody is picked twice. */
+    #[WithoutErrorHandler]
+    public function testThePasswordIsAskedForBeforeThePickerIsShown(): void
+    {
+        $this->signInAs(self::SUPERUSER);
+        $this->session(['stepUpAt' => time() - 3600]);
+        $this->get('/admin/impersonate');
+
+        $this->assertRedirectContains('step-up');
+        $this->assertSession('/admin/impersonate', 'stepUpReturn');
+    }
+
+    #[WithoutErrorHandler]
+    public function testWhoWasPickedIsKeptWhenThePasswordIsAskedForAgain(): void
+    {
+        $this->signInAs(self::SUPERUSER);
+        $this->session(['stepUpAt' => time() - 3600]);
+        $this->post('/admin/impersonate/user', ['user_id' => self::MEMBER, 'redirect_to' => '/profile']);
+        $this->assertRedirectContains('step-up');
+        $this->assertSessionNotHasKey(ImpersonateController::REAL_USER_KEY);
+        $back = (string)($_SESSION['stepUpReturn'] ?? '');
+
+        $this->signInAs(self::SUPERUSER);
+        $this->get($back);
+        $this->assertResponseOk();
+        $this->assertResponseContains('"email":"member@example.test"');
+        $this->assertResponseContains('value="/profile"');
+    }
+
     #[WithoutErrorHandler]
     public function testStopHandsTheSessionBack(): void
     {

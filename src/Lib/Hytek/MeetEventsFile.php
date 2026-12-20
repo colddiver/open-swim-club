@@ -18,11 +18,18 @@ use RuntimeException;
  *     .hyv  meet:  name;start;end;age-up date;course;facility;…
  *           event: number;P|F;gender;I|R;min age;max age;distance;stroke;…
  *     .ev3  meet:  name;facility;start;end;age-up date;course…;…
- *                  7 fee per swimmer, 14 the governing body's meet number when the host gave it,
+ *                  5 the order entry times are taken in (`SLY`: short course, then long, then yards),
+ *                  which is not the pool: that is each event's, at 25;
+ *                  6 fee per team, 7 fee per swimmer, 8 facility fee per team,
+ *                  14 the governing body's meet number when the host gave it,
+ *                  16 the day entry times count from,
  *                  18/19/20 most events a swimmer may enter (in all, individual, relay; 0 none),
- *                  23 entry deadline, 24/25 street, 26 city, 27 province, 28 postal code
+ *                  23 entry deadline, 24/25 street, 26 city, 27 province, 28 postal code,
+ *                  31 Y when an entry with no time is refused
  *           event: number;number+letter;P|F;?;I|R;gender;min age;max age;distance;stroke;…
- *                  fee at 14, session at 21, day at 23, start time at 24
+ *                  fee at 14, qualifying times at 17 (slower than) and 18 (faster than), session at 21,
+ *                  its place in the session at 22, day at 23, start time at 24, course at 25,
+ *                  most events a swimmer may enter in that session at 26/27/28 (in all, individual, relay)
  *
  * The fields after the course were matched against ten real meet packages and the meet pages they
  * came with. The deadline is the one the host typed when it exported the file, and a host that
@@ -41,9 +48,10 @@ final class MeetEventsFile
 
     /**
      * @return array{
-     *     meet: array{name: string, facility: string, start: \Cake\I18n\Date|null, end: \Cake\I18n\Date|null, ageUp: \Cake\I18n\Date|null, course: string, street: string, city: string, province: string, postal: string, deadline: \Cake\I18n\Date|null, meetNumber: string|null, swimmerFee: float|null, maxEvents: array{all: int|null, individual: int|null, relay: int|null}},
-     *     events: list<array{number: int, letter: string|null, final: bool, sex: string, relay: bool, ageMin: int|null, ageMax: int|null, distance: int, stroke: int, session: int, day: int, time: string|null, fee: float|null}>,
+     *     meet: array{name: string, facility: string, start: \Cake\I18n\Date|null, end: \Cake\I18n\Date|null, ageUp: \Cake\I18n\Date|null, course: string, street: string, city: string, province: string, postal: string, deadline: \Cake\I18n\Date|null, meetNumber: string|null, swimmerFee: float|null, maxEvents: array{all: int|null, individual: int|null, relay: int|null}, teamFee: float|null, facilityFee: float|null, timesSince: \Cake\I18n\Date|null, refusesNoTime: bool},
+     *     events: list<array{number: int, letter: string|null, final: bool, sex: string, relay: bool, ageMin: int|null, ageMax: int|null, distance: int, stroke: int, session: int, day: int, time: string|null, fee: float|null, order: int|null, course: string|null, limits: array{all: int|null, individual: int|null, relay: int|null}, qualifying: bool}>,
      *     format: string,
+     *     unread: list<string>,
      * }
      * @throws \RuntimeException When the file is not a meet events file.
      */
@@ -72,7 +80,7 @@ final class MeetEventsFile
 
         $isEv3 = str_ends_with(strtolower($fileName), '.ev3')
             || (!str_ends_with(strtolower($fileName), '.hyv') && count(explode(';', $lines[1])) > 20);
-        $header = array_map('trim', array_pad(explode(';', array_shift($lines)), 30, ''));
+        $header = array_map('trim', array_pad(explode(';', array_shift($lines)), 35, ''));
         $meet = $isEv3
             ? [
                 'name' => $header[0], 'facility' => $header[1],
@@ -88,6 +96,9 @@ final class MeetEventsFile
                     'individual' => self::limit($header[19]),
                     'relay' => self::limit($header[20]),
                 ],
+                'teamFee' => self::money($header[6]), 'facilityFee' => self::money($header[8]),
+                'timesSince' => self::date($header[16]),
+                'refusesNoTime' => strtoupper($header[31]) === 'Y',
             ]
             : [
                 'name' => $header[0], 'facility' => $header[5],
@@ -96,6 +107,7 @@ final class MeetEventsFile
                 'street' => '', 'city' => '', 'province' => '', 'postal' => '',
                 'deadline' => null, 'meetNumber' => null, 'swimmerFee' => null,
                 'maxEvents' => ['all' => null, 'individual' => null, 'relay' => null],
+                'teamFee' => null, 'facilityFee' => null, 'timesSince' => null, 'refusesNoTime' => false,
             ];
         if ($meet['start'] === null) {
             throw new RuntimeException(
@@ -104,8 +116,9 @@ final class MeetEventsFile
         }
 
         $events = [];
+        $unread = [];
         foreach ($lines as $line) {
-            $f = array_pad(explode(';', $line), 25, '');
+            $f = array_map('trim', array_pad(explode(';', $line), 30, ''));
             // number, P|F, gender, I|R, min age, max age, distance, stroke, session, day, time
             // An ev3 gives the number twice: bare first, then with its age-group letter (`1;1A;…`).
             // A hyv gives it once, with the letter.
@@ -125,15 +138,34 @@ final class MeetEventsFile
                     $f[14],
                 )
                 : self::event($f[0], $f[1], $f[2], $f[3], $f[4], $f[5], $f[6], $f[7], '', '', '', '');
-            if ($event !== null) {
-                $events[] = $event;
+            if ($event === null) {
+                // Diving, mostly. Said by its number, so that nobody thinks it was read.
+                $unread[] = mb_substr($isEv3 && $f[1] !== '' ? $f[1] : $f[0], 0, 10) ?: '?';
+                continue;
             }
+            $events[] = $event + [
+                'order' => $isEv3 ? self::limit($f[22]) : null,
+                'course' => $isEv3 ? self::courseLetter($f[25]) : null,
+                'limits' => [
+                    'all' => $isEv3 ? self::limit($f[26]) : null,
+                    'individual' => $isEv3 ? self::limit($f[27]) : null,
+                    'relay' => $isEv3 ? self::limit($f[28]) : null,
+                ],
+                'qualifying' => $isEv3 && ((float)$f[17] > 0 || (float)$f[18] > 0),
+            ];
         }
         if (!$events) {
             throw new RuntimeException(__('No event in that file could be read.'));
         }
 
-        return ['meet' => $meet, 'events' => $events, 'format' => $isEv3 ? 'ev3' : 'hyv'];
+        // The pool the meet is in is its events'; the header's letters only order the entry times.
+        $courses = array_count_values(array_filter(array_column($events, 'course'), 'is_string'));
+        if ($courses !== []) {
+            arsort($courses);
+            $meet['course'] = (string)array_key_first($courses);
+        }
+
+        return ['meet' => $meet, 'events' => $events, 'format' => $isEv3 ? 'ev3' : 'hyv', 'unread' => $unread];
     }
 
     /**
@@ -227,9 +259,14 @@ final class MeetEventsFile
     /** S (short course metres), L (long course metres) or Y (yards), from the first letter Hy-Tek writes. */
     private static function course(string $value): string
     {
+        return self::courseLetter($value) ?? 'S';
+    }
+
+    private static function courseLetter(string $value): ?string
+    {
         $c = strtoupper(substr(trim($value), 0, 1));
 
-        return in_array($c, ['S', 'L', 'Y'], true) ? $c : 'S';
+        return in_array($c, ['S', 'L', 'Y'], true) ? $c : null;
     }
 
     /** `02:45PM` as `14:45`. */

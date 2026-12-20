@@ -166,7 +166,7 @@ $this->assign('title', __('Registrations') . ' — ' . hd($season->name));
                         <div class="mt-1"><?= $this->element('registration_history', ['entry' => $history[$m->user_id]]) ?></div>
                         <?php endif; ?>
                     </td>
-                    <td><?= h($m->season_membership_package->name ?? '—') ?></td>
+                    <td><?= h($m->season_membership_package->labelled_name ?? '—') ?></td>
                     <td><?= h($m->swim_age_group->label ?? '—') ?></td>
                     <td><?= h($m->club_practice_group->name ?? '—') ?></td>
                     <td>$<?= number_format((float)$m->total_cost, 2) ?></td>

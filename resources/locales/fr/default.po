@@ -20704,61 +20704,6 @@ msgstr ""
 "Aucun forfait d'adhésion n'est actuellement disponible pour cette saison. "
 "Veuillez revenir plus tard ou contacter le club."
 
-#: templates/element/season_registration/step2.php:33
-msgid ""
-"Based on your registration history, you likely already hold a valid "
-"registration with the swimming governing body for this swim year, so a "
-"<strong>returning-swimmer</strong> package is recommended below. If you are "
-"registering for the first time, choose a <strong>new-swimmer</strong> "
-"package instead."
-msgstr ""
-"D'après votre historique d'inscriptions, vous détenez probablement déjà une "
-"inscription valide auprès de l'organisme directeur de la natation pour cette "
-"année de natation ; un forfait <strong>nageur de retour</strong> est donc "
-"recommandé ci-dessous. Si vous vous inscrivez pour la première fois, "
-"choisissez plutôt un forfait <strong>nouveau nageur</strong>."
-
-#: templates/element/season_registration/step2.php:35
-msgid ""
-"You will likely need to register with the provincial or national swimming "
-"governing body for this season, so a <strong>new-swimmer</strong> package is "
-"recommended below. If you already hold a valid governing-body registration "
-"this swim year (for example, transferring from another club), you may choose "
-"a <strong>returning-swimmer</strong> package."
-msgstr ""
-"Vous devrez probablement vous inscrire auprès de l'organisme directeur "
-"provincial ou national de la natation pour cette saison ; un forfait "
-"<strong>nouveau nageur</strong> est donc recommandé ci-dessous. Si vous "
-"détenez déjà une inscription valide auprès de l'organisme directeur cette "
-"année de natation (par exemple, en transfert d'un autre club), vous pouvez "
-"choisir un forfait <strong>nageur de retour</strong>."
-
-#: templates/element/season_registration/step2.php:37
-msgid "You can select whichever package applies to you."
-msgstr "Vous pouvez sélectionner le forfait qui vous convient."
-
-#: templates/element/season_registration/step2.php:71
-msgid "Recommended for you"
-msgstr "Recommandé pour vous"
-
-#: templates/element/season_registration/step2.php:81
-msgid ""
-"Includes a governing-body registration fee — choose this only if you are not "
-"yet registered with the swimming governing body for this swim year."
-msgstr ""
-"Comprend des frais d'inscription auprès de l'organisme directeur — "
-"choisissez ce forfait uniquement si vous n'êtes pas encore inscrit auprès de "
-"l'organisme directeur de la natation pour cette année de natation."
-
-#: templates/element/season_registration/step2.php:83
-msgid ""
-"For swimmers who already hold a valid governing-body registration this swim "
-"year — choose only if that applies to you."
-msgstr ""
-"Pour les nageurs qui détiennent déjà une inscription valide auprès de "
-"l'organisme directeur cette année de natation — à choisir uniquement si cela "
-"s'applique à vous."
-
 #: templates/element/season_registration/step2.php:102
 msgid "Includes {0} practice(s)/week · {1} total"
 msgstr "Comprend {0} entraînement(s)/semaine · {1} au total"
@@ -24315,9 +24260,6 @@ msgstr "Nouveaux membres"
 msgid "Returning members"
 msgstr "Membres de retour"
 
-msgid "Who the package is meant for. New members pay the governing-body registration fee; returning members already hold one for this swim year. During registration this recommends a package rather than restricting the list — a swimmer transferring from another club may already be registered, and the club cannot tell."
-msgstr "À qui s'adresse le forfait. Les nouveaux membres paient les frais d'inscription à la fédération; les membres de retour possèdent déjà une inscription valide pour l'année de natation en cours. À l'inscription, cela recommande un forfait plutôt que de restreindre la liste — un nageur venant d'un autre club peut déjà être inscrit, et le club ne peut pas le savoir."
-
 msgid "Blank = unlimited (all practices). Filling one auto-calculates the other,"
 msgstr "Vide = illimité (tous les entraînements). Remplir l'un calcule l'autre automatiquement,"
 
@@ -24806,9 +24748,6 @@ msgstr "Entraînements au total"
 
 msgid "Empty means unlimited."
 msgstr "Vide signifie illimité."
-
-msgid "Recommended for new swimmers"
-msgstr "Recommandé aux nouveaux nageurs"
 
 msgid "Coach package"
 msgstr "Forfait d’entraîneur"
@@ -35756,3 +35695,60 @@ msgstr "Aller à la navigation"
 
 msgid "Other records still use this one, so it was not deleted."
 msgstr "D’autres éléments s’en servent encore : il n’a donc pas été supprimé."
+
+msgid "Returning swimmer"
+msgstr "Nageur de retour"
+
+msgid "You are already registered with the swimming governing body for this swim year, so these are the packages for returning swimmers. They do not include that registration fee."
+msgstr "Vous êtes déjà inscrit auprès de l’organisme directeur de la natation pour cette année de natation : voici donc les forfaits pour les nageurs de retour. Ils ne comprennent pas ces frais d’inscription."
+
+msgid "We have no governing-body registration on record for you this swim year, so these packages include its fee where there is one. If you are already registered, with another club for example, please contact the club before you register."
+msgstr "Nous n’avons aucune inscription à votre nom auprès de l’organisme directeur pour cette année de natation : ces forfaits en comprennent donc les frais, s’il y en a. Si vous êtes déjà inscrit, par exemple avec un autre club, veuillez communiquer avec le club avant de vous inscrire."
+
+msgid "New members pay the governing-body registration fee; returning members are already registered for this swim year. A swimmer is only offered the packages that are for them."
+msgstr "Les nouveaux membres paient les frais d’inscription à l’organisme directeur ; les membres de retour sont déjà inscrits pour cette année de natation. Un nageur ne se voit offrir que les forfaits qui lui sont destinés."
+
+msgid "That is a club’s entry file, not the host’s list of events (.ev3 or .hyv). Entries for a meet the club hosts are read on the meet’s Entry Files page."
+msgstr "C’est le fichier d’inscriptions d’un club, et non la liste d’épreuves de l’hôte (.ev3 ou .hyv). Les inscriptions à une compétition que le club organise se lisent à la page Fichiers d’inscriptions de la compétition."
+
+msgid "The file has events this site cannot read, such as diving, so this meet does not have them: {0}."
+msgstr "Le fichier contient des épreuves que ce site ne peut pas lire, comme le plongeon; cette compétition ne les a donc pas : {0}."
+
+msgid "The host limits how many events a swimmer may enter in one session, and these sessions of the meet have no such rule: {0}. Add it in the meet wizard."
+msgstr "L’hôte limite le nombre d’épreuves par nageur dans une même session, et ces sessions de la compétition n’ont pas cette règle : {0}. Ajoutez-la dans l’assistant de compétition."
+
+msgid "{0} per team"
+msgstr "{0} par équipe"
+
+msgid "{0} per team for the facility"
+msgstr "{0} par équipe pour l’installation"
+
+msgid "{0} per relay"
+msgstr "{0} par relais"
+
+msgid "The host also charges the club, and this is not added to what swimmers pay: {0}."
+msgstr "L’hôte facture aussi au club ces frais, qui ne s’ajoutent pas à ce que paient les nageurs : {0}."
+
+msgid "The host’s fee is not the same for every individual event ({0}), so none was set. Set the meet’s fees yourself."
+msgstr "Les frais de l’hôte ne sont pas les mêmes pour toutes les épreuves individuelles ({0}); aucuns n’ont donc été fixés. Fixez vous-même les frais de la compétition."
+
+msgid "The host refuses entries with no time: every swimmer needs a seed time."
+msgstr "L’hôte refuse les inscriptions sans temps : chaque nageur doit avoir un temps d’inscription."
+
+msgid "The host takes entry times swum on or after {0} only."
+msgstr "L’hôte n’accepte que les temps d’inscription réalisés à partir du {0}."
+
+msgid "The host has qualifying times for these events, and this site does not check them: {0}. See the meet package."
+msgstr "L’hôte a fixé des temps de qualification pour ces épreuves, et ce site ne les vérifie pas : {0}. Consultez la trousse de compétition."
+
+msgid "At most {0} individual events in one session (the host’s limit)."
+msgstr "Au plus {0} épreuves individuelles dans une même session (limite de l’hôte)."
+
+msgid "At most {0} relays in one session (the host’s limit)."
+msgstr "Au plus {0} relais dans une même session (limite de l’hôte)."
+
+msgid "At most {0} events in one session (the host’s limit)."
+msgstr "Au plus {0} épreuves dans une même session (limite de l’hôte)."
+
+msgid "Seed times for these events were swum in a pool of another length: {0}. They are imported as they are, not converted, so check them before seeding heats."
+msgstr "Les temps d’inscription à ces épreuves ont été réalisés dans un bassin d’une autre longueur : {0}. Ils sont importés tels quels, sans conversion; vérifiez-les avant de répartir les séries."

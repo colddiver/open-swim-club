@@ -67,7 +67,7 @@ no `use` line, or a method that is not there, fails the gate. **The smoke test o
 well as on a 500. It can only draw what there is a record of, so a new kind of record gets a row in the
 reference data. It never posts a form: what a form does with odd values needs a test.
 
-**Test baseline: 2,305 tests, ~10,950 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 2,327 tests, ~11,060 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -166,6 +166,10 @@ codebase.
   refused throws `SeasonWizardRefused` with its step. A step removes only what it showed: anything it
   leaves out (the governing body's fees, a coach package's dates) stays as it is. The edit wizard
   remembers what it loaded and will not save over a season changed since.
+- **Which packages a swimmer is sold goes by the club's own filing with the governing body** for the season's
+  year (`SeasonMembershipPackage::isOpenTo()`): returning ones if they are filed, new ones if not, and all
+  of them when the season has no such year. A package's name does not say which it is, so it is shown as
+  `labelled_name`, or with `element('package_audience')` where one is chosen.
 - **The season a day belongs to is `find('covering', day: …)`** on `SeasonsTable`, which also settles
   seasons that overlap; `currentSeason` uses it. In a query over many rows it is `caseCovering()`. `is_cancelled` is never null.
 - **Ids posted by a visitor are looked up within what they belong to.** The events and combos of a
@@ -184,6 +188,10 @@ codebase.
   gender is `SwimGender::IDS[$letter]`; a course is `SwimCoursesTable::idForLength($metres)`.
 - **Names are compared folded,** by `App\Lib\PlainText::fold()` (accents, punctuation and case aside),
   and people's by `PersonName`.
+- **A session of the host's file is found by its events, or its day and time, never by its number**
+  (`MeetEventsImport::matchSessions()`): a host may publish a file a day, each with a session 1. The pool is
+  each event's, not the header's letters. What a file asks that the meet has no field for is said
+  (`MeetEventsImport::conditions()`), not dropped.
 - **What a results service has that is new is read by `App\Service\Swim\NewMeets`,** which names the meets it
   could not read; whoever asked is told which.
 - **A time from a swim service says which identity brought it** (`swim_time_entries.source_service`,

@@ -277,7 +277,7 @@ class SeasonManagerController extends AppController
             ->find('translations')
             ->where(['SeasonMembershipPackages.id IN' => array_keys($pkgCounts)])
             ->all()
-            ->combine('id', fn($p) => $p->name ?? '—')
+            ->combine('id', fn($p) => $p->labelled_name ?: '—')
             ->toArray();
 
         // Each breakdown sums by the name it prints rather than assigning, here and below: rows
@@ -1098,7 +1098,7 @@ class SeasonManagerController extends AppController
             $total  = $pkg && $pkg->total_practice_limit  !== null ? (float)$pkg->total_practice_limit  : null;
             $rows[] = [
                 'name'           => $m->user->full_name ?? ($m->user->email ?? '—'),
-                'package'        => $pkg->name ?? '—',
+                'package'        => $pkg->labelled_name ?? '—',
                 'weekly_limit'   => $weekly,
                 'total_limit'    => $total,
                 'avg_per_week'   => (float)$stats['avg_per_week'],

@@ -46,6 +46,9 @@ $swimmers = array_sum(array_column($summary, 'swimmers'));
     if ($team['mismatched']) {
         $notes[] = ['warning', __('The file’s stroke for these events is not this meet’s: {0}. Check the file is for this meet before importing.', implode(', ', $team['mismatched']))];
     }
+    if ($team['otherCourse']) {
+        $notes[] = ['warning', __('Seed times for these events were swum in a pool of another length: {0}. They are imported as they are, not converted, so check them before seeding heats.', implode(', ', $team['otherCourse']))];
+    }
     if ($team['noId']) {
         $notes[] = ['warning', __('No registration number in the file for: {0}. Their results cannot go back to the governing body until they have one.', implode(', ', $team['noId']))];
     }

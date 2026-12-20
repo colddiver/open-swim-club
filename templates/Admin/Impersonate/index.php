@@ -3,6 +3,8 @@
  * @var \App\View\AppView $this
  * @var array $current
  * @var string|null $impersonating
+ * @var \App\Model\Entity\User|null $chosen Picked before the password was asked for again.
+ * @var string $redirectTo
  */
 $this->assign('title', __('Impersonation'));
 ?>
@@ -51,7 +53,7 @@ $this->assign('title', __('Impersonation'));
                 </div>
                 <?= $this->Form->control('redirect_to', [
                     'label' => __('Go to'),
-                    'value' => '/',
+                    'value' => $redirectTo,
                     'help'  => __('Where to land once signed in as them.'),
                 ]) ?>
             </div>
@@ -207,6 +209,13 @@ $this->assign('title', __('Impersonation'));
         submit.disabled = false;
         results.style.display = 'none';
     }
+
+    var CHOSEN_BEFORE = <?= json_encode($chosen === null ? null : [
+        'id' => $chosen->id,
+        'name' => trim($chosen->first_name . ' ' . $chosen->last_name) ?: $chosen->username,
+        'email' => $chosen->email,
+    ], JSON_HEX_TAG) ?>;
+    if (CHOSEN_BEFORE) { choose(CHOSEN_BEFORE); }
 
     input.addEventListener('input', function () {
         clearChoice();

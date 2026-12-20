@@ -35,7 +35,7 @@ $fee        = (float)($grandTotal ?? $regularFee);
         </tr>
         <tr>
             <th class="fw-normal text-muted"><?= __('Package') ?></th>
-            <td><?= hd($membership?->season_membership_package?->name ?? '—') ?></td>
+            <td><?= hd($membership?->season_membership_package?->labelled_name ?? '—') ?></td>
         </tr>
         <?php if ($membership?->club_practice_group): ?>
         <tr>

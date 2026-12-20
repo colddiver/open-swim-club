@@ -9,6 +9,7 @@ use App\Service\MeetEntries\MeetEventsImport;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
 use Cake\Datasource\ConnectionManager;
+use Cake\I18n\Date;
 use Cake\ORM\TableRegistry;
 use Throwable;
 
@@ -89,7 +90,7 @@ class MeetEventsImportTest extends AppTestCase
      */
     public function testTheSessionsItMakesAreInTheFilesCourse(): void
     {
-        $longCourse = str_replace(';11/14/2026;11/15/2026;12/31/2026;SO;', ';11/14/2026;11/15/2026;12/31/2026;LO;', MeetEventsFileTest::EV3);
+        $longCourse = str_replace(['AM;S;', 'PM;S;'], ['AM;L;', 'PM;L;'], MeetEventsFileTest::EV3);
         $this->assertNotSame(MeetEventsFileTest::EV3, $longCourse, 'the fixture should have changed course');
         (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($longCourse, 'x.ev3'));
 
@@ -202,12 +203,119 @@ class MeetEventsImportTest extends AppTestCase
     /** Yards are no pool this site has, so the sessions are set to another one: somebody has to be told. */
     public function testAFileInYardsIsSaid(): void
     {
-        $yards = str_replace(';11/14/2026;11/15/2026;12/31/2026;SO;', ';11/14/2026;11/15/2026;12/31/2026;YO;', MeetEventsFileTest::EV3);
+        $yards = str_replace(['AM;S;', 'PM;S;'], ['AM;Y;', 'PM;Y;'], MeetEventsFileTest::EV3);
         $file = MeetEventsFile::read($yards, 'x.ev3');
 
         $summary = MeetEventsImport::summary($file, (new MeetEventsImport($this->meet()))->apply($file));
 
         $this->assertStringContainsString('pool length', implode(' ', $summary['warnings']));
+    }
+
+    /** A file a day, each with a session 1: the second day's events went into the first day's session. */
+    public function testASecondDaysFileMakesItsOwnSessions(): void
+    {
+        $this->import();
+        $dayTwo = strtok(MeetEventsFileTest::EV3, "\r\n") . "\r\n"
+            . "4;4;F;1;I;X;0;109;100;A;0;;;N;0;;;;;;;1;1;2;09:00AM;S;6;5;2;0*>\r\n";
+        $result = (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($dayTwo, 'two.ev3'));
+
+        $this->assertSame([1, 1, []], [$result['added'], $result['sessionsCreated'], $result['notInFile']]);
+        $sessions = TableRegistry::getTableLocator()->get('MeetSessions');
+        $session = $sessions->get($this->events()[4]['meet_session_id']);
+        $this->assertSame('2026-11-15 09:00', $session->get('date')->format('Y-m-d') . ' ' . $session->get('start_time')->format('H:i'));
+        $this->assertSame(3, $sessions->find()->where(['MeetSessions.meet_id' => self::MEET])->count());
+    }
+
+    /** Set up by hand at 8:30, the file's 9:00 session is the same one; the next day's is not. */
+    public function testASessionSetUpByHandIsTheFilesWhenItIsNearItsTime(): void
+    {
+        ConnectionManager::get('test')->insert('meet_sessions', ['meet_id' => self::MEET, 'date' => '2026-11-14', 'start_time' => '08:30:00', 'swim_course_id' => 1]);
+
+        $result = $this->import();
+
+        $this->assertSame(1, $result['sessionsCreated']);
+        $this->assertSame([], $result['limitsToSet'], 'the meet’s limit is already as tight as the session’s');
+    }
+
+    /** The host moved the session: its events say which one it is. */
+    public function testASessionTheHostMovedIsStillTheSame(): void
+    {
+        $this->import();
+        $moved = str_replace('01:30PM', '07:00PM', MeetEventsFileTest::EV3);
+        $result = (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($moved, 'x.ev3'));
+
+        $this->assertSame([0, 3], [$result['sessionsCreated'], $result['unchanged']]);
+    }
+
+    public function testTheHostsLimitInASessionIsItsRule(): void
+    {
+        $four = str_replace(';S;6;5;2;', ';S;4;3;2;', MeetEventsFileTest::EV3);
+        (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($four, 'x.ev3'));
+
+        $rules = TableRegistry::getTableLocator()->get('MeetRuleGroups')->find()
+            ->where(['meet_id' => self::MEET])->orderBy(['id' => 'ASC'])->all()->toList();
+        $first = (int)$this->events()[1]['meet_session_id'];
+        $this->assertSame(
+            [['session', $first, 'all', 4], ['session', $first, 'individual', 3]],
+            array_map(fn($r) => [$r->get('scope'), $r->get('session_id'), $r->get('event_category'), $r->get('max_allowed')], array_slice($rules, 0, 2)),
+        );
+        $this->assertCount(4, $rules, 'two sessions; the relay limit says no more than the meet’s own');
+
+        (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($four, 'x.ev3'));
+        $this->assertSame(4, TableRegistry::getTableLocator()->get('MeetRuleGroups')->find()->where(['meet_id' => self::MEET])->count());
+    }
+
+    /** A limit is the club's to set on a session it made itself: it is said, not added. */
+    public function testALimitMissingFromASessionAlreadyThereIsSaid(): void
+    {
+        ConnectionManager::get('test')->insert('meet_sessions', ['meet_id' => self::MEET, 'date' => '2026-11-14', 'start_time' => '09:00:00', 'swim_course_id' => 1]);
+        $file = MeetEventsFile::read(str_replace(';S;6;5;2;', ';S;4;3;2;', MeetEventsFileTest::EV3), 'x.ev3');
+        $result = (new MeetEventsImport($this->meet()))->apply($file);
+
+        $this->assertSame([1], $result['limitsToSet']);
+        $this->assertStringContainsString('in one session', implode(' ', MeetEventsImport::summary($file, $result)['warnings']));
+    }
+
+    public function testEventsAreInTheOrderTheyAreSwum(): void
+    {
+        $turned = (string)preg_replace(
+            ['/^(1;1;F.*);1;1;1;09:00AM/m', '/^(2;2;F.*);1;2;1;09:00AM/m'],
+            ['$1;1;2;1;09:00AM', '$1;1;1;1;09:00AM'],
+            MeetEventsFileTest::EV3,
+        );
+        (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($turned, 'x.ev3'));
+
+        $numbers = TableRegistry::getTableLocator()->get('MeetSessionEvents')->find()
+            ->where(['meet_session_id' => $this->events()[1]['meet_session_id']])
+            ->orderBy(['display_order' => 'ASC'])->all()->extract('event_number')->toList();
+        $this->assertSame([2, 1], $numbers);
+    }
+
+    /** Heats and a final under one number are one event to enter. */
+    public function testHeatsAndAFinalAreOneEvent(): void
+    {
+        $both = MeetEventsFileTest::EV3 . "1;1;P;2;I;X;0;109;200;A;0;;;N;0;;;;;;;2;2;2;01:30PM;S;6;5;2;0*>\r\n";
+
+        $this->assertSame(3, (new MeetEventsImport($this->meet()))->apply(MeetEventsFile::read($both, 'x.ev3'))['added']);
+    }
+
+    /** What the meet has no field for is said: it was read past in silence. */
+    public function testWhatTheHostAsksIsSaid(): void
+    {
+        $file = MeetEventsFile::read(MeetEventsFileTest::EV3 . "4;4;F;1;I;X;0;109;0;F;6;;;N;0;;;;;;;2;2;2;01:30PM;S;6;5;2;0*>\r\n", 'x.ev3');
+        $file['meet'] = ['teamFee' => 24.0, 'facilityFee' => 23.0, 'refusesNoTime' => true, 'timesSince' => new Date('2025-11-14')] + $file['meet'];
+        $file['events'][0]['fee'] = 5.0;
+        $file['events'][0]['qualifying'] = true;
+        $file['events'][2]['fee'] = 20.0;
+
+        $said = implode("\n", MeetEventsImport::summary($file, (new MeetEventsImport($this->meet()))->apply($file))['warnings']);
+
+        foreach (['diving, so this meet does not have them: 4.', '24.00 per team,', '23.00 per team for the facility', '20.00 per relay', 'not the same for every individual event', 'no time', 'Nov 14, 2025', 'qualifying times for these events, and this site does not check them: 1.'] as $part) {
+            $this->assertStringContainsString($part, $said);
+        }
+        $plain = MeetEventsFile::read(MeetEventsFileTest::EV3, 'x.ev3');
+        $again = (new MeetEventsImport($this->meet()))->apply($plain);
+        $this->assertSame([], MeetEventsImport::summary($plain, $again)['warnings'], 'a plain file asks nothing');
     }
 
     /** @return array<string, mixed> */
@@ -267,6 +375,7 @@ class MeetEventsImportTest extends AppTestCase
             $c->deleteQuery('meet_session_events')->where(['meet_session_id IN' => $sessionIds])->execute();
             $c->deleteQuery('meet_sessions')->where(['id IN' => $sessionIds])->execute();
         }
+        $c->deleteQuery('meet_rule_groups')->where(['meet_id' => self::MEET])->execute();
         $c->deleteQuery('meets')->where(['id' => self::MEET])->execute();
         // Swim events and definitions the import made are left for the next test to find: they are
         // what any meet would share, and the suite's own lookups.

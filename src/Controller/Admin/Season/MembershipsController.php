@@ -434,7 +434,7 @@ class MembershipsController extends AppController
         // Packages grouped by season so the form can show only the chosen
         // season's packages ([season_id => [pkg_id => name]]).
         $packagesBySeason = $this->SeasonMemberships->SeasonMembershipPackages
-            ->find('list', keyField: 'id', valueField: 'name', groupField: 'season_id')
+            ->find('list', keyField: 'id', valueField: 'labelled_name', groupField: 'season_id')
             ->toArray();
         $packageFees = $this->SeasonMemberships->SeasonMembershipPackages
             ->find()->select(['id', 'fee'])->all()
@@ -667,7 +667,7 @@ class MembershipsController extends AppController
         // Under the name of their season, the newest first: the season can be changed here as well.
         $membershipPackages = [];
         $packagesBySeason = $this->SeasonMemberships->SeasonMembershipPackages
-            ->find('list', keyField: 'id', valueField: 'name', groupField: 'season_id')
+            ->find('list', keyField: 'id', valueField: 'labelled_name', groupField: 'season_id')
             ->toArray();
         foreach ($seasons as $seasonId => $seasonName) {
             if (isset($packagesBySeason[$seasonId])) {

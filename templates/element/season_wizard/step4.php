@@ -264,7 +264,7 @@ ob_start(); ?>
             <label class="form-check-label" for="pkg-<?= $pkgIdx ?>-isnew-0"><?= __('Returning members') ?></label>
         </div>
     </div>
-    <div class="form-text"><?= __('Who the package is meant for. New members pay the governing-body registration fee; returning members already hold one for this swim year. During registration this recommends a package rather than restricting the list — a swimmer transferring from another club may already be registered, and the club cannot tell.') ?></div>
+    <div class="form-text"><?= __('New members pay the governing-body registration fee; returning members are already registered for this swim year. A swimmer is only offered the packages that are for them.') ?></div>
 </div>
 <?php $availToBlock = ob_get_clean(); ob_start(); ?>
 <div class="mb-3">
@@ -645,7 +645,7 @@ $displayS2Fees = array_filter(
             ? ''
             : '<div class="mb-3"><label class="form-label">' + <?= json_encode(h(__('Available To'))) ?> + '</label><div>' +
               buildIsForNewRadios(i) + '</div>' +
-              '<div class="form-text">' + <?= json_encode(h(__('Who the package is meant for. New members pay the governing-body registration fee; returning members already hold one for this swim year. During registration this recommends a package rather than restricting the list — a swimmer transferring from another club may already be registered, and the club cannot tell.'))) ?> + '</div></div>';
+              '<div class="form-text">' + <?= json_encode(h(__('New members pay the governing-body registration fee; returning members are already registered for this swim year. A swimmer is only offered the packages that are for them.'))) ?> + '</div></div>';
 
         // Coverage dates sit under the availability dates, in the same column.
         var coverageHtml = isCoach ? '' :

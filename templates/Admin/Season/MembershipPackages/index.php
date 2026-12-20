@@ -5,7 +5,7 @@
  */
 $this->assign('title', __('Membership Packages'));
 $fields = [
-    'name'                 => ['label' => __('Name'), 'hd' => true, 'link' => true],
+    'labelled_name'        => ['label' => __('Name'), 'hd' => true, 'link' => true, 'sortable' => false],
     'season.name'          => ['label' => __('Season'), 'hd' => true, 'sortable' => false],
     'fee'                  => ['label' => __('Fee'), 'format' => 'currency'],
     'available_start_date' => ['label' => __('Available From')],
@@ -19,7 +19,7 @@ $fields = [
     <div class="card-body p-0">
         <?= $this->List->index('SeasonMembershipPackages', $fields, $membershipPackages, [
             'paginate'    => true,
-            'search'      => 'name',
+            'search'      => 'labelled_name',
             'adminPrefix' => true,
         ]) ?>
     </div>

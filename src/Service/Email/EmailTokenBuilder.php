@@ -487,9 +487,13 @@ class EmailTokenBuilder
         // Package name (translatable)
         $pkgId = $m->get('season_membership_package_id');
         if ($pkgId) {
+            /** @var \App\Model\Entity\SeasonMembershipPackage|null $pkg */
             $pkg = $this->fetchTable('SeasonMembershipPackages')->find('translations')
                 ->where(['SeasonMembershipPackages.id' => $pkgId])->first();
-            $tokens['membership.package'] = $pkg ? $this->translated($pkg, 'name', $locale) : '';
+            $audience = $pkg?->audienceLabel();
+            $tokens['membership.package'] = $pkg
+                ? $this->translated($pkg, 'name', $locale) . ($audience !== null ? ' (' . $audience . ')' : '')
+                : '';
         }
 
         $tokens['membership.total']    = number_format((float)($m->get('total_cost') ?? 0), 2);

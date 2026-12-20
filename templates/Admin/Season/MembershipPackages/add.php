@@ -66,10 +66,7 @@ $this->assign('title', __('New Membership Package'));
                     </div>
                 </div>
 
-                <div class="form-check form-switch mt-3">
-                    <?= $this->Form->checkbox('is_for_new_swimmers', ['class' => 'form-check-input', 'role' => 'switch', 'id' => 'pkg-new']) ?>
-                    <label class="form-check-label" for="pkg-new"><?= __('Recommended for new swimmers') ?></label>
-                </div>
+                <div class="mt-3"><?= $this->element('admin/package_audience_field') ?></div>
                 <div class="form-check form-switch mt-2">
                     <?= $this->Form->checkbox('is_coach_package', ['class' => 'form-check-input', 'role' => 'switch', 'id' => 'pkg-coach']) ?>
                     <label class="form-check-label" for="pkg-coach"><?= __('Coach package') ?></label>

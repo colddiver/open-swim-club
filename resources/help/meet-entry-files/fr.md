@@ -22,7 +22,8 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    ajoutent `.txt`, laissez-le), la trousse de compétition (PDF ou Word), ou le zip qui les
    contient. Les hôtes publient souvent le fichier d'épreuves et la trousse séparément, et une
    compétition de plusieurs jours peut en avoir un de chaque par jour. Seuls les fichiers d'épreuves
-   et les documents sont utilisés; rien d'autre d'un zip n'est conservé.
+   et les documents sont utilisés; rien d'autre d'un zip n'est conservé, et un zip placé
+   dans le zip est ouvert lui aussi.
    L'assistant remplit ce que le fichier indique : le nom, les dates, la piscine et le bassin, la
    règle d'âge, la date limite et les frais par nageur de l'hôte, et indique que la compétition est
    organisée par un autre club, avec inscription par le club. Un champ que vous aviez déjà rempli
@@ -30,7 +31,13 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    le nombre d'épreuves par nageur deviennent des règles à l'étape suivante, et les étapes des
    sessions et des épreuves sont sautées : à l'enregistrement, elles sont créées à partir du
    fichier, sous les numéros de l'hôte, dans ses sessions. Le fichier d'inscriptions désigne chaque
-   course par son numéro; c'est pourquoi ils doivent venir de l'hôte.
+   course par son numéro; c'est pourquoi ils doivent venir de l'hôte. Une limite que l'hôte fixe pour
+   une session devient la règle de cette session.
+
+   À la lecture du fichier, la page dit aussi ce que l'hôte demande et pour quoi la compétition n'a
+   pas de champ : les frais facturés au club (par équipe, pour l'installation, par relais), le refus
+   des inscriptions sans temps, les temps de qualification, la date à partir de laquelle les temps
+   comptent, et les épreuves que le site ne peut pas lire, comme le plongeon. À vous d'y donner suite.
 
    La date limite est celle du fichier, celle de l'hôte, et elle peut être périmée : un hôte qui
    repousse sa date limite ne refait pas toujours le fichier. Fixez la date limite du club, plus
@@ -39,7 +46,8 @@ clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
    Une compétition qui existe déjà reçoit les fichiers de l'hôte dans **Les fichiers de l'hôte**, sur
    sa page **Fichiers d’inscriptions** (ou à la première étape de son assistant de modification),
    plusieurs à la fois. Relire un fichier d'épreuves après une modification de l'hôte
-   ajoute et corrige des épreuves, sans jamais en retirer. Là où le fichier dit autre chose de la
+   ajoute et corrige des épreuves, sans jamais en retirer. Un fichier pour une autre journée de la
+   compétition ajoute les sessions de cette journée. Là où le fichier dit autre chose de la
    compétition elle-même, la page présente les différences côte à côte, avec une case à cocher pour
    chacune; rien ne change avant que vous choisissiez. La date limite et les frais sont décochés au
    départ, puisque ceux du club diffèrent souvent de ceux de l'hôte. Un fichier dont les dates ne
@@ -236,6 +244,7 @@ club par club, avant toute importation :
 - le nombre de nageurs, d'inscriptions et de relais, et combien de nageurs sont nouveaux;
 - les **épreuves que la compétition n'a pas**, par numéro et lettre de groupe d'âge (`1A`) — le plus
   souvent un fichier pour une autre compétition, ou des épreuves pas encore créées;
+- les **temps réalisés dans un bassin d'une autre longueur**, importés tels quels, sans conversion;
 - les nageurs **sans numéro d'inscription** — leurs résultats ne peuvent pas être transmis à
   l'organisme dirigeant sans lui;
 - quiconque dont les épreuves enfreignent les règles de la compétition (trop d'épreuves, épreuves

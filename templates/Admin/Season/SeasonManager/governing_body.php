@@ -194,7 +194,7 @@ $clubRegisteredOn = $govYear->get('club_registered_on');
         <?php endif; ?>
         <div class="row g-3">
             <?php foreach ($swimmers['ready'] as $row): ?>
-                <?= $card($row['membership']->user, $row['membership']->season_membership_package->name ?? null, true) ?>
+                <?= $card($row['membership']->user, $row['membership']->season_membership_package->labelled_name ?? null, true) ?>
             <?php endforeach; ?>
         </div>
     </div>
@@ -202,7 +202,7 @@ $clubRegisteredOn = $govYear->get('club_registered_on');
     <div class="tab-pane fade" id="pane-swimmers-done" role="tabpanel">
         <div class="row g-3">
             <?php foreach ($swimmers['done'] as $row): ?>
-                <?= $card($row['membership']->user, $row['membership']->season_membership_package->name ?? null, true) ?>
+                <?= $card($row['membership']->user, $row['membership']->season_membership_package->labelled_name ?? null, true) ?>
             <?php endforeach; ?>
         </div>
         <?php if (!$swimmers['done']): ?>

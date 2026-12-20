@@ -86,7 +86,7 @@ $swimFetchEnabled  = $swimFetchEnabled  ?? false;
                                             <?= hd($m->season->name ?? '—') ?>
                                         </a>
                                     </td>
-                                    <td><?= hd($m->season_membership_package->name ?? '—') ?></td>
+                                    <td><?= hd($m->season_membership_package->labelled_name ?? '—') ?></td>
                                     <td>
                                         <?php $st = $membershipStats[$m->id] ?? null; ?>
                                         <?php if (!$st): ?>

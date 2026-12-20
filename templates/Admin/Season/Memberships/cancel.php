@@ -49,7 +49,7 @@ $returnTo = $this->Back->to('');
                     <tbody>
                         <tr>
                             <td class="ps-3 text-muted"><?= __('Package') ?></td>
-                            <td class="text-end pe-3"><?= hd($membership->season_membership_package->name ?? '—') ?></td>
+                            <td class="text-end pe-3"><?= hd($membership->season_membership_package->labelled_name ?? '—') ?></td>
                         </tr>
                         <tr>
                             <td class="ps-3 text-muted"><?= __('Package fee') ?></td>

@@ -1585,12 +1585,6 @@ parameters:
 			path: src/Controller/SeasonPracticesController.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_governing_body_year_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Controller/SeasonRegistrationsController.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$club_liability_waiver_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1605,7 +1599,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 6
+			count: 5
 			path: src/Controller/SeasonRegistrationsController.php
 
 		-

@@ -8,12 +8,12 @@
  * @var string   $wizardBase
  * @var array    $wizardData
  * @var bool     $isCoach
- * @var bool     $isLikelyReturning  Best-effort guess used only to recommend a package.
+ * @var bool|null $isRegistered With the governing body, for this season's year; null when it has none.
  */
 $savedPkgId      = (int)($wizardData['step2']['season_membership_package_id'] ?? 0);
 $savedPgId       = (int)($wizardData['step2']['club_practice_group_id'] ?? 0);
 $isCoach         = $isCoach ?? false;
-$likelyReturning = $isLikelyReturning ?? false;
+$isRegistered    = $isRegistered ?? null;
 ?>
 <?= $this->Form->create(null, ['url' => $wizardBase . '/2', 'id' => 'reg-step2']) ?>
 
@@ -25,16 +25,15 @@ $likelyReturning = $isLikelyReturning ?? false;
 </div>
 <?php else: ?>
 
-<?php if (!$isCoach): ?>
+<?php if (!$isCoach && $isRegistered !== null): ?>
 <div class="alert alert-info d-flex gap-2 small">
     <i class="bi bi-info-circle-fill mt-1" aria-hidden="true"></i>
     <div>
-        <?php if ($likelyReturning): ?>
-        <?= __('Based on your registration history, you likely already hold a valid registration with the swimming governing body for this swim year, so a <strong>returning-swimmer</strong> package is recommended below. If you are registering for the first time, choose a <strong>new-swimmer</strong> package instead.') ?>
+        <?php if ($isRegistered): ?>
+        <?= __('You are already registered with the swimming governing body for this swim year, so these are the packages for returning swimmers. They do not include that registration fee.') ?>
         <?php else: ?>
-        <?= __('You will likely need to register with the provincial or national swimming governing body for this season, so a <strong>new-swimmer</strong> package is recommended below. If you already hold a valid governing-body registration this swim year (for example, transferring from another club), you may choose a <strong>returning-swimmer</strong> package.') ?>
+        <?= __('We have no governing-body registration on record for you this swim year, so these packages include its fee where there is one. If you are already registered, with another club for example, please contact the club before you register.') ?>
         <?php endif; ?>
-        <?= __('You can select whichever package applies to you.') ?>
     </div>
 </div>
 <?php endif; ?>
@@ -57,32 +56,12 @@ $likelyReturning = $isLikelyReturning ?? false;
                data-pkg-id="<?= $pkg->id ?>"
                <?= $isSelect ? 'checked' : '' ?>>
         <div class="flex-grow-1">
-            <?php
-            // Soft eligibility hint (swimmers only). is_for_new_swimmers: null = all,
-            // 1 = new-only, 0 = returning-only. Recommend the package matching the
-            // swimmer's likely Swim NB status; the others stay selectable.
-            $forNew      = $pkg->is_for_new_swimmers;
-            $recommended = !$isCoach && $forNew !== null && ((bool)$forNew === !$likelyReturning);
-            $caution     = !$isCoach && $forNew !== null && ((bool)$forNew === $likelyReturning);
-            ?>
             <div class="fw-semibold">
                 <?= hd($pkg->name ?? '') ?>
-                <?php if ($recommended): ?>
-                <span class="badge text-bg-success ms-1"><i class="bi bi-star-fill" aria-hidden="true"></i> <?= __('Recommended for you') ?></span>
-                <?php endif; ?>
+                <?= $this->element('package_audience', ['package' => $pkg]) ?>
             </div>
             <?php if (!empty($pkg->description)): ?>
             <div class="text-muted small mt-1"><?= $pkg->description ?></div>
-            <?php endif; ?>
-            <?php if ($caution): ?>
-            <div class="small text-warning-emphasis mt-1">
-                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                <?php if ($forNew): ?>
-                <?= __('Includes a governing-body registration fee — choose this only if you are not yet registered with the swimming governing body for this swim year.') ?>
-                <?php else: ?>
-                <?= __('For swimmers who already hold a valid governing-body registration this swim year — choose only if that applies to you.') ?>
-                <?php endif; ?>
-            </div>
             <?php endif; ?>
             <?php if ($pkg->fee !== null && $pkg->fee > 0): ?>
             <div class="mt-1 fw-bold text-primary"><?= '$' . number_format((float)$pkg->fee, 2) ?></div>

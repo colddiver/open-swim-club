@@ -815,10 +815,6 @@ class SeasonRegistrationsController extends AppController
                 return $this->redirect("/seasons/register/{$seasonId}/2");
             }
 
-            // Note: new/returning eligibility is a recommendation only — any package
-            // shown on step 2 may be selected (e.g. a swimmer transferring from
-            // another club who already holds a valid governing-body registration).
-
             $userId = $identity->get('id');
 
             $swimAgeGroupId = $this->fetchTable('SwimAgeGroups')
@@ -970,35 +966,42 @@ class SeasonRegistrationsController extends AppController
     }
 
     /**
-     * Whether a swimmer already holds a registration with the swimming governing
-     * body (provincial or national) for this season's governing-body year — used
-     * only to *recommend* a package, never to restrict the choice.
+     * Whether a swimmer is registered with the governing body for the year this season belongs to.
      *
-     * Authoritative lookup: the club season is linked to a governing-body year
-     * (auto-detected by date), and a registration is recorded once per year by the
-     * club registrar. A swimmer is registered if a club_governing_body_registrations
-     * row exists for (user, that year).
-     *
-     * Returns false (recommend "new") when the season has no governing-body year or
-     * the swimmer has no record — including the transfer-from-another-club case,
-     * who may still choose a returning package (the recommendation is soft).
+     * It decides which packages they are sold (`SeasonMembershipPackage::isOpenTo()`): the fee for
+     * that registration is in a new swimmer's package and not in a returning one's. The club's own
+     * record is the answer. Who was registered by another club is not on it, so the page tells them
+     * to contact the club. Null when the season belongs to no such year.
      */
-    private function _isRegisteredWithGoverningBody(string $userId, int $seasonId): bool
+    private function _isRegisteredWithGoverningBody(string $userId, object $season): ?bool
     {
-        $season = $this->fetchTable('Seasons')->find()
-            ->select(['Seasons.club_governing_body_year_id'])
-            ->where(['Seasons.id' => $seasonId])
-            ->first();
-
-        $yearId = $season?->club_governing_body_year_id;
+        $yearId = (int)$season->get('club_governing_body_year_id');
         if (!$yearId) {
-            return false;
+            return null;
+        }
+        /** @var \App\Model\Table\ClubGoverningBodyRegistrationsTable $registrations */
+        $registrations = $this->fetchTable('ClubGoverningBodyRegistrations');
+
+        return $registrations->isFiled($userId, $yearId);
+    }
+
+    /**
+     * Those of the packages that are for this swimmer, new or returning.
+     *
+     * @param iterable<\App\Model\Entity\SeasonMembershipPackage> $packages
+     * @return list<\App\Model\Entity\SeasonMembershipPackage>
+     */
+    private function _openTo(iterable $packages, string $userId, object $season): array
+    {
+        $registered = $this->_isRegisteredWithGoverningBody($userId, $season);
+        $open = [];
+        foreach ($packages as $package) {
+            if ($package->isOpenTo($registered)) {
+                $open[] = $package;
+            }
         }
 
-        return $this->fetchTable('ClubGoverningBodyRegistrations')->exists([
-            'ClubGoverningBodyRegistrations.user_id'                     => $userId,
-            'ClubGoverningBodyRegistrations.club_governing_body_year_id' => $yearId,
-        ]);
+        return $open;
     }
 
     // ── Season picker (no seasonId supplied) ───────────────────────────────────
@@ -1053,16 +1056,10 @@ class SeasonRegistrationsController extends AppController
                 'ClubCoaches.user_id'   => $identity->get('id'),
                 'ClubCoaches.season_id' => $seasonId,
             ]);
-            // NOTE: we deliberately do NOT filter packages by new/returning here.
-            // Whether a swimmer already holds a valid governing-body registration
-            // cannot be known for certain (e.g. a transfer from another club), so all
-            // packages stay selectable and we only *recommend* one (see below).
-            $isLikelyReturning = !$isCoach
-                && $this->_isRegisteredWithGoverningBody($identity->get('id'), $seasonId);
             $packages = $this->_packagesOnOffer($seasonId, $season, $identity, $isCoach, $wizardData);
             $viewVars['packages']           = $packages;
             $viewVars['isCoach']            = $isCoach;
-            $viewVars['isLikelyReturning']  = $isLikelyReturning;
+            $viewVars['isRegistered'] = $this->_isRegisteredWithGoverningBody((string)$identity->get('id'), $season);
         }
 
         // Step 3: waiver — already contained on the season entity
@@ -1151,7 +1148,11 @@ class SeasonRegistrationsController extends AppController
                 'SeasonMembershipPackages.available_end_date >=' => $today,
             ]);
         }
+        /** @var list<\App\Model\Entity\SeasonMembershipPackage> $packages */
         $packages = $query->all()->toList();
+        if (!$isCoach) {
+            $packages = $this->_openTo($packages, (string)$identity->get('id'), $season);
+        }
         if (empty($wizardData['adding_session'])) {
             return $packages;
         }
@@ -1372,7 +1373,8 @@ class SeasonRegistrationsController extends AppController
      * would be selling something the club has not opened yet. And it must begin
      * after everything the member already holds runs out, which is what keeps the
      * full-year package off a Fall member's list: it starts in September, so
-     * buying it would mean paying for the autumn twice.
+     * buying it would mean paying for the autumn twice. Of those, only the ones for a new or a
+     * returning swimmer, whichever they are (_openTo()).
      *
      * Returns nothing for a member whose package covers the whole season, and
      * nothing for coaches, whose access comes from club_coaches rather than
@@ -1396,6 +1398,7 @@ class SeasonRegistrationsController extends AppController
         }
 
         $today = date('Y-m-d');
+        /** @var iterable<\App\Model\Entity\SeasonMembershipPackage> $candidates */
         $candidates = $this->fetchTable('SeasonMembershipPackages')->find('translations')
             ->contain(['ClubPracticeGroups'])
             ->where([
@@ -1413,7 +1416,7 @@ class SeasonRegistrationsController extends AppController
         }
 
         $offerable = [];
-        foreach ($candidates as $pkg) {
+        foreach ($this->_openTo($candidates, $userId, $season) as $pkg) {
             if (isset($held[(int)$pkg->id])) {
                 continue;
             }

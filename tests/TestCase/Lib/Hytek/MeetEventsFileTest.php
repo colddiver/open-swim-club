@@ -39,7 +39,7 @@ class MeetEventsFileTest extends AppTestCase
         $this->assertSame('PE', $file['meet']['province']);
 
         [$open, $women, $relay] = $file['events'];
-        $this->assertSame(['number' => 1, 'letter' => null, 'final' => true, 'sex' => 'X', 'relay' => false, 'ageMin' => null, 'ageMax' => null, 'distance' => 200, 'stroke' => 1, 'session' => 1, 'day' => 1, 'time' => '09:00', 'fee' => null], $open);
+        $this->assertSame(['number' => 1, 'letter' => null, 'final' => true, 'sex' => 'X', 'relay' => false, 'ageMin' => null, 'ageMax' => null, 'distance' => 200, 'stroke' => 1, 'session' => 1, 'day' => 1, 'time' => '09:00', 'fee' => null, 'order' => 1, 'course' => 'S', 'limits' => ['all' => 6, 'individual' => 5, 'relay' => 2], 'qualifying' => false], $open);
         $this->assertSame(['F', 25, 29, 3], [$women['sex'], $women['ageMin'], $women['ageMax'], $women['stroke']]);
         $this->assertSame([true, 5, 2, 2, '13:30'], [$relay['relay'], $relay['stroke'], $relay['session'], $relay['day'], $relay['time']], 'a medley relay is stroke E');
     }
@@ -60,6 +60,40 @@ class MeetEventsFileTest extends AppTestCase
         $this->assertNull($groups['meet']['swimmerFee'], 'no fee is 0');
         $this->assertSame('1 Example Street', $groups['meet']['street']);
         $this->assertSame(21.78, $groups['events'][4]['fee'], 'a fee per event, on the event');
+    }
+
+    /** The header's letters are the order entry times are taken in: `SLY` is said of a 50 m pool too. */
+    public function testThePoolIsTheEventsAndNotTheOrderOfEntryTimes(): void
+    {
+        $long = str_replace([';12/31/2026;SO;', 'AM;S;', 'PM;S;'], [';12/31/2026;SLY;', 'AM;L;', 'PM;L;'], self::EV3);
+
+        $this->assertSame('L', MeetEventsFile::read($long, 'x.ev3')['meet']['course']);
+    }
+
+    /** A dive has no distance: it was left out, and nobody was told. */
+    public function testAnEventItCannotReadIsNamed(): void
+    {
+        $file = MeetEventsFile::read(self::EV3 . "4;4A;F;1;I;X;0;109;0;F;6;;;N;0;;;;;;;2;2;2;01:30PM;S;6;5;2;0*>\r\n", 'x.ev3');
+
+        $this->assertCount(3, $file['events']);
+        $this->assertSame(['4A'], $file['unread']);
+    }
+
+    public function testWhatTheHostAsksOfAnEntry(): void
+    {
+        $this->assertFalse(MeetEventsFile::read(self::EV3, 'x.ev3')['meet']['refusesNoTime']);
+
+        $asks = str_replace(
+            [';SO;0;50;0;', ';01/01/1970;', ';PE;N;N;', '1;1;F;1;I;X;0;109;200;A;0;;;N;0;;;;;;;'],
+            [';SO;24;50;23.5;', ';11/14/2025;', ';PE;Y;N;', '1;1;F;1;I;X;0;109;200;A;0;;;N;0;;;180.00;;;;'],
+            self::EV3,
+        );
+        $file = MeetEventsFile::read($asks, 'x.ev3');
+
+        $this->assertSame([24.0, 23.5, true], [$file['meet']['teamFee'], $file['meet']['facilityFee'], $file['meet']['refusesNoTime']]);
+        $this->assertSame('2025-11-14', $file['meet']['timesSince']->format('Y-m-d'));
+        $this->assertSame([true, false, false], array_column($file['events'], 'qualifying'));
+        $this->assertSame(1, $file['events'][0]['session']);
     }
 
     public function testAHyvHasNoneOfThat(): void
@@ -115,7 +149,7 @@ class MeetEventsFileTest extends AppTestCase
         $ev3 = MeetEventsFile::read(self::EV3, 'Meet Events-Riverbend.ev3');
 
         $this->assertSame('hyv', $hyv['format']);
-        $strip = fn(array $e): array => array_diff_key($e, ['session' => 1, 'day' => 1, 'time' => 1]);
+        $strip = fn(array $e): array => array_diff_key($e, ['session' => 1, 'day' => 1, 'time' => 1, 'order' => 1, 'course' => 1, 'limits' => 1]);
         $this->assertSame(array_map($strip, $ev3['events']), array_map($strip, $hyv['events']));
         $this->assertSame('F', $hyv['events'][1]['sex'], 'Hy-Tek’s W is women');
     }

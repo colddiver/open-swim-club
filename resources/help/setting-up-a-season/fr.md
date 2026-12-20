@@ -79,7 +79,9 @@ club sont envoyés.
 
 **4. Frais d'adhésion et forfaits.** Les forfaits auxquels les gens s'inscrivent réellement, chacun
 regroupant des frais de l'étape 2. Un forfait peut être réservé à certains groupes d'entraînement, à
-une période de disponibilité, ou aux nouveaux nageurs par opposition aux nageurs de retour. C'est ici
+une période de disponibilité, ou aux nouveaux nageurs par opposition aux nageurs de retour. Un
+nageur ne se voit offrir que ceux qui lui sont destinés : les forfaits de retour si le club l'a inscrit
+auprès de la fédération pour cette année de natation, les forfaits pour nouveaux nageurs sinon. C'est ici
 que se place un forfait d'entraîneur à zéro dollar, si les entraîneurs nagent gratuitement.
 
 **5. Activités récurrentes.** Ce qui se répète — réunions, activités sociales. La récurrence standard

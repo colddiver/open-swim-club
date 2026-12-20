@@ -115,7 +115,7 @@ $returnTo = $this->Back->to('');
                     <dt class="col-sm-5"><?= __('Season') ?></dt>
                     <dd class="col-sm-7"><?= hd($membership->season->name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Package') ?></dt>
-                    <dd class="col-sm-7"><?= hd($membership->season_membership_package->name ?? '—') ?></dd>
+                    <dd class="col-sm-7"><?= hd($membership->season_membership_package->labelled_name ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Age Group') ?></dt>
                     <dd class="col-sm-7"><?= h($membership->swim_age_group->label ?? '—') ?></dd>
                     <dt class="col-sm-5"><?= __('Waiver Accepted') ?></dt>

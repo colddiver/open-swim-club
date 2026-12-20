@@ -6,6 +6,7 @@ namespace App\Test\TestCase\Service\MeetEntries;
 use App\Service\MeetEntries\MeetPackage;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\Lib\Hytek\MeetEventsFileTest;
+use App\Test\TestCase\Lib\Sdif\SdifReaderTest;
 use RuntimeException;
 use ZipArchive;
 
@@ -62,6 +63,22 @@ class MeetPackageTest extends AppTestCase
     {
         $this->expectException(RuntimeException::class);
         MeetPackage::open(self::zip(['readme.html' => '<p>hi</p>']), 'package.zip');
+    }
+
+    /** A host sends one zip with the events' own zip in it: that one was left aside, and the meet had no events. */
+    public function testTheEventsZipInsideThePackagesIsOpened(): void
+    {
+        $events = self::zip(['Meet Events.hyv' => MeetEventsFileTest::HYV, 'Meet Events.ev3' => MeetEventsFileTest::EV3, 'deeper.zip' => self::zip(['x.pdf' => '%PDF-1.7'])]);
+        $package = MeetPackage::open(self::zip(['Package/Meet Events.zip' => $events, 'Package/report.pdf' => '%PDF-1.7 sessions', 'bad.zip' => 'not a zip']), 'p.zip');
+
+        $this->assertSame(['Meet Events.ev3', 'report.pdf'], array_column($package['files'], 'name'));
+        $this->assertSame(['deeper.zip', 'bad.zip'], $package['ignored'], 'one level, no deeper');
+    }
+
+    public function testAnEntryFileIsSaidToBeOne(): void
+    {
+        $this->expectExceptionMessage('entry file');
+        MeetPackage::open(SdifReaderTest::file('PECBAC', 'Example Masters Club'), 'entries.SD3');
     }
 
     /** Each is held in memory until it is stored: a zip of hundreds is not a meet package. */

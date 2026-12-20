@@ -48,8 +48,8 @@ $this->assign('title', hd($membershipPackage->name ?? ''));
                     <dt class="col-sm-5"><?= __('Practices in total') ?></dt>
                     <dd class="col-sm-7"><?= $fmt($membershipPackage->total_practice_limit) ?? '<span class="text-muted">' . __('Unlimited') . '</span>' ?></dd>
 
-                    <dt class="col-sm-5"><?= __('Recommended for new swimmers') ?></dt>
-                    <dd class="col-sm-7"><?= $membershipPackage->is_for_new_swimmers ? __('Yes') : __('No') ?></dd>
+                    <dt class="col-sm-5"><?= __('Available To') ?></dt>
+                    <dd class="col-sm-7"><?= h($membershipPackage->audienceLabel() ?? ($membershipPackage->is_coach_package ? '—' : __('All members'))) ?></dd>
                     <dt class="col-sm-5"><?= __('Coach package') ?></dt>
                     <dd class="col-sm-7"><?= $membershipPackage->is_coach_package ? __('Yes') : __('No') ?></dd>
                 </dl>

@@ -63,7 +63,7 @@ $denom = ($membership ?? null) ? (($groupPractices ?? 0) ?: ($totalSeasonPractic
                 <div class="card-body">
                     <dl class="row mb-0 small">
                         <dt class="col-5"><?= __('Package') ?></dt>
-                        <dd class="col-7"><?= h($membership->season_membership_package->name ?? '—') ?></dd>
+                        <dd class="col-7"><?= h($membership->season_membership_package->labelled_name ?? '—') ?></dd>
 
                         <?php if ($groupName): ?>
                         <dt class="col-5"><?= __('Practice group') ?></dt>
@@ -170,7 +170,7 @@ $denom = ($membership ?? null) ? (($groupPractices ?? 0) ?: ($totalSeasonPractic
                     <?php foreach ($partners as $p): ?>
                     <tr>
                         <td><?= h(trim(($p->user->first_name ?? '') . ' ' . ($p->user->last_name ?? '')) ?: '—') ?></td>
-                        <td><?= h($p->season_membership_package->name ?? '—') ?></td>
+                        <td><?= h($p->season_membership_package->labelled_name ?? '—') ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -222,7 +222,7 @@ $denom = ($membership ?? null) ? (($groupPractices ?? 0) ?: ($totalSeasonPractic
                                 <?php foreach ($members as $m): ?>
                                 <tr>
                                     <td><?= h(trim(($m->user->first_name ?? '') . ' ' . ($m->user->last_name ?? '')) ?: '—') ?></td>
-                                    <td><?= h($m->season_membership_package->name ?? '—') ?></td>
+                                    <td><?= h($m->season_membership_package->labelled_name ?? '—') ?></td>
                                     <td>
                                         <?php if ($m->is_paid ?? false): ?>
                                             <i class="bi bi-check-circle-fill text-success"></i>

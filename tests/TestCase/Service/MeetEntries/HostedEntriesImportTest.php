@@ -39,6 +39,7 @@ class HostedEntriesImportTest extends AppTestCase
             ['id' => 3, 'applies_to_individuals' => 0, 'applies_to_events' => 1],
         ]);
         $this->ensure('swim_strokes', [['id' => 1, 'code' => 'FR'], ['id' => 2, 'code' => 'BK']]);
+        $this->ensure('swim_courses', [['id' => 1, 'distance' => 25], ['id' => 2, 'distance' => 50]]);
         foreach ([[97901, 1, 200, 0], [97902, 2, 100, 0], [97903, 1, 200, 1]] as [$id, $stroke, $metres, $relay]) {
             $c->insert('swim_event_definitions', ['id' => $id, 'swim_event_type_id' => 1, 'swim_stroke_id' => $stroke, 'distance' => $metres, 'is_custom_distance' => 0, 'is_relay' => $relay]);
             $c->insert('swim_events', ['id' => $id, 'swim_event_definition_id' => $id, 'swim_gender_id' => 3]);
@@ -107,6 +108,18 @@ class HostedEntriesImportTest extends AppTestCase
         $this->assertSame('Example Masters Club A', $relay->get('team_name'));
         $this->assertSame(5810, $relay->get('seed_time'));
         $this->assertSame([$swimmers[1]['id'], $swimmers[0]['id']], array_map(fn($m) => $m->get('meet_swimmer_id'), $relay->get('meet_relay_team_members')));
+    }
+
+    /** Times from a 50 m pool went into a 25 m meet looking like any other. */
+    public function testTimesFromAPoolOfAnotherLengthAreSaid(): void
+    {
+        $file = $this->file();
+        $this->assertSame([], $this->importer()->preview($file)['PECBAC']['otherCourse']);
+
+        $file['teams']['PECBAC']['entries'][0]['course'] = 'L';
+        $file['teams']['PECBAC']['entries'][1]['course'] = 'L'; // and no time, so nothing to say
+
+        $this->assertSame(['1'], $this->importer()->preview($file)['PECBAC']['otherCourse']);
     }
 
     public function testACorrectedFileReplacesTheClubsEntry(): void
