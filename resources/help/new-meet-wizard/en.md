@@ -33,8 +33,8 @@ Those two answers give three shapes:
 | The meet | Steps you fill in |
 |---|---|
 | Hosted by the club | All eight |
-| External, club-managed | 1, 2, 3, 4, 6, 8 — no volunteering, no entry fees |
-| External, club-managed, started from the host's package | 1, 4, 6, 8 — sessions and events come from the file |
+| External, club-managed | 1, 2, 3, 4, 8 — no volunteering, no store products, no entry fees |
+| External, club-managed, started from the host's package | 1, 4, 8 — sessions and events come from the file |
 | External, individual entry | Step 1 only; saved as you finish it |
 
 You can change the answer while you are still in the wizard and the steps rearrange themselves.
@@ -123,7 +123,7 @@ a nine-year-old entering eleven races.
 plus the technical meeting's time and place. Members sign up against these from the meet's public
 page.
 
-**6. Store Products.** What to sell alongside entries — a meet shirt, a group order with a deadline.
+**6. Store Products.** *Club-hosted meets only.* What to sell alongside entries — a meet shirt, a group order with a deadline.
 Offered during registration, and fulfilled through the store like any other order.
 
 **7. Financials.** *Club-hosted meets only.* What entering costs: a base fee per swimmer, per
@@ -169,9 +169,10 @@ and rules, and says the events came from the host's file. Change them by reading
 
 ## Running the meet
 
-Everything after setup lives on the meet's own page, *Admin → Meet Management → Meets → All Meets*,
-and each part has its own tab: registrations, volunteers, store orders, times, relays, the psych
-sheet, the heat sheet, and the meet's finances.
+Everything after setup lives in the meet manager: *Admin → Meet Management → Meets → All Meets*, then
+**Manage**. Each part has its own tab: registrations, volunteers, store orders, times, relays, the psych
+sheet, the heat sheet, and the meet's finances. For a meet another club hosts, the manager
+has only your entries, your relays and the entry file.
 
 A meet keeps its own books. Its expenses and revenues belong to the meet, and roll up into whichever
 season its start date falls inside — which is why the dates in step 1 matter to the accounts as well

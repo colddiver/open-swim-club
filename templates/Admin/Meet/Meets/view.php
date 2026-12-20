@@ -2,6 +2,7 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet
+ * @var list<\Cake\Datasource\EntityInterface>|null $participants Who is going, to a meet another club hosts
  */
 
 use App\Lib\LocalDate;
@@ -33,7 +34,7 @@ $ageRuleLabels = [
 <div class="d-flex justify-content-between align-items-center mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), $returnTo, ['class' => 'btn btn-outline-secondary', 'escapeTitle' => false]) ?>
     <div class="d-flex gap-2">
-        <?php if (!$meet->is_externally_hosted): ?>
+        <?php if ($meet->isManaged()): ?>
         <?= $this->Html->link('<i class="bi bi-sliders"></i> ' . __('Manage Meet'), '/admin/meet/meets/manage/' . $meet->id, ['class' => 'btn btn-info text-white', 'escapeTitle' => false]) ?>
         <?php endif; ?>
         <?php // The public page refuses anything unpublished, so linking to it
@@ -226,91 +227,11 @@ $ageRuleLabels = [
     </div>
     <?php endif; ?>
 
-    <?php if ($entered !== null): ?>
-    <?php /* A meet another club hosts and the club enters: everything to do with its entries is here,
-             not in the meet manager. Members register themselves online once the meet is published;
-             the club enters the others itself; Entry Files makes the file the host receives. */ ?>
-    <div class="col-12">
-        <?php
-        $deadline = $meet->registration_deadline;
-        if (!$meet->is_published) {
-            $online = __('Members cannot register online until the meet is published.');
-        } elseif ($deadline !== null && $deadline->isPast()) {
-            $online = __('Online registration closed on {0}.', $deadline->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]));
-        } elseif ($deadline !== null) {
-            $online = __('Members can register online until {0}.', $deadline->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]));
-        } else {
-            $online = __('Members can register online. The meet has no registration deadline: set one with Edit.');
-        }
-        $entryFiles = ['prefix' => 'Admin/Meet', 'controller' => 'EntryFiles'];
-        $headerActions = $this->Html->link(
-            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter a swimmer yourself')),
-            $entryFiles + ['action' => 'entries', $meet->id],
-            ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false],
-        ) . $this->Html->link(
-            '<i class="bi bi-file-earmark-arrow-down me-1" aria-hidden="true"></i>' . h(__('Entry file')),
-            $entryFiles + ['action' => 'index', $meet->id],
-            ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false],
-        );
-        ?>
-        <p class="mb-2"><i class="bi bi-globe me-1 text-muted" aria-hidden="true"></i><?= h($online) ?></p>
-        <?php if ($owing['count'] > 0): ?>
-        <div class="alert alert-warning py-2">
-            <?= __n(
-                '{0} swimmer the club entered has not paid yet ({1} in all).',
-                '{0} swimmers the club entered have not paid yet ({1} in all).',
-                $owing['count'],
-                $owing['count'],
-                $this->Number->currency($owing['total']),
-            ) ?>
-        </div>
-        <?php endif; ?>
-        <?= $this->element('meet_entries/entered', compact('meet', 'entered', 'payments', 'emailIsOn', 'headerActions')) ?>
-        <div class="small mt-2 d-flex flex-wrap gap-3">
-            <?= $this->Html->link('<i class="bi bi-person-lines-fill me-1" aria-hidden="true"></i>' . h(__('Online registrations, with those not completed')), '/admin/meet/meets/registrations/' . $meet->id, ['escapeTitle' => false]) ?>
-            <?= $this->Html->link('<i class="bi bi-people-fill me-1" aria-hidden="true"></i>' . h(__('Relays')), '/admin/meet/meets/relay-management/' . $meet->id, ['escapeTitle' => false]) ?>
-            <?= $this->Html->link('<i class="bi bi-cash-stack me-1" aria-hidden="true"></i>' . h(__('Finances')), '/admin/meet/meets/finances/' . $meet->id, ['escapeTitle' => false]) ?>
-        </div>
-    </div>
-    <?php endif; ?>
-
-    <?php if ($meet->is_externally_hosted): ?>
-    <?php /* Who is going and how they get there, as members say on the meet's public page. */ ?>
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header fw-semibold"><?= __('Who’s coming') ?></div>
-            <?php
-            $going = array_values(array_filter($participants, fn($p) => $meet->has_club_registration || $p->is_attending));
-            ?>
-            <?php if ($going): ?>
-            <div class="table-responsive">
-                <table class="table table-sm align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th scope="col"><?= __('Member') ?></th>
-                            <th scope="col"><?= __('Needs a ride') ?></th>
-                            <th scope="col"><?= __('Offers a ride') ?></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($going as $p): ?>
-                        <tr>
-                            <td><?= $p->user ? $this->Html->link(h(trim($p->user->first_name . ' ' . $p->user->last_name)), $this->Back->from('/admin/users/view/' . $p->user_id), ['escapeTitle' => false]) : '—' ?></td>
-                            <td><?= $p->is_needing_transportation ? '<i class="bi bi-check-lg text-success"></i>' : '' ?></td>
-                            <td><?= $p->is_providing_transportation ? '<i class="bi bi-check-lg text-success"></i>' : '' ?></td>
-                        </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <?php else: ?>
-            <div class="card-body small text-muted">
-                <?= $meet->has_club_registration
-                    ? __('Nobody has asked for or offered a ride yet.')
-                    : __('Nobody has said they are going yet. Members say so on the meet’s public page.') ?>
-            </div>
-            <?php endif; ?>
-        </div>
+    <?php if ($participants !== null): ?>
+    <div class="col-12"><?= $this->element('meet_entries/whos_coming', compact('meet', 'participants')) ?></div>
+    <div class="col-12 small d-flex flex-wrap gap-3">
+        <?= $this->Html->link('<i class="bi bi-cash-stack me-1" aria-hidden="true"></i>' . h(__('Finances')), '/admin/meet/meets/finances/' . $meet->id, ['escapeTitle' => false]) ?>
+        <?= $this->Html->link('<i class="bi bi-stopwatch me-1" aria-hidden="true"></i>' . h(__('Times')), '/admin/meet/meets/times/' . $meet->id, ['escapeTitle' => false]) ?>
     </div>
     <?php endif; ?>
 

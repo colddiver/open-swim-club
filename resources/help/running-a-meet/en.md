@@ -1,9 +1,16 @@
 # Running a meet
 
-The wizard builds the meet. Everything after that happens on the meet's own page, and it happens
+The wizard builds the meet. Everything after that happens in the meet manager, and it happens
 roughly in the order the meet itself does.
 
-*Admin → Meet Management → Meets → All Meets*, then open one.
+*Admin → Meet Management → Meets → All Meets*, then **Manage** on the meet's line, or **Manage Meet** on
+its page.
+
+The manager is the same for a meet the club hosts and for one another club hosts and the club enters.
+For the second it is only for your entries: **Overview**, with who is entered and who still owes the club,
+**Registrations**, **Relays**, and **Entry Files**, which makes the file you send. Who needs or offers a
+ride, the finances, the times and the import of the results are on the meet's own page. A meet each swimmer
+enters with the host has no manager.
 
 > **Who can do this:** club executives and administrators.
 
@@ -33,7 +40,7 @@ An entry that does not follow the registration rules, because it was made before
 imported, has the rule's name in red under its number of events. Nothing is changed for you: ask the
 swimmer to correct it, or let it stand.
 
-The counters at the top of the meet's page — total registrations, paid, clubs registered, volunteers
+The counters on the manager's **Overview** — total registrations, paid, clubs registered, volunteers
 — are the numbers to watch in the last week. A meet with forty entries and eleven volunteers is a
 meet that needs an email sent.
 

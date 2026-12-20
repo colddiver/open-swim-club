@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Test\TestCase\Controller;
 
 use App\Model\Table\StoreOrderStatusesTable;
+use App\Service\WizardStore;
 use App\Test\TestCase\AppTestCase;
 use App\Test\TestCase\FakeStripeTrait;
 use Cake\Datasource\ConnectionManager;
@@ -182,6 +183,27 @@ class WizardSalesTest extends AppTestCase
         $this->keepSession();
 
         $this->assertSame(10 + $dollars, $this->asked('/meets/payment-intent/' . self::ID));
+    }
+
+    /** The club sells nothing at another club's meet, whatever was attached to it before. */
+    #[WithoutErrorHandler]
+    public function testAMeetAnotherClubHostsSellsNothing(): void
+    {
+        $this->assertTrue(WizardStore::forMeet(self::ID, null, null)->isOpen());
+
+        ConnectionManager::get('test')->update(
+            'meets',
+            ['is_externally_hosted' => 1, 'has_club_registration' => 1],
+            ['id' => self::ID],
+        );
+
+        $store = WizardStore::forMeet(self::ID, null, null);
+        $this->assertFalse($store->isOpen());
+        $this->assertNull($store->groupOrder());
+        $chosen = [self::SOLD => [self::SOLD => 1]];
+        $group = [self::GROUP => [self::GROUP => 1]];
+        $sold = $store->check($chosen, $group);
+        $this->assertSame([[], []], [$sold['regular'], $sold['group']]);
     }
 
     /** Somebody joining is about to be a member; somebody entering a meet may not be one. */

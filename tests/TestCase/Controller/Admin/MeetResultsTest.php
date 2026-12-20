@@ -127,7 +127,7 @@ class MeetResultsTest extends AppTestCase
             ]);
         }
 
-        // The meet manager is for a meet the club hosts; one another club hosts is run from its page.
+        // A meet the club hosts always has a manager.
         $conn->updateQuery('meets')->set(['is_externally_hosted' => 0])->where(['id' => self::AUTUMN])->execute();
         $this->get('/admin/meet/meets/manage/' . self::AUTUMN);
         $this->assertResponseOk();

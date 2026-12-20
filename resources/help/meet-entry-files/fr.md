@@ -7,7 +7,7 @@ système d'inscription en ligne d'un organisme dirigeant, le gérant de la comp�
 hôte. La trousse de compétition indique lequel. Open Swim Club produit ce fichier, et lit ceux que les autres
 clubs envoient quand le club organise; aucun autre logiciel n'est nécessaire.
 
-*Administration → Gestion des compétitions → Compétitions*, ouvrez la compétition, puis
+*Administration → Gestion des compétitions → Compétitions*, **Gérer** la compétition, puis l'onglet
 **Fichiers d’inscriptions**.
 
 > **Qui peut le faire :** les membres de l'exécutif et les administrateurs du club. Téléverser dans
@@ -126,8 +126,8 @@ ses nageurs, avec les dates, la piscine, le bassin, la règle d'âge, la date li
 les limites du fichier, ses épreuves, et le document de la compétition si la trousse en contenait
 un. Cochez **La publier** pour que les membres s'y inscrivent depuis sa page, ou inscrivez-les
 vous-même avec **Inscrire un nageur vous-même**, dans les Inscriptions de la compétition. Dans les deux cas,
-vous arrivez à la page Fichiers d’inscriptions de la compétition, prête à produire le fichier
-d'inscriptions une fois les nageurs inscrits.
+vous arrivez au gestionnaire de la compétition, dont l'onglet **Fichiers d’inscriptions** produit le
+fichier une fois les nageurs inscrits.
 
 ## Tout essayer d'abord : une compétition test
 
@@ -164,7 +164,7 @@ la compétition ; la vraie compétition, si elle est déjà ici, n'est pas touch
 - **Ses dates** sont celles de la trousse. Si la date limite d'inscription est passée, modifiez-la
   dans *Modifier* de la compétition pour essayer l'inscription.
 
-Une fois l'essai fini, il y a deux façons d'en sortir, toutes deux sur la page de la compétition :
+Une fois l'essai fini, il y a deux façons d'en sortir, toutes deux en haut du gestionnaire de la compétition :
 
 - **En faire la vraie compétition** garde ce que vous avez préparé et retire ce que l'essai a
   produit. Ses sessions, épreuves, frais, règles, fichiers, liens et bannières restent ; ses

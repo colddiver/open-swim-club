@@ -32713,9 +32713,6 @@ msgstr "Les membres peuvent s’inscrire en ligne jusqu’au {0}."
 msgid "Members can register online. The meet has no registration deadline: set one with Edit."
 msgstr "Les membres peuvent s’inscrire en ligne. La compétition n’a pas de date limite d’inscription : fixez-en une avec Modifier."
 
-msgid "Online registrations, with those not completed"
-msgstr "Inscriptions en ligne, y compris celles non terminées"
-
 msgid "Who’s coming"
 msgstr "Qui vient"
 

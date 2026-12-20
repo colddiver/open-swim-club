@@ -27,7 +27,7 @@
     <rect class="hf-panel" x="360" y="56" width="272" height="32" rx="5"/>
     <text class="hf-t" x="374" y="77">{{Registration Rules}}</text>
 
-    <!-- 5 and 7: club-hosted only -->
+    <!-- 5, 6 and 7: club-hosted only -->
     <circle class="hf-call" cx="24" cy="116" r="14"/>
     <text class="hf-call-t" x="24" y="121" text-anchor="middle">5</text>
     <rect class="hf-bar" x="46" y="100" width="256" height="32" rx="5"/>
@@ -37,8 +37,10 @@
 
     <circle class="hf-call" cx="338" cy="116" r="14"/>
     <text class="hf-call-t" x="338" y="121" text-anchor="middle">6</text>
-    <rect class="hf-panel" x="360" y="100" width="272" height="32" rx="5"/>
+    <rect class="hf-bar" x="360" y="100" width="272" height="32" rx="5"/>
     <text class="hf-t" x="374" y="121">{{Store Products}}</text>
+    <rect class="hf-chip" x="526" y="106" width="98" height="20" rx="10"/>
+    <text class="hf-t-chip" x="575" y="120" text-anchor="middle">{{Club-hosted}}</text>
 
     <circle class="hf-call" cx="24" cy="160" r="14"/>
     <text class="hf-call-t" x="24" y="165" text-anchor="middle">7</text>

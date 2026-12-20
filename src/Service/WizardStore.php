@@ -28,6 +28,8 @@ class WizardStore
      */
     private ?array $products = null;
 
+    private ?bool $sells = null;
+
     /**
      * @param string $association The products' link to what is being registered for: Seasons or Meets.
      * @param string $ownerField The group order's column for it.
@@ -80,6 +82,13 @@ class WizardStore
         return array_values($products->audiencesFor($identity));
     }
 
+    /** Whether the club sells anything here at all: not at a meet another club hosts. */
+    private function sells(): bool
+    {
+        return $this->sells ??= $this->association !== 'Meets' || !$this->fetchTable('Meets')
+            ->exists(['Meets.id' => $this->ownerId, 'Meets.is_externally_hosted' => true]);
+    }
+
     /** Whether there is anything to show a step for. */
     public function isOpen(): bool
     {
@@ -93,6 +102,9 @@ class WizardStore
      */
     public function products(): array
     {
+        if (!$this->sells()) {
+            return [];
+        }
         if ($this->products === null) {
             $this->products = $this->orderable($this->fetchTable('StoreProducts')->find('translations')
                 ->matching($this->association, fn($q) => $q->where([$this->association . '.id' => $this->ownerId])));
@@ -137,7 +149,7 @@ class WizardStore
     /** The group order people can still add to, or null. */
     public function groupOrder(): ?StoreGroupOrder
     {
-        $order = $this->lastGroupOrder();
+        $order = $this->sells() ? $this->lastGroupOrder() : null;
         if ($order === null) {
             return null;
         }

@@ -197,6 +197,9 @@ codebase.
   has `meet_entries/events_toggle` in the line and `events_row` under it.
 - **Whom the club may enter in a meet is `AdminEntries::mayEnter()`,** and whether a swimmer may correct those
   entries from their payment link is `EntryCorrections::mayCorrect()`: the club's setting, off by default.
+- **A meet is run from the meet manager** (`Meet::isManaged()`): one the club hosts, or one another club hosts
+  and the club enters, whose manager has only the entries, the relays and the entry file. The rest of such a
+  meet, and a meet each swimmer enters with the host, is on `meets/view`.
 - **What a club entry costs changes only after `ClubEntryPayments::endIntent()`,** which closes the card
   payment opened for the old amount, or says one is under way and nothing may change.
 - **A session of the host's file is found by its events, or its day and time, never by its number**

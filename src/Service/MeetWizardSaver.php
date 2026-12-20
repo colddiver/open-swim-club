@@ -145,7 +145,7 @@ final class MeetWizardSaver
         }
         if (!$storeLocked) {
             $this->step = 6;
-            $this->saveProducts($meet, $hasSessionSteps);
+            $this->saveProducts($meet);
         }
         if (!$sessionsLocked) {
             $this->step = 7;
@@ -289,8 +289,8 @@ final class MeetWizardSaver
         }
     }
 
-    /** The products sold with an entry, and the group order. */
-    private function saveProducts(Meet $meet, bool $sold): void
+    /** The products sold with an entry, and the group order: none at a meet another club hosts. */
+    private function saveProducts(Meet $meet): void
     {
         /** @var \App\Model\Table\MeetsTable $meets */
         $meets = $this->fetchTable('Meets');
@@ -299,15 +299,13 @@ final class MeetWizardSaver
         if ($current->store_products) {
             $meets->StoreProducts->unlink($current, $current->store_products);
         }
-        if (!$sold) {
-            return;
-        }
-        $ids = array_filter($this->data['step6']['regular_product_ids'] ?? []);
+        $chosen = $meet->is_externally_hosted ? [] : (array)($this->data['step6'] ?? []);
+        $ids = array_filter($chosen['regular_product_ids'] ?? []);
         if ($ids !== []) {
             $products = $this->fetchTable('StoreProducts')->find()->where(['StoreProducts.id IN' => $ids])->all();
             $meets->StoreProducts->link($meets->get($meet->id), $products->toList());
         }
-        $this->saveGroupOrder((int)$meet->id);
+        $this->saveGroupOrder((int)$meet->id, $chosen);
     }
 
     /** The base fee of step 1, and the fees of step 7. */
@@ -605,10 +603,11 @@ final class MeetWizardSaver
      * history — including cancelled/refunded user items — survives a wizard
      * re-save. Catalog items are reconciled, and an offered variant is only
      * removed when nobody has ordered it.
+     *
+     * @param array<string, mixed> $s6
      */
-    private function saveGroupOrder(int $meetId): void
+    private function saveGroupOrder(int $meetId, array $s6): void
     {
-        $s6 = $this->data['step6'] ?? [];
         $productIds = array_filter($s6['group_product_ids'] ?? []);
         $deadline   = trim($s6['deadline'] ?? '');
 

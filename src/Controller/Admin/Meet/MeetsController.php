@@ -91,7 +91,11 @@ class MeetsController extends AppController
 
     public function index()
     {
-        $meets = $this->paginate($this->Meets->find()->contain(['PlaceTypes', 'Places']));
+        $meets = $this->paginate(
+            $this->Meets->find()->contain(['PlaceTypes', 'Places']),
+            // The newest first: a meet just made is on the first page, not the last.
+            ['order' => ['Meets.start_datetime' => 'DESC', 'Meets.id' => 'DESC']],
+        );
 
         $meetIds = array_map(fn($m) => $m->id, iterator_to_array($meets));
         [$entryCounts, $swimmerCounts] = $meetIds
@@ -222,6 +226,7 @@ class MeetsController extends AppController
             'SwimCourses',
             'PlaceTypes',
         ])->firstOrFail();
+        assert($meet instanceof Meet);
 
         // Where this meet came from. All 88 of them were created by importing
         // results from Masters Swimming Ontario, and the service's own id is the
@@ -241,36 +246,38 @@ class MeetsController extends AppController
         ));
         $this->set(compact('meet', 'externalIds'));
         $this->set($this->_meetResults((int)$meet->id));
-        $this->set($this->hostedElsewhere($meet));
+        $this->set('participants', $meet->is_externally_hosted ? $this->participants((int)$meet->id) : null);
     }
 
     /**
-     * What an externally hosted meet needs on its own page, so that nobody has to go through the
-     * meet manager for it: who the club has entered and who owes it, for a meet the club enters;
-     * and who is going and who needs or offers a ride, for any of them.
+     * What the manager's overview says of a meet another club hosts and the club enters: who is
+     * entered and who owes it.
      *
      * @return array<string, mixed>
      */
-    private function hostedElsewhere(EntityInterface $meet): array
+    private function hostedElsewhere(Meet $meet): array
     {
-        if (!$meet->get('is_externally_hosted')) {
-            return ['entered' => null, 'owing' => null, 'participants' => []];
+        if (!$meet->is_externally_hosted) {
+            return ['entered' => null];
         }
-        assert($meet instanceof Meet);
-        $clubEnters = (bool)$meet->get('has_club_registration');
         $payments = new ClubEntryPayments();
 
         return [
-            'entered' => $clubEnters ? (new AdminEntries($meet))->entered() : null,
-            'owing' => $clubEnters ? $payments->owing((int)$meet->get('id')) : null,
+            'entered' => (new AdminEntries($meet))->entered(),
+            'owing' => $payments->owing((int)$meet->id),
             'payments' => $payments,
             'emailIsOn' => $payments->emailIsOn(),
-            'participants' => $this->fetchTable('MeetParticipants')->find()
-                ->where(['MeetParticipants.meet_id' => $meet->get('id')])
-                ->contain(['Users'])
-                ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
-                ->all()->toList(),
         ];
+    }
+
+    /** @return list<\Cake\Datasource\EntityInterface> Who said on the public page how they are going. */
+    private function participants(int $meetId): array
+    {
+        return array_values($this->fetchTable('MeetParticipants')->find()
+            ->where(['MeetParticipants.meet_id' => $meetId])
+            ->contain(['Users'])
+            ->orderBy(['Users.last_name' => 'ASC', 'Users.first_name' => 'ASC'])
+            ->all()->toList());
     }
 
     /**
@@ -523,7 +530,8 @@ class MeetsController extends AppController
      */
     /**
      * Returns the ordered list of active wizard steps based on hosting type.
-     * External meets skip sessions/events/rules/volunteering/products (steps 2–6).
+     * A meet another club hosts has no volunteering, products or fees (5 to 7); one each swimmer
+     * enters with the host has step 1 alone.
      */
     private function _getActiveSteps(array $wizardData, bool $eventsFromFile = false): array
     {
@@ -535,10 +543,10 @@ class MeetsController extends AppController
             return [1, 2, 3, 4, 5, 6, 7, 8];
         }
         if ($isClubReg && $eventsFromFile) {
-            return [1, 4, 6, 8]; // sessions and events come from the host's file
+            return [1, 4, 8]; // sessions and events come from the host's file
         }
         if ($isClubReg) {
-            return [1, 2, 3, 4, 6, 8]; // skip Volunteering (5) and Financials (7)
+            return [1, 2, 3, 4, 8]; // skip Volunteering (5), Store Products (6) and Financials (7)
         }
         return [1]; // individual external: step 1 only (inline save)
     }
@@ -1838,8 +1846,8 @@ class MeetsController extends AppController
             ->where(['Meets.id' => $id])
             ->contain(['MeetSessions', 'PlaceTypes'])
             ->firstOrFail();
-        // A meet another club hosts is run from its own page, which has what the manager would.
-        if ($meet->get('is_externally_hosted')) {
+        // Where each swimmer enters with the host, there is nothing to manage.
+        if (!$meet->isManaged()) {
             return $this->redirect(['action' => 'view', $id]);
         }
 
@@ -1895,6 +1903,7 @@ class MeetsController extends AppController
 
         [$ageGenderStats, $genderTotals] = $this->_ageGenderBreakdown($meet);
 
+        $this->set($this->hostedElsewhere($meet));
         $this->set(compact(
             'meet',
             'totalRegs',

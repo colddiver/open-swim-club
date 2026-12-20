@@ -378,6 +378,7 @@ foreach ($s5['requirements'] ?? [] as $sessionReqs) {
     <?php endif; ?>
 </div>
 
+<?php if (empty($s1['is_externally_hosted'])): // The club sells nothing at another club's meet. ?>
 <!-- Step 6: Store Products -->
 <div class="card mb-3">
     <div class="card-header d-flex align-items-center py-2">
@@ -416,6 +417,7 @@ foreach ($s5['requirements'] ?? [] as $sessionReqs) {
     </div>
     <?php endif; ?>
 </div>
+<?php endif; ?>
 
 <!-- Step 7: Fees -->
 <div class="card mb-3">

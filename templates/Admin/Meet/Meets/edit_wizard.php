@@ -36,10 +36,10 @@ $stepTitles = [
 ];
 $stepPos  = array_search($step, $activeSteps);
 $numSteps = count($activeSteps);
-// step 5 skipped for all external; step 7 skipped for all external;
-// steps 2,3,4,6,8 skipped for external+individual only
-$skipExternal         = [5, 7];
-$skipExternalIndivual = [2, 3, 4, 6, 8];
+// steps 5,6,7 skipped for all external;
+// steps 2,3,4,8 skipped for external+individual only
+$skipExternal         = [5, 6, 7];
+$skipExternalIndivual = [2, 3, 4, 8];
 ?>
 
 <!-- Breadcrumb -->

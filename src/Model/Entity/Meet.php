@@ -126,4 +126,13 @@ class Meet extends AppEntity
 
         return $birth->diffInYears($on);
     }
+
+    /**
+     * Whether the meet is run from the meet manager: one the club hosts, or one another club hosts
+     * and the club enters. Where each swimmer enters with the host there is nothing to run.
+     */
+    public function isManaged(): bool
+    {
+        return !$this->is_externally_hosted || $this->has_club_registration;
+    }
 }

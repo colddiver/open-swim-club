@@ -90,6 +90,10 @@ $d = fn($v) => LocalDate::day($v) ?: '—';
                     <?php endif; ?>
                 </td>
                 <td class="text-end text-nowrap">
+                    <?php if ($meet->isManaged()): ?>
+                    <?= $this->Html->link('<i class="bi bi-sliders"></i>', '/admin/meet/meets/manage/' . $meet->id,
+                        ['class' => 'btn btn-sm btn-outline-info', 'escapeTitle' => false, 'title' => __('Manage')]) ?>
+                    <?php endif; ?>
                     <?= $this->Html->link('<i class="bi bi-eye"></i>', $this->Back->from('/admin/meet/meets/view/' . $meet->id),
                         ['class' => 'btn btn-sm btn-outline-secondary', 'escapeTitle' => false, 'title' => __('View')]) ?>
                     <?= $this->Html->link('<i class="bi bi-pencil"></i>',

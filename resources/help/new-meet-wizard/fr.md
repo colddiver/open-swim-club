@@ -39,8 +39,8 @@ Ces deux réponses donnent trois formes :
 | La compétition | Étapes à remplir |
 |---|---|
 | Organisée par le club | Les huit |
-| Externe, gérée par le club | 1, 2, 3, 4, 6, 8 — ni bénévolat, ni frais d'inscription |
-| Externe, gérée par le club, à partir de la trousse de l'hôte | 1, 4, 6, 8 — les sessions et les épreuves viennent du fichier |
+| Externe, gérée par le club | 1, 2, 3, 4, 8 — ni bénévolat, ni produits de la boutique, ni frais d'inscription |
+| Externe, gérée par le club, à partir de la trousse de l'hôte | 1, 4, 8 — les sessions et les épreuves viennent du fichier |
 | Externe, inscription individuelle | L'étape 1 seulement ; enregistrée à la fin de celle-ci |
 
 Vous pouvez changer la réponse tant que vous êtes dans l'assistant, et les étapes se réorganisent.
@@ -142,7 +142,7 @@ exclusive. C'est l'étape qui empêche un enfant de neuf ans de s'inscrire à on
 par rôle, ainsi que l'heure et le lieu de la réunion technique. Les membres s'y inscrivent depuis la
 page publique de la compétition.
 
-**6. Produits de la boutique.** Ce qu'il faut vendre en plus des inscriptions — un chandail de
+**6. Produits de la boutique.** *Compétitions organisées par le club seulement.* Ce qu'il faut vendre en plus des inscriptions — un chandail de
 compétition, une commande groupée avec date limite. Offert pendant l'inscription et livré par la
 boutique comme toute autre commande.
 
@@ -196,10 +196,11 @@ modifier, relisez le fichier dans **Fichiers d’inscriptions** ; les dates, les
 
 ## Diriger la compétition
 
-Tout ce qui suit la création se passe sur la page de la compétition, *Administration → Gestion des
-compétitions → Compétitions → Toutes les compétitions*, et chaque volet a son onglet : inscriptions,
-bénévoles, commandes de la boutique, temps, relais, feuille de pointage, programme de séries, et
-finances de la compétition.
+Tout ce qui suit la création se passe dans le gestionnaire de compétition : *Administration → Gestion des
+compétitions → Compétitions → Toutes les compétitions*, puis **Gérer**. Chaque volet a son onglet :
+inscriptions, bénévoles, commandes de la boutique, temps, relais, feuille de pointage, programme de
+séries, et finances de la compétition. Pour la compétition d'un autre club, le gestionnaire n'a
+que vos inscriptions, vos relais et le fichier d'inscriptions.
 
 Une compétition tient ses propres livres. Ses dépenses et ses revenus lui appartiennent, et se
 rattachent à la saison dans laquelle tombe sa date de début — c'est pourquoi les dates de l'étape 1

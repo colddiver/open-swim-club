@@ -357,8 +357,8 @@ function syncWizardProgress() {
  * and swap the submit button label when this becomes the last step.
  *
  * Skip rules (mirrors _getActiveSteps() in the controller):
- *   data-skip="external"            → hidden for any external mode  (steps 5, 7)
- *   data-skip="external-individual" → hidden for external+individual (steps 2,3,4,6,8)
+ *   data-skip="external"            → hidden for any external mode  (steps 5, 6, 7)
+ *   data-skip="external-individual" → hidden for external+individual (steps 2,3,4,8)
  */
 function updateWizardProgress(isExternal, isClubReg) {
     var ol = document.getElementById('wizard-progress');

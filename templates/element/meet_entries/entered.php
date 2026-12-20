@@ -1,7 +1,7 @@
 <?php
 /**
  * The swimmers a meet the club enters has, with who entered them and what they owe the club: on
- * Entry Files' entries page and on the meet's own page.
+ * Entry Files' entries page and on the meet manager's overview.
  *
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\Meet $meet

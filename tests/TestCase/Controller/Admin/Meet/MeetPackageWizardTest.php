@@ -136,6 +136,13 @@ class MeetPackageWizardTest extends AppTestCase
         $rules = (array)Hash::get($_SESSION ?? [], 'MeetWizard.step4.rules');
         $this->assertSame([6, 5, 1], array_column($rules, 'max_allowed'), 'the host’s limits are the rules step 4 shows');
 
+        $this->post('/admin/meet/meets/wizard/4', ['rules' => $rules, '_wizard_action' => 'next']);
+        $this->keepSession();
+        $this->assertRedirectContains('/admin/meet/meets/wizard/8', 'nothing is sold at another club’s meet');
+        $this->get('/admin/meet/meets/wizard/8');
+        $this->keepSession();
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('No store products selected.');
         $this->post('/admin/meet/meets/wizard/4', ['rules' => $rules, '_wizard_action' => 'create']);
 
         $meet = TableRegistry::getTableLocator()->get('Meets')->find()
@@ -186,6 +193,10 @@ class MeetPackageWizardTest extends AppTestCase
         $this->get('/admin/meet/meets/view/' . $id);
         $this->assertResponseOk();
         $this->assertResponseContains('The program: 3 events');
+        $this->assertResponseContains('Who’s coming');
+        $this->assertResponseNotContains('/admin/meet/meets/manage/' . $id, 'nothing for the club to manage');
+        $this->get('/admin/meet/meets/manage/' . $id);
+        $this->assertRedirectContains('/admin/meet/meets/view/' . $id);
 
         // The editor has no session steps for this meet, so nothing to rebuild the sessions from.
         $this->get('/admin/meet/meets/edit-wizard/' . $id . '/1');
@@ -319,7 +330,7 @@ class MeetPackageWizardTest extends AppTestCase
             ->innerJoin(['t' => 'content_translations'], ['t.model' => 'Meets', 't.foreign_key = Meets.id', 't.field' => 'name', 't.content' => self::NAME])
             ->firstOrFail();
         $id = (int)$meet->get('id');
-        $this->assertRedirectContains('/admin/meet/entry-files/index/' . $id, 'straight to its entry file');
+        $this->assertRedirectContains('/admin/meet/meets/manage/' . $id, 'straight to its manager');
         $this->assertSame([1, 1, 0, 1], [
             (int)$meet->get('is_externally_hosted'), (int)$meet->get('has_club_registration'),
             (int)$meet->get('is_published'), (int)$meet->get('swim_course_id'),
@@ -424,31 +435,61 @@ class MeetPackageWizardTest extends AppTestCase
     }
 
     /**
-     * A meet another club hosts is run from its own page: who the club entered, who owes it, and
-     * the way to enter more and make the file. The meet manager sends it back there.
+     * A meet another club hosts and the club enters is run from the meet manager, like one it hosts:
+     * who is entered and who owes it, with only the tabs that are the club's to use.
      */
     #[WithoutErrorHandler]
-    public function testAMeetAnotherClubHostsIsRunFromItsPage(): void
+    public function testAMeetTheClubEntersIsRunFromTheMeetManager(): void
     {
         $this->enterMarina(['payment' => 'request', 'amount' => '']);
+        $manager = '/admin/meet/meets/manage/' . self::MEET;
 
         $this->get('/admin/meet/meets/view/' . self::MEET);
+        $this->keepSession();
+        $this->assertResponseOk();
+        $this->assertResponseContains('href="' . $manager . '"');
+        $this->assertResponseNotContains('Entered so far', 'the manager says it');
+        $this->assertResponseContains('Who’s coming');
+        foreach (['meet/meets/finances/', 'meet/meets/times/', 'swim/meet-import/'] as $apart) {
+            $this->assertResponseContains('href="/admin/' . $apart . self::MEET . '"');
+        }
+
+        $this->get($manager);
+        $this->keepSession();
         $this->assertResponseOk();
         $this->assertResponseContains('Entered so far');
         $this->assertResponseContains('Marina Testeuse');
-        $this->assertResponseContains('/admin/meet/entry-files/entries/' . self::MEET);
-        $this->assertResponseContains('/admin/meet/entry-files/index/' . self::MEET);
         $this->assertResponseContains('has not paid yet');
         $this->assertResponseContains('Members cannot register online until the meet is published.');
-        $this->assertResponseContains('Who’s coming');
-        $this->assertResponseNotContains('/admin/meet/meets/manage/' . self::MEET);
+        $this->assertResponseContains('/admin/meet/entry-files/entries/' . self::MEET);
+        $this->assertResponseNotContains('Clubs Registered');
 
-        $this->get('/admin/meet/meets/manage/' . self::MEET);
-        $this->assertRedirectContains('/admin/meet/meets/view/' . self::MEET);
+        $hosts = ['store-orders', 'volunteers', 'psych-sheet', 'heat-sheet', 'finances', 'times'];
+        foreach ([$manager, '/admin/meet/entry-files/index/' . self::MEET] as $page) {
+            $this->get($page);
+            $this->keepSession();
+            foreach (['manage', 'registrations', 'relay-management'] as $tab) {
+                $this->assertResponseContains('href="/admin/meet/meets/' . $tab . '/' . self::MEET . '"', $page);
+            }
+            $this->assertResponseContains('href="/admin/meet/entry-files/index/' . self::MEET . '"', $page);
+            foreach ($hosts as $tab) {
+                $this->assertResponseNotContains('/admin/meet/meets/' . $tab . '/' . self::MEET, $page);
+            }
+            $this->assertResponseNotContains('/admin/swim/meet-import/' . self::MEET, $page);
+        }
+    }
 
-        $this->get('/admin/meet/entry-files/index/' . self::MEET);
+    /** The list begins with the newest meet, so that one just made is not on its last page. */
+    #[WithoutErrorHandler]
+    public function testTheListBeginsWithTheNewestMeet(): void
+    {
+        $this->insertMeet('2096-11-14 08:00:00', '2096-11-15 17:00:00');
+
+        $this->get('/admin/meet/meets');
+
         $this->assertResponseOk();
-        $this->assertResponseNotContains('/admin/meet/meets/manage/' . self::MEET, 'no way into a manager it does not have');
+        $this->assertSame(self::MEET, $this->viewVariable('meets')->toArray()[0]->id);
+        $this->assertResponseContains('/admin/meet/meets/manage/' . self::MEET);
     }
 
     /** With the host's events in, an unpublished meet is offered publication, and taking it publishes it. */
@@ -650,7 +691,7 @@ class MeetPackageWizardTest extends AppTestCase
             ['id' => $registration->get('id')],
         );
 
-        foreach (['/admin/meet/entry-files/entries/', '/admin/meet/meets/registrations/', '/admin/meet/meets/view/'] as $page) {
+        foreach (['/admin/meet/entry-files/entries/', '/admin/meet/meets/registrations/', '/admin/meet/meets/manage/'] as $page) {
             $this->get($page . self::MEET);
             $this->keepSession();
             $this->assertResponseOk();

@@ -12,6 +12,10 @@
  * @var array $genderMap
  * @var array $ageGenderStats
  * @var array $genderTotals
+ * @var list<array<string, mixed>>|null $entered AdminEntries::entered(), for a meet another club hosts
+ * @var array{count: int, total: float, names: list<string>} $owing
+ * @var \App\Service\MeetEntries\ClubEntryPayments $payments
+ * @var bool $emailIsOn
  */
 $this->assign('title', $title ?? '');
 ?>
@@ -67,6 +71,7 @@ $this->assign('title', $title ?? '');
         </a>
     </div>
 
+    <?php if (!$meet->is_externally_hosted): // Only a meet the club hosts has a store, volunteers and other clubs. ?>
     <!-- Store orders card -->
     <div class="col-sm-6 col-xl-3">
         <a href="/admin/meet/meets/store-orders/<?= $meet->id ?>" class="text-decoration-none text-reset">
@@ -133,6 +138,7 @@ $this->assign('title', $title ?? '');
         </div>
     </div>
 
+    <?php endif; ?>
 
     <!-- Age Groups & Gender card -->
     <?php if (!empty($ageGenderStats)): ?>
@@ -183,6 +189,48 @@ $this->assign('title', $title ?? '');
                 </div>
             </div>
         </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if ($entered !== null): ?>
+    <?php /* Another club hosts it and the club enters it: members register online once it is published,
+             the club enters the others itself, and Entry Files makes the file the host receives. */ ?>
+    <div class="col-12">
+        <?php
+        $deadline = $meet->registration_deadline;
+        if (!$meet->is_published) {
+            $online = __('Members cannot register online until the meet is published.');
+        } elseif ($deadline !== null && $deadline->isPast()) {
+            $online = __('Online registration closed on {0}.', $deadline->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]));
+        } elseif ($deadline !== null) {
+            $online = __('Members can register online until {0}.', $deadline->i18nFormat([\IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT]));
+        } else {
+            $online = __('Members can register online. The meet has no registration deadline: set one with Edit.');
+        }
+        $entryFiles = ['prefix' => 'Admin/Meet', 'controller' => 'EntryFiles'];
+        $headerActions = $this->Html->link(
+            '<i class="bi bi-person-plus me-1" aria-hidden="true"></i>' . h(__('Enter a swimmer yourself')),
+            $entryFiles + ['action' => 'entries', $meet->id],
+            ['class' => 'btn btn-sm btn-outline-primary', 'escapeTitle' => false],
+        ) . $this->Html->link(
+            '<i class="bi bi-file-earmark-arrow-down me-1" aria-hidden="true"></i>' . h(__('Entry file')),
+            $entryFiles + ['action' => 'index', $meet->id],
+            ['class' => 'btn btn-sm btn-primary', 'escapeTitle' => false],
+        );
+        ?>
+        <p class="mb-2"><i class="bi bi-globe me-1 text-muted" aria-hidden="true"></i><?= h($online) ?></p>
+        <?php if ($owing['count'] > 0): ?>
+        <div class="alert alert-warning py-2">
+            <?= __n(
+                '{0} swimmer the club entered has not paid yet ({1} in all).',
+                '{0} swimmers the club entered have not paid yet ({1} in all).',
+                $owing['count'],
+                $owing['count'],
+                $this->Number->currency($owing['total']),
+            ) ?>
+        </div>
+        <?php endif; ?>
+        <?= $this->element('meet_entries/entered', compact('meet', 'entered', 'payments', 'emailIsOn', 'headerActions')) ?>
     </div>
     <?php endif; ?>
 

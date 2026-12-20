@@ -61,21 +61,12 @@ class EntryFilesController extends AppController
         $settings = $this->fetchTable('SiteSettings')->findAsKeyValue();
         $identity = $this->request->getAttribute('identity');
 
-        // What the host's file, read last, still says differently from the meet.
-        $pending = new PendingEventsFiles($this->request->getSession());
-        $file = $pending->read($pending->comparisonFor($meetId));
-        $details = new MeetDetailsFromFile();
-        $differences = $file !== null ? $details->differences($meet, $details->proposal($file)) : [];
-        if ($file !== null && $differences === []) {
-            $pending->endComparison($meetId);
-        }
-
         $files = new MeetFiles();
         $this->set([
             'meet' => $meet,
             'meetFiles' => $files->current($meetId),
             'pastFiles' => $files->history($meetId),
-            'differences' => $differences,
+            'differences' => $this->differences($meet),
             'plan' => $export->plan(),
             'events' => (new EnteredEvents())->ofMeet($meetId),
             'owing' => (new ClubEntryPayments())->owing($meetId),
@@ -553,8 +544,12 @@ class EntryFilesController extends AppController
         }
         $pending->forget($token);
         $this->receiveItems($meet, $items);
+        $meet = $this->meetForNav((int)$meet->id);
 
-        return $this->redirect(['action' => 'index', $meet->id]);
+        // A meet made from the file opens in its manager; Entry Files first, where the two still differ.
+        return $this->redirect($choice === 'new' && $this->differences($meet) === []
+            ? ['controller' => 'Meets', 'action' => 'manage', $meet->id]
+            : ['action' => 'index', $meet->id]);
     }
 
     /**
@@ -697,6 +692,27 @@ class EntryFilesController extends AppController
             // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence
             default => __('{0} is not taken: it is the same file as {1}, uploaded {2} and since deleted.', $name, $earlier->name, $when),
         };
+    }
+
+    /**
+     * What the host's file, read last, still says differently from the meet. Nothing, and it is let go.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function differences(Meet $meet): array
+    {
+        $pending = new PendingEventsFiles($this->request->getSession());
+        $file = $pending->read($pending->comparisonFor((int)$meet->id));
+        if ($file === null) {
+            return [];
+        }
+        $details = new MeetDetailsFromFile();
+        $differences = $details->differences($meet, $details->proposal($file));
+        if ($differences === []) {
+            $pending->endComparison((int)$meet->id);
+        }
+
+        return $differences;
     }
 
     /** Back to the page that sent the request (the meet's editor or Entry Files), or Entry Files. */

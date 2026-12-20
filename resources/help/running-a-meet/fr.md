@@ -1,10 +1,17 @@
 # Diriger une compétition
 
-L'assistant construit la compétition. Tout ce qui suit se passe sur la page de la compétition, et à
-peu près dans l'ordre où la compétition elle-même se déroule.
+L'assistant construit la compétition. Tout ce qui suit se passe dans le gestionnaire de compétition, et
+à peu près dans l'ordre où la compétition elle-même se déroule.
 
-*Administration → Gestion des compétitions → Compétitions → Toutes les compétitions*, puis ouvrez-en
-une.
+*Administration → Gestion des compétitions → Compétitions → Toutes les compétitions*, puis **Gérer** sur
+la ligne de la compétition, ou **Gérer la compétition** sur sa page.
+
+Le gestionnaire est le même pour une compétition que le club organise et pour celle d'un autre club où le
+club inscrit ses nageurs. Pour la seconde, il ne sert qu'à vos inscriptions : **Aperçu**, avec qui est
+inscrit et qui doit encore au club, **Inscriptions**, **Relais**, et **Fichiers d’inscriptions**, qui
+produit le fichier à envoyer. Qui cherche ou offre une place en voiture, les finances, les temps et
+l'importation des résultats sont sur la page de la compétition. Une compétition où chaque nageur s'inscrit
+auprès de l'hôte n'a pas de gestionnaire.
 
 > **Qui peut le faire :** les dirigeants du club et les administrateurs.
 
@@ -34,7 +41,7 @@ Une inscription qui ne respecte pas les règles d'inscription, parce qu'elle a �
 règle ou importée, porte le nom de la règle en rouge sous son nombre d'épreuves. Rien n'est changé à
 votre place : demandez au nageur de la corriger, ou laissez-la.
 
-Les compteurs en haut de la page — inscriptions totales, payées, clubs inscrits, bénévoles — sont
+Les compteurs de l'**Aperçu** du gestionnaire — inscriptions totales, payées, clubs inscrits, bénévoles — sont
 les chiffres à surveiller la dernière semaine. Une compétition avec quarante inscriptions et onze
 bénévoles est une compétition où il faut envoyer un courriel.
 

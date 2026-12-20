@@ -6,7 +6,7 @@ collects the entries: a governing body's online entry system, the meet manager, 
 The meet package says which. Open Swim Club makes that file, and reads the ones other clubs send when the club
 hosts, so no other software is needed.
 
-*Admin → Meet Management → Meets*, open the meet, then **Entry Files**.
+*Admin → Meet Management → Meets*, **Manage** the meet, then the **Entry Files** tab.
 
 > **Who can do this:** club executives and administrators. Uploading to an online entry system
 > usually needs the club's administrator account there, not a swimmer's or a coach's own.
@@ -104,8 +104,8 @@ you to tick, as above.
 If none of them is the meet, choose **A new meet, made from the file**: it is made in one go, as
 somebody else's meet the club enters, with the file's dates, pool, course, age rule, deadline, fees
 and limits, its events, and the meet's document if the package had one. Tick **Publish it** for
-members to register on its page, or enter them yourself with **Enter a swimmer yourself**, on the meet's Registrations. Either way you land on the meet's Entry Files page, ready to
-download the entry file once swimmers are registered.
+members to register on its page, or enter them yourself with **Enter a swimmer yourself**, on the meet's Registrations. Either way you land in the meet's manager,
+whose **Entry Files** tab makes the entry file once swimmers are registered.
 
 ## Trying it all first: a test meet
 
@@ -135,7 +135,7 @@ touched.
 - **Its dates** are the package's. If the registration deadline has passed, change it in the meet's
   *Edit* to try registering.
 
-When you are done, there are two ways out, both on the meet's page:
+When you are done, there are two ways out, both at the top of the meet's manager:
 
 - **Make this the real meet** keeps what you set up and removes what the rehearsal made. Its
   sessions, events, fees, rules, files, links and banners stay; its swimmers, entries, payments,

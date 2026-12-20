@@ -68,7 +68,7 @@ $fields = [
             'adminPrefix'      => true,
             'actions'          => ['results', 'manage', 'view', 'edit', 'delete'],
             'actionConditions' => [
-                'manage' => fn($meet) => !$meet->is_externally_hosted,
+                'manage' => fn($meet) => $meet->isManaged(),
             ],
             'actionUrls'       => [
                 'results' => '/meets/results/{id}',
