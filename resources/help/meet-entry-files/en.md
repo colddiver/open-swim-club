@@ -119,7 +119,8 @@ touched.
 
 - **Who sees it.** The club's executives find it on their home page, and only they can register for
   it, members or not. Administrators open it from the admin screens. It is not on the meets page,
-  in banners, or anywhere else members or the public see.
+  in banners, or anywhere else members or the public see. A member you enter yourself cannot open the
+  meet's page either, but their payment link works: it shows their events and takes the test card.
 - **Paying by card** goes to the card processor's sandbox. It needs both test keys in *Site
   Settings → Payments (Stripe)*: the test-payment key (`sk_test_…`) and the test-payment publishable key
   (`pk_test_…`). Without them a test meet refuses card payments; it never uses the live keys. Pay

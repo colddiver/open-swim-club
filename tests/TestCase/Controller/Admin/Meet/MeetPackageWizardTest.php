@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller\Admin\Meet;
 
+use App\Service\Email\EmailTokenBuilder;
 use App\Service\MeetEntries\ClubEntryExport;
 use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\EntryCorrections;
@@ -762,6 +763,43 @@ class MeetPackageWizardTest extends AppTestCase
         }
     }
 
+    /** A test meet's page is closed to members, but one the club enters must be able to pay for it. */
+    #[WithoutErrorHandler]
+    public function testAMemberEnteredInATestMeetPaysForItOnTheSandbox(): void
+    {
+        $this->prepareMeet();
+        ConnectionManager::get('test')->update('meets', ['is_test' => 1], ['id' => self::MEET]);
+        $registration = $this->enterMarina(['payment' => 'request', 'amount' => '20']);
+        $link = (string)$registration->get('payment_token');
+        $member = TableRegistry::getTableLocator()->get('Users')->get(self::MEMBER);
+
+        $this->startFakeStripe();
+        try {
+            $this->liveSiteWithASandbox();
+            foreach ([null, $member] as $who) {
+                $this->session(['Auth' => $who]);
+                $this->get('/meet-payments/pay/' . $link);
+                $this->assertResponseOk();
+                $this->assertResponseContains('4242 4242 4242 4242');
+            }
+            $this->post('/meet-payments/intent/' . $link);
+            $this->assertSame(['sk_test_rehearsal_not_real'], $this->keysAskedFor('/v1/payment_intents'));
+            $intent = (string)array_key_first($this->processor->intents);
+            $this->payIntent($intent);
+            $this->get('/meet-payments/done/' . $link . '?payment_intent=' . $intent);
+            $this->assertRedirectContains('/meet-payments/pay/' . $link);
+            $this->get('/meet-payments/pay/' . $link);
+            $this->assertResponseContains('Thank you');
+        } finally {
+            $this->stopFakeStripe();
+        }
+
+        // The meet's page is closed to them, so what they are emailed leads to their own link.
+        $paid = TableRegistry::getTableLocator()->get('MeetSwimmerRegistrations')->get($registration->get('id'));
+        $tokens = (new EmailTokenBuilder())->build('MeetSwimmerRegistrations', $paid, 'en');
+        $this->assertStringEndsWith('/meet-payments/pay/' . $link, $tokens['meet.view_url']);
+    }
+
     private function letSwimmersCorrect(): void
     {
         $settings = TableRegistry::getTableLocator()->get('SiteSettings');
@@ -841,7 +879,7 @@ class MeetPackageWizardTest extends AppTestCase
         $c->insert('users', [
             'id' => self::MEMBER, 'username' => 'marina-test', 'email' => 'marina@example.test', 'password' => 'x',
             'role' => 'user', 'is_superuser' => 0, 'active' => 1, 'first_name' => 'Marina', 'last_name' => 'Testeuse',
-            'date_of_birth' => '2000-05-01', 'swim_gender_id' => 2,
+            'date_of_birth' => '2000-05-01', 'swim_gender_id' => 2, 'info_confirmed_at' => '2026-01-01 00:00:00',
             'created' => '2026-01-01 00:00:00', 'modified' => '2026-01-01 00:00:00',
         ]);
         $c->insert('seasons', ['id' => self::SEASON, 'start_date' => '2026-09-01', 'end_date' => '2027-08-31']);

@@ -67,7 +67,7 @@ no `use` line, or a method that is not there, fails the gate. **The smoke test o
 well as on a 500. It can only draw what there is a record of, so a new kind of record gets a row in the
 reference data. It never posts a form: what a form does with odd values needs a test.
 
-**Test baseline: 2,339 tests, ~11,060 assertions, no failures, no errors and no risky tests.** A
+**Test baseline: 2,340 tests, ~11,060 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.

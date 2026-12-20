@@ -5,6 +5,8 @@ namespace App\Service\Email;
 
 use App\Lib\LocalDate;
 use App\Model\Entity\ClubExecutiveRequest;
+use App\Service\MeetEntries\AdminEntries;
+use App\Service\MeetEntries\ClubEntryPayments;
 use App\Service\MeetEntries\EnteredEvents;
 use Cake\Datasource\EntityInterface;
 use Cake\I18n\Number;
@@ -384,10 +386,11 @@ class EmailTokenBuilder
         $meetId = $swimmer?->meet_id;
         if ($meetId) {
             $tokens += $this->meetTokens((int)$meetId, $locale);
-            $tokens['meet.view_url'] = Router::url(
-                '/meets/complete/' . $meetId . '?reg=' . urlencode((string)$reg->get('id')),
-                true
-            );
+            // The club may enter somebody in a meet whose page is closed to them (a test, or one it has not
+            // published): their own link shows the entry either way.
+            $tokens['meet.view_url'] = AdminEntries::isClubs($reg) && $reg->get('payment_token')
+                ? (string)(new ClubEntryPayments())->payUrl($reg)
+                : Router::url('/meets/complete/' . $meetId . '?reg=' . urlencode((string)$reg->get('id')), true);
         }
 
         return $tokens;

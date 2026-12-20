@@ -143,7 +143,9 @@ la compétition ; la vraie compétition, si elle est déjà ici, n'est pas touch
 - **Qui la voit.** Les membres de l'exécutif la trouvent sur leur page d'accueil, et eux seuls
   peuvent s'y inscrire, membres ou non. Les administrateurs l'ouvrent depuis les écrans
   d'administration. Elle n'apparaît ni sur la page des compétitions, ni dans les bannières, ni
-  ailleurs où les membres ou le public la verraient.
+  ailleurs où les membres ou le public la verraient. Un membre que vous inscrivez vous-même ne peut pas
+  ouvrir la page de la compétition, mais son lien de paiement fonctionne : il montre ses épreuves et accepte
+  la carte de test.
 - **Le paiement par carte** passe par le bac à sable du processeur de paiement. Il faut les deux
   clés de test dans *Paramètres du site → Paiements (Stripe)* : la clé de paiement test (`sk_test_…`) et la
   clé publiable de paiement test (`pk_test_…`). Sans elles, une compétition test refuse les
