@@ -32,6 +32,7 @@ require __DIR__ . DIRECTORY_SEPARATOR . 'paths.php';
  */
 require CORE_PATH . 'config' . DS . 'bootstrap.php';
 
+use App\Model\ColumnLimits;
 use App\Model\InstantColumns;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
@@ -285,6 +286,9 @@ TypeFactory::build('datetimeutc')->setDatabaseTimezone('UTC');
 
 // Which datetime columns are instants (stored UTC) rather than wall-clock: see InstantColumns.
 InstantColumns::install();
+
+// What a column cannot hold is an error on its field, for every table.
+ColumnLimits::install();
 
 /*
  * ── Feedback plugin ──────────────────────────────────────────────────────────

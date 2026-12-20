@@ -23,8 +23,10 @@ use App\Service\StripeService;
 use App\View\AppView;
 use Cake\Controller\Controller;
 use Cake\Core\Configure;
+use Cake\Database\Exception\QueryException;
 use Cake\Datasource\EntityInterface;
 use Cake\Event\EventInterface;
+use Cake\Http\Exception\NotFoundException;
 use Cake\Http\Response;
 use Cake\I18n\DateTime;
 use Cake\I18n\I18n;
@@ -33,7 +35,10 @@ use Cake\Log\Log;
 use Cake\Mailer\MailerAwareTrait;
 use Cake\ORM\Table;
 use Cake\Routing\Router;
+use Closure;
 use Exception;
+use PDOException;
+use ReflectionFunction;
 
 /**
  * Application Controller
@@ -46,6 +51,9 @@ use Exception;
 class AppController extends Controller
 {
     use MailerAwareTrait;
+
+    /** What MariaDB answers to the deletion of a row that others point to. */
+    private const STILL_REFERRED_TO = 1451;
 
     /**
      * How long a session may live from sign-in, however active (audit finding F11). Twelve hours
@@ -926,6 +934,58 @@ class AppController extends Controller
         }
     }
 
+    /**
+     * Two answers every screen owes, given in one place.
+     *
+     * An admin address without the id it needs is a page that is not there. And a record something else still
+     * points to is not deleted: the database refuses it, and the reader is told so. The actions that
+     * look for what uses a record say more; this is for what they did not think of. Only an action
+     * that deletes is read so, since elsewhere the same refusal is a fault to hear about.
+     *
+     * @inheritDoc
+     */
+    public function invokeAction(Closure $action, array $args): void
+    {
+        $isAdmin = str_starts_with((string)$this->request->getParam('prefix'), 'Admin');
+        foreach ((new ReflectionFunction($action))->getParameters() as $i => $parameter) {
+            // Baked as `view($id = null)`, where the null is only there for the address without one. Not so
+            // outside /admin: /users/view is the reader's own page.
+            $isNeeded = !$parameter->hasType() && ($parameter->getName() === 'alias'
+                || ($isAdmin && preg_match('/(^id|Id)$/', $parameter->getName()) === 1));
+            if ($isNeeded && ($args[$i] ?? null) === null) {
+                throw new NotFoundException();
+            }
+        }
+        try {
+            parent::invokeAction($action, $args);
+        } catch (QueryException $e) {
+            $cause = $e->getPrevious();
+            $isInUse = $cause instanceof PDOException && (int)($cause->errorInfo[1] ?? 0) === self::STILL_REFERRED_TO;
+            if (!$isInUse || !str_starts_with((string)$this->request->getParam('action'), 'delete')) {
+                throw $e;
+            }
+            $why = __('Other records still use this one, so it was not deleted.');
+            if ($this->request->is('ajax') || $this->request->accepts('application/json')) {
+                $this->setResponse($this->_jsonError($why, 409));
+
+                return;
+            }
+            $this->Flash->error($why);
+            $this->setResponse($this->redirect($this->referer('/', true)) ?? $this->response);
+        }
+    }
+
+    /** A wizard has the steps it has: any other number in the address is a page that is not there. */
+    protected function _stepExists(int $step, int $last): void
+    {
+        if ($step < 1 || $step > $last) {
+            throw new NotFoundException();
+        }
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function beforeFilter(EventInterface $event): void
     {
         parent::beforeFilter($event);

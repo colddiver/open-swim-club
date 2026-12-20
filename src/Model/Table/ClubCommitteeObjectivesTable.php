@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\Given;
 use Cake\ORM\Query;
 use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
@@ -104,6 +105,14 @@ class ClubCommitteeObjectivesTable extends Table
      */
     public function buildRules(RulesChecker $rules): \Cake\ORM\RulesChecker
     {
+        $rules->add(new Given('club_committee_id'), [
+            'errorField' => 'club_committee_id',
+            'message' => __d('cake', 'This field is required'),
+        ]);
+        $rules->add(new Given('season_id'), [
+            'errorField' => 'season_id',
+            'message' => __d('cake', 'This field is required'),
+        ]);
         $rules->add($rules->existsIn('club_committee_id', 'ClubCommittees'), ['errorField' => 'club_committee_id']);
         $rules->add($rules->existsIn('season_id', 'Seasons'), ['errorField' => 'season_id']);
 

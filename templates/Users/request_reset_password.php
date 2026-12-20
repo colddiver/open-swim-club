@@ -56,7 +56,7 @@
                     <p class="text-muted small mb-3">
                         <?= __d('cake_d_c/users', 'Enter your username or email address and we\'ll send you a link to reset your password.') ?>
                     </p>
-                    <?= $this->Form->create($user) ?>
+                    <?= $this->Form->create(null) ?>
 
                     <div class="mb-3">
                         <label class="form-label" for="reference"><?= __d('cake_d_c/users', 'Username or Email') ?></label>

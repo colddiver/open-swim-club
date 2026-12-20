@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Model\Entity\KnownFields;
+use App\Model\Entity\User;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
@@ -12,6 +13,7 @@ use Cake\Core\Configure;
 use Cake\Database\Connection;
 use Cake\Datasource\ConnectionManager;
 use Cake\Http\ServerRequestFactory;
+use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\TableRegistry;
 use Cake\Utility\Inflector;
 
@@ -61,6 +63,19 @@ class SmokeTestCommand extends Command
         'recalculate', 'recompute', 'clearcache', 'flush', 'backup', 'legacy', 'register',
         'checkout', 'addtocart', 'updatecart', 'removefromcart', 'resend', 'verify',
     ];
+
+    /**
+     * Pages that only show something on GET, though their names hold one of the fragments above. A
+     * member's way in is made of them: the registration's last page crashed for days (FB-0053).
+     */
+    private const SHOWN = [
+        'register', 'registerComplete', 'registerSession', 'login', 'requestLoginLink',
+        'requestResetPassword', 'resetPassword', 'checkout', 'confirmation', 'storeOrders',
+        'duplicates', 'possibleDuplicates',
+    ];
+
+    /** Who opens the pages outside /admin, besides the superuser who opens everything. */
+    private const READERS = ['member', 'coach', 'visitor'];
 
     /** Requests per worker subprocess. */
     private const CHUNK = 30;
@@ -157,7 +172,14 @@ class SmokeTestCommand extends Command
             $user = $this->superuser($io);
             $out = [];
             foreach ($slice as $t) {
-                $out[] = ['url' => $t['url']] + $this->dispatch($t['url'], $user, (bool)$args->getOption('debug'));
+                $as = $t['as'] ?? null;
+                $out[] = ['url' => $t['url'] . ($as === null ? '' : ' as ' . $as)] + $this->dispatch(
+                    $t['url'],
+                    $as === null ? $user : $this->reader($as),
+                    (bool)$args->getOption('debug'),
+                    // In the other language as well, at no more requests.
+                    $as === 'member' ? 'fr' : null,
+                );
             }
             // Deprecations come back with the slice; they belong to the run, not to one URL, and
             // the parent is the only place that can report them once.
@@ -165,6 +187,7 @@ class SmokeTestCommand extends Command
                 'results' => $out,
                 'deprecations' => array_values($this->deprecations),
                 'unknown_fields' => array_keys($this->unknownFields),
+                'warnings' => array_keys($this->warnings),
             ]);
             if ($args->getOption('out-file')) {
                 file_put_contents((string)$args->getOption('out-file'), $payload);
@@ -199,6 +222,7 @@ class SmokeTestCommand extends Command
         $results = [];
         $deprecations = [];
         $unknownFields = [];
+        $warnings = [];
 
         for ($offset = 0; $offset < $total; $offset += $chunk) {
             $slice = tempnam(sys_get_temp_dir(), 'smoke_');
@@ -214,6 +238,9 @@ class SmokeTestCommand extends Command
                 }
                 foreach ((array)($decoded['unknown_fields'] ?? []) as $message) {
                     $unknownFields[$message] = true;
+                }
+                foreach ((array)($decoded['warnings'] ?? []) as $message) {
+                    $warnings[$message] = true;
                 }
                 $decoded = $decoded['results'];
             }
@@ -300,11 +327,21 @@ class SmokeTestCommand extends Command
             $io->err('Each reads as null, so the page leaves something out without an error.');
         }
 
-        if (!$failures && !$drift && !$deprecations && !$unknownFields) {
+        if ($warnings) {
+            $io->err('');
+            $io->err(count($warnings) . ' PHP warning(s) while rendering:');
+            foreach (array_keys($warnings) as $message) {
+                $io->err('  ' . $message);
+            }
+        }
+
+        if (!$failures && !$drift && !$deprecations && !$unknownFields && !$warnings) {
             $io->success(sprintf('All %d actions responded without a server error.', count($results)));
         }
 
-        return $failures || $drift || $deprecations || $unknownFields ? static::CODE_ERROR : static::CODE_SUCCESS;
+        $isBad = $failures || $drift || $deprecations || $unknownFields || $warnings;
+
+        return $isBad ? static::CODE_ERROR : static::CODE_SUCCESS;
     }
 
     private function line(array $r): string
@@ -327,6 +364,13 @@ class SmokeTestCommand extends Command
      * @var array<string, true>
      */
     private array $unknownFields = [];
+
+    /**
+     * What PHP itself complained of: a variable nobody set, a key that is not there. Where and first seen.
+     *
+     * @var array<string, true>
+     */
+    private array $warnings = [];
 
     /**
      * Watch for deprecation notices.
@@ -359,6 +403,12 @@ class SmokeTestCommand extends Command
                     $this->unknownFields[substr($message, strlen(KnownFields::WARNING) + 1)] = true;
                 }
 
+                // Not what was silenced with an `@`.
+                $isPhps = E_WARNING | E_NOTICE | E_DEPRECATED;
+                if (($code & $isPhps) !== 0 && (error_reporting() & $code) !== 0) {
+                    $this->warnings[str_replace(ROOT . DS, '', $file) . ':' . $line . ' ' . $message] = true;
+                }
+
                 // Never handled here: returning false hands the error straight back to whatever
                 // CakePHP has installed, so this only watches.
                 return false;
@@ -367,7 +417,7 @@ class SmokeTestCommand extends Command
         );
     }
 
-    private function dispatch(string $url, object $user, bool $withError): array
+    private function dispatch(string $url, ?object $user, bool $withError, ?string $lang = null): array
     {
         try {
             $app = new \App\Application(CONFIG);
@@ -388,8 +438,11 @@ class SmokeTestCommand extends Command
                 'REQUEST_URI' => $url,
                 'HTTP_HOST' => 'localhost',
                 'HTTPS' => 'off',
-            ]);
-            $request->getSession()->write('Auth', $user);
+            ], $lang === null ? [] : ['lang' => $lang]);
+            $request->getSession()->destroy();
+            if ($user !== null) {
+                $request->getSession()->write('Auth', $user);
+            }
             $response = $server->run($request);
             $status = $response->getStatusCode();
             $body = (string)$response->getBody();
@@ -432,6 +485,46 @@ class SmokeTestCommand extends Command
             exit(static::CODE_ERROR);
         }
 
+        assert($user instanceof User);
+
+        return $this->pastTheGates($user);
+    }
+
+    /** Whom a page is opened as, null for a visitor. Without a coach in the database, a member. */
+    private function reader(string $as): ?object
+    {
+        if ($as === 'visitor') {
+            return null;
+        }
+        $users = TableRegistry::getTableLocator()->get('Users');
+        $coach = $as !== 'coach' ? null : TableRegistry::getTableLocator()->get('ClubCoaches')->find()
+            ->innerJoin(['u' => 'users'], ['u.id = ClubCoaches.user_id'])
+            ->where(['u.active' => true, 'u.is_superuser' => false])
+            ->orderByDesc('ClubCoaches.season_id')
+            ->first();
+        $id = $coach?->get('user_id') ?? $this->memberships()->first()?->get('user_id');
+
+        $user = $id === null ? null : $users->get($id);
+
+        return $user instanceof User ? $this->pastTheGates($user) : null;
+    }
+
+    /** Completed registrations of ordinary accounts, the latest season first. */
+    private function memberships(): SelectQuery
+    {
+        return TableRegistry::getTableLocator()->get('SeasonMemberships')->find()
+            ->innerJoin(['u' => 'users'], ['u.id = SeasonMemberships.user_id'])
+            ->where([
+                'SeasonMemberships.is_complete' => true, 'SeasonMemberships.is_cancelled' => false,
+                'u.active' => true, 'u.is_superuser' => false,
+            ])
+            ->orderByDesc('SeasonMemberships.season_id')
+            ->orderByAsc('SeasonMemberships.id');
+    }
+
+    /** See superuser(). */
+    private function pastTheGates(User $user): User
+    {
         if ($user->info_confirmed_at === null) {
             $user->info_confirmed_at = new \Cake\I18n\DateTime('now');
         }
@@ -447,7 +540,7 @@ class SmokeTestCommand extends Command
     /**
      * Every public controller action, with real ids substituted for parameters.
      *
-     * @return array<int, array{url: string, controller: string, action: string}>
+     * @return array<int, array{url: string, controller: string, action: string, as?: string}>
      */
     private function discover(): array
     {
@@ -513,7 +606,7 @@ class SmokeTestCommand extends Command
                 $lower = strtolower($name);
                 $skip  = false;
                 foreach (self::SKIP as $fragment) {
-                    if (str_contains($lower, $fragment)) {
+                    if (str_contains($lower, $fragment) && !in_array($name, self::SHOWN, true)) {
                         $skip = true;
                         break;
                     }
@@ -530,17 +623,37 @@ class SmokeTestCommand extends Command
                 }
 
                 $ids = $params > 0 ? $this->idsFor($controller) : [];
-                $segments = [];
-                for ($i = 0; $i < $params; $i++) {
-                    $segments[] = (string)($ids[$i] ?? $ids[0] ?? '1');
-                }
-
                 $path = ($prefix !== '' ? $this->dasherize($prefix) . '/' : '')
-                      . $this->dasherize($controller) . '/' . Inflector::dasherize($name)
-                      . ($segments ? '/' . implode('/', $segments) : '');
+                      . $this->dasherize($controller) . '/' . Inflector::dasherize($name);
 
-                $out[] = ['url' => '/' . trim($path, '/'), 'controller' => $controller, 'action' => $name];
+                // The first record and the last: the season that is running has what an old one has not.
+                foreach (array_unique([$ids[0] ?? '', $ids[array_key_last($ids) ?? 0] ?? '']) as $id) {
+                    $segments = [];
+                    foreach ($method->getParameters() as $i => $parameter) {
+                        // A wizard loads its record on the first step.
+                        $isStep = $parameter->getName() === 'step';
+                        $segments[] = $isStep ? '1' : ($i === 0 ? $id : $ids[$i] ?? $id);
+                    }
+                    $url = '/' . trim($path . '/' . implode('/', $segments), '/');
+                    $out[] = ['url' => $url, 'controller' => $controller, 'action' => $name];
+                }
             }
+        }
+
+        // The site as the others see it: whoever signs in to /admin sees everything there is.
+        foreach ($out as $target) {
+            if (!str_starts_with($target['url'], '/admin')) {
+                foreach (self::READERS as $as) {
+                    $out[] = ['as' => $as] + $target;
+                }
+            }
+        }
+        $season = $this->memberships()->first()?->get('season_id');
+        if ($season !== null) {
+            $out[] = [
+                'url' => '/seasons/registration-complete/' . $season, 'as' => 'member',
+                'controller' => 'SeasonRegistrations', 'action' => 'registerComplete',
+            ];
         }
 
         return $out;
@@ -569,9 +682,12 @@ class SmokeTestCommand extends Command
                 if (!isset($tables[$table->getTable()])) {
                     continue;
                 }
-                $ids = $table->find()->select([$table->getPrimaryKey()])->limit(3)->all()
-                    ->extract($table->getPrimaryKey())->toList();
+                $key = $table->getPrimaryKey();
+                $ids = $table->find()->select([$key])->limit(2)->all()->extract($key)->toList();
                 if ($ids) {
+                    // Last in the list, the latest; after the two, unless it is one of them.
+                    $last = $table->find()->select([$key])->orderByDesc($table->aliasField($key))->first()?->get($key);
+                    $ids = array_values(array_unique([...array_diff($ids, [$last]), $last]));
                     return $cache[$controller] = array_map('strval', $ids);
                 }
             } catch (\Throwable) {

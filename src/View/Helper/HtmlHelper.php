@@ -21,8 +21,10 @@ class HtmlHelper extends CakeHtmlHelper
     /**
      * @inheritDoc
      */
-    public function link(array|string $title, array|string|null $url = null, array $options = []): string
+    public function link(array|string|null $title, array|string|null $url = null, array $options = []): string
     {
+        // A name nobody has filled in yet. The link must still be there, to go and fill it in.
+        $title ??= '—';
         if (!$this->Access->shows($url ?? $title)) {
             return '';
         }

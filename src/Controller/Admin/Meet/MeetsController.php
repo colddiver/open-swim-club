@@ -406,10 +406,10 @@ class MeetsController extends AppController
      * The quick editor: the meet record's own fields, in one page. Sessions, events, rules, fees by
      * type, volunteering and the store stay with the wizard.
      *
-     * @param string|null $id Meet id.
+     * @param string $id Meet id.
      * @return \Cake\Http\Response|null
      */
-    public function edit(?string $id = null): ?Response
+    public function edit(string $id): ?Response
     {
         $meet = $this->Meets->find('translations')->where(['Meets.id' => $id])->firstOrFail();
         if ($this->request->is(['patch', 'post', 'put'])) {
@@ -436,9 +436,9 @@ class MeetsController extends AppController
      *
      * POST /admin/meet/meets/publish/{id}
      *
-     * @param string|null $id Meet id.
+     * @param string $id Meet id.
      */
-    public function publish(?string $id = null): Response
+    public function publish(string $id): Response
     {
         $this->request->allowMethod(['post']);
         $meet = $this->Meets->get($id);
@@ -544,6 +544,7 @@ class MeetsController extends AppController
 
     public function wizard(int $step = 1): ?\Cake\Http\Response
     {
+        $this->_stepExists($step, 8);
         $session    = $this->request->getSession();
         $wizardData = $session->read('MeetWizard') ?? [];
         $wizardBase = '/admin/meet/meets/wizard';
@@ -924,6 +925,7 @@ class MeetsController extends AppController
      */
     public function editWizard(int $meetId, int $step = 1): ?Response
     {
+        $this->_stepExists($step, 8);
         $sessionKey = 'MeetWizardEdit.' . $meetId;
         $cakeSession = $this->request->getSession();
         $wizardData  = $cakeSession->read($sessionKey) ?? [];
@@ -2181,7 +2183,7 @@ class MeetsController extends AppController
                 ->all()->toList();
 
             foreach ($items as $item) {
-                $groupItemsByReg[$item->meet_swimmer_registration_id][] = $item;
+                $groupItemsByReg[(string)$item->meet_swimmer_registration_id][] = $item;
             }
         }
 

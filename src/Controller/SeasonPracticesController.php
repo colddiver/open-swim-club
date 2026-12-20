@@ -434,7 +434,10 @@ class SeasonPracticesController extends AppController
         if (!$this->request->getAttribute('identity')) return $this->_jsonError('Unauthorized', 401);
         if ($denied = $this->_denyAttendance($id)) return $denied;
 
-        $membershipId = $this->request->getData('season_membership_id');
+        $membershipId = (string)$this->request->getData('season_membership_id');
+        if ($membershipId === '') {
+            return $this->_jsonError(__d('cake', 'This field is required'), 400);
+        }
         $lane = $this->_lane($this->request->getData('lane'), $id);
         if ($lane === false) {
             return $this->_jsonError(__('That is not one of this practice’s lanes.'), 400);
@@ -1167,8 +1170,8 @@ class SeasonPracticesController extends AppController
         $table   = $this->fetchTable('SwimTimeEntries');
 
         try {
-            $entry = $table->get($entryId);
-            if ((int)$entry->practice_id !== $id) {
+            $entry = $table->find()->where(['SwimTimeEntries.id' => $entryId])->first();
+            if ($entry === null || (int)$entry->get('practice_id') !== $id) {
                 return $this->_jsonError('Not found', 404);
             }
             $table->deleteOrFail($entry);

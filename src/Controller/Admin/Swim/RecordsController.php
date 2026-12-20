@@ -76,7 +76,7 @@ class RecordsController extends AppController
     {
         $this->request->allowMethod('post');
 
-        $regionId = $this->request->getData('region_id');
+        $regionId = (string)$this->request->getData('region_id');
         $gender   = $this->request->getData('gender');
 
         $regionDef = MsoService::REGIONS[$regionId] ?? null;

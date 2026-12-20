@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -51,5 +52,12 @@ class CmsWidgetTemplatesTable extends Table
         $validator->notEmptyString('template_html');
         $validator->integer('cms_widget_type_id');
         return $validator;
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add($rules->existsIn('cms_widget_type_id', 'CmsWidgetTypes'));
+
+        return $rules;
     }
 }

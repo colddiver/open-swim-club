@@ -85,7 +85,8 @@ class PagesController extends AppController
             throw new ForbiddenException();
         }
 
-        $page = $path[0] ?? null;
+        // Templates are found by either spelling, so the address may have a dash.
+        $page = str_replace('-', '_', $path[0]);
         if (isset(self::OWN_ACTION[$page])) {
             return $this->redirect(self::OWN_ACTION[$page], 301);
         }

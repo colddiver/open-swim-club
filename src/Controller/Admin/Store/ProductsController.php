@@ -190,6 +190,7 @@ class ProductsController extends AppController
      */
     public function wizard(int $step = 1): ?\Cake\Http\Response
     {
+        $this->_stepExists($step, 3);
         $session    = $this->request->getSession();
         $wizardData = $session->read('StoreProductWizard') ?? [];
         $totalSteps = 3;

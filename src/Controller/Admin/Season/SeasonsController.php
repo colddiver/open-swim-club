@@ -699,6 +699,7 @@ class SeasonsController extends AppController
      */
     public function wizard(int $step = 1): ?Response
     {
+        $this->_stepExists($step, 8);
         $session    = $this->request->getSession();
         $wizardData = $session->read('SeasonWizard') ?? [];
         $totalSteps = 8;
@@ -1198,6 +1199,7 @@ class SeasonsController extends AppController
      */
     public function editWizard(int $id, int $step = 1): ?Response
     {
+        $this->_stepExists($step, 8);
         $session    = $this->request->getSession();
         $sessionKey = "SeasonWizardEdit_{$id}";
         $wizardData = $session->read($sessionKey) ?? [];

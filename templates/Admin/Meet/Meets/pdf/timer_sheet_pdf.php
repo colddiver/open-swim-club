@@ -16,22 +16,22 @@ use App\Lib\ClockTime;
  */
 
 /** A seed time, stored in centiseconds like every time in the application. */
-function tsMs(?int $cs): string {
+$tsMs = function (?int $cs): string {
     return \App\Lib\SwimTime::format($cs) ?? 'NT';
-}
+};
 
-function tsDistance(string $label): int {
+$tsDistance = function (string $label): int {
     return preg_match('/(\d+)\s*m/i', $label, $m) ? (int)$m[1] : 0;
-}
+};
 
-function tsSplitPoints(int $distance, int $interval): array {
+$tsSplitPoints = function (int $distance, int $interval): array {
     if ($distance <= 0 || $interval <= 0) return [];
     $pts = [];
     for ($d = $interval; $d < $distance; $d += $interval) {
         $pts[] = $d;
     }
     return $pts;
-}
+};
 ?>
 <style>
 @page { size: letter portrait; margin: 10mm 10mm; }
@@ -150,8 +150,8 @@ foreach ($entries as $entry) {
     $isRelay      = $evt['is_relay'] ?? false;
     $timekeepers  = (int)($first['timekeepers'] ?? 2);
     $splitIntvl   = (int)($first['split_interval'] ?? 0);
-    $distance     = tsDistance($label);
-    $splitPts     = ($splitIntvl > 0 && $distance > 0) ? tsSplitPoints($distance, $splitIntvl) : [];
+    $distance     = $tsDistance($label);
+    $splitPts     = ($splitIntvl > 0 && $distance > 0) ? $tsSplitPoints($distance, $splitIntvl) : [];
     $bellAt       = ($distance >= 400 && !empty($splitPts)) ? end($splitPts) : null;
     $totalCols    = 3 + $timekeepers + 1;
     $allRows      = array_merge(
@@ -203,13 +203,13 @@ foreach ($entries as $entry) {
                 $swimmerName = $laneRow['team_name'] ?? '—';
                 $clubCode    = $laneRow['club_code'] ?? '—';
                 $ageGroup    = null;
-                $seedTime    = tsMs($laneRow['seed_time'] ?? null);
+                $seedTime    = $tsMs($laneRow['seed_time'] ?? null);
             } else {
                 $swimmerName = trim(($laneRow['first_name'] ?? '') . ' ' . ($laneRow['last_name'] ?? ''));
                 if ($swimmerName === '') $swimmerName = '—';
                 $clubCode    = $laneRow['club_code'] ?? '—';
                 $ageGroup    = $laneRow['age_group'] ?? null;
-                $seedTime    = tsMs($laneRow['seed_time'] ?? null);
+                $seedTime    = $tsMs($laneRow['seed_time'] ?? null);
             }
             $subParts    = array_filter([
                 !$isRelay && $ageGroup ? h($ageGroup) : null,

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\Given;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -66,6 +67,14 @@ class SwimServiceClubsTable extends Table
 
     public function buildRules(\Cake\ORM\RulesChecker $rules): \Cake\ORM\RulesChecker
     {
+        $rules->add(new Given('service_identifier'), [
+            'errorField' => 'service_identifier',
+            'message' => __d('cake', 'This field is required'),
+        ]);
+        $rules->add(new Given('club_code'), [
+            'errorField' => 'club_code',
+            'message' => __d('cake', 'This field is required'),
+        ]);
         $rules->add(
             $rules->isUnique(
                 ['service_identifier', 'club_code'],

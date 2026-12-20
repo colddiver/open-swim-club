@@ -11,9 +11,9 @@ use Cake\ORM\Behavior\Translate\TranslateTrait;
  * @property int $id
  * @property bool $is_system_type
  * @property \Cake\I18n\DateTime|null $created
- * @property int|null $created_by
+ * @property string|null $created_by
  * @property \Cake\I18n\DateTime|null $modified
- * @property int|null $modified_by
+ * @property string|null $modified_by
  * @property string|null $name
  * @property \App\Model\Entity\Place[] $places
  */

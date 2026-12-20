@@ -35753,3 +35753,6 @@ msgstr "Aller au contenu principal"
 
 msgid "Skip to navigation"
 msgstr "Aller à la navigation"
+
+msgid "Other records still use this one, so it was not deleted."
+msgstr "D’autres éléments s’en servent encore : il n’a donc pas été supprimé."

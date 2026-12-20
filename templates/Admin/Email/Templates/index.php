@@ -77,7 +77,7 @@ foreach ($templates as $t) {
 </div>
 <?php endforeach; ?>
 
-<?php if (empty($templates->toArray())): ?>
+<?php if ($grouped === []): ?>
 <div class="text-muted text-center py-5">
     <i class="bi bi-envelope fs-1 d-block mb-2"></i>
     <?= __('No templates yet.') ?>

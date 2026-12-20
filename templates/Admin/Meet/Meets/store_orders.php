@@ -15,10 +15,10 @@ $this->assign('title', $title ?? '');
 $meetId    = $meet->id;
 $csrfToken = $this->request->getAttribute('csrfToken');
 
-function soVariantLabel(\App\Model\Entity\StoreProductVariant $v): string {
+$soVariantLabel = function (\App\Model\Entity\StoreProductVariant $v): string {
     $size = $v->variant_name;
     return $size !== '' ? h($size) : '';
-}
+};
 
 $statusBadge = function (string $status): string {
     return match($status) {
@@ -70,7 +70,7 @@ $statusBadge = function (string $status): string {
             <?php foreach ($totals as $row):
                 $v = $row['variant'];
                 $productName  = hd($v?->store_product?->name ?? '—');
-                $variantLabel = $v ? soVariantLabel($v) : '';
+                $variantLabel = $v ? $soVariantLabel($v) : '';
                 $isGroup = ($row['type'] === 'group');
             ?>
             <tr>
@@ -262,8 +262,8 @@ $statusBadge = function (string $status): string {
                             <div class="fw-semibold <?= !$isActive ? 'text-decoration-line-through text-muted' : '' ?>">
                                 <?= hd($product?->name ?? '—') ?>
                             </div>
-                            <?php if ($variant && soVariantLabel($variant) !== ''): ?>
-                            <div class="text-muted small"><?= soVariantLabel($variant) ?></div>
+                            <?php if ($variant && $soVariantLabel($variant) !== ''): ?>
+                            <div class="text-muted small"><?= $soVariantLabel($variant) ?></div>
                             <?php endif; ?>
                             <?php if ((int)$item->quantity > 1): ?>
                             <div class="text-muted small">×<?= (int)$item->quantity ?></div>
@@ -337,8 +337,8 @@ $statusBadge = function (string $status): string {
                             <div class="fw-semibold <?= $cancelled ? 'text-decoration-line-through text-muted' : '' ?>">
                                 <?= hd($product?->name ?? '—') ?>
                             </div>
-                            <?php if (soVariantLabel($variant) !== ''): ?>
-                            <div class="text-muted small"><?= soVariantLabel($variant) ?></div>
+                            <?php if ($soVariantLabel($variant) !== ''): ?>
+                            <div class="text-muted small"><?= $soVariantLabel($variant) ?></div>
                             <?php endif; ?>
                             <?php if ($qty > 1): ?>
                             <div class="text-muted small">×<?= $qty ?></div>

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\Given;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -39,5 +41,21 @@ class SwimEventsTable extends Table
         $this->belongsTo('SwimEventDefinitions', ['foreignKey' => 'swim_event_definition_id']);
         $this->belongsTo('SwimGenders', ['foreignKey' => 'swim_gender_id']);
         $this->hasMany('MeetSessionEvents', ['foreignKey' => 'swim_event_id']);
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add(new Given('swim_event_definition_id'), [
+            'errorField' => 'swim_event_definition_id',
+            'message' => __d('cake', 'This field is required'),
+        ]);
+        $rules->add(new Given('swim_gender_id'), [
+            'errorField' => 'swim_gender_id',
+            'message' => __d('cake', 'This field is required'),
+        ]);
+        $rules->add($rules->existsIn('swim_event_definition_id', 'SwimEventDefinitions'));
+        $rules->add($rules->existsIn('swim_gender_id', 'SwimGenders'));
+
+        return $rules;
     }
 }

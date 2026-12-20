@@ -74,7 +74,10 @@
         "cs-check": "phpcs --colors -p",
         "cs-changed": "bin/cs-changed",
         "cs-fix": "phpcbf --colors -p",
-        "stan": "phpstan analyse --no-progress --memory-limit=2G",
+        "stan": [
+            "phpstan analyse --no-progress --memory-limit=2G",
+            "phpstan analyse -c phpstan-templates.neon --no-progress --memory-limit=2G"
+        ],
         "stan-baseline": "phpstan analyse --no-progress --memory-limit=2G --generate-baseline phpstan-baseline.neon",
         "test": "phpunit --colors=always",
         "smoke": "bin/cake smoke_test --debug",

@@ -1784,7 +1784,7 @@ class SeasonManagerController extends AppController
             ->groupBy('season_membership_package_id')
             ->all();
         foreach ($rows as $row) {
-            $counts[$row->season_membership_package_id] = (int)$row->cnt;
+            $counts[(int)$row->season_membership_package_id] = (int)$row->cnt;
         }
 
         $this->set(compact('season', 'packages', 'counts'));

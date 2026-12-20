@@ -697,10 +697,10 @@ class MeetsController extends AppController
                 $swimmer = $swimmersTable->patchEntity($swimmer, [
                     'first_name'    => trim($d1['first_name'] ?? ''),
                     'last_name'     => trim($d1['last_name'] ?? ''),
-                    'date_of_birth' => $d1['date_of_birth'] ?: null,
-                    'swim_gender_id' => $d1['swim_gender_id'] ?: null,
-                    'club_name'     => $d1['club_name'] ?: null,
-                    'club_code'     => $d1['club_code'] ?: null,
+                    'date_of_birth' => $d1['date_of_birth'] ?? '' ?: null,
+                    'swim_gender_id' => $d1['swim_gender_id'] ?? '' ?: null,
+                    'club_name'     => $d1['club_name'] ?? '' ?: null,
+                    'club_code'     => $d1['club_code'] ?? '' ?: null,
                     'registration_number' => self::_remsId($d1['registration_number'] ?? null),
                     'is_registered_with_governing_body' => !empty($d1['is_registered_with_governing_body']),
                 ]);
@@ -735,10 +735,10 @@ class MeetsController extends AppController
                 'email_verified_at' => new \DateTime(),
                 'first_name'     => trim($d1['first_name'] ?? ''),
                 'last_name'      => trim($d1['last_name'] ?? ''),
-                'date_of_birth'  => $d1['date_of_birth'] ?: null,
-                'swim_gender_id' => $d1['swim_gender_id'] ?: null,
-                'club_name'      => $d1['club_name'] ?: null,
-                'club_code'      => $d1['club_code'] ?: null,
+                'date_of_birth'  => $d1['date_of_birth'] ?? '' ?: null,
+                'swim_gender_id' => $d1['swim_gender_id'] ?? '' ?: null,
+                'club_name'      => $d1['club_name'] ?? '' ?: null,
+                'club_code'      => $d1['club_code'] ?? '' ?: null,
                 'registration_number' => self::_remsId($d1['registration_number'] ?? null),
                 'is_registered_with_governing_body' => !empty($d1['is_registered_with_governing_body']),
             ]);
@@ -1462,6 +1462,7 @@ class MeetsController extends AppController
     public function volunteer(int $meetId = 0, int $step = 1): ?\Cake\Http\Response
     {
         $this->Authorization->skipAuthorization();
+        $this->_stepExists($step, 3);
 
         $meet = $this->_loadPublishedMeet($meetId);
         if ($meet === null) {

@@ -2,6 +2,7 @@
 /**
  * Rich-text editor element (Quill 2 + quill-table-better).
  */
+/** @var array<\App\Model\Entity\CmsMediaItem> $mediaItems */
 $mediaItems = \Cake\ORM\TableRegistry::getTableLocator()->get('CmsMediaItems')
     ->find('translations')
     ->where(['cms_media_item_type_id' => 1])

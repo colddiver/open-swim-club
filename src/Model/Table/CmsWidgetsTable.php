@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -66,5 +67,13 @@ class CmsWidgetsTable extends Table
         $validator->integer('cms_widget_type_id')->greaterThan('cms_widget_type_id', 0);
         $validator->integer('cms_widget_template_id')->greaterThan('cms_widget_template_id', 0);
         return $validator;
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add($rules->existsIn('cms_widget_type_id', 'CmsWidgetTypes'));
+        $rules->add($rules->existsIn('cms_widget_template_id', 'CmsWidgetTemplates'));
+
+        return $rules;
     }
 }

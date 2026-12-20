@@ -61,7 +61,13 @@ deprecation filter → the five audits → `smoke_test --debug`. Cheapest first,
 reads the last commit, and the publish job refuses a release over the same finding: write
 `'the-link-in-the-email'`, not 32 hex characters.
 
-**Test baseline: 2,284 tests, ~10,850 assertions, no failures, no errors and no risky tests.** A
+**The templates are analysed too,** by `phpstan-templates.neon` (`composer stan` runs both): a class with
+no `use` line, or a method that is not there, fails the gate. **The smoke test opens the pages outside
+`/admin` as a superuser, a member (in French), a coach and a visitor, and fails on any PHP warning** as
+well as on a 500. It can only draw what there is a record of, so a new kind of record gets a row in the
+reference data. It never posts a form: what a form does with odd values needs a test.
+
+**Test baseline: 2,305 tests, ~10,950 assertions, no failures, no errors and no risky tests.** A
 "did not remove its own error handlers" notice means something installed a process-wide handler and
 left it there; scope it to the call that needs it, as `StripeService::sdk()` does. Anything beyond
 the baseline is yours.
@@ -144,6 +150,11 @@ codebase.
   row that changed is acted on.
 - **A row in the books is checked where it is and where it is going** (`LedgerOwnerTrait`), and a season
   whose accounts are closed is not reopened by moving its end (`SeasonsTable::datesReopenAccounts()`).
+- **What the database would refuse is said on the form.** Text too long and numbers too big are looked after
+  for every table by `App\Model\ColumnLimits`, from the schema. A column that must have a value gets
+  `App\Model\Rule\Given` in `buildRules()`, and a foreign key `existsIn()`. `AppController::invokeAction()`
+  answers a `delete…` action whose record is still in use with a message, and an admin address without its id with
+  a 404; a wizard checks its step with `_stepExists()`.
 - **An edit screen updates rows; it does not delete and recreate them.** Other records hang off the id:
   volunteers off a meet's session, attendance off a membership. The database cascades some of those
   deletes, with no ORM event and nothing in Change History. Carry the id through the form, check it

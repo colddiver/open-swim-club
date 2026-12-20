@@ -288,7 +288,7 @@ class GroupOrdersController extends AppController
         $this->request->allowMethod('post');
         $userItemsTable = $this->fetchTable('StoreGroupOrderUserItems');
         $item = $userItemsTable->find()
-            ->where(['id' => $userItemId, 'store_group_order_id' => $groupOrderId])
+            ->where(['id' => (int)$userItemId, 'store_group_order_id' => $groupOrderId])
             ->firstOrFail();
         if ($item->get('status') !== 'active') {
             $this->Flash->error(__('That item was cancelled, so there is nothing to pick up.'));

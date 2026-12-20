@@ -128,7 +128,7 @@ unset($mp);
             array $groups, bool $isPastCol,
             array $myPracticeIds, ?object $coach,
             string $lang, string $csrfToken, object $urlHelper
-        ) use (&$renderPracticeMonth): void {
+        ): void {
             foreach ($groups as $monthKey => $monthPractices) {
                 $monthDate = \Cake\I18n\Date::createFromFormat('Y-m', $monthKey);
                 echo '<div class="card mb-3">';

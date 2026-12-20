@@ -15,15 +15,15 @@ use App\Lib\ClockTime;
  */
 
 /** A seed time, stored in centiseconds like every time in the application. */
-function hsMs(?int $cs): string {
+$hsMs = function (?int $cs): string {
     return \App\Lib\SwimTime::format($cs) ?? 'NT';
-}
+};
 
 /**
  * Estimate event height in mm (conservative — err on the side of too tall).
  * Row height at 7pt with 0.8mm padding ≈ 4mm. Event title ≈ 5mm. Gap ≈ 2mm.
  */
-function hsEvtHeight(array $evt): float {
+$hsEvtHeight = function (array $evt): float {
     $rowMm = 4.0;
     $h = 5.0 + 2.0; // event title + gap
     foreach ($evt['heats'] as $heat) {
@@ -31,20 +31,20 @@ function hsEvtHeight(array $evt): float {
         $h += (3 + $nLanes) * $rowMm; // heat-hdr + col-hdr + lanes
     }
     return $h;
-}
+};
 
 /**
  * Split all events for a session into pages, each page having two columns.
  * Returns array of pages, each page is [col1_events[], col2_events[]].
  */
-function hsPageSplit(array $events, float $colHeightMm): array {
+$hsPageSplit = function (array $events, float $colHeightMm) use ($hsEvtHeight): array {
     $pages  = [];
     $page   = [[], []];
     $filled = [0.0, 0.0];
     $col    = 0;
 
     foreach ($events as $evt) {
-        $h = hsEvtHeight($evt);
+        $h = $hsEvtHeight($evt);
         // If event doesn't fit in current column, try next column or new page
         if ($filled[$col] + $h > $colHeightMm) {
             if ($col === 0) {
@@ -63,12 +63,12 @@ function hsPageSplit(array $events, float $colHeightMm): array {
         $pages[] = $page;
     }
     return $pages;
-}
+};
 
 /**
  * Render a single event as HTML.
  */
-function hsEvtHtml(array $evtData): string {
+$hsEvtHtml = function (array $evtData) use ($hsMs): string {
     $isRelay  = $evtData['is_relay'];
     $evtLanes = $evtData['lane_nums'];
     $heats    = $evtData['heats'];
@@ -119,7 +119,7 @@ function hsEvtHtml(array $evtData): string {
                        . '<td style="width:11mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
                        . '<td style="padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0">' . h($laneRow['team_name'] ?? '—') . '</td>'
                        . '<td style="width:13mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;color:#555">' . h($laneRow['club_code'] ?? '—') . '</td>'
-                       . '<td style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . hsMs($laneRow['seed_time'] ?? null) . '</td>'
+                       . '<td style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . $hsMs($laneRow['seed_time'] ?? null) . '</td>'
                        . '</tr>';
             } else {
                 $name = h(trim(($laneRow['first_name'] ?? '') . ' ' . ($laneRow['last_name'] ?? '')));
@@ -130,7 +130,7 @@ function hsEvtHtml(array $evtData): string {
                        . '<td style="width:11mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:center;font-weight:bold">' . h($ln) . '</td>'
                        . '<td style="padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0">' . $name . $age . '</td>'
                        . '<td style="width:13mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;color:#555">' . h($laneRow['club_code'] ?? '—') . '</td>'
-                       . '<td style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . hsMs($laneRow['seed_time'] ?? null) . '</td>'
+                       . '<td style="width:17mm;padding:0.4mm 1.5mm;border:0.2mm solid #d0d0d0;text-align:right;font-family:monospace">' . $hsMs($laneRow['seed_time'] ?? null) . '</td>'
                        . '</tr>';
             }
         }
@@ -139,7 +139,7 @@ function hsEvtHtml(array $evtData): string {
 
     $html .= '</div>';
     return $html;
-}
+};
 
 // Letter portrait: 279mm tall, minus 24mm margins = 255mm usable.
 // Subtract ~18mm for session header block on first page of session.
@@ -159,7 +159,7 @@ body  { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #000
     <?= __('Heat Sheet') ?>
     <?php
     $startDate = $meet->start_datetime ?? null;
-    if ($startDate instanceof \DateTimeInterface) {
+    if ($startDate instanceof \Cake\I18n\DateTime) {
         echo ' &nbsp;·&nbsp; ' . $startDate->i18nFormat([\IntlDateFormatter::LONG, \IntlDateFormatter::NONE]);
     } elseif (is_string($startDate) && $startDate !== '') {
         try { echo ' &nbsp;·&nbsp; ' . (new \Cake\I18n\DateTime($startDate))->i18nFormat([\IntlDateFormatter::LONG, \IntlDateFormatter::NONE]); } catch (\Exception $e) {}
@@ -170,7 +170,7 @@ body  { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #000
 
 <?php foreach ($sessions as $sIdx => $sd):
     $events = $sd['events'];
-    $pages  = hsPageSplit($events, $COL_HEIGHT_MM);
+    $pages  = $hsPageSplit($events, $COL_HEIGHT_MM);
 ?>
 
 <?php if ($sIdx > 0): ?><div style="page-break-before:always"></div><?php endif; ?>
@@ -197,11 +197,11 @@ body  { font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #000
 <table style="width:100%;border-collapse:collapse;table-layout:fixed">
     <tr>
         <td style="width:49%;vertical-align:top;padding:0">
-            <?php foreach ($col1 as $evt) echo hsEvtHtml($evt); ?>
+            <?php foreach ($col1 as $evt) echo $hsEvtHtml($evt); ?>
         </td>
         <td style="width:2%;padding:0">&nbsp;</td>
         <td style="width:49%;vertical-align:top;padding:0">
-            <?php foreach ($col2 as $evt) echo hsEvtHtml($evt); ?>
+            <?php foreach ($col2 as $evt) echo $hsEvtHtml($evt); ?>
         </td>
     </tr>
 </table>

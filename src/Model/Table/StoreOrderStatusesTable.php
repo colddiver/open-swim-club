@@ -48,6 +48,14 @@ class StoreOrderStatusesTable extends Table
         $this->hasMany('StoreGroupOrders', ['foreignKey' => 'store_order_status_id']);
     }
 
+    public function validationDefault(Validator $validator): Validator
+    {
+        $validator->boolean('applies_to_individual_orders');
+        $validator->boolean('applies_to_group_orders');
+
+        return $validator;
+    }
+
     /**
      * Resolve a status id from its stable code.
      *

@@ -59,6 +59,7 @@ sql scripts/
 /phpunit.xml.dist
 /phpstan.neon
 /phpstan-baseline.neon
+/phpstan-templates.neon
 /bin/check
 /bin/cs-changed
 /bin/git-hooks/

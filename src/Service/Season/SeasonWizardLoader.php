@@ -247,7 +247,7 @@ final class SeasonWizardLoader
                 $products = $this->fetchTable('StoreProductVariants')
                     ->unhydratedFind()
                     ->select(['store_product_id'])
-                    ->where(['id IN' => $variantIds])
+                    ->where(['StoreProductVariants.id IN' => $variantIds])
                     ->all()
                     ->toList();
                 $productIds = array_map(intval(...), array_column($products, 'store_product_id'));

@@ -13,9 +13,9 @@
 $this->assign('title', $title ?? '');
 
 /** A record time, stored in centiseconds like every time in the application. */
-function recTime(?int $cs): string {
+$recTime = function (?int $cs): string {
     return \App\Lib\SwimTime::format($cs) ?? '—';
-}
+};
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -113,7 +113,7 @@ $activeCourse = array_key_first($records ?: $historyRecords);
             <?php $r = $byAge[$minAge] ?? null; ?>
             <td class="text-center small">
                 <?php if ($r): ?>
-                <div class="fw-bold font-monospace"><?= recTime($r->time) ?></div>
+                <div class="fw-bold font-monospace"><?= $recTime($r->time) ?></div>
                 <div class="text-muted" style="font-size:0.7rem"><?= h($r->holder_name) ?></div>
                 <?php if ($r->holder_club): ?>
                 <div class="text-muted" style="font-size:0.7rem"><?= h($r->holder_club) ?></div>
@@ -157,7 +157,7 @@ $activeCourse = array_key_first($records ?: $historyRecords);
                         <?php $hr = $historyRecords[$code][$eventKey][$minAge][$hi] ?? null; ?>
                         <td class="text-center">
                             <?php if ($hr): ?>
-                            <div class="font-monospace"><?= recTime($hr->time) ?></div>
+                            <div class="font-monospace"><?= $recTime($hr->time) ?></div>
                             <div class="text-muted" style="font-size:0.68rem"><?= h($hr->holder_name) ?></div>
                             <?php if ($hr->holder_club): ?>
                             <div class="text-muted" style="font-size:0.68rem"><?= h($hr->holder_club) ?></div>

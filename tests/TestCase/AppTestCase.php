@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase;
 
+use App\Model\ColumnLimits;
 use App\Model\InstantColumns;
 use App\Service\AuditTrail;
 use Cake\Datasource\ConnectionManager;
@@ -38,6 +39,7 @@ abstract class AppTestCase extends TestCase
     {
         parent::setUp();
         InstantColumns::install();
+        ColumnLimits::install();
         AuditTrail::install();
     }
 

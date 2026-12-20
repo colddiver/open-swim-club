@@ -103,18 +103,6 @@ parameters:
 			path: src/Command/SeedCommand.php
 
 		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$additional_data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Command/SmokeTestCommand.php
-
-		-
-			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$info_confirmed_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: src/Command/SmokeTestCommand.php
-
-		-
 			message: '#^Access to an undefined property Cake\\Datasource\\EntityInterface\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1

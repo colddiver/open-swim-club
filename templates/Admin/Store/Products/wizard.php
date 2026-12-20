@@ -225,7 +225,7 @@ $d2 = $wizardData['step2'] ?? [];
                     <dd class="col-sm-8"><?= h($d1['_translations'][$locale]['name'] ?? '—') ?></dd>
                     <?php endforeach; ?>
                     <dt class="col-sm-4"><?= __('Base Price') ?></dt>
-                    <dd class="col-sm-8"><?= $d1['base_price'] ? $this->Number->currency($d1['base_price']) : '—' ?></dd>
+                    <dd class="col-sm-8"><?= !empty($d1['base_price']) ? $this->Number->currency($d1['base_price']) : '—' ?></dd>
                     <dt class="col-sm-4"><?= __('Active') ?></dt>
                     <dd class="col-sm-8"><?= !empty($d1['is_active']) ? '<span class="badge text-bg-success">' . __('Yes') . '</span>' : '<span class="badge text-bg-secondary">' . __('No') . '</span>' ?></dd>
                     <dt class="col-sm-4"><?= __('Photo') ?></dt>

@@ -3,8 +3,8 @@
 -- ═══════════════════════════════════════════════════════════════════════════════
 --
 -- A complete, fictional swim club, so that a developer can see the application
--- working instead of staring at an empty database. Roughly 1752 rows
--- across 122 tables: three seasons, a roster, practices with
+-- working instead of staring at an empty database. Roughly 1829 rows
+-- across 99 tables: three seasons, a roster, practices with
 -- attendance, two meets with results, payments, a store and a public site.
 --
 -- HOW TO IMPORT
@@ -1463,6 +1463,64 @@ INSERT INTO `club_event_participants` (`id`, `user_id`, `club_event_id`, `is_nee
 INSERT INTO `club_event_participants` (`id`, `user_id`, `club_event_id`, `is_needing_transportation`, `is_providing_transportation`, `created`, `created_by`, `modified`, `modified_by`) VALUES (24,'446e5373-4860-44fc-a14e-c16622feeba7',3,0,0,TIMESTAMP(@base, '17:52:55'),NULL,TIMESTAMP(@base, '17:52:55'),NULL);
 
 
+-- club_committees (1 row)
+-- One of each of these, so that every screen has a record to show (and the smoke test one to open).
+INSERT INTO `club_committees` (`id`, `season_id`) VALUES (1,3);
+
+-- club_committee_members (2 rows)
+INSERT INTO `club_committee_members` (`id`, `season_id`, `club_committee_id`, `user_id`, `is_chair`) VALUES (1,3,1,'eaf552c4-79c3-4fea-ba43-b3e74fc07695',1);
+INSERT INTO `club_committee_members` (`id`, `season_id`, `club_committee_id`, `user_id`, `is_chair`) VALUES (2,3,1,'446e5373-4860-44fc-a14e-c16622feeba7',0);
+
+-- club_committee_objectives (1 row)
+INSERT INTO `club_committee_objectives` (`id`, `club_committee_id`, `season_id`) VALUES (1,1,3);
+
+-- club_awards (1 row)
+INSERT INTO `club_awards` (`id`) VALUES (1);
+
+-- club_award_recipients (1 row)
+INSERT INTO `club_award_recipients` (`id`, `season_id`, `user_id`, `club_award_id`) VALUES (1,3,'446e5373-4860-44fc-a14e-c16622feeba7',1);
+
+-- club_assets (1 row)
+INSERT INTO `club_assets` (`id`, `quantity`, `unit_purchase_price`, `purchase_date`, `is_discarded`, `user_id`) VALUES (1,12,'18.50',DATE_ADD(@base, INTERVAL -200 DAY),0,'24c383ba-c263-487f-a24a-655fd36989e8');
+
+-- club_bylaw_docs (1 row)
+INSERT INTO `club_bylaw_docs` (`id`) VALUES (1);
+
+-- store_group_orders (1 row)
+INSERT INTO `store_group_orders` (`id`, `season_id`, `min_total_quantity`, `deadline`, `store_order_status_id`) VALUES ('5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a01',3,10,CONCAT(DATE_ADD(@base, INTERVAL 21 DAY), ' 23:59:00'),3);
+
+-- store_group_order_items (2 rows)
+INSERT INTO `store_group_order_items` (`id`, `store_group_order_id`, `store_product_variant_id`, `min_quantity`) VALUES (1,'5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a01',1,1);
+INSERT INTO `store_group_order_items` (`id`, `store_group_order_id`, `store_product_variant_id`, `min_quantity`) VALUES (2,'5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a01',5,NULL);
+
+-- store_group_order_user_items (1 row)
+INSERT INTO `store_group_order_user_items` (`id`, `store_group_order_id`, `user_id`, `store_product_variant_id`, `quantity`, `unit_price`, `is_paid`, `is_received`) VALUES (1,'5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a01','446e5373-4860-44fc-a14e-c16622feeba7',1,1,'92.00',0,0);
+
+-- store_purchase_orders (1 row)
+INSERT INTO `store_purchase_orders` (`id`, `supplier`, `reference`, `ordered_on`, `received_on`, `tax_amount`, `shipping_amount`) VALUES ('5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a02','Maritime Swim Supply','PO-1001',DATE_ADD(@base, INTERVAL -30 DAY),NULL,'0.00','15.00');
+
+-- store_purchase_order_items (1 row)
+INSERT INTO `store_purchase_order_items` (`id`, `store_purchase_order_id`, `store_product_variant_id`, `quantity`, `quantity_received`, `unit_cost`) VALUES (1,'5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a02',1,10,0,'60.00');
+
+-- store_inventory_movements (1 row)
+INSERT INTO `store_inventory_movements` (`id`, `store_product_variant_id`, `change_amount`, `store_inventory_movement_reason_id`, `created`, `modified`) VALUES (1,1,5,1,CONCAT(DATE_ADD(@base, INTERVAL -40 DAY), ' 14:00:00'),CONCAT(DATE_ADD(@base, INTERVAL -40 DAY), ' 14:00:00'));
+
+-- meet_swimmers (1 row)
+INSERT INTO `meet_swimmers` (`id`, `meet_id`, `first_name`, `last_name`, `date_of_birth`, `swim_gender_id`, `club_name`, `club_code`, `email`, `user_id`, `is_registered_with_governing_body`) VALUES ('5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a03',2,'Pierre','Savoie',DATE_ADD(@base, INTERVAL -16000 DAY),1,'Riverbend Aquatic Club','RAC','pierre.savoie@example.invalid','86a9e975-419b-47fd-a54c-1abda3776ca1',1);
+
+-- meet_swimmer_registrations (1 row)
+INSERT INTO `meet_swimmer_registrations` (`id`, `meet_swimmer_id`, `registration_status`, `payment_status`, `total_amount`) VALUES ('5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a04','5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a03','confirmed','paid','0.00');
+
+-- meet_registration_events (2 rows)
+INSERT INTO `meet_registration_events` (`id`, `meet_swimmer_registration_id`, `meet_session_event_id`, `seed_time`) VALUES (1,'5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a04',13,3200);
+INSERT INTO `meet_registration_events` (`id`, `meet_swimmer_registration_id`, `meet_session_event_id`, `seed_time`) VALUES (2,'5f0c6a52-7a0e-4a58-9d0e-3f1f3b1c2a04',14,7200);
+
+-- swim_record_sets (1 row)
+INSERT INTO `swim_record_sets` (`id`, `service_identifier`, `region_id`, `region_name`, `country`, `record_category`, `gender`, `last_fetched`) VALUES (1,'mso','10','Example region','Canada','provincial','F',CONCAT(DATE_ADD(@base, INTERVAL -5 DAY), ' 12:00:00'));
+
+-- swim_records (1 row)
+INSERT INTO `swim_records` (`id`, `record_set_id`, `is_current`, `min_age`, `max_age`, `distance`, `stroke`, `course`, `holder_name`, `holder_club`, `time`, `record_date`, `record_year`) VALUES (1,1,1,25,29,50,'Free','SCM','Example Swimmer','RAC',2750,DATE_ADD(@base, INTERVAL -400 DAY),NULL);
+
 -- ──────────────────────────────────────────────────────────────────────────
 -- Translations for everything above
 -- ──────────────────────────────────────────────────────────────────────────
@@ -1480,7 +1538,7 @@ INSERT INTO `ai_glossary_terms` (`id`, `notes`, `created`, `created_by`, `modifi
 INSERT INTO `ai_glossary_terms` (`id`, `notes`, `created`, `created_by`, `modified`, `modified_by`) VALUES (8,NULL,TIMESTAMP(@base - INTERVAL 30 DAY, '10:00:00'),NULL,TIMESTAMP(@base - INTERVAL 30 DAY, '10:00:00'),NULL);
 INSERT INTO `ai_glossary_terms` (`id`, `notes`, `created`, `created_by`, `modified`, `modified_by`) VALUES (9,'The club''s name in each language.',TIMESTAMP(@base - INTERVAL 30 DAY, '10:00:00'),NULL,TIMESTAMP(@base - INTERVAL 30 DAY, '10:00:00'),NULL);
 
--- content_translations (772 rows)
+-- content_translations (786 rows)
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (1,'en','PaymentRefundReasons',1,'name','Refunded outside the site');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (2,'fr','PaymentRefundReasons',1,'name','Remboursé hors du site');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (3,'en','PaymentRefundReasons',2,'name','Charged back by the bank');
@@ -2246,5 +2304,27 @@ INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `fie
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (770,'en','EmailTemplates',34,'default_body','<p>Hi {{requester.name}},</p>\n<p>You asked for a change to the executives of the <strong>{{season.name}}</strong> season at {{site.name}}:</p>\n<p>{{request.what}}</p>\n<p>A superuser has decided: <strong>{{request.outcome}}</strong>.</p>');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (771,'fr','EmailTemplates',34,'subject','{{request.outcome}} : {{request.what}}');
 INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (772,'fr','EmailTemplates',34,'default_body','<p>Bonjour {{requester.name}},</p>\n<p>Vous avez demandé un changement aux dirigeants de la saison <strong>{{season.name}}</strong> à {{site.name}} :</p>\n<p>{{request.what}}</p>\n<p>Un superutilisateur a décidé : <strong>{{request.outcome}}</strong>.</p>');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (773,'en','ClubCommittees',1,'name','Meet committee');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (774,'fr','ClubCommittees',1,'name','Comité des compétitions');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (775,'en','ClubCommittees',1,'description','Plans and runs the meets we host.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (776,'fr','ClubCommittees',1,'description','Planifie et tient les compétitions que nous organisons.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (777,'en','ClubCommitteeObjectives',1,'title','Twenty volunteers for the spring meet');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (778,'fr','ClubCommitteeObjectives',1,'title','Vingt bénévoles pour la compétition du printemps');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (779,'en','ClubCommitteeObjectives',1,'description','Every session fully staffed two weeks ahead.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (780,'fr','ClubCommitteeObjectives',1,'description','Chaque séance dotée deux semaines à l’avance.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (781,'en','ClubAwards',1,'name','Swimmer of the year');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (782,'fr','ClubAwards',1,'name','Nageur ou nageuse de l’année');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (783,'en','ClubAwards',1,'description','For spirit as much as for speed.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (784,'fr','ClubAwards',1,'description','Pour l’esprit autant que pour la vitesse.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (785,'en','ClubAwardRecipients',1,'message','Never missed a practice.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (786,'fr','ClubAwardRecipients',1,'message','N’a jamais manqué un entraînement.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (787,'en','ClubAssets',1,'name','Kickboards');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (788,'fr','ClubAssets',1,'name','Planches');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (789,'en','ClubAssets',1,'description','Blue, kept in the pool cupboard.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (790,'fr','ClubAssets',1,'description','Bleues, rangées dans l’armoire de la piscine.');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (791,'en','ClubBylawDocs',1,'title','Bylaws');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (792,'fr','ClubBylawDocs',1,'title','Règlements');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (793,'en','ClubBylawDocs',1,'body','<p>The club is governed by its members.</p>');
+INSERT INTO `content_translations` (`id`, `locale`, `model`, `foreign_key`, `field`, `content`) VALUES (794,'fr','ClubBylawDocs',1,'body','<p>Le club est dirigé par ses membres.</p>');
 
 SET FOREIGN_KEY_CHECKS = 1;

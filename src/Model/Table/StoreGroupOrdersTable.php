@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\Given;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -51,5 +53,16 @@ class StoreGroupOrdersTable extends Table
             'foreignKey' => 'store_group_order_id',
             'dependent'  => true,
         ]);
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add(new Given('deadline'), [
+            'errorField' => 'deadline',
+            'message' => __d('cake', 'This field is required'),
+        ]);
+        $rules->add($rules->existsIn('store_order_status_id', 'StoreOrderStatuses'));
+
+        return $rules;
     }
 }

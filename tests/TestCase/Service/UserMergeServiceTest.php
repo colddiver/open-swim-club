@@ -63,9 +63,8 @@ class UserMergeServiceTest extends AppTestCase
         $this->assertSame($expected, $found);
         $this->assertContains(['audit_logs', 'user_id'], $found);
         $this->assertContains(['user_swim_services', 'user_id'], $found);
-        // An integer column with a user-ish name is somebody else's key, not a users.id.
         $this->assertContains(['feedback_reports', 'assigned_to'], $found);
-        $this->assertNotContains(['place_types', 'created_by'], $found);
+        $this->assertContains(['place_types', 'created_by'], $found);
     }
 
     public function testTheSummaryCountsWhatAnAccountOwns(): void

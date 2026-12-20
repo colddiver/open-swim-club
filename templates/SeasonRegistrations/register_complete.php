@@ -15,6 +15,9 @@
  * @var bool        $awaitingOfflinePayment Member chose cheque / e-transfer, money not yet recorded
  * @var string|null $offlineInstructions    Club's payment details, when awaiting one
  */
+
+use App\Lib\LocalDate;
+
 $purchases  = $purchases ?? ['regular' => [], 'group' => [], 'regularTotal' => 0, 'groupTotal' => 0, 'deadline' => null];
 $rebates    = $rebates ?? [];
 $seasonName = hd($season->name ?? '');

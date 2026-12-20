@@ -15,6 +15,7 @@ declare(strict_types=1);
  * @license   https://opensource.org/licenses/mit-license.php MIT License
  */
 
+use Cake\Cache\Cache;
 use Cake\Core\Configure;
 use Cake\Datasource\ConnectionManager;
 use Cake\Utility\Security;
@@ -116,6 +117,9 @@ Security::setSalt('osc-test-suite-salt-not-a-secret-0123456789abcdef');
     // Its table comes with the application's baseline; these record themselves as applied.
     ['plugin' => 'HereGeocoding', 'connection' => 'test'],
 ]);
+
+// A migration that changed a column leaves the old description of its table in the cache.
+Cache::clear('_cake_model_');
 
 /*
  * The suite does not file feedback reports.

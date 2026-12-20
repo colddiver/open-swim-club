@@ -1,0 +1,26 @@
+# The templates, read for what cannot work whatever the data: a class, a function or a method that is
+# not there. A template has no types of its own, so what PHPStan cannot know about one is left out:
+# the variables a controller sets and the fields of an entity (audit_entity_fields has those).
+# Nothing is frozen here, and nothing needs to be: keep it so. `composer stan` runs it.
+includes:
+    - phpstan.neon
+
+parameters:
+    level: 2
+    paths!:
+        - templates/
+        - plugins/Feedback/templates/
+        - plugins/HereGeocoding/templates/
+    reportUnmatchedIgnoredErrors: false
+    tmpDir: tmp/phpstan-templates
+    ignoreErrors:
+        - identifier: variable.undefined
+        - identifier: property.notFound
+        - identifier: property.protected
+        - identifier: varTag.differentVariable
+        - identifier: varTag.misplaced
+        - identifier: varTag.nativeType
+        # Any translated entity: the method comes from TranslateTrait, and a trait cannot be a type.
+        -
+            message: '#undefined method Cake\\Datasource\\EntityInterface::translation\(\)#'
+            path: templates/element/translation-row.php

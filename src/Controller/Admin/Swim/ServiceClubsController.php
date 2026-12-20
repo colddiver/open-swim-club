@@ -6,6 +6,7 @@ namespace App\Controller\Admin\Swim;
 use App\Controller\AppController;
 use App\Model\Table\SwimServiceClubsTable;
 use App\Service\Swim\SwimServiceRegistry;
+use Cake\Http\Response;
 
 /**
  * The club identities known on each swim service, and which of them are ours.
@@ -63,7 +64,7 @@ class ServiceClubsController extends AppController
         $this->set('availableServices', SwimServiceRegistry::all());
     }
 
-    public function add(): ?\Cake\Http\Response
+    public function add(): ?Response
     {
         $serviceClub = $this->SwimServiceClubs->newEmptyEntity();
 
@@ -85,7 +86,7 @@ class ServiceClubsController extends AppController
 
     }
 
-    public function edit(?string $id = null): ?\Cake\Http\Response
+    public function edit(string $id): ?Response
     {
         $serviceClub = $this->SwimServiceClubs->get($id);
 
@@ -106,7 +107,7 @@ class ServiceClubsController extends AppController
         return null;
     }
 
-    public function delete(?string $id = null): \Cake\Http\Response
+    public function delete(string $id): Response
     {
         $this->request->allowMethod(['post', 'delete']);
         $serviceClub = $this->SwimServiceClubs->get($id);
@@ -124,7 +125,7 @@ class ServiceClubsController extends AppController
     /**
      * POST: re-derive eligibility on demand, for when entries were edited directly.
      */
-    public function recompute(): \Cake\Http\Response
+    public function recompute(): Response
     {
         $this->request->allowMethod(['post']);
         $this->_recomputeEligibility(true);

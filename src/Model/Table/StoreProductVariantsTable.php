@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Model\Table;
 
+use App\Model\Rule\Given;
 use Cake\ORM\Behavior\Translate\EavStrategy;
+use Cake\ORM\RulesChecker;
 use Cake\ORM\Table;
 use Cake\Validation\Validator;
 
@@ -88,5 +90,15 @@ class StoreProductVariantsTable extends Table
             ->allowEmptyString('quantity');
 
         return $validator;
+    }
+
+    public function buildRules(RulesChecker $rules): RulesChecker
+    {
+        $rules->add(new Given('store_product_id'), [
+            'errorField' => 'store_product_id',
+            'message' => __d('cake', 'This field is required'),
+        ]);
+
+        return $rules;
     }
 }
