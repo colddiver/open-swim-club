@@ -113,6 +113,8 @@ class SiteLayout
         $meets = $this->meetTokens($this->idsOf($widgets, 'meet_id'));
         $seasons = $this->seasonTokens($this->idsOf($widgets, 'season_id'));
 
+        $packages = new SeasonPackageList();
+
         $zones = array_fill_keys(self::ZONES, []);
         foreach ($widgets as $widget) {
             $html = (string)$widget->get('html_content');
@@ -125,7 +127,7 @@ class SiteLayout
                 $this->tokens(),
                 $meets[(int)$widget->get('meet_id')] ?? [],
                 $seasons[(int)$widget->get('season_id')] ?? [],
-            ));
+            ), $packages->tokensIn($html, $widget->get('season_id')));
         }
 
         return $zones;

@@ -63,7 +63,7 @@ $isDraft = ($cmsPage->status ?? 'draft') === 'draft';
             <div class="card-body">
                 <h5><?= h($cmsPage->title) ?></h5>
                 <div class="cms-content">
-                    <?= $this->RichText->html($cmsPage->content) ?>
+                    <?= $this->RichText->page($cmsPage->content) ?>
                 </div>
             </div>
         </div>

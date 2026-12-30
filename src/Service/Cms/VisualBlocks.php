@@ -470,10 +470,9 @@ class VisualBlocks
             &$widget,
         ): bool {
             /** @var \App\Model\Entity\CmsWidget $entity */
-            $entity = $widgets->newEntity([
+            $entity = $widgets->newEntity($attributes + [
                 'position'               => 'top',
                 'sort_order'             => 0,
-            ] + $attributes + [
                 'cms_widget_type_id'     => $type->get('id'),
                 'cms_widget_template_id' => $template->get('id'),
                 'html_content'           => '',
@@ -580,13 +579,14 @@ class VisualBlocks
         $previous = I18n::getLocale();
         I18n::setLocale($lang);
         try {
-            $menus = (new MenuTree())->tokensIn($html, new View());
+            $rendered = (new MenuTree())->tokensIn($html, new View())
+                + (new SeasonPackageList())->tokensIn($html, $owner->context['season_id'] ?? null);
             $map = $overlay + (new SiteTokens())->map($lang);
         } finally {
             I18n::setLocale($previous);
         }
 
-        return SiteTokens::expand($html, $map, $menus);
+        return SiteTokens::expand($html, $map, $rendered);
     }
 
     // ── Walking ──────────────────────────────────────────────────────────────

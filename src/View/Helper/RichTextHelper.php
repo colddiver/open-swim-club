@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\View\Helper;
 
+use App\Service\Cms\SeasonPackageList;
 use App\Service\HtmlSanitizer;
 use Cake\View\Helper;
 
@@ -20,5 +21,11 @@ class RichTextHelper extends Helper
         return (string)HtmlSanitizer::clean(
             html_entity_decode((string)$stored, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
         );
+    }
+
+    /** The content of one of the club's pages, which may ask for the packages on sale (`{{season.packages}}`). */
+    public function page(?string $stored): string
+    {
+        return (new SeasonPackageList())->inPage($this->html($stored));
     }
 }

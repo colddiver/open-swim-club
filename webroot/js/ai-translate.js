@@ -53,7 +53,7 @@
         el.dataset.aiFilling = '1';
         try {
             if (el.quill) {
-                el.quill.setContents(el.quill.clipboard.convert({ html: text }), 'user');
+                el.quill.setHtml(text, 'user');
             } else {
                 el.value = text;
                 el.dispatchEvent(new Event('input', { bubbles: true }));

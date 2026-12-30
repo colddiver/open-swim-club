@@ -4,6 +4,7 @@
  * @var \App\Model\Entity\CmsWidget $widget
  * @var \App\Model\Entity\CmsWidgetType[] $widgetTypes
  * @var \App\Model\Entity\CmsWidgetTemplate[] $widgetTemplates
+ * @var bool $fromAssistant Whether the assistant described it (WidgetDraft::prefill())
  * @var string $templatesByTypeJson  JSON map: type_id → [{id, name, description}]
  */
 ?>
@@ -17,7 +18,14 @@
                 </h3>
             </div>
             <div class="card-body">
-                <form method="post" action="<?= $this->Url->build(['action' => 'create']) ?>" novalidate>
+                <?php if ($fromAssistant): ?>
+                <div class="alert alert-info d-flex align-items-center">
+                    <i class="bi bi-stars me-2" aria-hidden="true"></i>
+                    <?php // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence ?>
+                    <span><?= __('Drafted by the assistant. Press Next to create the widget, switched off, and open it in the editor: check it there, then turn it on in the list of widgets.') ?></span>
+                </div>
+                <?php endif; ?>
+                <form method="post" action="<?= h($this->request->getRequestTarget()) ?>" novalidate>
                     <?= $this->Form->hidden('_csrfToken',
                         ['value' => $this->request->getAttribute('csrfToken')]) ?>
 
@@ -96,10 +104,10 @@
                             <?= __('Position') ?>
                         </label>
                         <select id="widget-position" name="position" class="form-select">
-                            <option value="top"><?= __('Top — full-width, above all content') ?></option>
-                            <option value="main-top"><?= __('Main top — above news/content, inside main column') ?></option>
-                            <option value="sidebar-top"><?= __('Sidebar top — top of the sidebar') ?></option>
-                            <option value="sidebar-bottom"><?= __('Sidebar bottom — bottom of the sidebar') ?></option>
+                            <option value="top"<?= $widget->position === 'top' ? ' selected' : '' ?>><?= __('Top — full-width, above all content') ?></option>
+                            <option value="main-top"<?= $widget->position === 'main-top' ? ' selected' : '' ?>><?= __('Main top — above news/content, inside main column') ?></option>
+                            <option value="sidebar-top"<?= $widget->position === 'sidebar-top' ? ' selected' : '' ?>><?= __('Sidebar top — top of the sidebar') ?></option>
+                            <option value="sidebar-bottom"<?= $widget->position === 'sidebar-bottom' ? ' selected' : '' ?>><?= __('Sidebar bottom — bottom of the sidebar') ?></option>
                         </select>
                         <div class="form-text"><?= __('Widgets only appear on the home page.') ?></div>
                     </div>

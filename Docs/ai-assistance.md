@@ -696,12 +696,13 @@ something.
 - **Retention.** `Assistant::prune()` deletes conversations untouched for 90 days whenever a new one
   starts; their messages go with them by foreign key.
 
-**6b: club data, read-only.** Ten tools in `src/Service/Ai/Assistant/Data/`, each reading as one
+**6b: club data, read-only.** Eleven tools in `src/Service/Ai/Assistant/Data/`, each reading as one
 screen shows it, through the code that screen uses:
 
 | Tool | Screen it mirrors | Reads through |
 |---|---|---|
 | `list_seasons` | *Seasons* | `SeasonsTable` (`currentSeason`, `currentRegistrationSeason`) |
+| `season_packages` | Season manager › Packages | `SeasonMembershipPackages` (coaches' left out) and the practices on the regular schedule, in every language; no member data |
 | `season_finances` | Season manager › Finances | `SeasonFinanceService::summary()`, moved there from the controller so the two cannot disagree |
 | `attendance_vs_packages` | Season manager › Attendance | `SwimmerStats`, as the tab |
 | `practice_attendance` | The coaching dashboard | Attendance and guest rows per practice, counts only |
@@ -722,7 +723,7 @@ screen shows it, through the code that screen uses:
   `ai_send_member_data` on; otherwise their answer says names are off, so the model does not ask.
 - **Each answer carries its screen's address**, which the model is told to link.
 
-**6c: opening prefilled screens.** Three tools in `src/Service/Ai/Assistant/Prepare/` answer with a
+**6c: opening prefilled screens.** Five tools in `src/Service/Ai/Assistant/Prepare/` answer with a
 link to a screen made ready; the person checks it and presses its button. The assistant never
 saves, sends, deletes, refunds or publishes.
 
@@ -730,12 +731,15 @@ saves, sends, deletes, refunds or publishes.
 |---|---|---|
 | `prepare_season` | The new-season page (`Seasons::start`) | Template season, dates, description; the page's own flow then runs §7.1 (the model applies the description, each change is shown, `SeasonWizardValidator` checks) |
 | `draft_email` | The group email composer (`Campaigns::add`) | Subject and message per configured language, the message written in Markdown and rendered with the help's sanitising converter; the send check (§5.3) runs as for any email |
+| `draft_page` | The new-page form (`Cms\Pages::add`) | Address, and title and content per configured language, written in Markdown and rendered as the email's; refused when the address is taken. The page is saved as a draft and published by the person. Packages and prices are `{{season.packages}}`, filled in when the page is read; the schedule is text |
+| `draft_widget` | The new-widget form (`Widgets::create`) | A jumbotron: heading, text, details, button, and the packages on sale through `{{season.packages}}`, so the model writes no price. *Next* creates it switched off and opens the visual editor |
 | `open_meet_wizard` | The new-meet wizard, step 1 | Nothing: the conversation carries no files, so it sends the person to the drop zone (§6) |
 
 - **No new storage.** A prepared screen is the tool call's own input, already kept in
   `ai_messages`. The link names the conversation and the call (`?assistant_draft=<conversation>.<call>`);
   `Drafts::find()` reads the input back only for the conversation's owner and only for that tool,
-  and the screen validates it again (`SeasonFromDescription::prefill()`, `EmailDraft::prefill()`).
+  and the screen validates it again (`SeasonFromDescription::prefill()`, `EmailDraft::prefill()`,
+  `PageDraft::prefill()`, `WidgetDraft::prefill()`).
   It lasts as long as the conversation.
 - Offered like the data tools, only to those who can open the screen.
 

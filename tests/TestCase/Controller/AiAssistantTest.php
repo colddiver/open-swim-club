@@ -3,16 +3,21 @@ declare(strict_types=1);
 
 namespace App\Test\TestCase\Controller;
 
+use App\Model\Entity\CmsWidget;
 use App\Service\Ai\AiRefusedException;
 use App\Service\Ai\AiResponse;
 use App\Service\Ai\Assistant\Assistant;
 use App\Service\Ai\Provider\AnthropicProvider;
 use App\Service\Ai\Provider\FixtureProvider;
+use App\Service\Cms\BlockOwner;
+use App\Service\Cms\SiteLayout;
+use App\Service\Cms\VisualBlocks;
 use App\Test\TestCase\AppTestCase;
 use Cake\Cache\Cache;
 use Cake\Datasource\ConnectionManager;
 use Cake\I18n\Date;
 use Cake\I18n\DateTime;
+use Cake\I18n\I18n;
 use Cake\ORM\TableRegistry;
 use Cake\TestSuite\IntegrationTestTrait;
 use IntlDateFormatter;
@@ -327,6 +332,162 @@ class AiAssistantTest extends AppTestCase
         $this->assertResponseContains('draft could not be found');
     }
 
+    /** A page the assistant wrote opens in the new-page form, in both languages, and is not saved. */
+    #[WithoutErrorHandler]
+    public function testItDraftsAPageForAnExecutiveToSave(): void
+    {
+        $pages = TableRegistry::getTableLocator()->get('CmsPages');
+        $before = $pages->find()->count();
+        FixtureProvider::queue('assistant', new AiResponse('', 'fixture-model', 10, 10, toolCalls: [
+            ['id' => 'toolu_page1', 'name' => 'draft_page', 'input' => [
+                'slug' => 'Joining the Club 96341',
+                'title_en' => 'What it costs',
+                'content_en' => "## Prices\n\n| Package | Price |\n|---|---|\n| Otters | $260 |\n\n<script>alert(1)</script>",
+                'title_fr' => 'Combien ça coûte',
+                'content_fr' => '## Prix',
+            ]],
+            ['id' => 'toolu_page2', 'name' => 'draft_page', 'input' => ['slug' => 'no-words', 'title_en' => 'Empty']],
+        ]));
+        FixtureProvider::queue('assistant', 'Open [the page](…) to check it.');
+
+        $this->signIn(self::EXEC);
+        $this->post('/ai-assistant/ask', ['question' => 'Make a page with our prices']);
+        $this->assertResponseOk();
+        $results = end(FixtureProvider::$received)->messages[2]['results'];
+        $page = json_decode($results[0]['content'], true);
+        $this->assertStringStartsWith('/admin/cms/pages/add?assistant_draft=', $page['open']);
+        $this->assertSame('/content/joining-the-club-96341', $page['address']);
+        $this->assertStringStartsWith('A page needs', $results[1]['content']);
+
+        $this->configRequest(['headers' => ['Accept' => 'text/html']]);
+        $this->get($page['open']);
+        $this->assertResponseOk();
+        $this->assertResponseContains('Drafted by the assistant');
+        $this->assertResponseContains('value="joining-the-club-96341"');
+        $this->assertResponseContains('value="What it costs"');
+        $this->assertResponseContains('value="Combien ça coûte"');
+        $this->assertResponseContains('&lt;td&gt;Otters&lt;/td&gt;');
+        $this->assertResponseNotContains('alert(1)');
+        $this->assertSame($before, $pages->find()->count(), 'nothing saved');
+
+        $this->signIn(self::OTHER);
+        $this->configRequest(['headers' => ['Accept' => 'text/html']]);
+        $this->get($page['open']);
+        $this->assertResponseOk();
+        $this->assertResponseNotContains('What it costs');
+        $this->assertResponseContains('draft could not be found');
+    }
+
+    /**
+     * A widget the assistant described is created by the person, switched off; the packages and prices
+     * in it are those on sale when the front page is drawn, and the same list works in a page.
+     */
+    #[WithoutErrorHandler]
+    public function testItDraftsAWidgetThatListsWhatIsOnSale(): void
+    {
+        $tables = TableRegistry::getTableLocator();
+        $packages = $tables->get('SeasonMembershipPackages');
+        $sold = [
+            'season_id' => self::SEASON, 'fee' => '260.00', 'available_start_date' => date('Y-m-d'),
+            'available_end_date' => date('Y-m-d', strtotime('+30 days')),
+        ];
+        $package = $packages->saveOrFail($packages->newEntity($sold + [
+            'is_for_new_swimmers' => true, '_translations' => ['en' => ['name' => 'Otters'], 'fr' => ['name' => 'Loutres']],
+        ]));
+        $packages->saveOrFail($packages->newEntity($sold + [
+            'is_coach_package' => true, '_translations' => ['en' => ['name' => 'Coaches only']],
+        ]));
+        $packages->saveOrFail($packages->newEntity([
+            'available_start_date' => date('Y-m-d', strtotime('+5 days')), '_translations' => ['en' => ['name' => 'Not yet']],
+        ] + $sold));
+        // The fall's: its sale dates were left open, and what it covers is over.
+        $packages->saveOrFail($packages->newEntity($sold + [
+            'validity_end_date' => date('Y-m-d', strtotime('-1 day')), '_translations' => ['en' => ['name' => 'Fall only']],
+        ]));
+        $types = $tables->get('CmsWidgetTypes');
+        $type = $types->find()->where(['slug' => 'jumbotron'])->first()
+            ?? $types->saveOrFail($types->newEntity(['name' => 'Jumbotron', 'slug' => 'jumbotron']));
+        $templates = $tables->get('CmsWidgetTemplates');
+        if (!$templates->exists(['cms_widget_type_id' => $type->get('id')])) {
+            $templates->saveOrFail($templates->newEntity([
+                'cms_widget_type_id' => $type->get('id'), 'name' => 'Default', 'template_html' => '<div></div>',
+            ]));
+        }
+        $widgets = $tables->get('CmsWidgets');
+        $input = [
+            'name' => 'Prices 96341', 'season_id' => self::SEASON, 'show_packages' => true,
+            'heading_en' => 'Swim with us', 'heading_fr' => 'Nagez avec nous',
+            'button_en' => 'Learn more', 'button_address' => '/content/joining',
+        ];
+        FixtureProvider::queue('assistant', new AiResponse('', 'fixture-model', 10, 10, toolCalls: [
+            ['id' => 'toolu_widget1', 'name' => 'draft_widget', 'input' => $input],
+            ['id' => 'toolu_widget2', 'name' => 'draft_widget', 'input' => ['season_id' => 99999999] + $input],
+        ]));
+        FixtureProvider::queue('assistant', 'Open [the widget](…) to check it.');
+
+        $this->signIn(self::EXEC);
+        $this->post('/ai-assistant/ask', ['question' => 'Put our prices on the home page']);
+        $this->assertResponseOk();
+        $results = end(FixtureProvider::$received)->messages[2]['results'];
+        $open = json_decode($results[0]['content'], true)['open'];
+        $this->assertStringStartsWith('/admin/widgets/create?assistant_draft=', $open);
+        $this->assertStringStartsWith('There is no such season', $results[1]['content']);
+
+        $this->configRequest(['headers' => ['Accept' => 'text/html']]);
+        $this->get($open);
+        $this->assertResponseOk();
+        $this->assertResponseContains('value="Prices 96341"');
+        $this->assertFalse($widgets->exists(['name' => 'Prices 96341']), 'opening it creates nothing');
+
+        $this->post($open, ['name' => 'Prices 96341', 'position' => 'main-top', 'cms_widget_type_id' => $type->get('id')]);
+        $this->assertResponseCode(302);
+        $widget = $widgets->find()->where(['name' => 'Prices 96341'])->firstOrFail();
+        $this->assertRedirectContains('/admin/block-editor/widget/' . $widget->get('id'));
+        $this->assertFalse((bool)$widget->get('is_active'));
+        $this->assertSame('main-top', $widget->get('position'));
+        $this->assertStringNotContainsString('260', $widget->get('html_content'), 'no price is written down');
+        $this->configRequest(['headers' => ['Accept' => 'text/html']]);
+        $this->get('/admin/block-editor/widget/' . $widget->get('id'));
+        $this->assertResponseOk();
+
+        // The season's price changes, and the front page's with it.
+        $widgets->saveOrFail($widgets->patchEntity($widget, ['is_active' => true, 'sort_order' => 1]));
+        $packages->saveOrFail($packages->patchEntity($package, ['fee' => '275.50']));
+        $english = implode((new SiteLayout('en', ['en', 'fr']))->widgetZones()['main-top']);
+        $this->assertMatchesRegularExpression('/Otters<\/span>\s*\(New swimmer\)/', $english);
+        $this->assertStringNotContainsString('Coaches only', $english);
+        $this->assertStringNotContainsString('Not yet', $english, 'on sale in five days');
+        $this->assertStringNotContainsString('Fall only', $english, 'its period is over');
+        $this->assertStringContainsString('275.50', $english);
+        $this->assertStringContainsString('href="/content/joining"', $english);
+        I18n::setLocale('fr');
+        $french = implode((new SiteLayout('fr', ['en', 'fr']))->widgetZones()['main-top']);
+        I18n::setLocale('en');
+        $this->assertStringContainsString('Nagez avec nous', $french);
+        $this->assertStringContainsString('Loutres', $french);
+        $this->assertStringContainsString('275,50', $french);
+
+        // A page shows the same list, to a visitor, in place of the paragraph that asks for it.
+        $page = $tables->get('CmsPages')->saveOrFail($tables->get('CmsPages')->newEntity([
+            'slug' => 'prices-96341', 'status' => 'published',
+            '_translations' => ['en' => ['title' => 'Prices', 'content' => '<p>Before</p><p>{{season.packages}}</p>']],
+        ]));
+        $this->session(['Auth' => null]);
+        $this->configRequest(['headers' => ['Accept' => 'text/html']]);
+        $this->get('/content/prices-96341');
+        $this->assertResponseOk();
+        $this->assertResponseContains('Before');
+        $this->assertResponseContains('275.50');
+        $this->assertResponseNotContains('season.packages');
+        $this->assertResponseNotRegExp('/<p>\s*<div/');
+
+        // The last one goes off sale: the list says so, rather than showing its placeholder.
+        $packages->saveOrFail($packages->patchEntity($package, ['available_end_date' => date('Y-m-d', strtotime('-1 day'))]));
+        $none = implode((new SiteLayout('en', ['en', 'fr']))->widgetZones()['main-top']);
+        $this->assertStringContainsString('No membership packages are on sale', $none);
+        $tables->get('CmsPages')->deleteOrFail($page);
+    }
+
     public function testOldConversationsAreDeleted(): void
     {
         $c = ConnectionManager::get('test');
@@ -357,6 +518,19 @@ class AiAssistantTest extends AppTestCase
         $ids = [self::SUPER, self::OTHER, self::ADMIN, self::COACH, self::MEMBER, self::EXEC];
         $c->deleteQuery('club_executives')->where(['season_id' => self::SEASON])->execute();
         $c->deleteQuery('club_coaches')->where(['season_id' => self::SEASON])->execute();
+        $tables = TableRegistry::getTableLocator();
+        foreach ($tables->get('CmsWidgets')->find()->where(['name' => 'Prices 96341'])->all() as $widget) {
+            assert($widget instanceof CmsWidget);
+            $tables->get('CmsWidgets')->deleteOrFail($widget);
+            (new VisualBlocks())->sweep(BlockOwner::widget($widget), []);
+        }
+        $packages = $tables->get('SeasonMembershipPackages');
+        foreach ($packages->find()->where(['SeasonMembershipPackages.season_id' => self::SEASON])->all() as $package) {
+            $packages->deleteOrFail($package);
+        }
+        foreach ($tables->get('CmsPages')->find()->where(['CmsPages.slug' => 'prices-96341'])->all() as $page) {
+            $tables->get('CmsPages')->deleteOrFail($page);
+        }
         $c->deleteQuery('seasons')->where(['id' => self::SEASON])->execute();
         $c->deleteQuery('ai_conversations')->where(['user_id IN' => $ids])->execute();
         $c->deleteQuery('ai_runs')->where(['user_id IN' => $ids])->execute();

@@ -6,6 +6,7 @@
  *
  * @var array<string, mixed> $s settings
  * @var int $height
+ * @var string $packages The placeholder of the packages on sale, or ''
  * @var bool $center
  * @var string $background CSS background
  * @var string $image src of the picture beside the text, or ''
@@ -33,6 +34,9 @@ $icon = fn(string $class): string => $class !== '' ? '<i class="bi ' . h($class)
       <dd class="col-sm-7 <?= $i === count($details) - 1 ? 'mb-0' : 'mb-1' ?>"><?= $tok($d['fields']['value'] ?? null) ?></dd>
 <?php endforeach; ?>
     </dl>
+<?php endif; ?>
+<?php if ($packages !== ''): ?>
+    <div class="mt-2" style="max-width:40rem"><?= $packages ?></div>
 <?php endif; ?>
 <?php if ($tok($s['note'] ?? null) !== ''): ?>
     <p class="small mb-3"><?= $icon((string)($s['note_icon'] ?? '')) ?><?= $tok($s['note']) ?></p>

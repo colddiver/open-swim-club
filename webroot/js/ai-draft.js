@@ -44,7 +44,7 @@
             el.dataset.aiFilling = '1';
             try {
                 if (el.quill) {
-                    el.quill.setContents(el.quill.clipboard.convert({ html: text }), 'user');
+                    el.quill.setHtml(text, 'user');
                     el.value = text;
                 } else {
                     el.value = text;

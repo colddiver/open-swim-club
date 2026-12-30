@@ -14,6 +14,7 @@ use App\Service\Cms\Builder\FooterBuilder;
 use App\Service\Cms\BuilderRegistry;
 use App\Service\Cms\MenuEditor;
 use App\Service\Cms\MenuTree;
+use App\Service\Cms\SeasonPackageList;
 use App\Service\Cms\SiteTokens;
 use App\Service\Cms\VisualBlocks;
 use App\Service\ContentTokens;
@@ -192,7 +193,7 @@ class BlockEditorController extends AppController
         $previous = I18n::getLocale();
         I18n::setLocale($lang);
         try {
-            $menus = (new MenuTree())->tokensIn($html);
+            $rendered = (new MenuTree())->tokensIn($html) + (new SeasonPackageList())->tokensIn($html);
             $map = (new SiteTokens())->map($lang) + $this->_unsavedWording($lang, $locales);
         } finally {
             I18n::setLocale($previous);
@@ -200,7 +201,7 @@ class BlockEditorController extends AppController
 
         $this->viewBuilder()->setLayout('block_preview');
         $kind = (string)$this->request->getData('kind');
-        $this->set('html', SiteTokens::expand($html, $map, $menus));
+        $this->set('html', SiteTokens::expand($html, $map, $rendered));
         $this->set('wrapper', in_array($kind, ['banner', 'footer'], true) ? $kind : 'widget');
         $this->set('lang', $lang);
 

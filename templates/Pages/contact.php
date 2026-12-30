@@ -33,7 +33,7 @@ $draft = fn(string $field): string => (string)($contactDraft[$field] ?? '');
 
         <?php if (trim($content) !== ''): ?>
         <div class="contact-content lh-lg mb-4">
-            <?= $content ?>
+            <?= (new \App\Service\Cms\SeasonPackageList())->inPage($content) ?>
         </div>
         <?php endif; ?>
 

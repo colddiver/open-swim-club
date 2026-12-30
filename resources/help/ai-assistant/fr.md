@@ -23,6 +23,7 @@ sommes-nous cette saison?*, *Qui doit encore ses inscriptions à la Classique du
 | Il peut lire | Comme sur |
 |---|---|
 | Les saisons, et celle qui est en cours | *Saisons* |
+| Ce qu'une saison offre : ses forfaits, ses prix et son horaire hebdomadaire | L'onglet *Forfaits* de la saison |
 | Les finances d'une saison : revenus, dépenses et frais, surplus, réels et projetés | L'onglet *Finances* de la saison |
 | Les présences comparées à ce que chaque forfait permet | L'onglet *Présences* de la saison |
 | Le nombre de présences à chaque entraînement, invités compris | Le tableau de bord des entraîneurs |
@@ -52,6 +53,18 @@ n'est créé ni envoyé tant que vous n'avez pas vérifié l'écran et appuyé s
 - **Un courriel.** *Écris aux membres que la piscine est fermée lundi.* Il ouvre l'éditeur de
   courriel avec un objet et un message dans chacune des langues du club. Vous choisissez les
   destinataires et un modèle, modifiez le texte à votre goût et l'envoyez.
+- **Une page du site.** *Fais une page avec les prix et l'horaire de la saison, pour les gens qui
+  pensent se joindre au club.* Il lit les forfaits et les entraînements de la saison, et ouvre le
+  formulaire de nouvelle page avec un titre et un contenu dans chacune des langues du club. Vous la
+  vérifiez, l'enregistrez comme brouillon et la publiez, puis l'ajoutez au menu (voir
+  [Les pages et le menu](/help/pages-and-menu)). Les forfaits et les prix affichés sont toujours ceux
+  en vente le jour où la page est lue; l'horaire est écrit dans la page : changez-le quand celui
+  de la saison change.
+- **Un widget pour la page d'accueil.** *Mets nos prix sur la page d'accueil, avec un bouton vers
+  cette page.* Il ouvre le formulaire de nouveau widget pour un panneau avec un titre, quelques
+  lignes, les forfaits et un bouton. **Suivant** le crée désactivé et l'ouvre dans l'éditeur visuel;
+  vous le vérifiez et l'activez. Les forfaits affichés sont ceux en vente le jour où la page est
+  vue : rien à mettre à jour (voir [Les widgets de la page d'accueil](/help/front-page-widgets)).
 - **Une compétition à partir de sa trousse.** La conversation ne peut pas recevoir de fichiers;
   il vous donne donc le lien vers l'assistant de nouvelle compétition, où vous déposez la trousse
   de compétition et le fichier d'épreuves (voir [Créer une compétition](/help/new-meet-wizard)).

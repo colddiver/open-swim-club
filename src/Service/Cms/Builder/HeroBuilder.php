@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Service\Cms\Builder;
 
 use App\Service\Cms\AbstractBlockBuilder;
+use App\Service\Cms\SeasonPackageList;
 use DOMElement;
 
 /**
@@ -43,6 +44,9 @@ class HeroBuilder extends AbstractBlockBuilder
                     'help' => __('Optional. A short line in smaller type, such as a deadline.'),
                 ]),
                 self::select('note_icon', __('Small print icon'), self::ICONS, ''),
+                self::bool('packages', __('List the membership packages on sale'), false, [
+                    'help' => __('With their prices, as they are the day the page is seen.'),
+                ]),
                 self::media('image', __('Picture beside the text'), ['help' => __('Optional.')]),
                 self::media('background', __('Background photo'), [
                     'help' => __('Optional. Without one, the club colour is used.'),
@@ -109,6 +113,7 @@ class HeroBuilder extends AbstractBlockBuilder
 
         return $this->element('hero', [
             's'          => $s,
+            'packages'   => !empty($s['packages']) ? '{{' . SeasonPackageList::TOKEN . '}}' : '',
             'height'     => max(120, min(800, (int)($s['min_height'] ?? 220))),
             'center'     => ($s['align'] ?? 'end') === 'center',
             'background' => $background !== ''
@@ -209,6 +214,7 @@ class HeroBuilder extends AbstractBlockBuilder
                 'lead'       => $lead !== null ? self::field(self::inner($lead)) : null,
                 'note'       => $note !== null ? self::field(self::inner($note)) : null,
                 'note_icon'  => $noteIcon,
+                'packages'   => str_contains($html, '{{' . SeasonPackageList::TOKEN . '}}'),
                 'image'      => $image,
                 'background' => $background,
                 'align'      => str_contains($root->getAttribute('class'), 'align-items-center') ? 'center' : 'end',

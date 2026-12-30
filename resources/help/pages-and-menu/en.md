@@ -20,6 +20,11 @@ French reader the English. Write both while the wording is fresh.
 reach it. Publishing makes it public and records when that first happened. Drafts are how you write
 something over a week without a half-finished page being visible.
 
+**Showing the packages and prices.** Write `{{season.packages}}` alone on a line, in each language, and the
+page shows there a table of the membership packages on sale, with their prices. It is read from the
+season each time, so a new price or a new season needs no change to the page. Visitors see it without
+an account.
+
 **Changing a slug breaks links.** Every link anybody has bookmarked, emailed or printed on a poster
 points at the old address, and nothing forwards them. The screen warns about this. Rename freely
 before publishing; think twice afterwards.

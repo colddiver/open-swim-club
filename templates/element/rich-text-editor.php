@@ -798,17 +798,25 @@ $rteCsrf      = (string)$this->request->getAttribute('csrfToken');
             }
         });
 
+        // Replace the text with this HTML. Never setContents(): it empties every table, so that opening a
+        // page with one and saving it lost the table.
+        quill.setHtml = function (html, source) {
+            var Delta = Quill.import('delta');
+            var delta = quill.clipboard.convert({html: (html || '') + '<p><br></p>', text: '\n'});
+            quill.updateContents(new Delta().delete(quill.getLength()).concat(delta), source || 'api');
+        };
+
         // Given to Quill rather than put in the page first: an element's handlers run as soon as it
         // is made from markup, before Quill has thrown away what it does not know.
         if (textarea.value.trim() !== '') {
-            quill.setContents(quill.clipboard.convert({html: textarea.value + '<p><br></p>', text: '\n'}));
+            quill.setHtml(textarea.value, 'silent');
             quill.history.clear();
         }
 
         // Register instance for textarea sync after direct DOM edits
         _quillInstances.push({ quill: quill, textarea: textarea });
         // Other scripts on the page reach the editor through its textarea: the AI translate
-        // buttons (webroot/js/ai-translate.js) fill a rich field with quill.setContents().
+        // buttons (webroot/js/ai-translate.js) fill a rich field with quill.setHtml().
         textarea.quill = quill;
 
         quill.rteStatus = document.createElement('div');

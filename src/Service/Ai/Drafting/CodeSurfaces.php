@@ -48,6 +48,7 @@ final class CodeSurfaces
         'season.start_date' => 'The day it starts',
         'season.end_date' => 'The day it ends',
         'season.register_url' => 'Address of the membership registration page',
+        'season.packages' => 'A table of the packages on sale today with their prices; stands alone, in a div',
     ];
 
     /**

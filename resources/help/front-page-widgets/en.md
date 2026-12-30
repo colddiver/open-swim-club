@@ -36,7 +36,8 @@ retired without losing the work — registration opens again next year.
 widget is made of; on the right, a preview of it as visitors will see it, in either language.
 
 - **Settings** apply to the whole widget: how long each slide shows, the heading of a jumbotron,
-  its background.
+  its background. A jumbotron can also **list the membership packages on sale**, with their prices:
+  the list is what registration offers the day the page is seen, so it never needs updating.
 - **Content** is a list of cards — one per slide, detail or button. Drag a card to reorder it, or
   use the arrows. The pencil opens its form at the side; the other buttons make a copy or remove
   it. **Add several photos** makes one slide per photo you pick.

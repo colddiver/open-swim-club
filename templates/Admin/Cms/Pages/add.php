@@ -2,12 +2,21 @@
 /**
  * @var \App\View\AppView $this
  * @var \App\Model\Entity\CmsPage $cmsPage
+ * @var bool $fromAssistant Whether the assistant wrote it (PageDraft::prefill()).
  */
 $this->assign('title', __('New Page'));
 ?>
 <div class="mb-3">
     <?= $this->Html->link('<i class="bi bi-arrow-left"></i> ' . __('Back'), '/admin/cms/pages', ['class' => 'btn btn-outline-secondary btn-sm', 'escapeTitle' => false]) ?>
 </div>
+
+<?php if ($fromAssistant): ?>
+<div class="alert alert-info d-flex align-items-center">
+    <i class="bi bi-stars me-2" aria-hidden="true"></i>
+    <?php // phpcs:ignore Generic.Files.LineLength.TooLong -- one translatable sentence ?>
+    <span><?= __('Drafted by the assistant. Check the wording, the prices and the dates, and change what you like: nothing is saved until you save it, and nobody sees the page until you publish it.') ?></span>
+</div>
+<?php endif; ?>
 
 <?= $this->Form->create($cmsPage, ['url' => $this->request->getRequestTarget()]) ?>
 <div class="row g-3">

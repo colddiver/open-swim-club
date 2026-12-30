@@ -85,7 +85,7 @@
 
         function setValue(el, html) {
             if (el.quill) {
-                el.quill.setContents(el.quill.clipboard.convert({ html: html }), 'user');
+                el.quill.setHtml(html, 'user');
                 el.value = html;
             } else {
                 el.value = html;

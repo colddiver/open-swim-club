@@ -131,6 +131,10 @@ When a widget is linked to a meet (via `cms_widgets.meet_id`), a second token la
 | `meet.register_label`        | Locale-aware CTA label                  |
 | `meet.volunteer_label`       | Locale-aware volunteer label            |
 
+`{{season.packages}}` is a list rather than a value: the membership packages on sale the day the page is
+seen, with their prices (`App\Service\Cms\SeasonPackageList`). It works in a widget, where it is the
+widget's season or, without one, every season open for registration, and in a content page.
+
 Meet IDs for all active widgets are collected in a single query (no N+1):
 
 ```php

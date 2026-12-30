@@ -7532,7 +7532,7 @@ msgstr "Ordre enregistré"
 
 #: templates/Admin/Cms/Pages/add.php:6 templates/Admin/Cms/Pages/index.php:9
 msgid "New Page"
-msgstr "Nouveau Page"
+msgstr "Nouvelle page"
 
 #: templates/Admin/Cms/Pages/add.php:38 templates/Admin/Cms/Pages/edit.php:56
 msgid "Settings"
@@ -34274,6 +34274,24 @@ msgstr "Le brouillon de l’assistant IA est introuvable. Demandez-le de nouveau
 
 msgid "Drafted by the assistant. Choose the recipients and a template, read the wording and change what you like: nothing is sent until you send it."
 msgstr "Rédigé par l’assistant IA. Choisissez les destinataires et un modèle, relisez le texte et changez ce que vous voulez : rien n’est envoyé tant que vous ne l’envoyez pas."
+
+msgid "Drafted by the assistant. Check the wording, the prices and the dates, and change what you like: nothing is saved until you save it, and nobody sees the page until you publish it."
+msgstr "Rédigé par l’assistant IA. Vérifiez le texte, les prix et les dates, et changez ce que vous voulez : rien n’est enregistré tant que vous ne l’enregistrez pas, et personne ne voit la page tant que vous ne la publiez pas."
+
+msgid "Drafted by the assistant. Press Next to create the widget, switched off, and open it in the editor: check it there, then turn it on in the list of widgets."
+msgstr "Rédigé par l’assistant IA. Appuyez sur Suivant pour créer le widget, désactivé, et l’ouvrir dans l’éditeur : vérifiez-le, puis activez-le dans la liste des widgets."
+
+msgid "Packages on sale, with their prices"
+msgstr "Forfaits en vente, avec leurs prix"
+
+msgid "List the membership packages on sale"
+msgstr "Afficher les forfaits d’adhésion en vente"
+
+msgid "With their prices, as they are the day the page is seen."
+msgstr "Avec leurs prix, tels qu’ils sont le jour où la page est vue."
+
+msgid "No membership packages are on sale at the moment."
+msgstr "Aucun forfait d’adhésion n’est en vente en ce moment."
 
 msgid "Filled in by the assistant. Check the template, the dates and the description, then continue: each change is shown before the wizard opens."
 msgstr "Rempli par l’assistant IA. Vérifiez la saison modèle, les dates et la description, puis continuez : chaque changement est montré avant l’ouverture de l’assistant de configuration."

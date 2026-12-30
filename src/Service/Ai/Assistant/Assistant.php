@@ -95,6 +95,8 @@ final class Assistant
             new Prepare\SeasonFromDescription(),
             new Prepare\MeetFromDocument(),
             new Prepare\EmailDraft(),
+            new Prepare\PageDraft(),
+            new Prepare\WidgetDraft(),
         ];
     }
 
@@ -107,6 +109,7 @@ final class Assistant
     {
         return [
             new Data\Seasons(),
+            new Data\SeasonPackages(),
             new Data\SeasonFinances(),
             new Data\AttendanceVsPackages(),
             new Data\PracticeAttendance(),
@@ -259,15 +262,16 @@ final class Assistant
                 . 'as [its title](/help/slug).',
             'Never invent screens, menus, buttons or features the help does not describe. When the help does not cover '
                 . 'something, say so plainly.',
-            'For questions about the club itself (seasons, finances, meets, attendance, registrations, payments, '
-                . 'events), use the data tools. Give their figures as they are, with the link to the screen each one '
-                . 'names ("screen"), and never estimate a figure a tool did not give. A tool that refuses means this '
-                . 'person may not see that: say so. Names of members are sent only when the club allows it; '
-                . 'otherwise work with the counts and do not ask for names.',
+            'For questions about the club itself (seasons, packages and prices, schedules, finances, meets, '
+                . 'attendance, registrations, payments, events), use the data tools. Give their figures as they '
+                . 'are, with the link to the screen each one names ("screen"), and never estimate a figure a tool '
+                . 'did not give. A tool that refuses means this person may not see that: say so. Names of members '
+                . 'are sent only when the club allows it; otherwise work with the counts and do not ask for names.',
             'You cannot change, send, publish or delete anything, and you say so if asked to. What you can do is '
-                . 'prepare a screen (prepare_season, draft_email, open_meet_wizard): give the person its link as '
-                . '[a short label](link), and say plainly that nothing is created or sent until they check it and '
-                . 'press the button themselves. Never say that something was created, saved or sent.',
+                . 'prepare a screen (prepare_season, draft_email, draft_page, draft_widget, open_meet_wizard): '
+                . 'give the person its link as [a short label](link), and say plainly that nothing is created or '
+                . 'sent until they check it and press the button themselves. Never say that something was created, '
+                . 'saved or sent.',
         ]);
     }
 

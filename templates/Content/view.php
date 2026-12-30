@@ -17,9 +17,16 @@ $this->assign('title', h($cmsPage->title ?? ''));
 </div>
 <?php endif; ?>
 
+<style>
+/* Tables from the rich-text editor carry no class; those the site makes have Bootstrap's. */
+.cms-content table:not(.table) { width: 100%; margin-bottom: 1rem; border-collapse: collapse; }
+.cms-content table:not(.table) :is(td, th) { padding: .5rem; border-bottom: 1px solid var(--bs-border-color); vertical-align: top; }
+.cms-content table:not(.table) :is(td, th) p { margin: 0; }
+</style>
+
 <div class="container py-4" style="max-width:800px">
     <h1 class="mb-4"><?= h($cmsPage->title) ?></h1>
     <div class="cms-content">
-        <?= $this->RichText->html($cmsPage->content) ?>
+        <?= $this->RichText->page($cmsPage->content) ?>
     </div>
 </div>

@@ -202,6 +202,7 @@ $monacoBasePath = $this->Url->build('/monaco-editor/min/vs', ['fullBase' => fals
             'season.start_date'   => __('Start date'),
             'season.end_date'     => __('End date'),
             'season.register_url' => __('Membership registration URL'),
+            'season.packages'     => __('Packages on sale, with their prices'),
         ];
         ?>
         <div class="card mb-3">

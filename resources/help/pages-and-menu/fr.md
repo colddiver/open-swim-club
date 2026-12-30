@@ -22,6 +22,11 @@ consulter, et personne d'autre ne peut l'atteindre. La publier la rend publique 
 cette première publication. Les brouillons permettent de rédiger sur une semaine sans qu'une page à
 moitié faite soit visible.
 
+**Afficher les forfaits et les prix.** Écrivez `{{season.packages}}` seul sur une ligne, dans chaque
+langue, et la page y affiche un tableau des forfaits d'adhésion en vente, avec leurs prix. Il est lu
+dans la saison chaque fois : un nouveau prix ou une nouvelle saison ne demande aucun changement à la
+page. Les visiteurs le voient sans compte.
+
 **Changer l'adresse abrégée casse les liens.** Chaque lien que quelqu'un a mis en signet, envoyé par
 courriel ou imprimé sur une affiche pointe vers l'ancienne adresse, et rien ne le redirige. L'écran
 vous en avertit. Renommez librement avant publication ; réfléchissez-y à deux fois après.

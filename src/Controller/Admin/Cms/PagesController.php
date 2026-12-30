@@ -5,6 +5,8 @@ namespace App\Controller\Admin\Cms;
 
 use App\Controller\AppController;
 use App\Model\Table\CmsPagesTable;
+use App\Service\Ai\Assistant\Drafts;
+use App\Service\Ai\Assistant\Prepare\PageDraft;
 use Cake\I18n\DateTime;
 
 class PagesController extends AppController
@@ -46,6 +48,19 @@ class PagesController extends AppController
     public function add(): ?\Cake\Http\Response
     {
         $cmsPage = $this->CmsPages->newEmptyEntity();
+        $fromAssistant = false;
+        // Written by the assistant (draft_page): its words, to check and save.
+        $ref = (string)$this->request->getQuery(Drafts::PARAM);
+        if ($ref !== '' && $this->request->is('get')) {
+            $userId = (string)$this->request->getAttribute('identity')?->get('id');
+            $input = (new Drafts())->find($userId, $ref, 'draft_page');
+            if ($input === null) {
+                $this->Flash->warning(__('The assistant’s draft could not be found. Ask for it again.'));
+            } else {
+                $cmsPage = $this->CmsPages->newEntity(PageDraft::prefill($input), ['validate' => false]);
+                $fromAssistant = true;
+            }
+        }
         if ($this->request->is('post')) {
             $cmsPage = $this->CmsPages->patchEntity($cmsPage, $this->request->getData());
             if ($this->CmsPages->save($cmsPage)) {
@@ -54,7 +69,7 @@ class PagesController extends AppController
             }
             $this->Flash->error(__('Could not save the page. Please check for errors.'));
         }
-        $this->set(compact('cmsPage'));
+        $this->set(compact('cmsPage', 'fromAssistant'));
         return null;
     }
 

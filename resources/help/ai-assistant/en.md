@@ -21,6 +21,7 @@ practice last week?*:
 | It can read | As shown on |
 |---|---|
 | The seasons, and which is under way | *Seasons* |
+| What a season offers: its packages, prices and weekly schedule | The season's *Packages* tab |
 | A season's finances: revenue, expenses and fees, surplus, actual and projected | The season's *Finances* tab |
 | Attendance against what each package allows | The season's *Attendance* tab |
 | How many came to each practice, guests included | The coaching dashboard |
@@ -48,6 +49,17 @@ is created or sent until you check the screen and press its button.
 - **An email.** *Write to the members that the pool is closed on Monday.* It opens the email
   composer with a subject and a message in each of the club's languages. You choose the recipients
   and a template, change the wording as you like, and send it.
+- **A page of the site.** *Make a page with this season's prices and schedule, for people who are
+  thinking of joining.* It reads the season's packages and practices, and opens the new-page form
+  with a title and content in each of the club's languages. You check it, save it as a draft and
+  publish it, then add it to the menu (see [Pages and the menu](/help/pages-and-menu)). The
+  packages and prices shown are always those on sale the day the page is read; the schedule is
+  written into the page, so change it there when the season's changes.
+- **A widget for the front page.** *Put our prices on the home page, with a button to that page.* It
+  opens the new-widget form for a panel with a heading, a few lines, the packages and a button.
+  **Next** creates it switched off and opens it in the visual editor; you check it and turn it on.
+  The packages listed are those on sale the day the page is seen, so there is nothing to update (see
+  [Widgets on the front page](/help/front-page-widgets)).
 - **A meet from its package.** The conversation cannot take files, so it gives you the link to the
   new-meet wizard, where you drop the meet package and the events file (see
   [Setting up a meet](/help/new-meet-wizard)).

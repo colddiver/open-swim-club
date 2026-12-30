@@ -311,7 +311,7 @@ $isEdit = !$trigger->isNew();
         if (!ta) return;
         var q = quillFor(ta);
         if (q) {
-            q.setContents(q.clipboard.convert({ html: html || '' }));
+            q.setHtml(html);
             ta.value = (q.root.innerHTML === '<p><br></p>') ? '' : q.root.innerHTML;
         } else {
             ta.value = html || '';

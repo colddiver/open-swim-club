@@ -5,9 +5,12 @@ namespace App\Controller\Admin;
 
 use App\Controller\AppController;
 use App\Controller\CodeEditorTrait;
+use App\Service\Ai\Assistant\Drafts;
+use App\Service\Ai\Assistant\Prepare\WidgetDraft;
 use App\Service\Cms\BlockOwner;
 use App\Service\Cms\BuilderRegistry;
 use App\Service\Cms\VisualBlocks;
+use App\Service\Cms\Wording;
 use App\Service\ContentTokens;
 use Cake\Core\Configure;
 use Cake\Http\Response;
@@ -62,12 +65,36 @@ class WidgetsController extends AppController
         }
 
         $widget = $widgetsTable->newEmptyEntity();
+        $draft = $this->_assistantDraft();
+        $draftTypeId = 0;
+        if ($draft !== null) {
+            $draftTypeId = (int)$this->fetchTable('CmsWidgetTypes')->find()
+                ->where(['slug' => WidgetDraft::TYPE])
+                ->first()?->get('id');
+            $widget->name = $draft['attributes']['name'];
+            $widget->position = $draft['attributes']['position'];
+            $widget->cms_widget_type_id = $draftTypeId;
+        }
 
         if ($this->request->is('post')) {
             $data = $this->request->getData();
             $validPositions = ['top', 'main-top', 'sidebar-top', 'sidebar-bottom'];
             $position = in_array($data['position'] ?? '', $validPositions, true)
                 ? $data['position'] : 'top';
+            // The assistant's panel, unless another kind was chosen: what it holds is a jumbotron's.
+            if ($draft !== null && (int)($data['cms_widget_type_id'] ?? 0) === $draftTypeId) {
+                $name = trim((string)($data['name'] ?? ''));
+                $made = (new VisualBlocks())->createWidget(
+                    WidgetDraft::TYPE,
+                    ['name' => $name !== '' ? $name : $draft['attributes']['name'], 'position' => $position]
+                        + $draft['attributes'],
+                    $draft['state'],
+                    Wording::languages(),
+                );
+                if ($made !== null) {
+                    return $this->redirect(['controller' => 'BlockEditor', 'action' => 'widget', $made->id]);
+                }
+            }
             $widget = $widgetsTable->patchEntity($widget, [
                 'name'                   => $data['name'] ?? '',
                 'position'               => $position,
@@ -84,12 +111,37 @@ class WidgetsController extends AppController
         }
 
         $this->set('widget', $widget);
+        $this->set('fromAssistant', $draft !== null);
         $this->set('widgetTypes', $widgetTypes);
         $this->set('widgetTemplates', $widgetTemplates);
         $this->set('templatesByTypeJson', json_encode($templatesByType));
         $this->set('title', __('Add Widget'));
 
         return null;
+    }
+
+    /**
+     * The widget the assistant described (draft_widget), when the link names one that is this person's.
+     *
+     * @return array{attributes: array<string, mixed>, state: array<string, mixed>}|null
+     */
+    private function _assistantDraft(): ?array
+    {
+        $ref = (string)$this->request->getQuery(Drafts::PARAM);
+        if ($ref === '') {
+            return null;
+        }
+        $userId = (string)$this->request->getAttribute('identity')?->get('id');
+        $input = (new Drafts())->find($userId, $ref, 'draft_widget');
+        // Checked again: the season may be gone since.
+        $draft = $input !== null ? WidgetDraft::prefill($input) : null;
+        if (!is_array($draft)) {
+            $this->Flash->warning(__('The assistant’s draft could not be found. Ask for it again.'));
+
+            return null;
+        }
+
+        return $draft;
     }
 
     /**

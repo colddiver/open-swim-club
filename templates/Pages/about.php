@@ -28,7 +28,7 @@ $this->assign('title', $heading);
         <?php if (trim($content) !== ''): ?>
         <?php // Already sanitised on the way into the database, at the translations chokepoint. ?>
         <div class="about-content lh-lg">
-            <?= $content ?>
+            <?= (new \App\Service\Cms\SeasonPackageList())->inPage($content) ?>
         </div>
         <?php else: ?>
         <p class="text-muted"><?= __('Content coming soon.') ?></p>

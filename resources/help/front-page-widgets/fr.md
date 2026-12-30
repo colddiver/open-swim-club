@@ -38,7 +38,9 @@ le widget est fait ; à droite, un aperçu tel que les visiteurs le verront, dan
 langue.
 
 - Les **paramètres** s'appliquent à tout le widget : la durée de chaque diapositive, le titre d'un
-  bandeau, son arrière-plan.
+  bandeau, son arrière-plan. Un bandeau peut aussi **afficher les forfaits d'adhésion en vente**, avec
+  leurs prix : la liste est ce que l'inscription offre le jour où la page est vue, donc il n'y a
+  jamais rien à mettre à jour.
 - Le **contenu** est une liste de cartes — une par diapositive, détail ou bouton. Glissez une carte
   pour la déplacer, ou utilisez les flèches. Le crayon ouvre son formulaire sur le côté ; les autres
   boutons en font une copie ou la retirent. **Ajouter plusieurs photos** crée une diapositive par

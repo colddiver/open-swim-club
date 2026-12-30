@@ -8,6 +8,7 @@ use App\Service\Ai\Assistant\AssistantContext;
 use App\Service\Ai\Assistant\Data\PaymentProblems;
 use App\Service\Ai\Assistant\Data\PracticeAttendance;
 use App\Service\Ai\Assistant\Data\SeasonFinances;
+use App\Service\Ai\Assistant\Data\SeasonPackages;
 use App\Service\Ai\Assistant\Data\Seasons;
 use App\Service\Ai\Assistant\Data\StalledRegistrations;
 use App\Service\Ai\Assistant\ScreenAccess;
@@ -103,7 +104,7 @@ class AssistantDataToolsTest extends AppTestCase
     public function testACoachIsToldNoWhereTheirScreensSayNo(): void
     {
         $coach = $this->context(self::COACH);
-        foreach ([new Seasons(), new SeasonFinances(), new StalledRegistrations(), new PaymentProblems()] as $tool) {
+        foreach ([new Seasons(), new SeasonPackages(), new SeasonFinances(), new StalledRegistrations(), new PaymentProblems()] as $tool) {
             $this->assertStringStartsWith('Refused', $tool->run([], $coach), $tool->name());
         }
 
@@ -127,6 +128,53 @@ class AssistantDataToolsTest extends AppTestCase
             'There is no such season. Use list_seasons.',
             (new SeasonFinances())->run(['season_id' => 99999999], $this->context(self::SUPER)),
         );
+    }
+
+    public function testSeasonPackagesAreWhatASwimmerCanBuyAndWhen(): void
+    {
+        $c = ConnectionManager::get('test');
+        $packages = TableRegistry::getTableLocator()->get('SeasonMembershipPackages');
+        $sold = [
+            'season_id' => self::SEASON,
+            'available_start_date' => date('Y-m-d', strtotime('-30 days')),
+            'available_end_date' => date('Y-m-d', strtotime('+30 days')),
+        ];
+        $packages->saveOrFail($packages->newEntity($sold + [
+            'fee' => '260.00', 'is_for_new_swimmers' => true, 'weekly_practice_limit' => 2,
+            '_translations' => [
+                'en' => ['name' => 'Otters', 'description' => '<p>Two a week.</p><p>All levels.</p>'],
+                'fr' => ['name' => 'Loutres'],
+            ],
+        ]));
+        $packages->saveOrFail($packages->newEntity($sold + [
+            'fee' => '0.00', 'is_coach_package' => true, '_translations' => ['en' => ['name' => 'Coaches only']],
+        ]));
+        // The same slot a week later, one that was cancelled, and one at another time for once.
+        $slot = ['season_id' => self::SEASON, 'start_time' => '18:00:00', 'end_time' => '19:15:00'];
+        $c->insert('season_practices', $slot + ['date' => date('Y-m-d', strtotime('+4 days')), 'is_cancelled' => 0]);
+        $c->insert('season_practices', $slot + ['date' => date('Y-m-d', strtotime('+11 days')), 'is_cancelled' => 1]);
+        $c->insert('season_practices', $slot + [
+            'date' => date('Y-m-d', strtotime('+5 days')), 'is_cancelled' => 0, 'is_not_regular_datetime' => 1,
+        ]);
+
+        $found = json_decode((new SeasonPackages())->run(['season_id' => self::SEASON], $this->context(self::ADMIN)), true);
+
+        $this->assertCount(1, $found['packages'], 'a coach’s package is not for sale to swimmers');
+        $package = $found['packages'][0];
+        $this->assertSame(['en' => 'Otters', 'fr' => 'Loutres'], $package['name']);
+        $this->assertSame(['en' => 'Two a week. All levels.'], $package['description']);
+        $this->assertEquals(260, $package['price']);
+        $this->assertStringStartsWith('new swimmers', $package['for']);
+        $this->assertTrue($package['on_sale_today']);
+        $this->assertEquals(2, $package['practices_a_week']);
+        $this->assertSame('unlimited', $package['practices_in_total']);
+        $this->assertSame(date('Y-m-d', strtotime('+300 days')), $package['covers_until'], 'the whole season');
+
+        $this->assertCount(1, $found['weekly_schedule']);
+        $this->assertSame(date('l', strtotime('-3 days')), $found['weekly_schedule'][0]['day']);
+        $this->assertSame('18:00', $found['weekly_schedule'][0]['start']);
+        $this->assertSame(2, $found['weekly_schedule'][0]['practices']);
+        $this->assertSame('/admin/season/season-manager/packages/' . self::SEASON, $found['screen']);
     }
 
     public function testMembersAreNamedOnlyWhenTheClubAllowsIt(): void
@@ -176,7 +224,11 @@ class AssistantDataToolsTest extends AppTestCase
         $c = ConnectionManager::get('test');
         $c->deleteQuery('feedback_reports')->where(['id IN' => [self::REPORT, self::REPORT + 1]])->execute();
         $c->deleteQuery('season_practice_guests')->where(['season_practice_id' => self::PRACTICE])->execute();
-        $c->deleteQuery('season_practices')->where(['id' => self::PRACTICE])->execute();
+        $c->deleteQuery('season_practices')->where(['season_id' => self::SEASON])->execute();
+        $packages = TableRegistry::getTableLocator()->get('SeasonMembershipPackages');
+        foreach ($packages->find()->where(['SeasonMembershipPackages.season_id' => self::SEASON])->all() as $package) {
+            $packages->deleteOrFail($package);
+        }
         $c->deleteQuery('club_coaches')->where(['season_id' => self::SEASON])->execute();
         $c->deleteQuery('seasons')->where(['id' => self::SEASON])->execute();
         $c->deleteQuery('site_settings')->where(['setting_key' => 'ai_send_member_data'])->execute();
